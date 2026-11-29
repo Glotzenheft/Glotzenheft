@@ -160,10 +160,38 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     box-shadow: none;
 }
 
+:host ::ng-deep .media-detail-plot-panel .p-panel-content-container,
+:host ::ng-deep .media-detail-plot-panel .p-panel-content {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
 .media-detail-description {
     overflow-y: auto;
     scrollbar-width: thin;
-    height: 50%;
+}
+
+.media-detail-plot-meta {
+    flex-shrink: 0;
+    margin-top: auto;
+    padding-top: 0.75rem;
+}
+
+.media-detail-plot-meta:empty {
+    display: none;
+}
+
+.media-detail-plot-meta span {
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+.media-detail-plot-meta span + span::before {
+    content: ' · ';
+    -webkit-user-select: none;
+    user-select: none;
 }
 
 .media-detail-bottom-area {

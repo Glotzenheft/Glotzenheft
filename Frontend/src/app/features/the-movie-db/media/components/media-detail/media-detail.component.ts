@@ -55,6 +55,8 @@ import {TMDB_MAIN_ROUTE} from '../../../../../shared/variables/tmdb-route';
 import {Tag} from 'primeng/tag';
 import {LanguageNamePipe} from '../../../../../shared/pipes/language-name/language-name.pipe';
 import {RuntimePipe} from '../../../../../shared/pipes/runtime/runtime.pipe';
+import {TmdbStatusPipe} from '../../../../../shared/pipes/tmdb-status/tmdb-status.pipe';
+import {DateFormattingPipe} from '../../../../../../pipes/date-formatting/date-formatting.pipe';
 import {DollarCurrencyPipe} from '../../../../../shared/pipes/dollar-currency/dollar-currency.pipe';
 import {
     DatetimeWithUnitFormattingPipe
@@ -78,6 +80,8 @@ import {
         Tag,
         LanguageNamePipe,
         RuntimePipe,
+        TmdbStatusPipe,
+        DateFormattingPipe,
         DollarCurrencyPipe,
         Carousel,
         DatetimeWithUnitFormattingPipe
@@ -186,6 +190,12 @@ export class MediaDetailComponent implements OnChanges{
     toggleTitle(): void {
         this.showOriginalTitle.update(current => !current);
         setTimeout(() => this.checkTruncation())
+    }
+
+    protected selectMetadataValue(event: MouseEvent): void {
+        if (event.target instanceof HTMLSpanElement) {
+            this.document.getSelection()?.selectAllChildren(event.target);
+        }
     }
 
     async copyTitle(title: string | null | undefined): Promise<void> {

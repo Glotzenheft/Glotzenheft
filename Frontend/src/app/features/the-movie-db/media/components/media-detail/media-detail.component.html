@@ -140,9 +140,23 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                 (touchend)="$event.stopPropagation()"
                             >
                                 @if (page === 'info') {
-                                    <p-panel header="Handlung">
+                                    <p-panel header="Handlung" class="media-detail-plot-panel">
                                         <div class="media-detail-description">
                                             {{mediaData.description ? mediaData.description : "Keine Beschreibung vorhanden"}}
+                                        </div>
+                                        <div class="media-detail-plot-meta" (dblclick)="selectMetadataValue($event)">
+                                            @if (mediaData.firstAirDate) {
+                                                <span>{{ mediaData.firstAirDate | dateFormatting }}</span>
+                                            }
+                                            @if (mediaData.type === mediaTypes.MOVIE && mediaData.runtime && mediaData.runtime > 0) {
+                                                <span>{{ mediaData.runtime | runtime:'detailed' }}</span>
+                                            }
+                                            @if (mediaData.originalLanguage && mediaData.originalLanguage !== '-') {
+                                                <span>{{ mediaData.originalLanguage | languageName }}</span>
+                                            }
+                                            @if (mediaData.status | tmdbStatus; as status) {
+                                                <span>{{ status }}</span>
+                                            }
                                         </div>
                                     </p-panel>
                                 } @else {
