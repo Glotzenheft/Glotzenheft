@@ -297,21 +297,28 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     margin: 1rem 0 0.5rem;
 }
 .season-page-action-bar {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: 0.5rem;
     margin: 0.5rem 0;
 }
-.unlink-icon {
-    position: relative;
-    margin-right: 0.5rem;
+.season-page-action-bar > * {
+    container-type: inline-size;
 }
-.unlink-icon .pi-times {
-    position: absolute;
-    right: -0.3rem;
-    bottom: -0.3rem;
-    font-size: 0.8rem;
-    font-weight: bold;
+:host ::ng-deep .season-page-action-bar .p-splitbutton,
+:host ::ng-deep .season-page-action-bar p-button > button {
+    width: 100%;
+    height: 100%;
+}
+:host ::ng-deep .season-page-action-bar .p-splitbutton-button {
+    flex: 1;
+}
+@media (width > 950px) {
+    :host ::ng-deep .season-page-action-bar .p-button {
+        font-size: clamp(0.65rem, calc(9cqi - 0.45rem), 0.875rem);
+        white-space: nowrap;
+    }
 }
 .season-page-tracklist-tag-area {
     margin-bottom: 0.5rem;
@@ -479,21 +486,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     .tracklist-air-date {
         grid-column: auto;
     }
-    :host ::ng-deep .season-page-action-bar .p-splitbutton {
-        display: flex;
-        width: 100%;
-    }
-    :host ::ng-deep .season-page-action-bar .p-splitbutton .p-splitbutton-button {
-        flex: 1;
-    }
-    :host ::ng-deep .season-page-action-bar .p-splitbutton .p-splitbutton-dropdown {
-        width: auto;
-    }
     .season-page-action-bar {
-        flex-direction: column;
+        grid-auto-flow: row;
     }
     :host ::ng-deep .season-page-action-bar .p-button {
-        width: 100%;
         min-height: 2.75rem;
         justify-content: center;
     }

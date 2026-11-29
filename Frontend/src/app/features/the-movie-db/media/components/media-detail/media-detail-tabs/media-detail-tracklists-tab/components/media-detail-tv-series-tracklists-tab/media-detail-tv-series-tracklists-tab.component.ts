@@ -215,6 +215,7 @@ export class MediaDetailTvSeriesTracklistsTabComponent {
                 const tracklist =
                     options.find((item) => item.id === selectedIds[season.id]) ?? options.at(0) ?? null;
                 const range = tracklist?.tracklistSeason;
+                const showAll = all.has(season.id);
                 const hasBoundaries =
                     !!range && (range.startEpisodeNumber !== null || range.endEpisodeNumber !== null);
                 const sightings = new Map(
@@ -228,15 +229,36 @@ export class MediaDetailTvSeriesTracklistsTabComponent {
                     .filter((episode) =>
                         visibleIds
                             ? visibleIds.has(episode.id)
-                            : all.has(season.id) || !range || inTracklistRange(episode.episodeNumber, range),
+                            : showAll || !range || inTracklistRange(episode.episodeNumber, range),
                     );
                 return {
                     season,
                     options,
                     tracklist,
-                    hasBoundaries,
-                    bulkMenu: this.bulkMenu(tracklist, episodes, sightings),
-                    showAll: all.has(season.id),
+                    tracklistMenu: [
+                        {
+                            label: 'Trackliste anlegen',
+                            icon: 'pi pi-plus',
+                            command: () => this.createTracklist(season.id),
+                        },
+                    ],
+                    tagMenu: tracklist ? this.tagMenu(tracklist) : [],
+                    episodeMenu: [
+                        ...this.bulkMenu(tracklist, episodes, sightings),
+                        {
+                            label: showAll
+                                ? 'Nur Tracklist-Episoden anzeigen'
+                                : 'Alle Episoden anzeigen',
+                            icon: showAll
+                                ? 'pi pi-filter'
+                                : 'pi pi-filter-slash',
+                            disabled: !hasBoundaries,
+                            title: hasBoundaries
+                                ? 'Episodenfilter umschalten'
+                                : 'Keine spezifischen Episoden für diese Trackliste definiert',
+                            command: () => this.toggleEpisodeFilter(season.id),
+                        },
+                    ],
                     identifiers: [
                         { label: 'Tracklist Id', value: String(tracklist?.id ?? '–') },
                         { label: 'Tracklist-Staffel Id', value: String(range?.id ?? '–') },
@@ -269,6 +291,43 @@ export class MediaDetailTvSeriesTracklistsTabComponent {
         return row.episode.id;
     }
 
+    anchorActionMenu(button: SplitButton): void {
+        const trigger: HTMLElement | undefined = button.containerViewChild?.nativeElement;
+        const menu = button.menu?.container;
+        if (!trigger || !menu) return;
+
+        const anchor = `--${menu.id}`;
+        trigger.style.setProperty('anchor-name', anchor);
+        menu.style.setProperty('position-anchor', anchor);
+
+        if (!CSS.supports('width', 'anchor-size(width)')) {
+            // Measure after PrimeNG has moved the popup into the body and positioned it vertically.
+            queueMicrotask(() => {
+                const bounds = trigger.getBoundingClientRect();
+                menu.style.width = `${bounds.width}px`;
+                menu.style.left = `${bounds.left + window.scrollX}px`;
+            });
+        }
+    }
+
+    private tagMenu(tracklist: TracklistResponseDto): MenuItem[] {
+        const items: MenuItem[] = [
+            {
+                label: 'Tag erstellen',
+                icon: 'pi pi-plus',
+                command: () => this.createTag(tracklist),
+            },
+        ];
+        if (tracklist.tags.length) {
+            items.push({
+                label: 'Tags entfernen',
+                icon: 'pi pi-times',
+                command: () => this.unlinkTags(tracklist),
+            });
+        }
+        return items;
+    }
+
     private bulkMenu(
         tracklist: TracklistResponseDto | null,
         episodes: MediaSeasonEpisodeDetailResponseDto[],
@@ -283,18 +342,18 @@ export class MediaDetailTvSeriesTracklistsTabComponent {
         };
         return [
             {
-                label: 'Episoden auswählen und bearbeiten',
-                disabled: !ids.length,
+                label: 'Auswählen und bearbeiten',
+                disabled: this.tagBusy() || !ids.length,
                 command: () => start('edit'),
             },
             {
-                label: 'Episoden auswählen und entfernen',
-                disabled: !ids.some((id) => sightings.has(id)),
+                label: 'Auswählen und entfernen',
+                disabled: this.tagBusy() || !ids.some((id) => sightings.has(id)),
                 command: () => start('remove'),
             },
             {
-                label: 'Episoden auswählen und ohne Datum hinzufügen',
-                disabled: !ids.some((id) => !sightings.has(id)),
+                label: 'Auswählen und ohne Datum hinzufügen',
+                disabled: this.tagBusy() || !ids.some((id) => !sightings.has(id)),
                 command: () => start('add'),
             },
         ];

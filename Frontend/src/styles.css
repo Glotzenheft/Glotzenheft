@@ -1705,3 +1705,18 @@ p {
 .p-tieredmenu-mobile.p-tieredmenu-overlay {
     position: absolute;
 }
+
+.p-tieredmenu-overlay.season-action-menu {
+    box-sizing: border-box;
+    min-width: 0;
+    border-color: var(--p-button-outlined-primary-border-color, var(--link--color));
+    overflow-wrap: anywhere;
+}
+
+@supports (width: anchor-size(width)) {
+    .p-tieredmenu-overlay.season-action-menu {
+        /* PrimeNG writes an inline left coordinate when opening the popup. */
+        left: anchor(left) !important;
+        width: anchor-size(width);
+    }
+}

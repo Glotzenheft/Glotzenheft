@@ -105,7 +105,7 @@ describe('Bulk episode selection in the series tracklists tab', () => {
     }
     function select(action: string) {
         click('Episodenaktionen auswählen');
-        click('Episoden auswählen und ' + action, '.p-menuitem-link, .p-tieredmenu-item-link');
+        click('Auswählen und ' + action, '.p-menuitem-link, .p-tieredmenu-item-link');
     }
     function checks() {
         return Array.from<HTMLInputElement>(
@@ -129,11 +129,43 @@ describe('Bulk episode selection in the series tracklists tab', () => {
         expect(getComputedStyle(menu).position).toBe('absolute');
     }));
 
+    it('keeps both edges of each open action menu aligned as the grid spacing changes', fakeAsync(() => {
+        start();
+        const bar: HTMLElement = fixture.nativeElement.querySelector('.season-page-action-bar');
+        const actions = ['Tracklistenaktionen auswählen', 'Tagaktionen auswählen', 'Episodenaktionen auswählen'];
+        for (const label of actions) {
+            const button = find(label).closest('.p-splitbutton')!;
+            click(label);
+            const menu = document.getElementById(find(label).getAttribute('aria-controls')!)!;
+            for (const gap of ['0.5rem', '1.75rem']) {
+                bar.style.columnGap = gap;
+                const bounds = button.getBoundingClientRect();
+                const popup = menu.getBoundingClientRect();
+                expect(bounds.width).withContext(label).toBeGreaterThan(0);
+                expect(popup.left).withContext(label).toBeCloseTo(bounds.left, 0);
+                expect(popup.right).withContext(label).toBeCloseTo(bounds.right, 0);
+            }
+            click(label);
+            bar.style.removeProperty('column-gap');
+        }
+    }));
+
     it('opens the bounded editor or precisely the selected out-of-range episodes and keeps selection on cancel', fakeAsync(() => {
         start();
-        click('Alle Episoden anzeigen');
-        const bar = fixture.nativeElement.querySelector('.season-page-action-bar');
-        expect(bar.firstElementChild.tagName.toLowerCase()).toBe('p-splitbutton');
+        click('Episodenaktionen auswählen');
+        click('Alle Episoden anzeigen', '.p-tieredmenu-item-link');
+        const bar: HTMLElement = fixture.nativeElement.querySelector(
+            '.season-page-action-bar',
+        );
+        expect(
+            Array.from(bar.querySelectorAll('.p-splitbutton-button'), (el) =>
+                el.textContent?.trim(),
+            ),
+        ).toEqual([
+            'Trackliste bearbeiten',
+            'Tags verknüpfen',
+            'Episoden bearbeiten',
+        ]);
         click('Episoden bearbeiten');
         expect(open.calls.mostRecent().args[1].data.season.id).toBe(50);
         expect(open.calls.mostRecent().args[1].data.selectedIds).toBeUndefined();
