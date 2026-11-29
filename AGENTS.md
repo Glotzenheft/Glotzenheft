@@ -1,0 +1,142 @@
+# Glotzenheft – Hinweise für KI-Agenten
+
+## Projekt
+Glotzenheft ist eine Webanwendung zum Verwalten von Filmen,
+Serien, Tracklisten und gesehenen Episoden.
+Nutzer können Bewertungen vergeben und ihre Sehzeit auswerten.
+
+## Technologien
+- Frontend: Angular mit PrimeNG
+- Backend: Symfony mit PHP
+- Datenbank: MariaDB mit Doctrine ORM
+- Externe Mediendaten: TMDB
+
+Die genauen Versionen stehen in package.json und composer.json.
+
+## Architektur
+- Controller übernehmen HTTP-Eingaben und HTTP-Antworten.
+- Geschäftslogik gehört in Services.
+- Datenbankabfragen gehören in Repositories.
+- Verwende DTOs für strukturierte und validierte API-Eingaben.
+- Orientiere dich an bestehenden Implementierungen im Projekt.
+
+## Fachliche Besonderheiten
+- Ein Medium kann in mehreren Tracklisten vorkommen.
+- Der Sehfortschritt gehört zur jeweiligen Trackliste.
+- Achte bei Doctrine-Beziehungen auf die Auswirkungen
+  von cascade und orphanRemoval.
+- Vermeide zirkuläre Referenzen bei der Serialisierung.
+
+## Frontend
+- Nutze vorhandene PrimeNG-Komponenten, sofern sie passen.
+- Oberflächentexte sind auf Deutsch.
+- Datumsanzeigen verwenden das Format TT.MM.JJJJ.
+- Berücksichtige bei Datumsänderungen die Zeitzonensemantik
+  der API. Wandle lokale Eingaben nicht ungeprüft mit
+  toISOString() um.
+
+## Arbeitsweise
+- Lies vor Änderungen die betroffenen Dateien und ihre Aufrufer.
+- Halte Änderungen auf die konkrete Aufgabe begrenzt.
+- Behalte unabhängige Änderungen des Nutzers bei.
+- Ergänze neue Abhängigkeiten nur mit nachvollziehbarer Begründung.
+- Bearbeite keine generierten Dateien oder Abhängigkeitsordner.
+
+## Validierung
+- Prüfe Änderungen mit den passenden vorhandenen Tests.
+- Ergänze bei behobenen Logikfehlern einen Regressionstest,
+  sofern das im vorhandenen Testaufbau sinnvoll möglich ist.
+- Führe Datenbanktests ausschließlich gegen die Testdatenbank aus.
+- Nenne nicht ausführbare Prüfungen und den Grund dafür.
+
+## Kommunikation
+- Antworte auf Deutsch.
+- Erkläre zum Abschluss kurz, was geändert und geprüft wurde.
+- Weise auf verbleibende Fehler oder offene Punkte hin.
+
+## Git-Abschluss vorbereiten
+
+Wenn der Nutzer „Führe die Order 66 aus“ oder „Bereite das Endgame vor“ sagt, führe den folgenden
+Ablauf für die Änderungen aus dem aktuellen Chat aus.
+
+### 1. Änderungen und Git-Status prüfen
+- Prüfe den aktuellen Branch, den Working Tree, den Staging-Bereich
+  und die relevante Commit-Historie.
+- Ermittle, welche Änderungen aus diesem Chat bereits committed
+  wurden und welche noch offen sind.
+- Berücksichtige ausschließlich Änderungen aus diesem Chat.
+  Ordne bereits vorhandene oder fremde Änderungen nicht ungeprüft
+  diesem Chat zu.
+- Schlage keine neuen Commits für bereits committed Änderungen vor.
+- Falls sich die Zuordnung nicht zuverlässig feststellen lässt,
+  benenne die Unsicherheit und frage bei Bedarf gezielt nach.
+
+### 2. Branchname
+- Falls der aktuelle Branch main oder master ist, schlage einen
+  passenden englischen Branchnamen vor.
+- Verwende ein Präfix wie feat/, fix/, refactor/ oder docs/
+  und einen kurzen Namen in kebab-case.
+- Falls bereits ein Arbeitsbranch aktiv ist, nenne diesen.
+
+### 3. Commit-Vorschläge
+- Erstelle englische Commit Messages im Conventional-Commit-Format:
+  <type>(<optional-scope>): <description>
+- Teile offene Änderungen bei Bedarf in mehrere logisch
+  zusammengehörige Commits auf.
+- Liste für jeden Commit die zugehörigen Dateien mit ihren
+  repository-relativen Pfaden auf.
+- Falls Änderungen derselben Datei zu verschiedenen Commits gehören,
+  beschreibe die jeweils zu stagenden Abschnitte.
+- Gib jede Commit Message in einem eigenen kopierbaren Codeblock aus.
+- Falls alle Änderungen bereits committed sind, sage das ausdrücklich.
+
+### 4. PR-Titel und PR-Beschreibung
+- Erstelle einen englischen PR-Titel und eine englische
+  PR-Beschreibung in getrennten kopierbaren Codeblöcken.
+- Prüfe, soweit möglich, den gesamten PR-Diff gegenüber dem
+  Zielbranch. Nimm main oder master nicht ungeprüft als Zielbranch an.
+- Berücksichtige die zum PR gehörenden bereits committed Änderungen
+  und die noch vorgesehenen Commits.
+- Beschreibe den endgültigen Stand: welches Problem gelöst wird,
+  welches Verhalten sich ändert und wie die Änderungen geprüft wurden.
+- Halte den Umfang der Beschreibung passend zur Änderung.
+- Verwende innerhalb des PR-Beschreibungs-Codeblocks GitHub-Flavored
+  Markdown mit echten Überschriften (`##`) und kurzen Absätzen oder Listen.
+- Verwende standardmäßig diese englischen Abschnitte in dieser Reihenfolge:
+  - `## Summary`: Ein bis zwei Sätze zum Problem, zum Zweck der Änderung
+    und zum resultierenden Verhalten.
+  - `## Changes`: Kurze Stichpunkte zu den wesentlichen Änderungen.
+    Beschreibe zusammengehörige Verhaltensänderungen statt jede Datei
+    einzeln aufzulisten. Wiederhole nicht nur die Summary.
+  - `## Verification`: Kurze Stichpunkte zu tatsächlich ausgeführten
+    Builds, Tests oder manuellen Prüfungen und deren Ergebnissen.
+    Benenne relevante nicht ausgeführte Prüfungen ausdrücklich.
+- Nutze diese Struktur auch bei kleinen funktionalen Änderungen und
+  Bugfixes. Wenige geänderte Dateien oder Codezeilen sind allein kein
+  Grund, auf Überschriften zu verzichten. Die Abschnitte dürfen kurz sein.
+- Nur bei rein redaktionellen Kleinigkeiten, etwa einem einzelnen
+  Tippfehler, darf `## Changes` entfallen, wenn es die Summary nur
+  wiederholen würde. Behalte `## Summary` und `## Verification` bei;
+  benenne auch dort ehrlich, wenn keine Prüfungen ausgeführt wurden.
+- Ergänze weitere Abschnitte wie `## Breaking Changes`, `## Migration`
+  oder `## Notes` nur, wenn dazu relevante Informationen vorliegen.
+  Lasse leere Abschnitte und Platzhalter weg.
+- Formatiere Dateipfade, Befehle und technische Bezeichner mit Backticks.
+  Verwende einfache Aufzählungen; vermeide dekorative Emojis und
+  verschachtelte Listen, sofern sie keinen Mehrwert bieten.
+- Beachte eine vorhandene PR-Vorlage. Deren Überschriften und Pflichtfelder
+  haben Vorrang vor der Standardstruktur; ordne die Informationen dort
+  passend ein und vermeide doppelte Abschnitte.
+- Behaupte keine Tests oder Ergebnisse, die nicht tatsächlich
+  ausgeführt beziehungsweise beobachtet wurden.
+- Kennzeichne nicht ausgeführte Prüfungen und relevante offene Punkte.
+
+### 5. Ausgabe und Grenzen
+- Reihenfolge: Git-Status, Branchname, Commit-Vorschläge,
+  PR-Titel, PR-Beschreibung.
+- Erläuterungen auf Deutsch; Branchname, Commit Messages,
+  PR-Titel und PR-Beschreibung auf Englisch.
+- Erstelle ausschließlich Vorschläge.
+- Lege keinen Branch an, ändere den Staging-Bereich nicht,
+  committe und pushe nichts und öffne keinen PR,
+  sofern der Nutzer diese Aktionen nicht zusätzlich beauftragt.
