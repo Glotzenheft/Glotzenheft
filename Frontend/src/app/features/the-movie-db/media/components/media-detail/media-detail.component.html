@@ -30,9 +30,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     } @else if (viewState.data) {
         @let data = viewState.data;
         @let mediaData = data.media;
-        <div class="media-detail-backdrop"
-             [style.--bg-image]="'url(' + backdropPath + mediaData.backdropPath + ')'">
-        </div>
+        @if (mediaData.backdropPath) {
+            <div class="media-detail-backdrop"
+                 [style.--bg-image]="'url(' + backdropPath + mediaData.backdropPath + ')'">
+            </div>
+        }
         <header class="media-detail-header">
             <h1 #mediaTitleElement
                 class="media-detail-title"
