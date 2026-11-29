@@ -52,8 +52,36 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 .media-detail-meta-poster {
     position: relative;
-    flex: 0 0 267px;
-    aspect-ratio: 2 / 3;
+    flex: none;
+    width: min(267px, 100%);
+    aspect-ratio: 267 / 400;
+}
+
+.media-detail-meta-poster > p-image {
+    display: block;
+}
+
+.media-detail-meta-poster > p-image,
+:host ::ng-deep .media-detail-meta-poster .p-image,
+.media-detail-meta-poster img,
+.media-detail-meta-poster .image-error-fallback2 {
+    width: 100%;
+    height: 100%;
+}
+
+.media-detail-meta-poster .image-error-fallback2 {
+    max-width: none;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+
+.media-detail-meta-poster > p-progressSpinner {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
 }
 
 .media-detail-poster-rating-wrapper {
@@ -489,10 +517,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         height: 400px;
         flex-direction: row;
         gap: 1rem;
-    }
-
-    .media-detail-meta-poster {
-        height: 100%;
     }
 
     .media-detail-bottom-area {
