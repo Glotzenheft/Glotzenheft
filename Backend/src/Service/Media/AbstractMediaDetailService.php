@@ -111,6 +111,12 @@ abstract class AbstractMediaDetailService
 
             if ($media instanceof Media)
             {
+                if ($media->getType() !== $this->getMediaType()
+                    || ($dto->getTmdbId() !== null && $dto->getTmdbId() !== $media->getTmdbID()))
+                {
+                    throw new NotFoundHttpException('Media not found.');
+                }
+
                 return $media;
             }
         }
