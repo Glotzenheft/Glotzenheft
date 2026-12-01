@@ -72,7 +72,7 @@ class MediaRepository extends ServiceEntityRepository
             ->addSelect('seasons', 'episodes', 'genres')
 
             ->where('media.type = :type')
-            ->andWhere('media.tmdbId = :tmdbId')
+            ->andWhere('media.tmdbID = :tmdbId')
             ->setParameter('type', $type)
             ->setParameter('tmdbId', $tmdbId)
 

@@ -43,7 +43,7 @@ final class MediaDetailLookupTest extends KernelTestCase
 
     protected function setUp(): void
     {
-        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $this->entityManager = MediaDetailLookupTest::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->beginTransaction();
 
         $this->user = (new User())
@@ -69,12 +69,21 @@ final class MediaDetailLookupTest extends KernelTestCase
         parent::tearDown();
     }
 
-    
+    public function testTmdbIdSharedByMovieAndSeriesResolvesByType(): void
+    {
+        $movie = MediaDetailLookupTest::getContainer()->get(MovieDetailService::class)
+            ->getMovieDetails(new MovieDetailDto(tmdbId: $this->tmdbId), $this->user);
+        $series = MediaDetailLookupTest::getContainer()->get(TVSeriesDetailService::class)
+            ->getTVSeriesDetails(new TVSeriesDetailDto(tmdbId: $this->tmdbId), $this->user);
+
+        self::assertSame($this->movie->getId(), $movie->media->id);
+        self::assertSame($this->series->getId(), $series->media->id);
+    }
 
     public function testMovieEndpointRejectsLocalSeriesIdEvenWithMatchingTmdbId(): void
     {
         $this->expectException(NotFoundHttpException::class);
-        static::getContainer()->get(MovieDetailService::class)->getMovieDetails(
+        MediaDetailLookupTest::getContainer()->get(MovieDetailService::class)->getMovieDetails(
             new MovieDetailDto(mediaId: $this->series->getId(), tmdbId: $this->tmdbId),
             $this->user
         );
@@ -83,7 +92,7 @@ final class MediaDetailLookupTest extends KernelTestCase
     public function testSeriesEndpointRejectsLocalMovieId(): void
     {
         $this->expectException(NotFoundHttpException::class);
-        static::getContainer()->get(TVSeriesDetailService::class)->getTVSeriesDetails(
+        MediaDetailLookupTest::getContainer()->get(TVSeriesDetailService::class)->getTVSeriesDetails(
             new TVSeriesDetailDto(mediaId: $this->movie->getId()),
             $this->user
         );
@@ -92,7 +101,7 @@ final class MediaDetailLookupTest extends KernelTestCase
     public function testConflictingLocalAndTmdbIdsAreRejected(): void
     {
         $this->expectException(NotFoundHttpException::class);
-        static::getContainer()->get(MovieDetailService::class)->getMovieDetails(
+        MediaDetailLookupTest::getContainer()->get(MovieDetailService::class)->getMovieDetails(
             new MovieDetailDto(mediaId: $this->movie->getId(), tmdbId: $this->tmdbId + 1),
             $this->user
         );
