@@ -28,6 +28,12 @@ use App\Model\Request\Movie\MovieDetailDto;
 use App\Model\Request\TV\TVSeriesDetailDto;
 use App\Service\TMDB\Movies\MovieDetailService;
 use App\Service\TMDB\TVSeries\TVSeriesDetailService;
+use App\TmdbApi\Api\TVApi;
+use App\TmdbApi\Model\ExternalIdsModel;
+use App\TmdbApi\Model\TvSeasonDetails200Response;
+use App\TmdbApi\Model\TvSeasonDetails200ResponseEpisodesInner;
+use App\TmdbApi\Model\TvSeriesDetails200Response;
+use App\TmdbApi\Model\TvSeriesDetails200ResponseSeasonsInner;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -105,6 +111,45 @@ final class MediaDetailLookupTest extends KernelTestCase
             new MovieDetailDto(mediaId: $this->movie->getId(), tmdbId: $this->tmdbId + 1),
             $this->user
         );
+    }
+
+    public function testRefreshIncludesNewSeasonAndEpisodesInSameDetailResponse(): void
+    {
+        $this->series->setUpdatedAt(new DateTimeImmutable('-10 minutes'));
+        $tvApi = $this->createMock(TVApi::class);
+        $tvApi->expects(self::once())->method('tvSeriesDetails')
+            ->willReturn(new TvSeriesDetails200Response([
+                'id' => $this->tmdbId,
+                'name' => 'Serie',
+                'original_name' => 'Serie',
+                'original_language' => 'de',
+                'external_ids' => new ExternalIdsModel(),
+                'number_of_seasons' => 1,
+                'number_of_episodes' => 2,
+                'seasons' => [new TvSeriesDetails200ResponseSeasonsInner(['id' => 42, 'season_number' => 1])],
+            ]));
+        $tvApi->expects(self::once())->method('tvSeasonDetails')
+            ->willReturn(new TvSeasonDetails200Response([
+                'id' => 42,
+                'season_number' => 1,
+                'name' => 'Staffel 1',
+                'episodes' => [
+                    new TvSeasonDetails200ResponseEpisodesInner(['id' => 81, 'episode_number' => 1, 'name' => 'Pilot']),
+                    new TvSeasonDetails200ResponseEpisodesInner(['id' => 82, 'episode_number' => 2, 'name' => 'Wiedersehen']),
+                ],
+            ]));
+        $container = self::getContainer();
+        $container->set(TVApi::class, $tvApi);
+
+        $response = $container->get(TVSeriesDetailService::class)->getTVSeriesDetails(
+            new TVSeriesDetailDto(mediaId: $this->series->getId()),
+            $this->user
+        );
+
+        self::assertCount(1, $response->media->seasons);
+        $season = $response->media->seasons[0];
+        self::assertSame(42, $season->tmdbSeasonId);
+        self::assertSame([81, 82], array_column($season->episodes, 'tmdbEpisodeId'));
     }
 
     private function createMedia(MediaType $type): Media

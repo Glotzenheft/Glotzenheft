@@ -96,9 +96,8 @@ readonly class TVSeriesSeasonService
             $isNewSeason = !$season instanceof Season;
             if ($isNewSeason)
             {
-                $season = (new Season())
-                    ->setMedia($media)
-                    ->setTmdbSeasonID($response->getId());
+                $season = (new Season())->setTmdbSeasonID($response->getId());
+                $media->addSeason($season);
             }
 
             $isSeasonChanged = $isNewSeason;
