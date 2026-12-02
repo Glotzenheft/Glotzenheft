@@ -41,6 +41,9 @@ Die genauen Versionen stehen in package.json und composer.json.
 - Behalte unabhängige Änderungen des Nutzers bei.
 - Ergänze neue Abhängigkeiten nur mit nachvollziehbarer Begründung.
 - Bearbeite keine generierten Dateien oder Abhängigkeitsordner.
+- Die bestehende Backup-Funktion soll grundlegend überarbeitet werden.
+  Bis dahin bleiben Anpassungen an Backup-Export und -Import bei
+  anderen Features außerhalb des Auftrags.
 
 ## Validierung
 - Prüfe Änderungen mit den passenden vorhandenen Tests.
