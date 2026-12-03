@@ -23,6 +23,7 @@ namespace App\Service\TMDB\TVSeries;
 use App\Entity\Episode;
 use App\Entity\Media;
 use App\Entity\Season;
+use App\Message\Media\VerifyMissingTmdbItem;
 use App\Model\Request\TV\TVSeasonDetailDto;
 use App\Service\Traits\UpdateHelperTrait;
 use App\TmdbApi\Api\TVApi;
@@ -59,8 +60,11 @@ readonly class TVSeriesSeasonService
         );
     }
 
-    /** @param TvSeriesDetails200ResponseSeasonsInner[] $seasons */
-    public function syncSeasons(Media $media, array $seasons, string $language): void
+    /**
+     * @param TvSeriesDetails200ResponseSeasonsInner[] $seasons
+     * @return VerifyMissingTmdbItem[]
+     */
+    public function syncSeasons(Media $media, array $seasons, string $language): array
     {
         $episodesById = [];
         foreach ($media->getSeasons() as $existingSeason) {
@@ -74,7 +78,7 @@ readonly class TVSeriesSeasonService
         foreach ($seasons as $summary) {
             if (!$summary instanceof TvSeriesDetails200ResponseSeasonsInner || $summary->getId() <= 0
                 || $summary->getSeasonNumber() === null || isset($summariesById[$summary->getId()])) {
-                return;
+                return [];
             }
             $summariesById[$summary->getId()] = $summary;
             if ($summary->getSeasonNumber() > 0) {
@@ -83,7 +87,7 @@ readonly class TVSeriesSeasonService
         }
         // TMDB excludes season zero (specials) from number_of_seasons.
         if ($regularSeasonCount < $media->getNumberOfSeasons()) {
-            return;
+            return [];
         }
 
         $seenEpisodeIds = [];
@@ -96,15 +100,22 @@ readonly class TVSeriesSeasonService
             }
         }
 
+        $messages = [];
         foreach ($media->getSeasons() as $season) {
             $id = $season->getTmdbSeasonID();
             $season->recordTmdbPresence(isset($summariesById[$id]));
+            if (($token = $season->requestTmdbVerification()) !== null) {
+                $messages[] = new VerifyMissingTmdbItem($season->getId(), isEpisode: false, token: $token);
+            }
             $visibleEpisodes = 0;
             foreach ($season->getEpisodes() as $episode) {
                 // A moved episode keeps its original owner until the archive workflow is implemented.
                 $seen = isset($seenEpisodeIds[$episode->getTmdbEpisodeID()]);
                 if ($seen || isset($completeSeasons[$id])) {
                     $episode->recordTmdbPresence($seen);
+                }
+                if (($token = $episode->requestTmdbVerification()) !== null) {
+                    $messages[] = new VerifyMissingTmdbItem($episode->getId(), isEpisode: true, token: $token);
                 }
                 if ($episode->getTmdbMissingSince() === null) {
                     ++$visibleEpisodes;
@@ -114,6 +125,8 @@ readonly class TVSeriesSeasonService
                 $season->setEpisodeCount($visibleEpisodes);
             }
         }
+
+        return $messages;
     }
 
     /**

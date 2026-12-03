@@ -28,6 +28,32 @@ trait TmdbAvailabilityTrait
     #[ORM\Column(nullable: true)]
     private ?DateTimeImmutable $tmdbMissingSince = null;
 
+    #[ORM\Column(length: 32, nullable: true)]
+    private ?string $tmdbVerificationToken = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?DateTimeImmutable $tmdbMissingConfirmedAt = null;
+
+    public function getTmdbMissingConfirmedAt(): ?DateTimeImmutable
+    {
+        return $this->tmdbMissingConfirmedAt;
+    }
+
+    public function requestTmdbVerification(): ?string
+    {
+        if ($this->tmdbMissingSince === null || $this->tmdbVerificationToken !== null || $this->tmdbMissingConfirmedAt !== null) {
+            return null;
+        }
+
+        return $this->tmdbVerificationToken = bin2hex(random_bytes(16));
+    }
+
+    public function confirmTmdbAbsence(): void
+    {
+        $this->tmdbMissingConfirmedAt = new DateTimeImmutable();
+        $this->tmdbVerificationToken = null;
+    }
+
     public function getTmdbMissingSince(): ?DateTimeImmutable
     {
         return $this->tmdbMissingSince;
@@ -37,6 +63,8 @@ trait TmdbAvailabilityTrait
     {
         if ($present) {
             $this->tmdbMissingSince = null;
+            $this->tmdbVerificationToken = null;
+            $this->tmdbMissingConfirmedAt = null;
         } else {
             $this->tmdbMissingSince ??= new DateTimeImmutable();
         }

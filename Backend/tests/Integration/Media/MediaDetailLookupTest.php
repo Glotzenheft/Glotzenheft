@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Media;
 
+use App\Entity\Episode;
 use App\Entity\Media;
 use App\Entity\Season;
 use App\Entity\Tracklist;
@@ -31,6 +32,7 @@ use App\Enum\MediaType;
 use App\Enum\SecurityQuestions;
 use App\Enum\TracklistStatus;
 use App\Enum\TracklistTagType;
+use App\Message\Media\VerifyMissingTmdbItem;
 use App\Model\Request\Movie\MovieDetailDto;
 use App\Model\Request\TV\TVSeriesDetailDto;
 use App\Model\Response\Media\MediaResponseDto;
@@ -52,6 +54,9 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 
 final class MediaDetailLookupTest extends KernelTestCase
 {
@@ -292,6 +297,173 @@ final class MediaDetailLookupTest extends KernelTestCase
             self::assertSame($initial->episodes[0]->id, $response->media->seasons[0]->episodes[0]->id);
             self::assertSame(1, $response->media->seasons[0]->episodeCount);
         }
+    }
+
+    /** @dataProvider missingItems */
+    public function testWorkerConfirmsAbsenceOnlyOnceAndSyncCanRestoreIt(bool $isEpisode): void
+    {
+        $tmdb = $this->mockTmdb();
+        [$item, $message] = $this->queueMissingItem($tmdb, $isEpisode);
+        $tmdb->append(new Response(404), $this->tmdbJson([
+            'id' => $this->tmdbId, 'number_of_seasons' => 1,
+            'seasons' => [['id' => 43, 'season_number' => 1, 'episode_count' => 1]],
+        ]));
+        if ($isEpisode) {
+            $tmdb->append($this->tmdbJson(['id' => 43, 'episodes' => [['id' => 82, 'episode_number' => 1]]]));
+        }
+        $this->deliver($message);
+        $this->entityManager->refresh($item);
+        self::assertNotNull($item->getTmdbMissingSince());
+        self::assertNotNull($item->getTmdbMissingConfirmedAt());
+        $this->deliver($message); // Redelivery must work with no more HTTP responses available.
+
+        $this->refreshSeries($tmdb, [['id' => 42, 'season_number' => 1]], [
+            'id' => 42, 'season_number' => 1, 'episodes' => [['id' => 81, 'episode_number' => 1]],
+        ]);
+        $this->entityManager->refresh($item);
+        self::assertNull($item->getTmdbMissingConfirmedAt());
+        self::assertNull($item->getTmdbMissingSince());
+    }
+
+    /** @dataProvider missingItems */
+    public function testWorkerRestoresItemFoundByTheDetailRequest(bool $isEpisode): void
+    {
+        $tmdb = $this->mockTmdb();
+        [$item, $message] = $this->queueMissingItem($tmdb, $isEpisode);
+        $tmdb->append($this->tmdbJson(['id' => $isEpisode ? 81 : 42]));
+        $this->deliver($message);
+        $this->entityManager->refresh($item);
+        self::assertNull($item->getTmdbMissingSince());
+        self::assertNull($item->getTmdbMissingConfirmedAt());
+        if ($item instanceof Episode) {
+            self::assertSame(1, $item->getSeason()->getEpisodeCount());
+        }
+    }
+
+    public static function missingItems(): iterable
+    {
+        yield 'episode' => [true];
+        yield 'season' => [false];
+    }
+
+    public function testReusedEpisodeNumberDoesNotConfirmAbsenceOfAMovedEpisode(): void
+    {
+        $tmdb = $this->mockTmdb();
+        [$episode, $message] = $this->queueMissingItem($tmdb, true);
+        $originalSeason = $episode->getSeason();
+        $tmdb->append(
+            $this->tmdbJson(['id' => 82]),
+            $this->tmdbJson(['id' => $this->tmdbId, 'number_of_seasons' => 1, 'seasons' => [
+                ['id' => 43, 'season_number' => 1, 'episode_count' => 1],
+            ]]),
+            $this->tmdbJson(['id' => 43, 'episodes' => [['id' => 81, 'episode_number' => 13]]]),
+        );
+        $this->deliver($message);
+        $this->entityManager->refresh($episode);
+        self::assertNull($episode->getTmdbMissingSince());
+        self::assertSame($originalSeason, $episode->getSeason());
+    }
+
+    public function testWorkerRecognizesARenumberedSeasonById(): void
+    {
+        $tmdb = $this->mockTmdb();
+        [$season, $message] = $this->queueMissingItem($tmdb, false);
+        $tmdb->append(new Response(404), $this->tmdbJson([
+            'id' => $this->tmdbId, 'number_of_seasons' => 1,
+            'seasons' => [['id' => 42, 'season_number' => 2]],
+        ]));
+        $this->deliver($message);
+        $this->entityManager->refresh($season);
+        self::assertNull($season->getTmdbMissingSince());
+        self::assertNull($season->getTmdbMissingConfirmedAt());
+    }
+
+    public function testOldMessageCannotConfirmANewMarkOrOverwriteAConcurrentReturn(): void
+    {
+        $tmdb = $this->mockTmdb();
+        [$season, $old] = $this->queueMissingItem($tmdb, false);
+        $this->refreshSeries($tmdb, [['id' => 42, 'season_number' => 1]], ['id' => 42, 'season_number' => 1, 'episodes' => []]);
+        $this->deliver($old); // Foreground sync already cleared the mark. No HTTP call.
+        $this->refreshSeries($tmdb, []);
+        $messages = $this->queuedChecks($season);
+        self::assertCount(2, $messages);
+        $new = $messages[0]->token === $old->token ? $messages[1] : $messages[0];
+        $this->deliver($old);
+        $tmdb->append(new Response(404), function () use ($season): Response {
+            $season->recordTmdbPresence(true);
+            $this->entityManager->flush();
+            return $this->tmdbJson(['id' => $this->tmdbId, 'number_of_seasons' => 0, 'seasons' => []]);
+        });
+        $this->deliver($new);
+        $this->entityManager->refresh($season);
+        self::assertNull($season->getTmdbMissingSince());
+        self::assertNull($season->getTmdbMissingConfirmedAt());
+    }
+
+    public function testInconclusiveResponsesLeaveTheMessageRetryable(): void
+    {
+        $tmdb = $this->mockTmdb();
+        [$episode, $message] = $this->queueMissingItem($tmdb, true);
+        $tmdb->append(new Response(503), new Response(404), $this->tmdbJson([
+            'id' => $this->tmdbId, 'number_of_seasons' => 1, 'seasons' => [['id' => 42, 'season_number' => 1, 'episode_count' => 1]],
+        ]), $this->tmdbJson(['id' => 42, 'episodes' => []]));
+        foreach ([503, 0] as $expectedCode) {
+            try {
+                $this->deliver($message);
+                self::fail('An inconclusive response must be retried by Messenger.');
+            } catch (HandlerFailedException $exception) {
+                self::assertSame($expectedCode, $exception->getPrevious()->getCode());
+            }
+            $this->entityManager->refresh($episode);
+            self::assertNotNull($episode->getTmdbMissingSince());
+            self::assertNull($episode->getTmdbMissingConfirmedAt());
+        }
+        $tmdb->append($this->tmdbJson(['id' => 81]));
+        $this->deliver($message);
+        self::assertNull($episode->getTmdbMissingSince());
+    }
+
+    /** @return array{Episode|Season, VerifyMissingTmdbItem} */
+    private function queueMissingItem(MockHandler $tmdb, bool $isEpisode): array
+    {
+        $summary = [['id' => 42, 'season_number' => 1]];
+        $this->refreshSeries($tmdb, $summary, ['id' => 42, 'season_number' => 1, 'episodes' => [['id' => 81, 'episode_number' => 1]]]);
+        $season = $this->series->getSeasons()->first();
+        $item = $isEpisode ? $season->getEpisodes()->first() : $season;
+        if ($isEpisode) {
+            $this->refreshSeries($tmdb, $summary, ['id' => 42, 'season_number' => 1, 'episodes' => []]);
+            $this->refreshSeries($tmdb, $summary, ['id' => 42, 'season_number' => 1, 'episodes' => []]);
+        } else {
+            $this->refreshSeries($tmdb, []);
+            $this->refreshSeries($tmdb, []);
+        }
+        $messages = $this->queuedChecks($item);
+        self::assertCount(1, $messages);
+        return [$item, $messages[0]];
+    }
+
+    /** @return VerifyMissingTmdbItem[] */
+    private function queuedChecks(Episode|Season $item): array
+    {
+        $messages = [];
+        foreach (self::getContainer()->get('messenger.transport.async')->all() as $envelope) {
+            $message = $envelope->getMessage();
+            if ($message instanceof VerifyMissingTmdbItem && $message->localId === $item->getId()
+                && $message->isEpisode === ($item instanceof Episode)) {
+                $messages[] = $message;
+            }
+        }
+        return $messages;
+    }
+
+    private function deliver(VerifyMissingTmdbItem $message): void
+    {
+        self::getContainer()->get(MessageBusInterface::class)->dispatch($message, [new ReceivedStamp('async')]);
+    }
+
+    private function tmdbJson(array $data): Response
+    {
+        return new Response(200, [], json_encode($data, JSON_THROW_ON_ERROR));
     }
 
     private function mockTmdb(): MockHandler

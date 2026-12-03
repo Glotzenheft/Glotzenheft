@@ -37,8 +37,12 @@ class MediaRepository extends ServiceEntityRepository
         parent::__construct($registry, Media::class);
     }
 
-    /** @param Closure(): Media $sync */
-    public function withTvSeriesSyncLock(int $tmdbId, Closure $sync): Media
+    /**
+     * @template T
+     * @param Closure(): T $sync
+     * @return T
+     */
+    public function withTvSeriesSyncLock(int $tmdbId, Closure $sync): mixed
     {
         // The first import has no media row to lock yet. All app instances share this MariaDB lock.
         $connection = $this->getEntityManager()->getConnection();

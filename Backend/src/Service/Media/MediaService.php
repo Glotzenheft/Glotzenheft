@@ -23,6 +23,7 @@ namespace App\Service\Media;
 use App\Entity\Media;
 use App\Entity\TMDBGenre;
 use App\Enum\MediaType;
+use App\Message\Media\VerifyMissingTmdbItem;
 use App\Model\Request\Media\MediaIdDto;
 use App\Repository\MediaRepository;
 use App\Service\TMDB\TVSeries\TVSeriesSeasonService;
@@ -36,6 +37,7 @@ use DateTime;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 readonly class MediaService
 {
@@ -47,6 +49,7 @@ readonly class MediaService
         private MediaRepository $mediaRepository,
         private TVApi $tvApi,
         private MoviesApi $moviesApi,
+        private MessageBusInterface $messageBus,
     ){}
 
     /**
@@ -135,15 +138,21 @@ readonly class MediaService
                 }
             }
 
-            $this->syncTvSeries($media, $language);
+            $messages = $this->syncTvSeries($media, $language);
             $media->setUpdatedAt(new DateTimeImmutable());
-            $this->entityManager->flush();
+            // The async Doctrine transport uses this connection: marks and messages commit together.
+            $this->entityManager->wrapInTransaction(function () use ($messages): void {
+                foreach ($messages as $message) {
+                    $this->messageBus->dispatch($message);
+                }
+            });
 
             return $media;
         });
     }
 
-    private function syncTvSeries(Media $media, string $language): void
+    /** @return VerifyMissingTmdbItem[] */
+    private function syncTvSeries(Media $media, string $language): array
     {
         $tvDetails = $this->tvApi->tvSeriesDetails(
             series_id: $media->getTmdbID(),
@@ -156,7 +165,7 @@ readonly class MediaService
         }
         $seasons = $tvDetails->getSeasons();
         if ($seasons === null && $media->getId() !== null) {
-            return;
+            return [];
         }
 
         $isChanged = $this->populateMediaFromTmdbData(
@@ -169,8 +178,9 @@ readonly class MediaService
 
         if ($seasons !== null)
         {
-            $this->seasonService->syncSeasons($media, $seasons, $language);
+            return $this->seasonService->syncSeasons($media, $seasons, $language);
         }
+        return [];
     }
 
     /**
