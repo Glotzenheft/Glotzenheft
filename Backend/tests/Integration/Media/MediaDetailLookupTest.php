@@ -34,6 +34,7 @@ use App\Enum\TracklistStatus;
 use App\Enum\TracklistTagType;
 use App\Enum\WatchActivityVisibility;
 use App\Message\Media\ArchiveConfirmedEpisode;
+use App\Message\Media\ArchiveConfirmedSeason;
 use App\Message\Media\VerifyMissingTmdbItem;
 use App\Model\Request\Movie\MovieDetailDto;
 use App\Model\Request\TV\TVSeriesDetailDto;
@@ -540,6 +541,139 @@ final class MediaDetailLookupTest extends KernelTestCase
         self::assertFalse($this->entityManager->getConnection()->fetchOne('SELECT id FROM episode WHERE id = ?', [$episode->getId()]));
     }
 
+    public function testSeasonArchivePreservesBothOwnersListsBeforeDeletingTheSeason(): void
+    {
+        $tmdb = $this->mockTmdb();
+        $first = ['id' => 41, 'season_number' => 1];
+        $second = ['id' => 42, 'season_number' => 2];
+        $firstDetails = $first + ['episodes' => []];
+        $secondDetails = $second + ['name' => 'Zweite Staffel', 'episodes' => [
+            ['id' => 81, 'episode_number' => 1, 'name' => 'Anfang', 'runtime' => 24],
+            ['id' => 82, 'episode_number' => 2, 'name' => 'Weiter', 'runtime' => 25],
+        ]];
+        $this->refreshSeries($tmdb, [$first, $second], $firstDetails, $secondDetails);
+        [$otherSeason, $season] = $this->series->getSeasons()->getValues();
+        $watcher = (new User())->setUsername(uniqid('season-archive-'))->setSecurityQuestion(SecurityQuestions::PET_COLOR)
+            ->setSecurityAnswer('unused')->setTermsAccepted(true)->setTermsAcceptedAt(new DateTimeImmutable());
+        $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
+        foreach ([$this->user, $watcher] as $user) {
+            $user->setPassword($hasher->hashPassword($user, 'test-password'));
+        }
+        $this->entityManager->persist($watcher);
+        $planned = $this->plannedTracklist($season)->setTracklistName('Für später')->setComment('Gemeinsam anfangen');
+        $watching = $this->plannedTracklist($season)->setUser($watcher)->setTracklistName('Freitags')
+            ->setStatus(TracklistStatus::WATCHING)->setRating(8);
+        $watching->getTracklistSeason()->setCustomPartNumber(3);
+        $unrelated = $this->plannedTracklist($otherSeason);
+        foreach (['Anime', 'Mit Freunden'] as $name) {
+            $tag = (new TracklistTag())->setUser($this->user)->setTracklistTagType(TracklistTagType::OTHER)
+                ->setTagName($name)->setSlug(strtolower(str_replace(' ', '-', $name)))->setColor('#1188aa')->setIsSpoiler(false)->setIsAdult(false);
+            $this->entityManager->persist($tag);
+            $planned->addTracklistTag($tag);
+            $unrelated->addTracklistTag($tag);
+        }
+        $sightings = [];
+        foreach ($season->getEpisodes() as $episode) {
+            $sighting = (new TracklistEpisode())->setEpisode($episode);
+            if ($episode->getEpisodeNumber() === 1) {
+                $sighting->setWatchDate(new \DateTime('2025-03-10 20:15:12'))->setWatchVisibilityOverride(WatchActivityVisibility::PRIVATE);
+            }
+            $watching->getTracklistSeason()->addTracklistEpisode($sighting);
+            $sightings[] = $sighting;
+        }
+        self::getContainer()->get(WatchActivitySynchronizer::class)->flush(episodes: $sightings);
+        $this->refreshSeries($tmdb, [$first], $firstDetails);
+        $tmdb->append(new Response(404), $this->tmdbJson(['id' => $this->tmdbId, 'number_of_seasons' => 1, 'seasons' => [$first]]));
+        $this->deliver($this->queuedChecks($season)[0]);
+        $message = $this->seasonArchiveMessage($season);
+        $db = $this->entityManager->getConnection();
+
+        // Fail the second insert after the planned tracklist has been copied in the transaction.
+        $db->insert('archived_season', ['user_id' => $watcher->getId(), 'source_tracklist_id' => $watching->getId(),
+            'archived_at' => '2026-03-10 22:00:00', 'snapshot' => '{}']);
+        try {
+            $this->deliver($message);
+            self::fail('Both source lists must survive an archive write failure.');
+        } catch (HandlerFailedException $exception) {
+            self::assertInstanceOf(\Doctrine\DBAL\Exception\UniqueConstraintViolationException::class, $exception->getPrevious());
+        }
+        self::assertSame(0, (int) $db->fetchOne('SELECT COUNT(*) FROM archived_season WHERE source_tracklist_id = ?', [$planned->getId()]));
+        self::assertSame(1, (int) $db->fetchOne('SELECT COUNT(*) FROM season WHERE id = ?', [$season->getId()]));
+        self::assertSame(2, (int) $db->fetchOne('SELECT COUNT(*) FROM tracklist_season WHERE season_id = ?', [$season->getId()]));
+        self::assertSame(2, (int) $db->fetchOne('SELECT COUNT(*) FROM tracklist_tracklist_tag WHERE tracklist_id = ?', [$planned->getId()]));
+        self::assertSame(2, (int) $db->fetchOne('SELECT COUNT(*) FROM tracklist_episode WHERE tracklist_season_id = ?', [$watching->getTracklistSeason()->getId()]));
+        self::assertSame(2, (int) $db->fetchOne('SELECT COUNT(*) FROM watch_activity WHERE tracklist_id = ?', [$watching->getId()]));
+        $db->delete('archived_season', ['source_tracklist_id' => $watching->getId()]);
+        $this->deliver($message);
+        $this->deliver($message);
+        self::assertFalse($db->fetchOne('SELECT id FROM season WHERE id = ?', [$season->getId()]));
+        self::assertFalse($db->fetchOne('SELECT id FROM episode WHERE season_id = ?', [$season->getId()]));
+        self::assertFalse($db->fetchOne('SELECT id FROM tracklist WHERE id IN (?, ?)', [$planned->getId(), $watching->getId()]));
+        self::assertFalse($db->fetchOne('SELECT id FROM watch_activity WHERE tracklist_id = ?', [$watching->getId()]));
+        self::assertSame(2, (int) $db->fetchOne('SELECT COUNT(*) FROM tracklist_tracklist_tag WHERE tracklist_id = ?', [$unrelated->getId()]));
+
+        // A later catalog import must not restore either personal list.
+        $this->entityManager->clear();
+        $this->series = $this->entityManager->find(Media::class, $this->series->getId());
+        $this->user = $this->entityManager->find(User::class, $this->user->getId());
+        $watcher = $this->entityManager->find(User::class, $watcher->getId());
+        $this->refreshSeries($tmdb, [$first, $second], $firstDetails, $secondDetails);
+        self::assertSame(1, (int) $db->fetchOne('SELECT COUNT(*) FROM tracklist WHERE media_id = ?', [$this->series->getId()]));
+        $plannerToken = $this->loginForArchive($this->user);
+        $watcherToken = $this->loginForArchive($watcher);
+        $plannerArchive = $this->personalArchive($plannerToken, 'seasons');
+        $watcherArchive = $this->personalArchive($watcherToken, 'seasons');
+        self::assertCount(1, $plannerArchive);
+        self::assertCount(1, $watcherArchive);
+        $plan = $plannerArchive[0]['snapshot'];
+        self::assertSame('Für später', $plan['tracklistName']);
+        self::assertSame('plan to watch', $plan['status']);
+        self::assertSame('Gemeinsam anfangen', $plan['comment']);
+        self::assertSame(['Anime', 'Mit Freunden'], array_column($plan['tags'], 'name'));
+        self::assertSame('#1188aa', $plan['tags'][0]['color']);
+        self::assertSame([], $plan['sightings']);
+        $watched = $watcherArchive[0]['snapshot'];
+        self::assertSame('Freitags', $watched['tracklistName']);
+        self::assertSame('watching', $watched['status']);
+        self::assertSame(3, $watched['customPartNumber']);
+        self::assertSame(8, $watched['rating']);
+        self::assertSame([], $watched['tags']);
+        self::assertSame(['Anfang', 'Weiter'], array_column($watched['sightings'], 'episodeName'));
+        self::assertSame(['2025-03-10 20:15:12', null], array_column($watched['sightings'], 'watchDate'));
+        self::assertSame('private', $watched['sightings'][0]['visibilityOverride']);
+        $path = '/api/archive/seasons/' . $plannerArchive[0]['id'];
+        $kernel = self::getContainer()->get('http_kernel');
+        self::assertSame(404, $kernel->handle(Request::create($path, 'DELETE', server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $watcherToken]))->getStatusCode());
+        self::assertSame(204, $kernel->handle(Request::create($path, 'DELETE', server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $plannerToken]))->getStatusCode());
+        self::assertSame([], $this->personalArchive($plannerToken, 'seasons'));
+        self::assertCount(1, $this->personalArchive($watcherToken, 'seasons'));
+    }
+
+    public function testExistingSeasonConfirmationIsQueuedAndReturnCancelsItsArchive(): void
+    {
+        $tmdb = $this->mockTmdb();
+        [$season] = $this->queueMissingItem($tmdb, false);
+        $season->confirmTmdbAbsence(); // Existing confirmation from before the season archive was deployed.
+        $this->entityManager->flush();
+        $this->refreshSeries($tmdb, []);
+        $message = $this->seasonArchiveMessage($season);
+        $this->refreshSeries($tmdb, [['id' => 42, 'season_number' => 1]], ['id' => 42, 'season_number' => 1, 'episodes' => []]);
+        $this->deliver($message);
+        self::assertSame(1, (int) $this->entityManager->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM season WHERE id = ? AND tmdb_missing_since IS NULL', [$season->getId()]));
+    }
+
+    private function seasonArchiveMessage(Season $season): ArchiveConfirmedSeason
+    {
+        foreach (self::getContainer()->get('messenger.transport.async')->all() as $envelope) {
+            $message = $envelope->getMessage();
+            if ($message instanceof ArchiveConfirmedSeason && $message->seasonId === $season->getId()) {
+                return $message;
+            }
+        }
+        self::fail('Expected an archive message for the confirmed season.');
+    }
+
     private function confirmEpisode(MockHandler $tmdb, Episode $episode): ArchiveConfirmedEpisode
     {
         $tmdb->append(new Response(404), $this->tmdbJson(['id' => $this->tmdbId, 'number_of_seasons' => 1,
@@ -569,9 +703,9 @@ final class MediaDetailLookupTest extends KernelTestCase
         return json_decode($response->getContent(), true, flags: JSON_THROW_ON_ERROR)['token'];
     }
 
-    private function personalArchive(string $token): array
+    private function personalArchive(string $token, string $resource = 'episodes'): array
     {
-        $response = self::getContainer()->get('http_kernel')->handle(Request::create('/api/archive/episodes', server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $token]));
+        $response = self::getContainer()->get('http_kernel')->handle(Request::create('/api/archive/' . $resource, server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $token]));
         self::assertSame(200, $response->getStatusCode());
         return json_decode($response->getContent(), true, flags: JSON_THROW_ON_ERROR);
     }
@@ -609,7 +743,7 @@ final class MediaDetailLookupTest extends KernelTestCase
         return $messages;
     }
 
-    private function deliver(VerifyMissingTmdbItem|ArchiveConfirmedEpisode $message): void
+    private function deliver(VerifyMissingTmdbItem|ArchiveConfirmedEpisode|ArchiveConfirmedSeason $message): void
     {
         self::getContainer()->get(MessageBusInterface::class)->dispatch($message, [new ReceivedStamp('async')]);
     }

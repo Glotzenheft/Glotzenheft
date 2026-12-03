@@ -58,9 +58,16 @@ export const TMDB_ROUTES: Routes = [
                     },
                     {
                         path: 'archive',
-                        loadComponent: () => import('./media/archive/episode-archive.component')
-                            .then(m => m.EpisodeArchiveComponent),
+                        loadComponent: () => import('./media/archive/archive.component')
+                            .then(m => m.ArchiveComponent),
                         title: 'Mein Episodenarchiv',
+                    },
+                    {
+                        path: 'season-archive',
+                        data: { archiveType: 'seasons' },
+                        loadComponent: () => import('./media/archive/archive.component')
+                            .then(m => m.ArchiveComponent),
+                        title: 'Mein Staffelarchiv',
                     },
                     {
                         path: 'completed',

@@ -1,0 +1,71 @@
+<h1>Mein {{ title }}</h1>
+@if (error()) {
+    <p role="alert">{{ error() }}</p>
+}
+@if (entries(); as items) {
+    @if (items.length) {
+        @if (seasons) {
+            <p>Diese Staffeln fehlen bei TMDB. Du kannst deine Trackliste mit den archivierten Angaben neu anlegen.</p>
+        } @else {
+            <p>Diese Folgen fehlen bei TMDB. Du kannst die Sichtung in deiner Trackliste neu anlegen und den Archiveintrag anschließend entfernen.</p>
+        }
+    }
+    @for (entry of items; track entry.id) {
+        @let item = entry.snapshot;
+        <article>
+            <h2><a [routerLink]="['/' + seriesUrl, item.seriesId]">{{ item.seriesName }}</a></h2>
+            @if (isSeason(item)) {
+                <p>Staffel {{ item.seasonNumber }} · {{ item.seasonName }}</p>
+                <h3>{{ item.tracklistName }}</h3>
+                <p>{{ item.status | tracklistStatus }} · {{ visibility[item.visibility] }}</p>
+                @if (item.isRewatching) { <p>Rewatch</p> }
+                @if (item.rating !== null) { <p>Bewertung: {{ item.rating }}</p> }
+                @if (item.comment) { <p>Kommentar: {{ item.comment }}</p> }
+                @if (item.startDate) { <p>Begonnen am {{ item.startDate.replace(' ', 'T') | date:'dd.MM.yyyy, HH:mm:ss' }}</p> }
+                @if (item.finishDate) { <p>Beendet am {{ item.finishDate.replace(' ', 'T') | date:'dd.MM.yyyy, HH:mm:ss' }}</p> }
+                @if (item.language) { <p>Sprache: {{ item.language }}</p> }
+                @if (item.subtitle) { <p>Untertitel: {{ item.subtitle }}</p> }
+                @if (item.customSeasonNumber !== null) { <p>Eigene Staffelnummer: {{ item.customSeasonNumber }}</p> }
+                @if (item.customPartNumber !== null) { <p>Teil: {{ item.customPartNumber }}</p> }
+                @if (item.startEpisodeNumber !== null) { <p>Erste Folge: {{ item.startEpisodeNumber }}</p> }
+                @if (item.endEpisodeNumber !== null) { <p>Letzte Folge: {{ item.endEpisodeNumber }}</p> }
+                @if (item.customAirDate) { <p>Eigenes Ausstrahlungsdatum: {{ item.customAirDate | date:'dd.MM.yyyy' }}</p> }
+                @if (item.customPosterPath) { <p>Eigenes Poster: {{ item.customPosterPath }}</p> }
+                @if (item.tags.length) {
+                    <p>Tags: @for (tag of item.tags; track tag.id) { {{ tag.name }}{{ $last ? '' : ',' }} }</p>
+                }
+                @if (item.sightings.length) {
+                    <h4>Sichtungen</h4>
+                    <ul>
+                        @for (sighting of item.sightings; track sighting.sightingId) {
+                            <li>Folge {{ sighting.episodeNumber }} · {{ sighting.episodeName }} ·
+                                {{ sighting.watchDate ? (sighting.watchDate.replace(' ', 'T') | date:'dd.MM.yyyy, HH:mm:ss') : 'Ohne Schaudatum' }}
+                                · {{ sighting.visibilityOverride ? visibility[sighting.visibilityOverride] : 'Wie Trackliste' }}
+                            </li>
+                        }
+                    </ul>
+                } @else {
+                    <p>Keine Sichtungen eingetragen.</p>
+                }
+            } @else {
+                <p>Staffel {{ item.seasonNumber }}, Folge {{ item.episodeNumber }} · {{ item.episodeName }}</p>
+                <p>Trackliste: {{ item.tracklistName }}</p>
+                <p>{{ item.watchDate ? ('Geschaut am ' + (item.watchDate.replace(' ', 'T') | date:'dd.MM.yyyy, HH:mm:ss')) : 'Ohne Schaudatum' }}</p>
+                <p>Sichtbarkeit der ursprünglichen Sichtung: {{ item.visibilityOverride ? visibility[item.visibilityOverride] : 'Wie Trackliste (' + visibility[item.tracklistVisibility] + ')' }}</p>
+            }
+            @if (selected() === entry.id) {
+                <p>Diesen Archiveintrag endgültig entfernen?</p>
+                <p-button label="Entfernen" severity="danger" [disabled]="saving()" (onClick)="dismiss(entry.id)" />
+                <p-button label="Abbrechen" severity="secondary" [disabled]="saving()" (onClick)="selected.set(null)" />
+            } @else {
+                <p-button label="Aus Archiv entfernen" severity="secondary" [disabled]="saving()" (onClick)="selected.set(entry.id)" />
+            }
+        </article>
+    } @empty {
+        <p>{{ seasons ? 'Du hast keine archivierten Staffeln.' : 'Du hast keine archivierten Episoden.' }}</p>
+    }
+} @else if (error()) {
+    <p-button label="Erneut laden" (onClick)="load()" />
+} @else {
+    <p>Archiv wird geladen …</p>
+}

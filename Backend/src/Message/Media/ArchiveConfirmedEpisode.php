@@ -28,6 +28,9 @@ final readonly class ArchiveConfirmedEpisode
 
     public static function forEpisode(Episode $episode): ?self
     {
+        if ($episode->getSeason()->getTmdbMissingSince() !== null) {
+            return null;
+        }
         $token = $episode->requestArchiveToken();
         return $token === null ? null : new self($episode->getId(), $episode->getSeason()->getMedia()->getTmdbID(), $token);
     }

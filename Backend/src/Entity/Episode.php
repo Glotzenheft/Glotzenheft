@@ -214,15 +214,6 @@ class Episode
         return $this;
     }
 
-    public function requestArchiveToken(): ?string
-    {
-        if ($this->getTmdbMissingConfirmedAt() === null || $this->getTmdbMissingSince() === null
-            || $this->tmdbVerificationToken !== null || $this->season->getTmdbMissingSince() !== null) {
-            return null;
-        }
-        return $this->tmdbVerificationToken = bin2hex(random_bytes(16));
-    }
-
     public function isAvailableForTracking(): bool
     {
         return $this->getTmdbMissingSince() === null && $this->season?->getTmdbMissingSince() === null;

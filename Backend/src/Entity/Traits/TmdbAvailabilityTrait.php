@@ -48,6 +48,14 @@ trait TmdbAvailabilityTrait
         return $this->tmdbVerificationToken = bin2hex(random_bytes(16));
     }
 
+    public function requestArchiveToken(): ?string
+    {
+        if ($this->tmdbMissingConfirmedAt === null || $this->tmdbMissingSince === null || $this->tmdbVerificationToken !== null) {
+            return null;
+        }
+        return $this->tmdbVerificationToken = bin2hex(random_bytes(16));
+    }
+
     public function confirmTmdbAbsence(): void
     {
         $this->tmdbMissingConfirmedAt = new DateTimeImmutable();

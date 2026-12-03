@@ -18,41 +18,79 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { MEDIA_DETAILS_URLS } from '../../../../core/constants/urls.constants';
+import { TracklistStatusPipe } from '../../../../shared/pipes/tracklist-status/tracklist-status.pipe';
 
-interface ArchivedEpisode {
+type Visibility = 'private' | 'friends' | 'public';
+
+interface ArchiveSnapshot {
+    seriesId: number;
+    seriesName: string;
+    seasonNumber: number;
+    tracklistName: string;
+}
+
+interface Sighting {
+    episodeNumber: number;
+    episodeName: string;
+    watchDate: string | null;
+    visibilityOverride: Visibility | null;
+}
+
+interface EpisodeSnapshot extends ArchiveSnapshot, Sighting {
+    tracklistVisibility: Visibility;
+}
+
+interface SeasonSnapshot extends ArchiveSnapshot {
+    seasonName: string;
+    status: string;
+    visibility: Visibility;
+    rating: number | null;
+    comment: string | null;
+    startDate: string | null;
+    finishDate: string | null;
+    isRewatching: boolean;
+    language: string | null;
+    subtitle: string | null;
+    customAirDate: string | null;
+    customPosterPath: string | null;
+    customSeasonNumber: number | null;
+    customPartNumber: number | null;
+    startEpisodeNumber: number | null;
+    endEpisodeNumber: number | null;
+    tags: { id: number; name: string }[];
+    sightings: (Sighting & { sightingId: number })[];
+}
+
+interface ArchiveEntry {
     id: number;
-    snapshot: {
-        seriesId: number;
-        seriesName: string;
-        seasonNumber: number;
-        episodeNumber: number;
-        episodeName: string;
-        tracklistName: string;
-        watchDate: string | null;
-        tracklistVisibility: 'private' | 'friends' | 'public';
-        visibilityOverride: 'private' | 'friends' | 'public' | null;
-    };
+    snapshot: EpisodeSnapshot | SeasonSnapshot;
 }
 
 @Component({
-    selector: 'app-episode-archive',
+    selector: 'app-media-archive',
     standalone: true,
-    imports: [ButtonModule, DatePipe, RouterLink],
-    templateUrl: './episode-archive.component.html',
+    imports: [ButtonModule, DatePipe, RouterLink, TracklistStatusPipe],
+    templateUrl: './archive.component.html',
 })
-export class EpisodeArchiveComponent implements OnInit {
+export class ArchiveComponent implements OnInit {
     private readonly http = inject(HttpClient);
-    private readonly url = '/api/archive/episodes';
+    readonly seasons = inject(ActivatedRoute).snapshot.data['archiveType'] === 'seasons';
+    private readonly url = this.seasons ? '/api/archive/seasons' : '/api/archive/episodes';
+    readonly title = this.seasons ? 'Staffelarchiv' : 'Episodenarchiv';
 
-    readonly entries = signal<ArchivedEpisode[] | null>(null);
+    readonly entries = signal<ArchiveEntry[] | null>(null);
     readonly error = signal('');
     readonly selected = signal<number | null>(null);
     readonly saving = signal(false);
     readonly seriesUrl = MEDIA_DETAILS_URLS.tvUrl;
     readonly visibility = { private: 'Privat', friends: 'Freunde', public: 'Öffentlich' };
+
+    isSeason(snapshot: ArchiveEntry['snapshot']): snapshot is SeasonSnapshot {
+        return 'sightings' in snapshot;
+    }
 
     ngOnInit(): void {
         this.load();
@@ -60,9 +98,9 @@ export class EpisodeArchiveComponent implements OnInit {
 
     load(): void {
         this.error.set('');
-        this.http.get<ArchivedEpisode[]>(this.url).subscribe({
+        this.http.get<ArchiveEntry[]>(this.url).subscribe({
             next: entries => this.entries.set(entries),
-            error: () => this.error.set('Das Episodenarchiv konnte nicht geladen werden.'),
+            error: () => this.error.set('Das Archiv konnte nicht geladen werden.'),
         });
     }
 

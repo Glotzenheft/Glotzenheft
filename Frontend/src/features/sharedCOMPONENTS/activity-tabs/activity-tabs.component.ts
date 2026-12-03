@@ -35,6 +35,7 @@ export class ActivityTabsComponent implements OnInit {
         { route: 'completed', label: 'Abgeschlossen' },
         { route: 'started', label: 'Gestartet' },
         { route: 'archive', label: 'Episodenarchiv' },
+        { route: 'season-archive', label: 'Staffelarchiv' },
     ];
 
     public currentTab: string = this.tabs[0].route;
