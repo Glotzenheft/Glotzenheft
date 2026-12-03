@@ -410,6 +410,26 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     } @else {
         <p role="status">Für diese Serie sind noch keine Staffeln vorhanden.</p>
     }
+    @if (unavailableTracklistEntries().length) {
+        <p-panel header="Bei TMDB fehlende Einträge">
+            @for (entry of unavailableTracklistEntries(); track entry.tracklist.id) {
+                <h3>{{ entry.tracklist.tracklistName }}</h3>
+                <p>
+                    Staffel {{ entry.seasonNumber }}{{ entry.seasonMissing ? ' fehlt bei TMDB' : '' }}
+                    · {{ statusLabels[entry.tracklist.status] }}
+                    @for (tag of entry.tracklist.tags; track tag.id) { · {{ tag.tagName }} }
+                </p>
+                @if (entry.sightings.length) {
+                    <ul>
+                        @for (sighting of entry.sightings; track sighting.id) {
+                            <li>Episode {{ sighting.episode.episodeNumber }} ·
+                                {{ sighting.watchDateTime ? formatDate(sighting.watchDateTime, true) : 'Ohne Schaudatum' }}</li>
+                        }
+                    </ul>
+                }
+            }
+        </p-panel>
+    }
 </section>
 
 @if (selection(); as current) {

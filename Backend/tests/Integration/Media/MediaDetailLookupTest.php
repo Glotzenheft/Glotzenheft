@@ -21,11 +21,20 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Media;
 
 use App\Entity\Media;
+use App\Entity\Season;
+use App\Entity\Tracklist;
+use App\Entity\TracklistEpisode;
+use App\Entity\TracklistSeason;
+use App\Entity\TracklistTag;
 use App\Entity\User;
 use App\Enum\MediaType;
 use App\Enum\SecurityQuestions;
+use App\Enum\TracklistStatus;
+use App\Enum\TracklistTagType;
 use App\Model\Request\Movie\MovieDetailDto;
 use App\Model\Request\TV\TVSeriesDetailDto;
+use App\Model\Response\Media\MediaResponseDto;
+use App\Service\WatchActivity\WatchActivitySynchronizer;
 use App\Service\TMDB\Movies\MovieDetailService;
 use App\Service\TMDB\TVSeries\TVSeriesDetailService;
 use App\Service\TMDB\TVSeries\TVSeriesSeasonService;
@@ -37,6 +46,10 @@ use App\TmdbApi\Model\TvSeriesDetails200Response;
 use App\TmdbApi\Model\TvSeriesDetails200ResponseSeasonsInner;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use GuzzleHttp\Client;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Psr7\Response;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -187,8 +200,8 @@ final class MediaDetailLookupTest extends KernelTestCase
         );
         self::getContainer()->set(TVApi::class, $tvApi);
         self::getContainer()->get(TVSeriesSeasonService::class)->syncSeasons($this->series, [
-            new TvSeriesDetails200ResponseSeasonsInner(['season_number' => 1]),
-            new TvSeriesDetails200ResponseSeasonsInner(['season_number' => 2]),
+            new TvSeriesDetails200ResponseSeasonsInner(['id' => 51, 'season_number' => 1]),
+            new TvSeriesDetails200ResponseSeasonsInner(['id' => 52, 'season_number' => 2]),
         ], 'de-DE');
         $this->entityManager->flush();
 
@@ -198,6 +211,124 @@ final class MediaDetailLookupTest extends KernelTestCase
         self::assertSame($this->tmdbId, $seasons[0]->getEpisodes()->first()->getTmdbEpisodeID());
         self::assertCount(0, $seasons[1]->getEpisodes());
         self::assertSame(0, $seasons[1]->getEpisodeCount());
+    }
+
+    public function testMissingEpisodeIsHiddenButItsSightingSurvivesUntilItReturns(): void
+    {
+        $tmdb = $this->mockTmdb();
+        $summary = [['id' => 42, 'season_number' => 1]];
+        $episode = ['id' => $this->tmdbId, 'episode_number' => 1, 'name' => 'Pilot'];
+        $other = ['id' => $this->tmdbId + 1, 'episode_number' => 2];
+        $details = ['id' => 42, 'season_number' => 1, 'episodes' => [$episode, $other]];
+        $this->refreshSeries($tmdb, $summary, $details);
+        $season = $this->series->getSeasons()->first();
+        $source = $season->getEpisodes()->first();
+        $tracklist = $this->plannedTracklist($season);
+        $sighting = (new TracklistEpisode())->setEpisode($source);
+        $tracklist->getTracklistSeason()->addTracklistEpisode($sighting);
+        $this->entityManager->persist($sighting);
+        self::getContainer()->get(WatchActivitySynchronizer::class)->flush(episodes: [$sighting]);
+
+        $remaining = array_replace($details, ['episodes' => [$other]]);
+        $response = $this->refreshSeries($tmdb, $summary, $remaining);
+        self::assertSame([$other['id']], array_column($response->media->seasons[0]->episodes, 'tmdbEpisodeId'));
+        self::assertSame(1, $response->media->seasons[0]->episodeCount);
+        self::assertSame($sighting->getId(), $response->tracklists[0]->tracklistSeason->tracklistEpisodes[0]->id);
+        $this->entityManager->refresh($source);
+        $since = $source->getTmdbMissingSince();
+        self::assertNotNull($since);
+        $this->refreshSeries($tmdb, $summary, $remaining);
+        self::assertEquals($since, $source->getTmdbMissingSince());
+
+        $restored = $this->refreshSeries($tmdb, $summary, $details);
+        self::assertNull($source->getTmdbMissingSince());
+        self::assertContains($source->getId(), array_column($restored->media->seasons[0]->episodes, 'id'));
+        self::assertSame(1, (int) $this->entityManager->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM watch_activity WHERE tracklist_episode_id = ?', [$sighting->getId()]
+        ));
+    }
+
+    public function testMissingSeasonPreservesPlannedTracklistAndTags(): void
+    {
+        $tmdb = $this->mockTmdb();
+        $summary = [['id' => 42, 'season_number' => 1]];
+        $details = ['id' => 42, 'season_number' => 1, 'episodes' => []];
+        $this->refreshSeries($tmdb, $summary, $details);
+        $season = $this->series->getSeasons()->first();
+        $tracklist = $this->plannedTracklist($season);
+        $tag = (new TracklistTag())->setUser($this->user)->setTracklistTagType(TracklistTagType::OTHER)
+            ->setTagName('Mit Freunden')->setSlug('mit-freunden')->setIsSpoiler(false)->setIsAdult(false);
+        $this->entityManager->persist($tag);
+        $tracklist->addTracklistTag($tag);
+        $this->entityManager->flush();
+
+        $response = $this->refreshSeries($tmdb, []);
+        self::assertSame([], $response->media->seasons);
+        $this->entityManager->refresh($season);
+        self::assertNotNull($season->getTmdbMissingSince());
+        self::assertSame($tracklist->getId(), $response->tracklists[0]->id);
+        self::assertSame(TracklistStatus::PLAN_TO_WATCH, $response->tracklists[0]->status);
+        self::assertSame('Mit Freunden', $response->tracklists[0]->tags[0]->tagName);
+
+        $restored = $this->refreshSeries($tmdb, $summary, $details);
+        self::assertSame($season->getId(), $restored->media->seasons[0]->id);
+        self::assertNull($season->getTmdbMissingSince());
+    }
+
+    public function testFailedOrIncompleteListsKeepTheLocalCatalog(): void
+    {
+        $tmdb = $this->mockTmdb();
+        $summary = [['id' => 42, 'season_number' => 1, 'episode_count' => 1]];
+        $details = ['id' => 42, 'season_number' => 1, 'episodes' => [['id' => $this->tmdbId, 'episode_number' => 1]]];
+        $initial = $this->refreshSeries($tmdb, $summary, $details)->media->seasons[0];
+        $responses = [
+            $this->refreshSeries($tmdb, $summary, new Response(503)),
+            $this->refreshSeries($tmdb, $summary, ['id' => 42, 'season_number' => 1]),
+            $this->refreshSeries($tmdb, $summary, ['id' => 42, 'episodes' => []]),
+            $this->refreshSeries($tmdb, null),
+        ];
+        foreach ($responses as $response) {
+            self::assertSame($initial->id, $response->media->seasons[0]->id);
+            self::assertSame($initial->episodes[0]->id, $response->media->seasons[0]->episodes[0]->id);
+            self::assertSame(1, $response->media->seasons[0]->episodeCount);
+        }
+    }
+
+    private function mockTmdb(): MockHandler
+    {
+        $handler = new MockHandler();
+        self::getContainer()->set(TVApi::class, new TVApi(new Client(['handler' => HandlerStack::create($handler)])));
+        return $handler;
+    }
+
+    private function refreshSeries(MockHandler $handler, ?array $seasons, array|Response ...$details): MediaResponseDto
+    {
+        $this->entityManager->getConnection()->executeStatement(
+            'UPDATE media SET updated_at = DATE_SUB(NOW(), INTERVAL 1 DAY) WHERE id = ?', [$this->series->getId()]
+        );
+        $this->entityManager->refresh($this->series);
+        $series = ['id' => $this->tmdbId, 'name' => 'Serie', 'original_name' => 'Serie', 'original_language' => 'de',
+            'external_ids' => (object) [], 'number_of_seasons' => count($seasons ?? [])];
+        if ($seasons !== null) {
+            $series['seasons'] = $seasons;
+        }
+        $handler->append(new Response(200, [], json_encode($series, JSON_THROW_ON_ERROR)));
+        foreach ($details as $detail) {
+            $handler->append($detail instanceof Response ? $detail : new Response(200, [], json_encode($detail, JSON_THROW_ON_ERROR)));
+        }
+
+        return self::getContainer()->get(TVSeriesDetailService::class)->getTVSeriesDetails(
+            new TVSeriesDetailDto(mediaId: $this->series->getId()), $this->user
+        );
+    }
+
+    private function plannedTracklist(Season $season): Tracklist
+    {
+        $tracklist = (new Tracklist())->setMedia($this->series)->setUser($this->user)
+            ->setTracklistName('Geplant')->setStatus(TracklistStatus::PLAN_TO_WATCH)->setIsRewatching(false)
+            ->setTracklistSeason((new TracklistSeason())->setSeason($season));
+        $this->entityManager->persist($tracklist);
+        return $tracklist;
     }
 
     private function createMedia(MediaType $type): Media

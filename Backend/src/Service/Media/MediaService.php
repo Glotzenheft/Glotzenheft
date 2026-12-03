@@ -151,6 +151,14 @@ readonly class MediaService
             language: $language,
         );
 
+        if ($tvDetails->getId() !== $media->getTmdbID()) {
+            throw new ApiException('Unexpected series ID in TMDB response.');
+        }
+        $seasons = $tvDetails->getSeasons();
+        if ($seasons === null && $media->getId() !== null) {
+            return;
+        }
+
         $isChanged = $this->populateMediaFromTmdbData(
             media: $media,
             tmdbData: $tvDetails,
@@ -159,9 +167,9 @@ readonly class MediaService
 
         if ($isChanged) $this->entityManager->persist($media);
 
-        if ($tvDetails->getNumberOfSeasons() > 0)
+        if ($seasons !== null)
         {
-            $this->seasonService->syncSeasons($media, $tvDetails->getSeasons(), $language);
+            $this->seasonService->syncSeasons($media, $seasons, $language);
         }
     }
 

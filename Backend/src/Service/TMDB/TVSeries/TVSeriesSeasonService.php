@@ -69,25 +69,83 @@ readonly class TVSeriesSeasonService
             }
         }
 
+        $summariesById = [];
+        $regularSeasonCount = 0;
         foreach ($seasons as $summary) {
-            $number = $summary->getSeasonNumber();
-            if ($number !== null) {
-                $this->syncSeason($media, $number, $language, $episodesById);
+            if (!$summary instanceof TvSeriesDetails200ResponseSeasonsInner || $summary->getId() <= 0
+                || $summary->getSeasonNumber() === null || isset($summariesById[$summary->getId()])) {
+                return;
+            }
+            $summariesById[$summary->getId()] = $summary;
+            if ($summary->getSeasonNumber() > 0) {
+                ++$regularSeasonCount;
+            }
+        }
+        // TMDB excludes season zero (specials) from number_of_seasons.
+        if ($regularSeasonCount < $media->getNumberOfSeasons()) {
+            return;
+        }
+
+        $seenEpisodeIds = [];
+        $completeSeasons = [];
+        foreach ($summariesById as $id => $summary) {
+            $seen = $this->syncSeason($media, $summary, $language, $episodesById);
+            if ($seen !== null) {
+                $completeSeasons[$id] = true;
+                $seenEpisodeIds += $seen;
+            }
+        }
+
+        foreach ($media->getSeasons() as $season) {
+            $id = $season->getTmdbSeasonID();
+            $season->recordTmdbPresence(isset($summariesById[$id]));
+            $visibleEpisodes = 0;
+            foreach ($season->getEpisodes() as $episode) {
+                // A moved episode keeps its original owner until the archive workflow is implemented.
+                $seen = isset($seenEpisodeIds[$episode->getTmdbEpisodeID()]);
+                if ($seen || isset($completeSeasons[$id])) {
+                    $episode->recordTmdbPresence($seen);
+                }
+                if ($episode->getTmdbMissingSince() === null) {
+                    ++$visibleEpisodes;
+                }
+            }
+            if (isset($completeSeasons[$id])) {
+                $season->setEpisodeCount($visibleEpisodes);
             }
         }
     }
 
-    /** @param array<int, Episode> $episodesById */
-    private function syncSeason(Media $media, int $seasonNumber, string $language, array &$episodesById): void
+    /**
+     * @param array<int, Episode> $episodesById
+     * @return array<int, true>|null Observed IDs, or null if the list could not be verified.
+     */
+    private function syncSeason(Media $media, TvSeriesDetails200ResponseSeasonsInner $summary, string $language, array &$episodesById): ?array
     {
         try
         {
             // TMDB API-Call
             $response = $this->tvApi->tvSeasonDetails(
                 series_id: $media->getTmdbID(),
-                season_number: $seasonNumber,
+                season_number: $summary->getSeasonNumber(),
                 language: $language
             );
+
+            if ($response->getId() !== $summary->getId() || $response->getEpisodes() === null) {
+                return null;
+            }
+            $incomingEpisodes = [];
+            foreach ($response->getEpisodes() as $episodeData) {
+                $id = $episodeData?->getId();
+                if ($id === null || $id <= 0) {
+                    return null;
+                }
+                $incomingEpisodes[$id] = $episodeData;
+            }
+            if (count($incomingEpisodes) < $summary->getEpisodeCount()) {
+                return null;
+            }
+            $seenIds = array_fill_keys(array_keys($incomingEpisodes), true);
 
             $season = null;
             foreach ($media->getSeasons() as $existingSeason)
@@ -136,14 +194,6 @@ readonly class TVSeriesSeasonService
                 newValue: $response->getPosterPath()
             );
 
-            $incomingEpisodes = [];
-            foreach ($response->getEpisodes() as $episodeData) {
-                $id = $episodeData->getId();
-                if ($id > 0) {
-                    $incomingEpisodes[$id] = $episodeData;
-                }
-            }
-
             // An ID can already be owned by another local series (including legacy duplicate media).
             $unknownIds = array_keys(array_diff_key($incomingEpisodes, $episodesById));
             if ($unknownIds !== []) {
@@ -164,13 +214,6 @@ readonly class TVSeriesSeasonService
                     unset($incomingEpisodes[$id]);
                 }
             }
-
-            $this->setPropertyIfChanged(
-                isChanged: $isSeasonChanged,
-                setter: fn($v) => $season->setEpisodeCount($v),
-                currentValue: $season->getEpisodeCount(),
-                newValue: count($incomingEpisodes)
-            );
 
             $this->setPropertyIfChanged(
                 isChanged: $isSeasonChanged,
@@ -271,10 +314,12 @@ readonly class TVSeriesSeasonService
                     $this->entityManager->persist($episode);
                 }
             }
+            return $seenIds;
         }
         catch (ApiException $exception)
         {
             $this->logger->error($exception->getMessage());
+            return null;
         }
     }
 }

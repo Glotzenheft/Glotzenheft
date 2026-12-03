@@ -101,6 +101,9 @@ readonly class TracklistEpisodeService
                 throw new NotFoundHttpException('Episode not found or does not belong to the correct season.');
             }
             foreach ($sources as $source) {
+                if (!$source->isAvailableForTracking()) {
+                    throw new ConflictHttpException('Episode is no longer available for tracking.');
+                }
                 $index = $indices[$source->getId()];
                 $episodes[$index] = (new TracklistEpisode())
                     ->setTracklistSeason($season)

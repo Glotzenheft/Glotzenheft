@@ -54,9 +54,10 @@ readonly class SeasonDetailDataDto
         ?array $episodeDtos = null
     ): self
     {
-        $episodeDtos = $episodeDtos ?? $season->getEpisodes()->map(
-            fn(Episode $episode) => EpisodeDetailDataDto::fromEntity($episode)
-        )->toArray();
+        $episodeDtos = $episodeDtos ?? $season->getEpisodes()
+            ->filter(fn(Episode $episode) => $episode->getTmdbMissingSince() === null)
+            ->map(fn(Episode $episode) => EpisodeDetailDataDto::fromEntity($episode))
+            ->getValues();
 
         return new self(
             id: $season->getId() ?? throw new UnexpectedValueException('Season Id cannot be null'),

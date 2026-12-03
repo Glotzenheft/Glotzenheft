@@ -26,6 +26,7 @@ import { TracklistFormDialogService } from '../../../../../../../tracklists/trac
 import { TracklistSelectionService } from '../../../../../../../tracklists/tracklist/services/tracklist-selection.service';
 import { TracklistService } from '../../../../../../../tracklists/tracklist/services/tracklist.service';
 import { TracklistTagAssociationService } from '../../../../../../../tags-and-groups/tracklist-tag/services/tracklist-tag-association.service';
+import { TracklistStatusEnum } from '../../../../../../../tracklists/tracklist/models/enums/tracklist-status.enum';
 import { TracklistTagType } from '../../../../../../../tags-and-groups/tracklist-tag/models/tracklist-tag-type.enum';
 import { TracklistTagLightResponseDto } from '../../../../../../../tags-and-groups/tracklist-tag/models/response/tracklist-tag-light-response.dto';
 import {
@@ -106,6 +107,22 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
     function renderUpdatedInput(): void {
         component.mediaData = state.mediaData()!;
     }
+
+    it('keeps sightings and planned lists visible when their catalog entries are missing', () => {
+        const sighting = createEpisodeSighting();
+        const watched = createSeriesTracklist({}, { tracklistEpisodes: [sighting] });
+        const planned = createSeriesTracklist({ id: 43, status: TracklistStatusEnum.PLAN_TO_WATCH, tags: [tag(1)] }, {
+            season: { ...watched.tracklistSeason!.season, id: 21, seasonNumber: 2 },
+        });
+        load([watched, planned], [createSeriesSeason({ episodes: [] })]);
+
+        expect(component.panels().length).toBe(1);
+        expect(component.panels()[0].episodes).toEqual([]);
+        expect(component.unavailableTracklistEntries()).toEqual([
+            { tracklist: watched, seasonNumber: 0, seasonMissing: false, sightings: [sighting] },
+            { tracklist: planned, seasonNumber: 2, seasonMissing: true, sightings: [] },
+        ]);
+    });
 
     it('sorts seasons and episodes and groups tracklists using the real season ID', () => {
         // Arrange

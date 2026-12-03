@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Entity\Traits\TimestampsTrait;
+use App\Entity\Traits\TmdbAvailabilityTrait;
 use App\Repository\EpisodeRepository;
 use DateTimeInterface;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -36,6 +37,7 @@ use Symfony\Component\Serializer\Attribute\Context;
 class Episode
 {
     use TimestampsTrait;
+    use TmdbAvailabilityTrait;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -210,6 +212,11 @@ class Episode
         $this->stillPath = $stillPath;
 
         return $this;
+    }
+
+    public function isAvailableForTracking(): bool
+    {
+        return $this->getTmdbMissingSince() === null && $this->season?->getTmdbMissingSince() === null;
     }
 
     public function getSeason(): ?Season
