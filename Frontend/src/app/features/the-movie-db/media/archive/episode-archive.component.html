@@ -1,0 +1,32 @@
+<h1>Mein Episodenarchiv</h1>
+@if (error()) {
+    <p role="alert">{{ error() }}</p>
+}
+@if (entries(); as items) {
+    @if (items.length) {
+        <p>Diese Folgen fehlen bei TMDB. Du kannst die Sichtung in deiner Trackliste neu anlegen und den Archiveintrag anschließend entfernen.</p>
+    }
+    @for (entry of items; track entry.id) {
+        @let sighting = entry.snapshot;
+        <article>
+            <h2><a [routerLink]="['/' + seriesUrl, sighting.seriesId]">{{ sighting.seriesName }}</a></h2>
+            <p>Staffel {{ sighting.seasonNumber }}, Folge {{ sighting.episodeNumber }} · {{ sighting.episodeName }}</p>
+            <p>Trackliste: {{ sighting.tracklistName }}</p>
+            <p>{{ sighting.watchDate ? ('Geschaut am ' + (sighting.watchDate.replace(' ', 'T') | date:'dd.MM.yyyy, HH:mm:ss')) : 'Ohne Schaudatum' }}</p>
+            <p>Sichtbarkeit der ursprünglichen Sichtung: {{ sighting.visibilityOverride ? visibility[sighting.visibilityOverride] : 'Wie Trackliste (' + visibility[sighting.tracklistVisibility] + ')' }}</p>
+            @if (selected() === entry.id) {
+                <p>Diesen Archiveintrag endgültig entfernen?</p>
+                <p-button label="Entfernen" severity="danger" [disabled]="saving()" (onClick)="dismiss(entry.id)" />
+                <p-button label="Abbrechen" severity="secondary" [disabled]="saving()" (onClick)="selected.set(null)" />
+            } @else {
+                <p-button label="Aus Archiv entfernen" severity="secondary" [disabled]="saving()" (onClick)="selected.set(entry.id)" />
+            }
+        </article>
+    } @empty {
+        <p>Du hast keine archivierten Episoden.</p>
+    }
+} @else if (error()) {
+    <p-button label="Erneut laden" (onClick)="load()" />
+} @else {
+    <p>Archiv wird geladen …</p>
+}

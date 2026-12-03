@@ -23,6 +23,7 @@ namespace App\Service\Media;
 use App\Entity\Media;
 use App\Entity\TMDBGenre;
 use App\Enum\MediaType;
+use App\Message\Media\ArchiveConfirmedEpisode;
 use App\Message\Media\VerifyMissingTmdbItem;
 use App\Model\Request\Media\MediaIdDto;
 use App\Repository\MediaRepository;
@@ -151,7 +152,7 @@ readonly class MediaService
         });
     }
 
-    /** @return VerifyMissingTmdbItem[] */
+    /** @return list<VerifyMissingTmdbItem|ArchiveConfirmedEpisode> */
     private function syncTvSeries(Media $media, string $language): array
     {
         $tvDetails = $this->tvApi->tvSeriesDetails(

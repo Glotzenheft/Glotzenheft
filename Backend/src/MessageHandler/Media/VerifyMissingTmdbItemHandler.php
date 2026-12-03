@@ -22,11 +22,13 @@ namespace App\MessageHandler\Media;
 
 use App\Entity\Episode;
 use App\Entity\Season;
+use App\Message\Media\ArchiveConfirmedEpisode;
 use App\Message\Media\VerifyMissingTmdbItem;
 use App\Repository\MediaRepository;
 use App\Service\TMDB\TVSeries\TmdbAvailabilityVerifier;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 #[AsMessageHandler]
 final readonly class VerifyMissingTmdbItemHandler
@@ -35,6 +37,7 @@ final readonly class VerifyMissingTmdbItemHandler
         private EntityManagerInterface $entityManager,
         private MediaRepository $mediaRepository,
         private TmdbAvailabilityVerifier $verifier,
+        private MessageBusInterface $bus,
     ) {}
 
     public function __invoke(VerifyMissingTmdbItem $message): void
@@ -67,6 +70,11 @@ final readonly class VerifyMissingTmdbItemHandler
                 }
             } else {
                 $item->confirmTmdbAbsence();
+                if ($item instanceof Episode && ($archive = ArchiveConfirmedEpisode::forEpisode($item)) !== null) {
+                    // The Doctrine transport and the confirmation share the same transaction.
+                    $this->entityManager->wrapInTransaction(fn () => $this->bus->dispatch($archive));
+                    return;
+                }
             }
             $this->entityManager->flush();
         });

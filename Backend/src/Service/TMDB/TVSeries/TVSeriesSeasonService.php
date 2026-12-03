@@ -23,6 +23,7 @@ namespace App\Service\TMDB\TVSeries;
 use App\Entity\Episode;
 use App\Entity\Media;
 use App\Entity\Season;
+use App\Message\Media\ArchiveConfirmedEpisode;
 use App\Message\Media\VerifyMissingTmdbItem;
 use App\Model\Request\TV\TVSeasonDetailDto;
 use App\Service\Traits\UpdateHelperTrait;
@@ -62,7 +63,7 @@ readonly class TVSeriesSeasonService
 
     /**
      * @param TvSeriesDetails200ResponseSeasonsInner[] $seasons
-     * @return VerifyMissingTmdbItem[]
+     * @return list<VerifyMissingTmdbItem|ArchiveConfirmedEpisode>
      */
     public function syncSeasons(Media $media, array $seasons, string $language): array
     {
@@ -116,6 +117,9 @@ readonly class TVSeriesSeasonService
                 }
                 if (($token = $episode->requestTmdbVerification()) !== null) {
                     $messages[] = new VerifyMissingTmdbItem($episode->getId(), isEpisode: true, token: $token);
+                }
+                if (isset($completeSeasons[$id]) && ($archive = ArchiveConfirmedEpisode::forEpisode($episode)) !== null) {
+                    $messages[] = $archive;
                 }
                 if ($episode->getTmdbMissingSince() === null) {
                     ++$visibleEpisodes;

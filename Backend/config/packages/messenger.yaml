@@ -29,3 +29,4 @@ framework:
             'App\Message\Backup\CreateBackupMessage': async
             'App\Message\Backup\ImportBackupMessage': async
             'App\Message\Media\VerifyMissingTmdbItem': async
+            'App\Message\Media\ArchiveConfirmedEpisode': async

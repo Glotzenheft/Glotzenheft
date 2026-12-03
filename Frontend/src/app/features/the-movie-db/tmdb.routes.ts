@@ -57,6 +57,12 @@ export const TMDB_ROUTES: Routes = [
                         title: 'Geschaute Episoden/Filme',
                     },
                     {
+                        path: 'archive',
+                        loadComponent: () => import('./media/archive/episode-archive.component')
+                            .then(m => m.EpisodeArchiveComponent),
+                        title: 'Mein Episodenarchiv',
+                    },
+                    {
                         path: 'completed',
                         loadComponent: () => import('../../../features/user/activities-page/tabs/completed/completed.component')
                             .then(m => m.CompletedComponent),
