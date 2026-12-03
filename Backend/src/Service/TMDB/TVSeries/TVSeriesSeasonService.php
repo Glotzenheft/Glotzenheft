@@ -28,6 +28,7 @@ use App\Service\Traits\UpdateHelperTrait;
 use App\TmdbApi\Api\TVApi;
 use App\TmdbApi\ApiException;
 use App\TmdbApi\Model\TvSeasonDetails200Response;
+use App\TmdbApi\Model\TvSeriesDetails200ResponseSeasonsInner;
 use DateTime;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -58,21 +59,26 @@ readonly class TVSeriesSeasonService
         );
     }
 
-    /**
-     * Fetches season details from TMDB and updates or creates the Season and Episode entities.
-     *
-     * @param Media $media
-     * @param int $seasonNumber
-     * @param string $language
-     * @param bool $flush
-     * @return Season|null
-     */
-    public function updateOrCreateSeasonFromTmdb(
-        Media  $media,
-        int    $seasonNumber,
-        string $language,
-        bool   $flush = true
-    ): ?Season
+    /** @param TvSeriesDetails200ResponseSeasonsInner[] $seasons */
+    public function syncSeasons(Media $media, array $seasons, string $language): void
+    {
+        $episodesById = [];
+        foreach ($media->getSeasons() as $existingSeason) {
+            foreach ($existingSeason->getEpisodes() as $episode) {
+                $episodesById[$episode->getTmdbEpisodeID()] = $episode;
+            }
+        }
+
+        foreach ($seasons as $summary) {
+            $number = $summary->getSeasonNumber();
+            if ($number !== null) {
+                $this->syncSeason($media, $number, $language, $episodesById);
+            }
+        }
+    }
+
+    /** @param array<int, Episode> $episodesById */
+    private function syncSeason(Media $media, int $seasonNumber, string $language, array &$episodesById): void
     {
         try
         {
@@ -130,11 +136,40 @@ readonly class TVSeriesSeasonService
                 newValue: $response->getPosterPath()
             );
 
+            $incomingEpisodes = [];
+            foreach ($response->getEpisodes() as $episodeData) {
+                $id = $episodeData->getId();
+                if ($id > 0) {
+                    $incomingEpisodes[$id] = $episodeData;
+                }
+            }
+
+            // An ID can already be owned by another local series (including legacy duplicate media).
+            $unknownIds = array_keys(array_diff_key($incomingEpisodes, $episodesById));
+            if ($unknownIds !== []) {
+                $storedEpisodes = $this->entityManager->getRepository(Episode::class)->findBy(['tmdbEpisodeID' => $unknownIds]);
+                foreach ($storedEpisodes as $episode) {
+                    $episodesById[$episode->getTmdbEpisodeID()] = $episode;
+                }
+            }
+
+            foreach (array_keys($incomingEpisodes) as $id) {
+                $originalSeason = isset($episodesById[$id]) ? $episodesById[$id]->getSeason() : null;
+                if ($originalSeason !== null && $originalSeason !== $season) {
+                    $this->logger->warning('Keeping TMDB episode {id} in season {original}; skipping season {season}.', [
+                        'id' => $id,
+                        'original' => $originalSeason->getTmdbSeasonID(),
+                        'season' => $response->getId(),
+                    ]);
+                    unset($incomingEpisodes[$id]);
+                }
+            }
+
             $this->setPropertyIfChanged(
                 isChanged: $isSeasonChanged,
                 setter: fn($v) => $season->setEpisodeCount($v),
                 currentValue: $season->getEpisodeCount(),
-                newValue: count($response->getEpisodes())
+                newValue: count($incomingEpisodes)
             );
 
             $this->setPropertyIfChanged(
@@ -159,24 +194,17 @@ readonly class TVSeriesSeasonService
                 $this->entityManager->persist($season);
             }
 
-            $existingEpisodes = [];
-            foreach ($season->getEpisodes() as $episode)
+            foreach ($incomingEpisodes as $id => $episodeData)
             {
-                $existingEpisodes[$episode->getTmdbEpisodeID()] = $episode;
-            }
-
-            foreach ($response->getEpisodes() as $episodeData)
-            {
-                $episode = $existingEpisodes[$episodeData->getId()] ?? null;
+                $episode = $episodesById[$id] ?? null;
 
                 $isEpisodeChanged = !$episode instanceof Episode;
                 if ($isEpisodeChanged)
                 {
                     $episode = new Episode();
                     $season->addEpisode($episode);
-                    $episode
-                        ->setSeason($season)
-                        ->setTmdbEpisodeID($episodeData->getId());
+                    $episode->setTmdbEpisodeID($id);
+                    $episodesById[$id] = $episode;
                 }
 
                 $this->setPropertyIfChanged(
@@ -243,15 +271,10 @@ readonly class TVSeriesSeasonService
                     $this->entityManager->persist($episode);
                 }
             }
-
-            if ($flush) $this->entityManager->flush();
-
-            return $season;
         }
         catch (ApiException $exception)
         {
             $this->logger->error($exception->getMessage());
-            return null;
         }
     }
 }

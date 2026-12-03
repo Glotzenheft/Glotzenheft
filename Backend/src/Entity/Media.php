@@ -173,6 +173,11 @@ class Media
         return $this->id;
     }
 
+    public function needsTmdbRefresh(): bool
+    {
+        return $this->updatedAt === null || time() - $this->updatedAt->getTimestamp() > 300;
+    }
+
     public function getTmdbID(): ?int
     {
         return $this->tmdbID;

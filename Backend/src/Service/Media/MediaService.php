@@ -24,6 +24,7 @@ use App\Entity\Media;
 use App\Entity\TMDBGenre;
 use App\Enum\MediaType;
 use App\Model\Request\Media\MediaIdDto;
+use App\Repository\MediaRepository;
 use App\Service\TMDB\TVSeries\TVSeriesSeasonService;
 use App\Service\Traits\UpdateHelperTrait;
 use App\TmdbApi\Api\MoviesApi;
@@ -34,6 +35,7 @@ use App\TmdbApi\Model\TvSeriesDetails200Response;
 use DateTime;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 readonly class MediaService
 {
@@ -42,6 +44,7 @@ readonly class MediaService
     public function __construct(
         private EntityManagerInterface $entityManager,
         private TVSeriesSeasonService $seasonService,
+        private MediaRepository $mediaRepository,
         private TVApi $tvApi,
         private MoviesApi $moviesApi,
     ){}
@@ -54,12 +57,10 @@ readonly class MediaService
     public function findOrCreateMedia(MediaIdDto $params): Media
     {
         $mediaType = MediaType::tryFrom($params->mediaType);
-        $media = $this->entityManager
-            ->getRepository(Media::class)
-            ->findOneBy([
-                'tmdbID' => $params->tmdbId,
-                'type' => $mediaType->value,
-            ]);
+        $media = $this->mediaRepository->findOneBy([
+            'tmdbID' => $params->tmdbId,
+            'type' => $mediaType->value,
+        ]);
 
         if ($media instanceof Media)
         {
@@ -69,7 +70,10 @@ readonly class MediaService
         return match ($mediaType)
         {
             MediaType::Movie => $this->createMovieFromTmdb($params->tmdbId, $params->language),
-            MediaType::TV => $this->createTvSeriesFromTmdb($params->tmdbId, $params->language),
+            MediaType::TV => $this->updateTvSeriesFromTmdb(
+                (new Media())->setTmdbID($params->tmdbId),
+                $params->language
+            ),
         };
     }
 
@@ -116,6 +120,31 @@ readonly class MediaService
         string $language
     ): Media
     {
+        return $this->mediaRepository->withTvSeriesSyncLock($media->getTmdbID(), function () use ($media, $language): Media {
+            if ($media->getId() === null) {
+                $existing = $this->mediaRepository->findOneBy(['tmdbID' => $media->getTmdbID(), 'type' => MediaType::TV]);
+                if ($existing !== null) {
+                    return $existing;
+                }
+            } else {
+                // A previous request may have populated the already-loaded Doctrine collections.
+                $media = $this->mediaRepository->findMediaWithSeasonsAndEpisodesById($media->getId(), refresh: true)
+                    ?? throw new NotFoundHttpException('Media not found.');
+                if (!$media->needsTmdbRefresh()) {
+                    return $media;
+                }
+            }
+
+            $this->syncTvSeries($media, $language);
+            $media->setUpdatedAt(new DateTimeImmutable());
+            $this->entityManager->flush();
+
+            return $media;
+        });
+    }
+
+    private function syncTvSeries(Media $media, string $language): void
+    {
         $tvDetails = $this->tvApi->tvSeriesDetails(
             series_id: $media->getTmdbID(),
             append_to_response: 'external_ids',
@@ -132,22 +161,8 @@ readonly class MediaService
 
         if ($tvDetails->getNumberOfSeasons() > 0)
         {
-            foreach ($tvDetails->getSeasons() as $season)
-            {
-                $seasonNumber = $season->getSeasonNumber();
-                if ($seasonNumber !== null)
-                {
-                    $this->seasonService->updateOrCreateSeasonFromTmdb(
-                        media: $media,
-                        seasonNumber: $seasonNumber,
-                        language: $language,
-                        flush: false
-                    );
-                }
-            }
+            $this->seasonService->syncSeasons($media, $tvDetails->getSeasons(), $language);
         }
-
-        return $media;
     }
 
     /**
@@ -166,28 +181,6 @@ readonly class MediaService
             media: $media,
             language: $language
         );
-        $this->entityManager->flush();
-
-        return $media;
-    }
-
-    /**
-     * @param int $tmdbId
-     * @param string $language
-     * @return Media
-     * @throws ApiException
-     */
-    private function createTvSeriesFromTmdb(
-        int $tmdbId,
-        string $language
-    ): Media
-    {
-        $media = (new Media())->setTmdbID($tmdbId);
-        $this->updateTvSeriesFromTmdb(
-            media: $media,
-            language: $language
-        );
-
         $this->entityManager->flush();
 
         return $media;

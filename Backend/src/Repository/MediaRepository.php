@@ -21,8 +21,11 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\Media;
+use Closure;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 
 /**
  * @extends ServiceEntityRepository<Media>
@@ -34,15 +37,34 @@ class MediaRepository extends ServiceEntityRepository
         parent::__construct($registry, Media::class);
     }
 
+    /** @param Closure(): Media $sync */
+    public function withTvSeriesSyncLock(int $tmdbId, Closure $sync): Media
+    {
+        // The first import has no media row to lock yet. All app instances share this MariaDB lock.
+        $connection = $this->getEntityManager()->getConnection();
+        $key = '.tmdb.tv.' . $tmdbId;
+        if ((int) $connection->fetchOne('SELECT GET_LOCK(CONCAT(DATABASE(), ?), 60)', [$key]) !== 1) {
+            throw new ServiceUnavailableHttpException(5, 'TV series synchronization is busy.');
+        }
+
+        try {
+            return $sync();
+        } finally {
+            $connection->fetchOne('SELECT RELEASE_LOCK(CONCAT(DATABASE(), ?))', [$key]);
+        }
+    }
+
     /**
      * @param int $id
+     * @param bool $refresh
      * @return Media|null
      */
     public function findMediaWithSeasonsAndEpisodesById(
-        int $id
+        int $id,
+        bool $refresh = false,
     ): ?Media
     {
-        return $this->createQueryBuilder('media')
+        $query = $this->createQueryBuilder('media')
             ->leftJoin('media.seasons', 'seasons')
             ->leftJoin('seasons.episodes', 'episodes')
             ->leftJoin('media.tmdbGenres', 'genres')
@@ -51,8 +73,12 @@ class MediaRepository extends ServiceEntityRepository
             ->where('media.id = :id')
             ->setParameter('id', $id)
 
-            ->getQuery()
-            ->getOneOrNullResult();
+            ->getQuery();
+        if ($refresh) {
+            $query->setHint(Query::HINT_REFRESH, true);
+        }
+
+        return $query->getOneOrNullResult();
     }
 
     /**

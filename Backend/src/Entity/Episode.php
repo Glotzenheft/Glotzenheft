@@ -31,6 +31,7 @@ use Symfony\Component\Serializer\Annotation\Groups;
 use Symfony\Component\Serializer\Attribute\Context;
 
 #[ORM\Entity(repositoryClass: EpisodeRepository::class)]
+#[ORM\UniqueConstraint(name: 'uniq_episode_tmdb_id', columns: ['tmdb_episode_id'])]
 #[ORM\HasLifecycleCallbacks]
 class Episode
 {
