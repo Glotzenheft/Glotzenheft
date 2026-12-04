@@ -538,9 +538,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
 
     .media-detail-panel-carousel > p-carousel {
-        height: 100%;
+        display: flex;
+        flex: 1 1 auto;
+        min-width: 0;
         min-height: 0;
-        display: block;
     }
 
     :host ::ng-deep .media-detail-panel-carousel .p-carousel-content-container,

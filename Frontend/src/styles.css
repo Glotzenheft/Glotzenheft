@@ -1590,6 +1590,7 @@ p {
     height: 2rem;
 }
 
+.p-tablist,
 .p-tablist-tab-list,
 .p-tabpanels {
     background: transparent !important;

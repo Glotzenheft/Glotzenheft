@@ -106,16 +106,20 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     container-type: inline-size;
     display: flex;
     flex-wrap: wrap;
+    row-gap: 1rem;
     margin: 1rem 0;
 }
 
 .tracklist-tag-detail-tracklist-card {
     display: inline-block;
-    padding: 0 1rem 1rem 0;
+    --column-gutter: 1rem;
+    --column-width: 16.6666666667%;
+    margin-inline-end: var(--column-gutter);
+    overflow: hidden;
     position: relative;
     vertical-align: top;
     white-space: nowrap;
-    width: 16.6666666667%;
+    width: calc(var(--column-width) - var(--column-gutter));
     font-size: 14px;
     text-align: center;
 }
@@ -123,10 +127,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 ::ng-deep .tracklist-tag-detail-tracklist-card .p-card-body {
     padding: 0;
     gap: 0;
-}
-
-::ng-deep .tracklist-tag-detail-tracklist-card .p-card {
-    overflow: hidden;
 }
 
 .tracklist-tag-detail-tracklist-card-content-wrapper {
@@ -312,25 +312,25 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 @container (max-width: 160em) {
     .tracklist-tag-detail-tracklist-card {
-        width:20%
+        --column-width: 20%
     }
 }
 
 @container (max-width: 120em) {
     .tracklist-tag-detail-tracklist-card {
-        width:25%
+        --column-width: 25%
     }
 }
 
 @container (max-width: 92em) {
     .tracklist-tag-detail-tracklist-card {
-        width:33.3333333333%
+        --column-width: 33.3333333333%
     }
 }
 
 @container (max-width: 74.99875em) {
     .tracklist-tag-detail-tracklist-card {
-        width:50%
+        --column-width: 50%
     }
 }
 
@@ -342,8 +342,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 @container (max-width: 39.99875em) {
     .tracklist-tag-detail-tracklist-card {
-        width:100%;
+        --column-width: 100%;
         display: block;
-        padding: 0 0 1rem;
+        --column-gutter: 0rem;
     }
 }
