@@ -41,7 +41,8 @@ export class MediaTabsComponent implements OnInit {
         this.currentTab = this.inpTabList()[0];
     }
 
-    public onChangeTab = (event: string | number) => {
+    public onChangeTab = (event: string | number | undefined) => {
+        if (event === undefined) return;
         this.currentTab = event.toString();
         this.outChangeTab.emit(event.toString());
     };

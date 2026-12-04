@@ -22,7 +22,7 @@ import { ConfirmationService } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { ConfirmDialog } from 'primeng/confirmdialog';
 import { DatePicker } from 'primeng/datepicker';
-import { DynamicDialogComponent, DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
+import { DynamicDialog, DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { PickList } from 'primeng/picklist';
 import { SelectButton } from 'primeng/selectbutton';
 import { finalize, timeout } from 'rxjs';
@@ -64,7 +64,7 @@ interface EpisodeDraft {
 export class TracklistSeasonEpisodesDialogComponent {
     private readonly config = inject<DynamicDialogConfig<SeasonEpisodesDialogData>>(DynamicDialogConfig);
     private readonly data = this.config.data!;
-    readonly dialog = inject(DynamicDialogComponent, { optional: true });
+    readonly dialog = inject(DynamicDialog, { optional: true });
     readonly title = this.data.tracklistName;
     readonly seasonNumber = this.data.season.season.seasonNumber;
     private readonly api = inject(TracklistSeasonService);

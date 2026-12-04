@@ -116,7 +116,7 @@ describe('TracklistCardComponent', () => {
         });
         const button = {
             menu: { container: menu },
-            containerViewChild: {
+            el: {
                 nativeElement: {
                     getBoundingClientRect: () => ({
                         top,
@@ -144,7 +144,7 @@ describe('TracklistCardComponent', () => {
         });
         const button = {
             menu: { container: menu },
-            containerViewChild: {
+            el: {
                 nativeElement: {
                     getBoundingClientRect: () => ({
                         top,
@@ -183,7 +183,7 @@ describe('TracklistCardComponent', () => {
         });
         const button = {
             menu: { container: menu },
-            containerViewChild: {
+            el: {
                 nativeElement: {
                     getBoundingClientRect: () => ({
                         top,

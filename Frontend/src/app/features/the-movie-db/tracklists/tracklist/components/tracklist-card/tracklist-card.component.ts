@@ -162,7 +162,7 @@ export class TracklistCardComponent implements OnChanges {
 
     positionTagMenu(button: SplitButton): void {
         const menu = button.menu?.container as HTMLElement | undefined;
-        const anchor = button.containerViewChild?.nativeElement as
+        const anchor = button.el.nativeElement as
             | HTMLElement
             | undefined;
         if (!menu || !anchor) return;

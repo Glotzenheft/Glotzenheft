@@ -216,7 +216,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     flex: 0 0 auto;
 }
 :host ::ng-deep .action-row .edit-action > .p-button,
-:host ::ng-deep .action-row .tag-action > .p-splitbutton {
+.action-row .tag-action {
     width: 100%;
     height: var(--tracklist-action-height);
 }

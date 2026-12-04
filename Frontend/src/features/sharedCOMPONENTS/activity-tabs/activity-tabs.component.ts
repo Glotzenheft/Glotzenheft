@@ -60,7 +60,8 @@ export class ActivityTabsComponent implements OnInit {
      * Wird aufgerufen, wenn der Benutzer auf einen Tab klickt.
      * Das Event von p-tabs kann string oder number sein, wir behandeln es als string.
      */
-    public onTabChange(event: string | number) {
+    public onTabChange(event: string | number | undefined) {
+        if (event === undefined) return;
         const newTabRoute = event.toString();
         this.currentTab = newTabRoute;
         void this.router.navigate([newTabRoute], { relativeTo: this.route });

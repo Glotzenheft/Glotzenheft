@@ -284,7 +284,8 @@ export class TracklistTagDetailComponent implements OnChanges{
         });
     }
 
-    onTabChange(newRoute: string | number): void {
+    onTabChange(newRoute: string | number | undefined): void {
+        if (newRoute === undefined) return;
         const routeStr = newRoute.toString();
         void this.router.navigate([routeStr], { relativeTo: this.route });
     }
@@ -310,7 +311,7 @@ export class TracklistTagDetailComponent implements OnChanges{
             }
         });
 
-        ref.onClose.subscribe((updatedTag) => {
+        ref?.onClose.subscribe((updatedTag) => {
             if (updatedTag) {
                 this.loadTag();
             }
@@ -335,7 +336,7 @@ export class TracklistTagDetailComponent implements OnChanges{
             }
         });
 
-        ref.onClose.subscribe((selectedTracklists: TracklistSearchResponseDto[] | null) => {
+        ref?.onClose.subscribe((selectedTracklists: TracklistSearchResponseDto[] | null) => {
             if (selectedTracklists && selectedTracklists.length > 0) {
                 if (selectedTracklists.length === 1) {
                     this.tracklistTagAssociationService.addTracklistToTag(Number(this.tagId), selectedTracklists[0].id).subscribe({
@@ -376,7 +377,7 @@ export class TracklistTagDetailComponent implements OnChanges{
             }
         });
 
-        ref.onClose.subscribe((selectedTracklists: TracklistTracklistTagResponseDto[] | null) => {
+        ref?.onClose.subscribe((selectedTracklists: TracklistTracklistTagResponseDto[] | null) => {
             if (selectedTracklists && selectedTracklists.length > 0) {
                 const tracklistIds = selectedTracklists.map(t => t.id);
                 if (selectedTracklists.length === 1) {

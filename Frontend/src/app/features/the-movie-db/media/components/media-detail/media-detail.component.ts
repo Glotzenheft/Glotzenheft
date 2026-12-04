@@ -18,6 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import {
     Component,
     DestroyRef,
+    DOCUMENT,
     effect,
     ElementRef,
     HostListener,
@@ -42,7 +43,7 @@ import {Tooltip} from 'primeng/tooltip';
 import {Button} from 'primeng/button';
 import {Image} from 'primeng/image';
 import { Carousel } from 'primeng/carousel';
-import {DecimalPipe, DOCUMENT, isPlatformBrowser, NgOptimizedImage} from '@angular/common';
+import {DecimalPipe, isPlatformBrowser, NgOptimizedImage} from '@angular/common';
 import {MessageService, PrimeTemplate} from 'primeng/api';
 import {ProgressSpinner} from 'primeng/progressspinner';
 import {
@@ -182,7 +183,8 @@ export class MediaDetailComponent implements OnChanges{
             });
     }
 
-    onTabChange(newRoute: string | number): void {
+    onTabChange(newRoute: string | number | undefined): void {
+        if (newRoute === undefined) return;
         const routeStr = newRoute.toString();
         void this.router.navigate([routeStr], { relativeTo: this.route });
     }

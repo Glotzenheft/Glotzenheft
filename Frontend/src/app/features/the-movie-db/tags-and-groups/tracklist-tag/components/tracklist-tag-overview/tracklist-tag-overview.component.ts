@@ -105,7 +105,7 @@ export class TracklistTagOverviewComponent implements OnInit {
             }
         });
 
-        ref.onClose.subscribe((result) => {
+        ref?.onClose.subscribe((result) => {
             if (result) {
                 this.loadTags();
             }

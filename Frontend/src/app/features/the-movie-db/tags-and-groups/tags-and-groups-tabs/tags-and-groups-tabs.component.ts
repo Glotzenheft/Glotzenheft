@@ -66,7 +66,8 @@ export class TagsAndGroupsTabsComponent implements OnInit{
         this.updateCurrentTabFromUrl(this.router.url);
     }
 
-    public onTabChange(newTabRoute: string | number) {
+    public onTabChange(newTabRoute: string | number | undefined) {
+        if (newTabRoute === undefined) return;
         const routeStr: string = newTabRoute.toString();
         this.currentTab.set(routeStr)
         void this.router.navigate([routeStr], { relativeTo: this.route });

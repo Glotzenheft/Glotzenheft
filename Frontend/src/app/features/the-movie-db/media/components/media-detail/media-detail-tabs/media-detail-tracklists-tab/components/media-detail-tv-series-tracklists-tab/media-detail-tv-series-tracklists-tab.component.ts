@@ -308,7 +308,7 @@ export class MediaDetailTvSeriesTracklistsTabComponent {
     }
 
     anchorActionMenu(button: SplitButton): void {
-        const trigger: HTMLElement | undefined = button.containerViewChild?.nativeElement;
+        const trigger: HTMLElement | undefined = button.el.nativeElement;
         const menu = button.menu?.container;
         if (!trigger || !menu) return;
 

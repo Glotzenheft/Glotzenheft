@@ -644,7 +644,7 @@ export class SeasonPageComponent implements OnInit, OnDestroy {
 
     public openTagSelectionDialog(tracklist: any) {
         const existingTagIds = tracklist.tags?.map((t: any) => t.id) || [];
-        this.dialogRef = this.dialogService.open(TracklistTagSelectionDialogComponent, {
+        const ref = this.dialogService.open(TracklistTagSelectionDialogComponent, {
             header: 'Tags zu Trackliste hinzufügen',
             modal: true,
             width: '60vw',
@@ -657,7 +657,9 @@ export class SeasonPageComponent implements OnInit, OnDestroy {
             data: { existingTagIds }
         });
 
-        this.dialogRef.onClose.subscribe((selectedTags: any[]) => {
+        if (!ref) return;
+        this.dialogRef = ref;
+        ref.onClose.subscribe((selectedTags: any[]) => {
             if (selectedTags && selectedTags.length > 0) {
                 const tagIds = selectedTags.map(t => t.id);
                 const request$ = tagIds.length === 1
@@ -677,7 +679,7 @@ export class SeasonPageComponent implements OnInit, OnDestroy {
 
     public openTagUnlinkDialog(tracklist: any) {
         const tags = tracklist.tags || [];
-        this.dialogRef = this.dialogService.open(TracklistTagUnlinkDialogComponent, {
+        const ref = this.dialogService.open(TracklistTagUnlinkDialogComponent, {
             header: 'Tags von Trackliste entfernen',
             modal: true,
             width: '60vw',
@@ -690,7 +692,9 @@ export class SeasonPageComponent implements OnInit, OnDestroy {
             data: { tags }
         });
 
-        this.dialogRef.onClose.subscribe((selectedTags: any[]) => {
+        if (!ref) return;
+        this.dialogRef = ref;
+        ref.onClose.subscribe((selectedTags: any[]) => {
             if (selectedTags && selectedTags.length > 0) {
                 const tagIds = selectedTags.map(t => t.id);
                 const request$ = tagIds.length === 1
@@ -710,7 +714,7 @@ export class SeasonPageComponent implements OnInit, OnDestroy {
 
     public openCreateTagDialog(tracklist: any) {
         if (!tracklist) return;
-        this.dialogRef = this.dialogService.open(TracklistTagFormDialogComponent, {
+        const ref = this.dialogService.open(TracklistTagFormDialogComponent, {
             header: 'Neuen Tag erstellen',
             modal: true,
             width: '60vw',
@@ -723,7 +727,9 @@ export class SeasonPageComponent implements OnInit, OnDestroy {
             data: { prefill: { tracklistId: tracklist.id } }
         });
 
-        this.dialogRef.onClose.subscribe((newTag: any) => {
+        if (!ref) return;
+        this.dialogRef = ref;
+        ref.onClose.subscribe((newTag: any) => {
             if (newTag) {
                 this.refreshPage();
             }
