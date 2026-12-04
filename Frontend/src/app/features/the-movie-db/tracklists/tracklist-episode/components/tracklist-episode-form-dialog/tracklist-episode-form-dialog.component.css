@@ -35,20 +35,24 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 1.5rem;
-    align-items: start;
+}
+.episode-form-fields {
+    justify-content: space-between;
 }
 .episode-form-fields p {
     margin: 0;
     text-align: left;
     overflow-wrap: anywhere;
 }
+p-image {
+    align-self: end;
+}
 p-image img {
     width: 100%;
     height: auto;
     border-radius: var(--border--radius, 0.6rem);
 }
-p-float-label,
-p-date-picker {
+p-float-label {
     display: block;
     width: 100%;
     min-width: 0;
