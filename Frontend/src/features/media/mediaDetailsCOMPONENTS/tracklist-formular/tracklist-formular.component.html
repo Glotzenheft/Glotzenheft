@@ -60,6 +60,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                     formControlName="startDate"
                                     dateFormat="dd.mm.yy"
                                     inputId="inpStart"
+                                    [fluid]="true"
                                     [hourFormat]="'24'"
                                     [showIcon]="true"
                                     [showOnFocus]="false"
@@ -78,12 +79,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                     formControlName="customAirDate"
                                     dateFormat="dd.mm.yy"
                                     inputId="inpCustomAirDate"
+                                    [fluid]="true"
                                     [showIcon]="true"
                                     [showOnFocus]="false"
                                     [showButtonBar]="true"
                                     appendTo="body"
                                 />
-                                <label for="inpEnd">Erscheinungsdatum (optional)</label>
+                                <label for="inpCustomAirDate">Erscheinungsdatum (optional)</label>
                             </p-float-label>
                         </div>
 
@@ -93,6 +95,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                     formControlName="finishDate"
                                     dateFormat="dd.mm.yy"
                                     inputId="inpEnd"
+                                    [fluid]="true"
                                     [hourFormat]="'24'"
                                     [showIcon]="true"
                                     [showOnFocus]="false"

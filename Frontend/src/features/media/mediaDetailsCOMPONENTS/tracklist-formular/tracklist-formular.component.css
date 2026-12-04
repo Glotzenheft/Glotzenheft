@@ -143,11 +143,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         margin: 0;
     }
 
-    .date-picker-wrapper ::ng-deep p-date-picker {
-        display: inline-grid;
-        width: 100%;
-    }
-
     .delete-tracklist-dialog ::ng-deep .p-dialog{
         width: 100%;
     }
@@ -197,7 +192,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
     .date-picker-wrapper {
         flex-direction: row;
-        justify-content: space-between;
+    }
+
+    .date-picker-wrapper > div {
+        flex: 1;
+        min-width: 0;
     }
 
     .language-select-wrapper {
