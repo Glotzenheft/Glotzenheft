@@ -122,7 +122,7 @@ describe('TracklistSeasonEpisodesDialogComponent', () => {
     it('keeps an inactive draft date, omits its unchanged episode, and can create a sighting without a date', async () => {
         open([305]);
         const element = fixture.nativeElement as HTMLElement;
-        const buttons = element.querySelectorAll<HTMLButtonElement>('p-selectbutton button');
+        const buttons = element.querySelectorAll<HTMLElement>('p-selectbutton p-togglebutton');
         const date = element.querySelector<HTMLInputElement>('p-datepicker input')!;
         await fixture.whenStable();
         expect(date.disabled).toBeTrue();
