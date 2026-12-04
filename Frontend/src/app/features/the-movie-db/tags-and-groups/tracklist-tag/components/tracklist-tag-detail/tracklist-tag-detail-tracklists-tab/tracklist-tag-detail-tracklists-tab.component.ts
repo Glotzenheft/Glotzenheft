@@ -42,7 +42,7 @@ import {
 } from '../../../../../tracklists/tracklist/models/constants/tracklist-status.constants';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {Button} from 'primeng/button';
-import {DropdownModule} from 'primeng/dropdown';
+import {SelectModule} from 'primeng/select';
 import {MultiSelect} from 'primeng/multiselect';
 import {InputText} from 'primeng/inputtext';
 import {MEDIA_DETAILS_URLS} from '../../../../../../../core/constants/urls.constants';
@@ -66,7 +66,7 @@ import {MEDIA_DETAILS_URLS} from '../../../../../../../core/constants/urls.const
         Rating,
         FormsModule,
         Button,
-        DropdownModule,
+        SelectModule,
         MultiSelect,
         InputText,
     ],

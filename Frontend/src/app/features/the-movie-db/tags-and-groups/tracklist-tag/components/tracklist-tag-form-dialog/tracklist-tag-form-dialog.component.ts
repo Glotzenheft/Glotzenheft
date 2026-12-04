@@ -20,7 +20,7 @@ import {CommonModule} from '@angular/common';
 import {FormBuilder, FormControl, ReactiveFormsModule, Validators} from '@angular/forms';
 
 import {InputTextModule} from 'primeng/inputtext';
-import {DropdownModule} from 'primeng/dropdown';
+import {SelectModule} from 'primeng/select';
 import {ColorPickerModule} from 'primeng/colorpicker';
 import {CheckboxModule} from 'primeng/checkbox';
 import {InputNumberModule} from 'primeng/inputnumber';
@@ -43,7 +43,7 @@ import {MessageService} from 'primeng/api';
         CommonModule,
         ReactiveFormsModule,
         InputTextModule,
-        DropdownModule,
+        SelectModule,
         ColorPickerModule,
         CheckboxModule,
         TextareaModule,

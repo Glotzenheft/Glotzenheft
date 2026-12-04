@@ -137,10 +137,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     width: 100%;
 }
 
-:host ::ng-deep .p-dropdown {
-    width: 100%;
-}
-
 .checkbox-wrapper {
     display: flex;
     align-items: center;
