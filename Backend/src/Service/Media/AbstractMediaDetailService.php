@@ -111,6 +111,12 @@ abstract class AbstractMediaDetailService
 
             if ($media instanceof Media)
             {
+                if ($media->getType() !== $this->getMediaType()
+                    || ($dto->getTmdbId() !== null && $dto->getTmdbId() !== $media->getTmdbID()))
+                {
+                    throw new NotFoundHttpException('Media not found.');
+                }
+
                 return $media;
             }
         }
@@ -136,21 +142,17 @@ abstract class AbstractMediaDetailService
      */
     private function updateMediaIfStale(Media $media, string $language): void
     {
-        $lastUpdate = $media->getUpdatedAt();
-        $now = new DateTimeImmutable();
-
-        if (!$lastUpdate || ($now->getTimestamp() - $lastUpdate->getTimestamp()) > 300)
-        {
-            match ($this->getMediaType())
-            {
-                MediaType::TV => $this->mediaService->updateTvSeriesFromTmdb($media, $language),
-                MediaType::Movie => $this->mediaService->updateMovieFromTmdb($media, $language),
-            };
-
-            $media->setUpdatedAt(new DateTimeImmutable());
-
-            $this->entityManager->persist($media);
-            $this->entityManager->flush();
+        if (!$media->needsTmdbRefresh()) {
+            return;
         }
+
+        if ($this->getMediaType() === MediaType::TV) {
+            $this->mediaService->updateTvSeriesFromTmdb($media, $language);
+            return;
+        }
+
+        $this->mediaService->updateMovieFromTmdb($media, $language);
+        $media->setUpdatedAt(new DateTimeImmutable());
+        $this->entityManager->flush();
     }
 }

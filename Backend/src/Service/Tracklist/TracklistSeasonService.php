@@ -87,6 +87,9 @@ readonly class TracklistSeasonService
                 }
 
                 if ($sighting === null) {
+                    if (!$source->isAvailableForTracking()) {
+                        throw new ConflictHttpException('Episode is no longer available for tracking.');
+                    }
                     $sighting = (new TracklistEpisode())->setEpisode($source);
                     $season->addTracklistEpisode($sighting);
                     $this->entityManager->persist($sighting);

@@ -85,9 +85,10 @@ readonly class MediaDetailDataDto
     {
         $mediaType = $media->getType() ?? throw new UnexpectedValueException('Media type cannot be null');
         $seasonDtos = $seasonDtos ?? ($mediaType === MediaType::TV
-            ? $media->getSeasons()->map(
-                fn(Season $season) => SeasonDetailDataDto::fromEntity($season)
-            )->toArray()
+            ? $media->getSeasons()
+                ->filter(fn(Season $season) => $season->getTmdbMissingSince() === null)
+                ->map(fn(Season $season) => SeasonDetailDataDto::fromEntity($season))
+                ->getValues()
             : []
         );
 

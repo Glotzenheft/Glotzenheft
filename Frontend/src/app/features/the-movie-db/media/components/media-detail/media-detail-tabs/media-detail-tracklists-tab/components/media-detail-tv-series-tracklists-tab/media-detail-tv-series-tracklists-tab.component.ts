@@ -274,6 +274,22 @@ export class MediaDetailTvSeriesTracklistsTabComponent {
             });
     });
 
+    readonly unavailableTracklistEntries = computed(() => {
+        const data = this.media();
+        if (!data) return [];
+        const catalog = new Map(data.media.seasons.map(season => [
+            season.id, new Set(season.episodes.map(episode => episode.id)),
+        ] as const));
+        return data.tracklists.flatMap(tracklist => {
+            const entry = tracklist.tracklistSeason;
+            if (!entry) return [];
+            const episodes = catalog.get(entry.season.id);
+            const sightings = entry.tracklistEpisodes.filter(sighting => !episodes?.has(sighting.episode.id));
+            if (episodes && !sightings.length) return [];
+            return [{ tracklist, seasonNumber: entry.season.seasonNumber, seasonMissing: !episodes, sightings }];
+        });
+    });
+
     readonly eligibleIds = computed(() => {
         const selection = this.selection();
         const panel = this.panels().find((item) => item.tracklist?.id === selection?.tracklist.id);

@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Entity\Traits\TimestampsTrait;
+use App\Entity\Traits\TmdbAvailabilityTrait;
 use App\Repository\SeasonRepository;
 use DateTimeInterface;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -35,6 +36,7 @@ use Symfony\Component\Serializer\Attribute\Context;
 class Season
 {
     use TimestampsTrait;
+    use TmdbAvailabilityTrait;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]

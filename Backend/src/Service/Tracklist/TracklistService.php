@@ -143,7 +143,7 @@ readonly class TracklistService
         if ($dto->mediaType === 'tv')
         {
             $season = $this->seasonRepository->find($dto->seasonId);
-            if (!$season instanceof Season)
+            if (!$season instanceof Season || $season->getTmdbMissingSince() !== null)
             {
                 throw new NotFoundHttpException(message: 'Season not found');
             }
