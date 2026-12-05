@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { provideAppTesting } from '../../../../testing/app-test-providers';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { UserLinksComponent } from './user-links.component';
@@ -25,6 +26,7 @@ describe('UserLinksComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
+            providers: provideAppTesting(),
             imports: [UserLinksComponent],
         }).compileComponents();
 

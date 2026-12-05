@@ -15,17 +15,24 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import type { MockedObject } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { DialogService, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
+import {
+    DialogService,
+    DynamicDialogRef,
+} from '@openng/optimus-ui/dynamicdialog';
 import { Subject } from 'rxjs';
 import { MediaType } from '../../../media/models/enums/media-type.enum';
 import { TracklistFormDialogComponent } from '../components/tracklist-form-dialog/tracklist-form-dialog.component';
-import { TracklistFormDialogData, TracklistFormDialogResult } from '../models/tracklist-form-dialog-data';
+import {
+    TracklistFormDialogData,
+    TracklistFormDialogResult,
+} from '../models/tracklist-form-dialog-data';
 import { TracklistFormDialogService } from './tracklist-form-dialog.service';
 
 describe('TracklistFormDialogService', () => {
-    let dialogs: jasmine.SpyObj<DialogService>;
-    let ref: jasmine.SpyObj<DynamicDialogRef<unknown>>;
+    let dialogs: MockedObject<Pick<DialogService, 'open'>>;
+    let ref: DynamicDialogRef;
     let closed: Subject<TracklistFormDialogResult | undefined>;
     let service: TracklistFormDialogService;
     const data: TracklistFormDialogData = {
@@ -36,43 +43,57 @@ describe('TracklistFormDialogService', () => {
 
     beforeEach(() => {
         closed = new Subject();
-        ref = jasmine.createSpyObj('DynamicDialogRef', ['destroy'], { onClose: closed.asObservable() });
-        dialogs = jasmine.createSpyObj<DialogService>('DialogService', ['open']);
-        dialogs.open.and.returnValue(ref);
+        ref = new DynamicDialogRef();
+        vi.spyOn(ref, 'destroy');
+        ref.onClose = closed.asObservable();
+        dialogs = {
+            open: vi.fn().mockName('DialogService.open'),
+        };
+        dialogs.open.mockReturnValue(ref);
         TestBed.configureTestingModule({
-            providers: [TracklistFormDialogService, { provide: DialogService, useValue: dialogs }],
+            providers: [
+                TracklistFormDialogService,
+                { provide: DialogService, useValue: dialogs },
+            ],
         });
         service = TestBed.inject(TracklistFormDialogService);
     });
 
     it('opens a modal dialog with the shared mobile breakpoints and typed input', () => {
         // Arrange
-        const received = jasmine.createSpy('received');
+        const received = vi.fn().mockName('received');
 
         // Act
         service.open(data).subscribe(received);
         closed.next(undefined);
 
         // Assert
-        expect(dialogs.open).toHaveBeenCalledOnceWith(
+        expect(dialogs.open).toHaveBeenCalledExactlyOnceWith(
             TracklistFormDialogComponent,
-            jasmine.objectContaining({
+            expect.objectContaining({
                 data,
                 modal: true,
                 closable: true,
                 dismissableMask: false,
                 draggable: false,
-                breakpoints: { '1200px': '75vw', '960px': '90vw', '640px': '96vw' },
+                breakpoints: {
+                    '1200px': '75vw',
+                    '960px': '90vw',
+                    '640px': '96vw',
+                },
             }),
         );
-        expect(received).toHaveBeenCalledOnceWith(undefined);
+        expect(received).toHaveBeenCalledExactlyOnceWith(undefined);
     });
 
     it('returns one result and completes when the dialog closes', () => {
         // Arrange
-        const result: TracklistFormDialogResult = { action: 'deleted', tracklistId: 42 };
-        const received = jasmine.createSpy('received');
-        const complete = jasmine.createSpy('complete');
+        const result: TracklistFormDialogResult = {
+            action: 'deleted',
+            tracklistId: 42,
+        };
+        const received = vi.fn().mockName('received');
+        const complete = vi.fn().mockName('complete');
 
         // Act
         service.open(data).subscribe({ next: received, complete });
@@ -80,7 +101,7 @@ describe('TracklistFormDialogService', () => {
         closed.next(undefined);
 
         // Assert
-        expect(received).toHaveBeenCalledOnceWith(result);
+        expect(received).toHaveBeenCalledExactlyOnceWith(result);
         expect(complete).toHaveBeenCalledTimes(1);
     });
 

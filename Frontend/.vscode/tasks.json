@@ -21,8 +21,10 @@
       }
     },
     {
-      "type": "npm",
-      "script": "test",
+      "type": "shell",
+      "command": "npm",
+      "args": ["test", "--", "--debug", "--watch"],
+      "label": "Vitest debug",
       "isBackground": true,
       "problemMatcher": {
         "owner": "typescript",
@@ -33,7 +35,7 @@
             "regexp": "(.*?)"
           },
           "endsPattern": {
-            "regexp": "bundle generation complete"
+            "regexp": "Debugger listening on ws://127[.]0[.]0[.]1:9229"
           }
         }
       }

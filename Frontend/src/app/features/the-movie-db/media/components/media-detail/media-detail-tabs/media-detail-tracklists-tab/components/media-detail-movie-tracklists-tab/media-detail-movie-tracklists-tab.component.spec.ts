@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import type { MockedObject } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { of, Subject } from 'rxjs';
 import { TracklistFormDialogResult } from '../../../../../../../tracklists/tracklist/models/tracklist-form-dialog-data';
@@ -29,14 +30,18 @@ import {
 import { MediaDetailMovieTracklistsTabComponent } from './media-detail-movie-tracklists-tab.component';
 
 describe('MediaDetailMovieTracklistsTabComponent', () => {
-    let dialogs: jasmine.SpyObj<TracklistFormDialogService>;
-    let api: jasmine.SpyObj<MediaDetailService>;
+    let dialogs: MockedObject<Pick<TracklistFormDialogService, 'open'>>;
+    let api: MockedObject<Pick<MediaDetailService, 'getMedia'>>;
     let state: MediaDetailStateService;
     let component: MediaDetailMovieTracklistsTabComponent;
 
     beforeEach(() => {
-        dialogs = jasmine.createSpyObj<TracklistFormDialogService>('TracklistFormDialogService', ['open']);
-        api = jasmine.createSpyObj<MediaDetailService>('MediaDetailService', ['getMedia']);
+        dialogs = {
+            open: vi.fn().mockName('TracklistFormDialogService.open'),
+        };
+        api = {
+            getMedia: vi.fn().mockName('MediaDetailService.getMedia'),
+        };
         TestBed.configureTestingModule({
             providers: [
                 MediaDetailStateService,
@@ -45,7 +50,9 @@ describe('MediaDetailMovieTracklistsTabComponent', () => {
             ],
         });
         state = TestBed.inject(MediaDetailStateService);
-        component = TestBed.runInInjectionContext(() => new MediaDetailMovieTracklistsTabComponent());
+        component = TestBed.runInInjectionContext(
+            () => new MediaDetailMovieTracklistsTabComponent(),
+        );
         component.mediaData = createMediaDetailResponse();
         state.setMedia(component.mediaData);
     });
@@ -53,21 +60,21 @@ describe('MediaDetailMovieTracklistsTabComponent', () => {
     it('opens creation with the current movie and immediately adds the saved result locally', () => {
         // Arrange
         const saved = createTracklistResponse();
-        dialogs.open.and.returnValue(of({ action: 'saved', tracklist: saved }));
+        dialogs.open.mockReturnValue(of({ action: 'saved', tracklist: saved }));
         const originalMedia = component.mediaData.media;
 
         // Act
         component.createTracklist();
 
         // Assert
-        expect(dialogs.open).toHaveBeenCalledOnceWith({
+        expect(dialogs.open).toHaveBeenCalledExactlyOnceWith({
             mode: 'create',
             mediaType: MediaType.MOVIE,
             media: originalMedia,
         });
         expect(state.mediaData()?.tracklists).toEqual([saved]);
         expect(state.mediaData()?.media).toBe(originalMedia);
-        expect(state.isLoading()).toBeFalse();
+        expect(state.isLoading()).toBe(false);
         expect(api.getMedia).not.toHaveBeenCalled();
     });
 
@@ -77,16 +84,24 @@ describe('MediaDetailMovieTracklistsTabComponent', () => {
         const second = createTracklistResponse({ id: 43 });
         component.mediaData = createMediaDetailResponse([original, second]);
         state.setMedia(component.mediaData);
-        const saved = { ...original, tracklistName: 'Edited name', rating: 10, comment: null };
-        dialogs.open.and.returnValue(of({ action: 'saved', tracklist: saved }));
+        const saved = {
+            ...original,
+            tracklistName: 'Edited name',
+            rating: 10,
+            comment: null,
+        };
+        dialogs.open.mockReturnValue(of({ action: 'saved', tracklist: saved }));
 
         // Act
         component.editTracklist(original);
 
         // Assert
-        expect(dialogs.open).toHaveBeenCalledOnceWith({ mode: 'edit', tracklist: original });
+        expect(dialogs.open).toHaveBeenCalledExactlyOnceWith({
+            mode: 'edit',
+            tracklist: original,
+        });
         expect(state.mediaData()?.tracklists).toEqual([saved, second]);
-        expect(state.isLoading()).toBeFalse();
+        expect(state.isLoading()).toBe(false);
         expect(api.getMedia).not.toHaveBeenCalled();
     });
 
@@ -95,21 +110,23 @@ describe('MediaDetailMovieTracklistsTabComponent', () => {
         const tracklist = createTracklistResponse();
         component.mediaData = createMediaDetailResponse([tracklist]);
         state.setMedia(component.mediaData);
-        dialogs.open.and.returnValue(of({ action: 'deleted', tracklistId: tracklist.id }));
+        dialogs.open.mockReturnValue(
+            of({ action: 'deleted', tracklistId: tracklist.id }),
+        );
 
         // Act
         component.editTracklist(tracklist);
 
         // Assert
         expect(state.mediaData()?.tracklists).toEqual([]);
-        expect(state.isLoading()).toBeFalse();
+        expect(state.isLoading()).toBe(false);
         expect(api.getMedia).not.toHaveBeenCalled();
     });
 
     it('preserves data when the dialog is cancelled', () => {
         // Arrange
         const original = state.mediaData();
-        dialogs.open.and.returnValue(of(undefined));
+        dialogs.open.mockReturnValue(of(undefined));
 
         // Act
         component.createTracklist();
@@ -122,7 +139,7 @@ describe('MediaDetailMovieTracklistsTabComponent', () => {
     it('ignores an old dialog result after the current movie changes', () => {
         // Arrange
         const closed = new Subject<TracklistFormDialogResult | undefined>();
-        dialogs.open.and.returnValue(closed);
+        dialogs.open.mockReturnValue(closed);
         const next = createMediaDetailResponse([], { id: 20 });
 
         // Act
@@ -138,7 +155,7 @@ describe('MediaDetailMovieTracklistsTabComponent', () => {
     it('stops observing dialog results when the tab is destroyed', () => {
         // Arrange
         const closed = new Subject<TracklistFormDialogResult | undefined>();
-        dialogs.open.and.returnValue(closed);
+        dialogs.open.mockReturnValue(closed);
         component.createTracklist();
 
         // Act
@@ -146,7 +163,7 @@ describe('MediaDetailMovieTracklistsTabComponent', () => {
         closed.next({ action: 'saved', tracklist: createTracklistResponse() });
 
         // Assert
-        expect(closed.observed).toBeFalse();
+        expect(closed.observed).toBe(false);
         expect(state.mediaData()?.tracklists).toEqual([]);
     });
 

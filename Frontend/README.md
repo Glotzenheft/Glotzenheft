@@ -29,11 +29,14 @@ Der gebaute Node-Server lässt sich mit `npm run serve:ssr:Frontend` unter `http
 
 ## Running unit tests
 
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+The frontend tests run in Chromium using Vitest and Playwright. After running `npm ci`, install the matching Chromium version once and run the test suite.
 
 ```bash
-ng test
+npx playwright install chromium
+npm test -- --watch=false
 ```
+
+Run `npm test` to watch for changes or `npm test -- --watch=false --coverage` to generate a coverage report. To use an existing Chromium installation, set `CHROME_BIN` to the path of its executable.
 
 ## Running end-to-end tests
 

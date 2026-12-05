@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { provideAppTesting } from '../../../../testing/app-test-providers';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { RecommendationCardComponent } from './recommendation-card.component';
@@ -25,11 +26,14 @@ describe('RecommendationCardComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
+            providers: provideAppTesting(),
             imports: [RecommendationCardComponent],
         }).compileComponents();
 
         fixture = TestBed.createComponent(RecommendationCardComponent);
         component = fixture.componentInstance;
+        fixture.componentRef.setInput('inpRecommendationsList', []);
+        fixture.componentRef.setInput('inpTitle', null);
         fixture.detectChanges();
     });
 

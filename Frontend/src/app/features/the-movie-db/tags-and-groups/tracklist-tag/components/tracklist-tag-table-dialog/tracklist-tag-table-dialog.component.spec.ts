@@ -15,17 +15,21 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import type { MockedObject } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { MessageService } from '@openng/optimus-ui/api';
-import { DynamicDialogConfig, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
+import {
+    DynamicDialogConfig,
+    DynamicDialogRef,
+} from '@openng/optimus-ui/dynamicdialog';
 import { TracklistTagLightResponseDto } from '../../models/response/tracklist-tag-light-response.dto';
 import { TracklistTagType } from '../../models/tracklist-tag-type.enum';
 import { TracklistTagTableDialogComponent } from './tracklist-tag-table-dialog.component';
 
 describe('TracklistTagTableDialogComponent', () => {
     let component: TracklistTagTableDialogComponent;
-    let messageService: jasmine.SpyObj<MessageService>;
-    let dialogRef: jasmine.SpyObj<DynamicDialogRef>;
+    let messageService: MockedObject<Pick<MessageService, 'add'>>;
+    let dialogRef: MockedObject<Pick<DynamicDialogRef, 'close'>>;
 
     const tags: TracklistTagLightResponseDto[] = [
         {
@@ -69,9 +73,15 @@ describe('TracklistTagTableDialogComponent', () => {
         },
     ];
 
+    afterEach(() => vi.restoreAllMocks());
+
     beforeEach(() => {
-        messageService = jasmine.createSpyObj<MessageService>('MessageService', ['add']);
-        dialogRef = jasmine.createSpyObj<DynamicDialogRef>('DynamicDialogRef', ['close']);
+        messageService = {
+            add: vi.fn().mockName('MessageService.add'),
+        };
+        dialogRef = {
+            close: vi.fn().mockName('DynamicDialogRef.close'),
+        };
         TestBed.configureTestingModule({
             providers: [
                 { provide: DynamicDialogConfig, useValue: { data: { tags } } },
@@ -79,30 +89,40 @@ describe('TracklistTagTableDialogComponent', () => {
                 { provide: MessageService, useValue: messageService },
             ],
         });
-        component = TestBed.runInInjectionContext(() => new TracklistTagTableDialogComponent());
+        component = TestBed.runInInjectionContext(
+            () => new TracklistTagTableDialogComponent(),
+        );
     });
 
     it('groups the provided tags by category', () => {
-        const genre = component.categories().find((category) => category.value === TracklistTagType.GENRE);
-        const theme = component.categories().find((category) => category.value === TracklistTagType.THEME);
+        const genre = component
+            .categories()
+            .find((category) => category.value === TracklistTagType.GENRE);
+        const theme = component
+            .categories()
+            .find((category) => category.value === TracklistTagType.THEME);
 
         expect(genre?.tags).toEqual(tags.slice(0, 2));
         expect(theme?.tags).toEqual([tags[2]]);
     });
 
     it('copies all IDs from the requested category', async () => {
-        const writeText = jasmine.createSpy('writeText').and.resolveTo();
-        spyOnProperty(navigator, 'clipboard', 'get').and.returnValue({ writeText } as unknown as Clipboard);
+        const writeText = vi.fn().mockName('writeText').mockResolvedValue(undefined);
+        vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue({
+            writeText,
+        } as unknown as Clipboard);
 
         await component.copyTagIds(tags);
 
-        expect(writeText).toHaveBeenCalledOnceWith('1,2,3');
-        expect(messageService.add).toHaveBeenCalledWith(jasmine.objectContaining({ severity: 'success' }));
+        expect(writeText).toHaveBeenCalledExactlyOnceWith('1,2,3');
+        expect(messageService.add).toHaveBeenCalledWith(
+            expect.objectContaining({ severity: 'success' }),
+        );
     });
 
     it('closes when a tag is selected', () => {
         component.close();
 
-        expect(dialogRef.close).toHaveBeenCalledOnceWith();
+        expect(dialogRef.close).toHaveBeenCalledExactlyOnceWith();
     });
 });
