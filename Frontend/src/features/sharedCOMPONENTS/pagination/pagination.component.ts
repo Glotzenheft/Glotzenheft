@@ -16,6 +16,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import {
+    ChangeDetectionStrategy,
     Component,
     input,
     InputSignal,
@@ -30,6 +31,7 @@ import { StringFormattingPipe } from '../../../pipes/string-formatting/string-fo
 import { SelectOption } from '../../../shared/interfaces/select-option.interface';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-pagination',
     imports: [
         SelectModule,

@@ -30,6 +30,9 @@
               "src/styles.css"
             ],
             "scripts": [],
+            "security": {
+              "allowedHosts": ["localhost"]
+            },
             "server": "src/main.server.ts",
             "outputMode": "server",
             "ssr": {

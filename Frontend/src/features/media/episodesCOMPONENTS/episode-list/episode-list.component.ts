@@ -16,6 +16,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import {
+    ChangeDetectionStrategy,
     Component,
     EventEmitter,
     input,
@@ -52,6 +53,7 @@ import {
 } from '../../../../app/features/the-movie-db/tracklists/tracklist/models/response/tracklist-season/tracklist-episode/tracklist-episode-detail-data.dto';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-episode-list',
     imports: [
         DialogModule,

@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, DestroyRef, inject, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ConfirmationService } from '@openng/optimus-ui/api';
@@ -54,6 +54,7 @@ interface EpisodeDraft {
 }
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-tracklist-season-episodes-dialog',
     imports: [Button, ConfirmDialog, DatePicker, FormsModule, PickList, ReactiveFormsModule, SelectButton],
     providers: [ConfirmationService],

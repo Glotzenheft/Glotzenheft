@@ -29,8 +29,9 @@ import { routes } from './app.routes';
 import {
     provideClientHydration,
     withEventReplay,
+    withNoIncrementalHydration,
 } from '@angular/platform-browser';
-import {provideHttpClient, withFetch, withInterceptors} from '@angular/common/http';
+import {provideHttpClient, withInterceptors} from '@angular/common/http';
 import { MessageService } from '@openng/optimus-ui/api';
 import { ChartModule } from '@openng/optimus-ui/chart';
 import { provideAppConfig } from './app.providers';
@@ -46,7 +47,7 @@ export const appConfig: ApplicationConfig = {
         provideZoneChangeDetection({ eventCoalescing: true }),
         provideRouter(routes, withComponentInputBinding()),
         { provide: TitleStrategy, useClass: CustomTitleStrategy },
-        provideClientHydration(withEventReplay()),
+        provideClientHydration(withEventReplay(), withNoIncrementalHydration()),
         provideAnimationsAsync(),
         provideOptimus({
             theme: {
@@ -98,7 +99,6 @@ export const appConfig: ApplicationConfig = {
             },
         }),
         provideHttpClient(
-            withFetch(),
             withInterceptors([authInterceptor])
         ),
         MessageService,

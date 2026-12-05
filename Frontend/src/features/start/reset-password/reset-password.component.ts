@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import {
     FormBuilder,
     FormGroup,
@@ -45,6 +45,7 @@ import { UC_PasswordMatchValidationForResetPassword } from '../../../app/core/us
 import { UC_NavigateToStartPage } from '../../../app/core/use-cases/navigation/navigate-to-start-page.use-case';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-reset-password',
     imports: [
         ReactiveFormsModule,

@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { IconFieldModule } from '@openng/optimus-ui/iconfield';
 import { InputIconModule } from '@openng/optimus-ui/inputicon';
@@ -46,6 +46,7 @@ import { UC_LogoutOfAccount } from '../../../app/core/use-cases/user/log-out-of-
 import { UC_GetUserStatisticWatchTime } from '../../../app/core/use-cases/user/get-user-statistic-watch-time.use-case';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-user-start',
     imports: [
         InputTextModule,

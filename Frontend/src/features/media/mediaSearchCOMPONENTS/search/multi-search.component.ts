@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import {
     FormBuilder,
     FormGroup,
@@ -51,6 +51,7 @@ import { PaginationComponent } from '../../../sharedCOMPONENTS/pagination/pagina
 import { SelectOption } from '../../../../shared/interfaces/select-option.interface';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-multi-search',
     templateUrl: './multi-search.component.html',
     imports: [

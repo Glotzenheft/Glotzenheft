@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import {Component, computed, inject, Input, OnChanges, signal, DestroyRef} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, Input, OnChanges, signal, DestroyRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {RouterModule, Router, ActivatedRoute, NavigationEnd} from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -44,6 +44,7 @@ import { TracklistSearchResponseDto } from '../../../../tracklists/tracklist/mod
 import { RATING_COLORS, STATUS_COLORS, FALLBACK_COLOR, getHoverColor } from '../../../../../../core/constants/color.constants';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-tracklist-tag-detail',
     imports: [
         CommonModule,

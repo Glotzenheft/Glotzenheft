@@ -17,7 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectorRef, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ConfirmationService, MessageService } from '@openng/optimus-ui/api';
@@ -42,6 +42,7 @@ import {
 import { TracklistEpisodeService } from '../../services/tracklist-episode.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-tracklist-episode-form-dialog',
     standalone: true,
     imports: [Button, ConfirmDialog, DatePipe, DatePicker, FloatLabel, Image, Message, ReactiveFormsModule],

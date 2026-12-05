@@ -16,6 +16,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import {
+    ChangeDetectionStrategy,
     Component,
     DestroyRef,
     DOCUMENT,
@@ -64,6 +65,7 @@ import {
 } from '../../../../../shared/pipes/datetime-with-unit-formatting/datetime-with-unit-formatting.pipe';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-media-detail',
     imports: [
         RouterOutlet,

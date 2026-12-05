@@ -12,7 +12,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, input, InputSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, InputSignal } from '@angular/core';
 import { TMDB_POSTER_PATH } from '../../../../app/shared/variables/tmdb-vars';
 import { UC_GetMediaIdForMedia } from '../../../../app/core/use-cases/media/get-media-id-for-media.use-case';
 import { MediaIDResponse } from '../../../../app/shared/interfaces/media-interfaces';
@@ -28,6 +28,7 @@ import { TooltipModule } from '@openng/optimus-ui/tooltip';
 import { I_Recommendation } from '../../../../app/shared/interfaces/recommendation-interfaces';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-recommendation-card',
     imports: [TitleFormattingPipe, TooltipModule],
     templateUrl: './recommendation-card.component.html',

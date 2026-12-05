@@ -16,6 +16,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import {
+    ChangeDetectionStrategy,
     Component,
     input,
     InputSignal,
@@ -53,6 +54,7 @@ import {
 } from '../../../../app/features/the-movie-db/tracklists/tracklist/models/response/tracklist-response.dto';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-tracklist-formular',
     imports: [
         ReactiveFormsModule,

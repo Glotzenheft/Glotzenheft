@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { MenuModule } from '@openng/optimus-ui/menu';
 import { Router } from '@angular/router';
@@ -31,6 +31,7 @@ import { UC_LogoutOfAccount } from '../../../../app/core/use-cases/user/log-out-
 import { UC_NavigateToSpecificPage } from '../../../../app/core/use-cases/navigation/navigate-to-specific-page.use-case';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-user-menu',
     imports: [MenuModule, ButtonModule, TooltipModule],
     templateUrl: './user-menu.component.html',

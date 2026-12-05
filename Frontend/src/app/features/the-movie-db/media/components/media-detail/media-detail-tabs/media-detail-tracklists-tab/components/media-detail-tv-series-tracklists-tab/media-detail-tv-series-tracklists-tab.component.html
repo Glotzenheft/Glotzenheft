@@ -246,7 +246,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                     optionValue="id"
                                     [fluid]="true"
                                     appendTo="body"
-                                    [ngModel]="panel.tracklist?.id"
+                                    [ngModel]="panel.tracklist?.id ?? null"
                                     (ngModelChange)="selectTracklist(panel.season.id, $event)"
                                 />
                             </div>

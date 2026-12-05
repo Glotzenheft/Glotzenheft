@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { MessageService } from '@openng/optimus-ui/api';
 import { ButtonModule } from '@openng/optimus-ui/button';
@@ -43,6 +43,7 @@ import { UC_LogoutOfAccount } from '../../../app/core/use-cases/user/log-out-of-
 import { DeleteUserRequest } from '../../../app/shared/interfaces/user-interfaces';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-delete-user-account-page',
     imports: [
         ButtonModule,

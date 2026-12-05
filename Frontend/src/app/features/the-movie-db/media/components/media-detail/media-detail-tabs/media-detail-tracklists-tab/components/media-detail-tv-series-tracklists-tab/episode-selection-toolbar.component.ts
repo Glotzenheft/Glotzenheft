@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { Button } from '@openng/optimus-ui/button';
 import { Toolbar } from '@openng/optimus-ui/toolbar';
 
@@ -27,6 +27,7 @@ export const selectionActions = {
 };
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-episode-selection-toolbar',
     imports: [Button, Toolbar],
     templateUrl: './episode-selection-toolbar.component.html',

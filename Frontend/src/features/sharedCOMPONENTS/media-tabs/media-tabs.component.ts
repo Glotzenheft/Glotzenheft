@@ -13,6 +13,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import {
+    ChangeDetectionStrategy,
     Component,
     input,
     InputSignal,
@@ -23,6 +24,7 @@ import {
 import { TabsModule } from '@openng/optimus-ui/tabs';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-media-tabs',
     imports: [TabsModule],
     templateUrl: './media-tabs.component.html',

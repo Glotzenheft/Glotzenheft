@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import { VisibleRoute } from '../../../../app/shared/interfaces/route-list-item';
 import { getVisibleRoutesForUser } from '../../../../app/shared/variables/routes-list';
 import { UC_IsSearchBarVisible } from '../../../../app/core/use-cases/user/get-is-search-bar-visible.use-case';
@@ -26,6 +26,7 @@ import {NavigationEnd, Router} from "@angular/router";
 import { filter, Subscription } from 'rxjs';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-user-links',
     imports: [
         CommonModule,

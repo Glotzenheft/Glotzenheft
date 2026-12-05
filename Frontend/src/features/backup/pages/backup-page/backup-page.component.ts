@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subject, Subscription, timer } from 'rxjs';
 import { switchMap, takeUntil } from 'rxjs/operators';
@@ -39,6 +39,7 @@ import { ROUTES_LIST } from '../../../../app/shared/variables/routes-list';
 import { ProgressSpinner } from '@openng/optimus-ui/progressspinner';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-backup-page',
     standalone: true,
     imports: [

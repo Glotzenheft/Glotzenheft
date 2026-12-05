@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import {ActivatedRoute, Params, RouterLink, Router} from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { map, Observable, Subscription } from 'rxjs';
@@ -108,6 +108,7 @@ import {
 } from '../../../../app/features/the-movie-db/media/models/response/media-season-episode-detail-response.dto';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-season-page',
     imports: [
         CommonModule,

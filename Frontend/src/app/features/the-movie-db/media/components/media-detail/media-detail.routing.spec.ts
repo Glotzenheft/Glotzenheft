@@ -17,7 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import {Location} from '@angular/common';
 import {provideLocationMocks} from '@angular/common/testing';
-import {Component} from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {NavigationEnd, provideRouter, Router, RouterOutlet, withComponentInputBinding} from '@angular/router';
 import {RouterTestingHarness} from '@angular/router/testing';
@@ -30,7 +30,7 @@ import {MEDIA_DETAIL_ROUTES} from './media-detail.routes';
 import {MediaDetailService} from '../../services/media-detail.service';
 import {createMediaDetailResponse} from '../../testing/media-detail.fixtures';
 
-@Component({standalone: true, template: 'Child content'})
+@Component({changeDetection: ChangeDetectionStrategy.Eager, standalone: true, template: 'Child content'})
 class TabContentStubComponent {}
 
 describe('MediaDetailComponent routing', () => {

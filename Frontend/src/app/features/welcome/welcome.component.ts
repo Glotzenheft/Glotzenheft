@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { IconFieldModule } from '@openng/optimus-ui/iconfield';
 import { InputIconModule } from '@openng/optimus-ui/inputicon';
@@ -30,6 +30,7 @@ import {
 } from "../../core/constants/urls.constants";
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-start-main',
     imports: [
         InputTextModule,

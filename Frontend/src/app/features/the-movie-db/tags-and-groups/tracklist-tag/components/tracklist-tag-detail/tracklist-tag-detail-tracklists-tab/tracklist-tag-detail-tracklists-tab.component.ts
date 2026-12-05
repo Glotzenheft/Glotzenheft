@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import {Component, computed, inject, signal} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {CommonModule, NgOptimizedImage} from '@angular/common';
 import {TracklistTagDetailStateService} from '../../../services/tracklist-tag-detail-state.service';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
@@ -48,6 +48,7 @@ import {InputText} from '@openng/optimus-ui/inputtext';
 import {MEDIA_DETAILS_URLS} from '../../../../../../../core/constants/urls.constants';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-tracklist-tag-detail-tracklists-tab',
     standalone: true,
     imports: [

@@ -13,6 +13,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import {
+    ChangeDetectionStrategy,
     Component,
     input,
     InputSignal,
@@ -41,6 +42,7 @@ import { ROUTES_LIST } from '../../../../app/shared/variables/routes-list';
 import { MediaIDResponse } from '../../../../app/shared/interfaces/media-interfaces';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-api-recommendation',
     imports: [Tooltip, TitleFormattingPipe, ProgressSpinner],
     templateUrl: './api-recommendation.component.html',

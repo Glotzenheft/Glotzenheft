@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import {Component, computed, inject, OnInit, signal} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormControl, ReactiveFormsModule} from '@angular/forms';
 import {debounceTime, distinctUntilChanged, filter, finalize, Subject, switchMap, takeUntil, tap} from 'rxjs';
@@ -33,6 +33,7 @@ import {TracklistSearchPaginatedResponseDto} from '../../models/response/trackli
 import {MediaTypePipe} from '../../../../../../shared/pipes/media-type/media-type.pipe';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-tracklist-selection-dialog',
     imports: [
         CommonModule,

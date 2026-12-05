@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import {Component, inject} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import {MediaDetailStateService} from '../../../../services/media-detail-state.service';
 import {MediaType} from '../../../../models/enums/media-type.enum';
 import {
@@ -26,6 +26,7 @@ import {
 } from './components/media-detail-tv-series-tracklists-tab/media-detail-tv-series-tracklists-tab.component';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-media-detail-tracklists-tab',
     standalone: true,
     imports: [

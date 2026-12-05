@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
@@ -36,6 +36,7 @@ import {AppAction} from '../../constants/actions.constants';
 import {EXTERNAL_URLS} from '../../constants/urls.constants';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-sidebar',
     imports: [CommonModule, MenuModule, TooltipModule],
     standalone: true,

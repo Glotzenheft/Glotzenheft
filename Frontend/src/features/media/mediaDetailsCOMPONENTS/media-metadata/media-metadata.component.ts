@@ -12,7 +12,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, input, InputSignal, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, InputSignal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {MediaResponse} from '../../../../app/features/the-movie-db/media/models/response/media-response.dto';
 import {
@@ -20,6 +20,7 @@ import {
 } from '../../../../app/features/the-movie-db/media/models/response/media-season-detail-response.dto';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-media-metadata',
     imports: [CommonModule],
     template: `

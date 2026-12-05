@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { FloatLabel } from '@openng/optimus-ui/floatlabel';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { PasswordModule } from '@openng/optimus-ui/password';
@@ -50,6 +50,7 @@ import { UC_LogoutOfAccount } from '../../../app/core/use-cases/user/log-out-of-
 import { UC_IsValidUserName } from '../../../app/core/use-cases/security/check-valid-user-name.use-case';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-login',
     imports: [
         FloatLabel,

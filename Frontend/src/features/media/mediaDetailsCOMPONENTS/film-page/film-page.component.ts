@@ -21,6 +21,7 @@ import {
     NgOptimizedImage
 } from '@angular/common';
 import {
+    ChangeDetectionStrategy,
     Component,
     OnDestroy,
     OnInit,
@@ -104,6 +105,7 @@ import {
 import {MediaType} from '../../../../app/features/the-movie-db/media/models/enums/media-type.enum';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-film-page',
     imports: [
         CommonModule,

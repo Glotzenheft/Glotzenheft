@@ -18,6 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import { FitSingleLineTextDirective } from './fit-single-line-text.directive';
 import { DatePipe } from '@angular/common';
 import {
+    ChangeDetectionStrategy,
     Component,
     DestroyRef,
     EventEmitter,
@@ -62,6 +63,7 @@ import { TracklistService } from '../../services/tracklist.service';
 import { parseTracklistDate } from '../../utils/tracklist-form.utils';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-tracklist-card',
     standalone: true,
     imports: [
