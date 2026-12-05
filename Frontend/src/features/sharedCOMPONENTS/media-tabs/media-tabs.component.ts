@@ -13,6 +13,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import {
+    ChangeDetectionStrategy,
     Component,
     input,
     InputSignal,
@@ -20,9 +21,10 @@ import {
     output,
     OutputEmitterRef,
 } from '@angular/core';
-import { TabsModule } from 'primeng/tabs';
+import { TabsModule } from '@openng/optimus-ui/tabs';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-media-tabs',
     imports: [TabsModule],
     templateUrl: './media-tabs.component.html',
@@ -41,7 +43,8 @@ export class MediaTabsComponent implements OnInit {
         this.currentTab = this.inpTabList()[0];
     }
 
-    public onChangeTab = (event: string | number) => {
+    public onChangeTab = (event: string | number | undefined) => {
+        if (event === undefined) return;
         this.currentTab = event.toString();
         this.outChangeTab.emit(event.toString());
     };

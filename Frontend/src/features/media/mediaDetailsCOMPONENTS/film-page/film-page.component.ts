@@ -21,6 +21,7 @@ import {
     NgOptimizedImage
 } from '@angular/common';
 import {
+    ChangeDetectionStrategy,
     Component,
     OnDestroy,
     OnInit,
@@ -34,19 +35,19 @@ import {
     Validators,
 } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
-import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
-import { DialogModule } from 'primeng/dialog';
-import { PanelModule } from 'primeng/panel';
-import { RatingModule } from 'primeng/rating';
-import { FloatLabelModule } from 'primeng/floatlabel';
-import { InputTextModule } from 'primeng/inputtext';
-import { MessageModule } from 'primeng/message';
-import { MessageService } from 'primeng/api';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { CardModule } from '@openng/optimus-ui/card';
+import { DialogModule } from '@openng/optimus-ui/dialog';
+import { PanelModule } from '@openng/optimus-ui/panel';
+import { RatingModule } from '@openng/optimus-ui/rating';
+import { FloatLabelModule } from '@openng/optimus-ui/floatlabel';
+import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { MessageModule } from '@openng/optimus-ui/message';
+import { MessageService } from '@openng/optimus-ui/api';
 import {ActivatedRoute, Params, RouterLink} from '@angular/router';
 import { Observable, Subscription } from 'rxjs';
 import { DateFormattingPipe } from '../../../../pipes/date-formatting/date-formatting.pipe';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { ProgressSpinnerModule } from '@openng/optimus-ui/progressspinner';
 import { I_TracklistFormOutput } from '../../../../app/shared/interfaces/tracklist-interfaces';
 import { convertTracklistStatusIntoGerman } from '../../../../app/shared/variables/tracklist';
 import { MEDIA_ID_NOT_EXISTS } from '../../../../app/shared/variables/navigation-vars';
@@ -81,12 +82,12 @@ import { UC_GetTracklistDELETEResponseSubject } from '../../../../app/core/use-c
 import { UC_TriggerTracklistUPDATESubject } from '../../../../app/core/use-cases/media/trigger-tracklist-update.subject.use-case';
 import { UC_TriggerTracklistDELETESubject } from '../../../../app/core/use-cases/media/trigger-tracklist-delete-subject.use-case';
 import { ApiRecommendationComponent } from '../api-recommendation/api-recommendation.component';
-import {Tag} from 'primeng/tag';
-import {Image} from 'primeng/image';
+import {Tag} from '@openng/optimus-ui/tag';
+import {Image} from '@openng/optimus-ui/image';
 import {
     DatetimeWithUnitFormattingPipe
 } from '../../../../app/shared/pipes/datetime-with-unit-formatting/datetime-with-unit-formatting.pipe';
-import { DialogService, DynamicDialogRef } from 'primeng/dynamicdialog';
+import { DialogService, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
 import { TracklistTagSelectionDialogComponent } from '../../../../app/features/the-movie-db/tags-and-groups/tracklist-tag/components/tracklist-tag-selection-dialog/tracklist-tag-selection-dialog.component';
 import { TracklistTagUnlinkDialogComponent } from '../../../../app/features/the-movie-db/tags-and-groups/tracklist-tag/components/tracklist-tag-unlink-dialog/tracklist-tag-unlink-dialog.component';
 import { TracklistTagAssociationService } from '../../../../app/features/the-movie-db/tags-and-groups/tracklist-tag/services/tracklist-tag-association.service';
@@ -104,6 +105,7 @@ import {
 import {MediaType} from '../../../../app/features/the-movie-db/media/models/enums/media-type.enum';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-film-page',
     imports: [
         CommonModule,
@@ -487,7 +489,7 @@ export class FilmPageComponent implements OnInit, OnDestroy {
 
     public openTagSelectionDialog(tracklist: any) {
         const existingTagIds = tracklist.tags?.map((t: any) => t.id) || [];
-        this.dialogRef = this.dialogService.open(TracklistTagSelectionDialogComponent, {
+        const ref = this.dialogService.open(TracklistTagSelectionDialogComponent, {
             header: 'Tags zu Trackliste hinzufügen',
             modal: true,
             width: '60vw',
@@ -500,7 +502,9 @@ export class FilmPageComponent implements OnInit, OnDestroy {
             data: { existingTagIds }
         });
 
-        this.dialogRef.onClose.subscribe((selectedTags: any[]) => {
+        if (!ref) return;
+        this.dialogRef = ref;
+        ref.onClose.subscribe((selectedTags: any[]) => {
             if (selectedTags && selectedTags.length > 0) {
                 const tagIds = selectedTags.map(t => t.id);
                 const request$ = tagIds.length === 1
@@ -521,7 +525,7 @@ export class FilmPageComponent implements OnInit, OnDestroy {
     public openTagUnlinkDialog(tracklist: any) {
         const tags = tracklist.tags || [];
 
-        this.dialogRef = this.dialogService.open(TracklistTagUnlinkDialogComponent, {
+        const ref = this.dialogService.open(TracklistTagUnlinkDialogComponent, {
             header: 'Tags von Trackliste entfernen',
             modal: true,
             width: '60vw',
@@ -534,7 +538,9 @@ export class FilmPageComponent implements OnInit, OnDestroy {
             data: { tags }
         });
 
-        this.dialogRef.onClose.subscribe((selectedTags: any[]) => {
+        if (!ref) return;
+        this.dialogRef = ref;
+        ref.onClose.subscribe((selectedTags: any[]) => {
             if (selectedTags && selectedTags.length > 0) {
                 const tagIds = selectedTags.map(t => t.id);
                 const request$ = tagIds.length === 1
@@ -554,7 +560,7 @@ export class FilmPageComponent implements OnInit, OnDestroy {
 
     public openCreateTagDialog(tracklist: any) {
         if (!tracklist) return;
-        this.dialogRef = this.dialogService.open(TracklistTagFormDialogComponent, {
+        const ref = this.dialogService.open(TracklistTagFormDialogComponent, {
             header: 'Neuen Tag erstellen',
             modal: true,
             width: '60vw',
@@ -567,7 +573,9 @@ export class FilmPageComponent implements OnInit, OnDestroy {
             data: { prefill: { tracklistId: tracklist.id } }
         });
 
-        this.dialogRef.onClose.subscribe((newTag: any) => {
+        if (!ref) return;
+        this.dialogRef = ref;
+        ref.onClose.subscribe((newTag: any) => {
             if (newTag) {
                 this.refreshPage();
             }

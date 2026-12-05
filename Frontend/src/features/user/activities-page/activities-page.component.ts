@@ -15,11 +15,12 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { ActivityTabsComponent} from "../../sharedCOMPONENTS/activity-tabs/activity-tabs.component";
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-activities-page',
     standalone: true,
     imports: [RouterOutlet, ActivityTabsComponent],

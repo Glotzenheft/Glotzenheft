@@ -30,6 +30,7 @@ describe('MediaTabsComponent', () => {
 
         fixture = TestBed.createComponent(MediaTabsComponent);
         component = fixture.componentInstance;
+        fixture.componentRef.setInput('inpTabList', []);
         fixture.detectChanges();
     });
 

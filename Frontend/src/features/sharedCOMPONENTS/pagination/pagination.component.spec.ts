@@ -30,6 +30,13 @@ describe('PaginationComponent', () => {
 
         fixture = TestBed.createComponent(PaginationComponent);
         component = fixture.componentInstance;
+        fixture.componentRef.setInput('inpIsLeftButtonDisabled', false);
+        fixture.componentRef.setInput('inpIsRightButtonDisabled', false);
+        fixture.componentRef.setInput('inpSelectOptions', []);
+        fixture.componentRef.setInput('inpTotalPages', 1);
+        fixture.componentRef.setInput('inpTotalResults', 1);
+        fixture.componentRef.setInput('inpCurrentPage', 1);
+        fixture.componentRef.setInput('inpTotalPagesText', 'Test');
         fixture.detectChanges();
     });
 

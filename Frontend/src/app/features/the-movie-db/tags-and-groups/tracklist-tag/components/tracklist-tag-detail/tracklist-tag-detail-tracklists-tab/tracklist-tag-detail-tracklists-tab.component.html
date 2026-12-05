@@ -58,14 +58,15 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             appendTo="body"
         ></p-multiSelect>
 
-        <p-dropdown
+        <p-select
+            ariaLabel="Sortieren nach"
             [options]="sortOptions"
             [ngModel]="sortBy()"
             (ngModelChange)="sortBy.set($event); updateQueryParams()"
             optionLabel="label"
             optionValue="value"
             appendTo="body"
-        ></p-dropdown>
+        ></p-select>
 
         <p-button
             [icon]="sortOrder() === 'asc' ? 'pi pi-sort-amount-up-alt' : 'pi pi-sort-amount-down'"

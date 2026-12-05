@@ -22,17 +22,18 @@ import {
 } from '@angular/core';
 import {provideRouter, TitleStrategy, withComponentInputBinding} from '@angular/router';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
-import { providePrimeNG } from 'primeng/config';
-import Aura from '@primeng/themes/aura';
+import { provideOptimus } from '@openng/optimus-ui/config';
+import Aura from '@openng/optimus-ui-themes/aura';
 
 import { routes } from './app.routes';
 import {
     provideClientHydration,
     withEventReplay,
+    withNoIncrementalHydration,
 } from '@angular/platform-browser';
-import {provideHttpClient, withFetch, withInterceptors} from '@angular/common/http';
-import { MessageService } from 'primeng/api';
-import { ChartModule } from 'primeng/chart';
+import {provideHttpClient, withInterceptors} from '@angular/common/http';
+import { MessageService } from '@openng/optimus-ui/api';
+import { ChartModule } from '@openng/optimus-ui/chart';
 import { provideAppConfig } from './app.providers';
 import localeDe from '@angular/common/locales/de';
 import { registerLocaleData } from '@angular/common';
@@ -46,9 +47,9 @@ export const appConfig: ApplicationConfig = {
         provideZoneChangeDetection({ eventCoalescing: true }),
         provideRouter(routes, withComponentInputBinding()),
         { provide: TitleStrategy, useClass: CustomTitleStrategy },
-        provideClientHydration(withEventReplay()),
+        provideClientHydration(withEventReplay(), withNoIncrementalHydration()),
         provideAnimationsAsync(),
-        providePrimeNG({
+        provideOptimus({
             theme: {
                 preset: Aura,
             },
@@ -98,7 +99,6 @@ export const appConfig: ApplicationConfig = {
             },
         }),
         provideHttpClient(
-            withFetch(),
             withInterceptors([authInterceptor])
         ),
         MessageService,

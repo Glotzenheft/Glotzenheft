@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-/* PrimeNG surfaces and controls match the existing tag dialogs. */
+/* Optimus UI surfaces and controls match the existing tag dialogs. */
 :host {
     display: block;
     min-width: 0;
@@ -50,8 +50,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 p-float-label,
 input[pInputText],
-textarea[pTextarea],
-p-date-picker {
+textarea[pTextarea] {
     display: block;
     width: 100%;
     min-width: 0;

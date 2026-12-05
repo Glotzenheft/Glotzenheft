@@ -15,17 +15,17 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import {Component, computed, inject, Input, OnChanges, signal, DestroyRef} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, Input, OnChanges, signal, DestroyRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {RouterModule, Router, ActivatedRoute, NavigationEnd} from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, startWith, Subscription } from 'rxjs';
-import { ButtonModule } from 'primeng/button';
-import { DialogService } from 'primeng/dynamicdialog';
-import { TabsModule } from 'primeng/tabs';
-import { Tooltip } from 'primeng/tooltip';
-import { ChartModule } from 'primeng/chart';
-import { ToggleSwitch } from 'primeng/toggleswitch';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { DialogService } from '@openng/optimus-ui/dynamicdialog';
+import { TabsModule } from '@openng/optimus-ui/tabs';
+import { Tooltip } from '@openng/optimus-ui/tooltip';
+import { ChartModule } from '@openng/optimus-ui/chart';
+import { ToggleSwitch } from '@openng/optimus-ui/toggleswitch';
 import { FormsModule } from '@angular/forms';
 
 import { TracklistTagService } from '../../services/tracklist-tag.service';
@@ -44,6 +44,7 @@ import { TracklistSearchResponseDto } from '../../../../tracklists/tracklist/mod
 import { RATING_COLORS, STATUS_COLORS, FALLBACK_COLOR, getHoverColor } from '../../../../../../core/constants/color.constants';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-tracklist-tag-detail',
     imports: [
         CommonModule,
@@ -284,7 +285,8 @@ export class TracklistTagDetailComponent implements OnChanges{
         });
     }
 
-    onTabChange(newRoute: string | number): void {
+    onTabChange(newRoute: string | number | undefined): void {
+        if (newRoute === undefined) return;
         const routeStr = newRoute.toString();
         void this.router.navigate([routeStr], { relativeTo: this.route });
     }
@@ -310,7 +312,7 @@ export class TracklistTagDetailComponent implements OnChanges{
             }
         });
 
-        ref.onClose.subscribe((updatedTag) => {
+        ref?.onClose.subscribe((updatedTag) => {
             if (updatedTag) {
                 this.loadTag();
             }
@@ -335,7 +337,7 @@ export class TracklistTagDetailComponent implements OnChanges{
             }
         });
 
-        ref.onClose.subscribe((selectedTracklists: TracklistSearchResponseDto[] | null) => {
+        ref?.onClose.subscribe((selectedTracklists: TracklistSearchResponseDto[] | null) => {
             if (selectedTracklists && selectedTracklists.length > 0) {
                 if (selectedTracklists.length === 1) {
                     this.tracklistTagAssociationService.addTracklistToTag(Number(this.tagId), selectedTracklists[0].id).subscribe({
@@ -376,7 +378,7 @@ export class TracklistTagDetailComponent implements OnChanges{
             }
         });
 
-        ref.onClose.subscribe((selectedTracklists: TracklistTracklistTagResponseDto[] | null) => {
+        ref?.onClose.subscribe((selectedTracklists: TracklistTracklistTagResponseDto[] | null) => {
             if (selectedTracklists && selectedTracklists.length > 0) {
                 const tracklistIds = selectedTracklists.map(t => t.id);
                 if (selectedTracklists.length === 1) {

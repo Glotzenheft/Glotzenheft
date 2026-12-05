@@ -15,26 +15,50 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { IMAGE_LOADER } from '@angular/common';
+import { TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 
+import { TracklistTagDetailStateService } from '../../../services/tracklist-tag-detail-state.service';
 import { TracklistTagDetailTracklistsTabComponent } from './tracklist-tag-detail-tracklists-tab.component';
 
 describe('TracklistTagDetailTracklistsTabComponent', () => {
-  let component: TracklistTagDetailTracklistsTabComponent;
-  let fixture: ComponentFixture<TracklistTagDetailTracklistsTabComponent>;
+    it('sorts the cards by the selected criterion and keeps the sort order in the URL', async () => {
+        const film = { mediaType: 'movie', mediaPosterPath: 'poster.jpg', tracklistStartDateTime: null };
+        const tracklists = [
+            { ...film, id: 1, mediaId: 10, tracklistName: 'Alpha', tracklistRating: 9 },
+            { ...film, id: 2, mediaId: 20, tracklistName: 'Beta', tracklistRating: 4 },
+        ];
+        TestBed.configureTestingModule({
+            providers: [
+                provideRouter([{ path: 'tracklists', component: TracklistTagDetailTracklistsTabComponent }]),
+                provideNoopAnimations(),
+                { provide: TracklistTagDetailStateService, useValue: { tagData: () => ({ tracklists }) } },
+                { provide: IMAGE_LOADER, useValue: () => '/favicon.ico' },
+            ],
+        });
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [TracklistTagDetailTracklistsTabComponent]
-    })
-    .compileComponents();
+        const harness = await RouterTestingHarness.create('/tracklists');
+        const router = TestBed.inject(Router);
+        const tab = harness.routeNativeElement!;
+        const titles = () => Array.from(tab.querySelectorAll('p-card a'), link => link.textContent!.trim());
+        expect(titles()).toEqual(['Alpha', 'Beta']);
 
-    fixture = TestBed.createComponent(TracklistTagDetailTracklistsTabComponent);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
-  });
+        tab.querySelector<HTMLElement>('p-select')!.click();
+        harness.detectChanges();
+        await harness.fixture.whenStable();
+        document.querySelector<HTMLElement>('[role="option"][aria-label="Bewertung"]')!.click();
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        expect(titles()).toEqual(['Beta', 'Alpha']);
+        expect(router.parseUrl(router.url).queryParams).toEqual({ sortBy: 'tracklistRating' });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
-  });
+        tab.querySelector<HTMLButtonElement>('p-button[title="Sortierreihenfolge ändern"] button')!.click();
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        expect(titles()).toEqual(['Alpha', 'Beta']);
+        expect(router.parseUrl(router.url).queryParams).toEqual({ sortBy: 'tracklistRating', sortOrder: 'desc' });
+    });
 });

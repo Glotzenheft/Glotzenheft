@@ -15,25 +15,25 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { CardModule } from 'primeng/card';
-import { DialogModule } from 'primeng/dialog';
-import { TableModule } from 'primeng/table';
-import { AccordionModule } from 'primeng/accordion';
-import { PanelModule } from 'primeng/panel';
-import { RatingModule } from 'primeng/rating';
+import { CardModule } from '@openng/optimus-ui/card';
+import { DialogModule } from '@openng/optimus-ui/dialog';
+import { TableModule } from '@openng/optimus-ui/table';
+import { AccordionModule } from '@openng/optimus-ui/accordion';
+import { PanelModule } from '@openng/optimus-ui/panel';
+import { RatingModule } from '@openng/optimus-ui/rating';
 import {
     FormBuilder,
     FormGroup,
     FormsModule,
     ReactiveFormsModule,
 } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
+import { ButtonModule } from '@openng/optimus-ui/button';
 import { DateFormattingPipe } from '../../../../pipes/date-formatting/date-formatting.pipe';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
-import { SelectModule } from 'primeng/select';
-import { FloatLabelModule } from 'primeng/floatlabel';
+import { ProgressSpinnerModule } from '@openng/optimus-ui/progressspinner';
+import { SelectModule } from '@openng/optimus-ui/select';
+import { FloatLabelModule } from '@openng/optimus-ui/floatlabel';
 import { I_TracklistFormOutput } from '../../../../app/shared/interfaces/tracklist-interfaces';
 import {
     convertTracklistStatusIntoGerman,
@@ -48,7 +48,7 @@ import { UC_GetTracklistUPDATEResponseSubject } from '../../../../app/core/use-c
 import { UC_GetTracklistDELETEResponseSubject } from '../../../../app/core/use-cases/media/get-tracklist-delete-response-subject.use-case';
 import { UC_TriggerTracklistUPDATESubject } from '../../../../app/core/use-cases/media/trigger-tracklist-update.subject.use-case';
 import { UC_TriggerTracklistDELETESubject } from '../../../../app/core/use-cases/media/trigger-tracklist-delete-subject.use-case';
-import { MessageService } from 'primeng/api';
+import { MessageService } from '@openng/optimus-ui/api';
 import { UC_NavigateToSpecificPage } from '../../../../app/core/use-cases/navigation/navigate-to-specific-page.use-case';
 import {
     ERR_OBJECT_INVALID_AUTHENTICATION,
@@ -60,6 +60,7 @@ import {
 } from '../../../../app/features/the-movie-db/tracklists/tracklist/models/response/tracklist-response.dto';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-all-user-tracklists',
     imports: [
         CommonModule,

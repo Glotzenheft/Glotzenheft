@@ -15,11 +15,11 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import {Component, inject, OnInit, signal} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import {ActivatedRoute, NavigationEnd, Router} from '@angular/router';
 import {filter} from 'rxjs';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {Tab, TabList, Tabs} from 'primeng/tabs';
+import {Tab, TabList, Tabs} from '@openng/optimus-ui/tabs';
 
 import {
     TRACKLIST_TAG_PATHS,
@@ -28,6 +28,7 @@ import {
 } from '../../../../core/constants/paths.constants';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-tags-and-groups-tabs',
     imports: [
         Tab,
@@ -66,7 +67,8 @@ export class TagsAndGroupsTabsComponent implements OnInit{
         this.updateCurrentTabFromUrl(this.router.url);
     }
 
-    public onTabChange(newTabRoute: string | number) {
+    public onTabChange(newTabRoute: string | number | undefined) {
+        if (newTabRoute === undefined) return;
         const routeStr: string = newTabRoute.toString();
         this.currentTab.set(routeStr)
         void this.router.navigate([routeStr], { relativeTo: this.route });

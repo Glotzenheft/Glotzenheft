@@ -12,11 +12,11 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, input, InputSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, InputSignal } from '@angular/core';
 import { TMDB_POSTER_PATH } from '../../../../app/shared/variables/tmdb-vars';
 import { UC_GetMediaIdForMedia } from '../../../../app/core/use-cases/media/get-media-id-for-media.use-case';
 import { MediaIDResponse } from '../../../../app/shared/interfaces/media-interfaces';
-import { MessageService } from 'primeng/api';
+import { MessageService } from '@openng/optimus-ui/api';
 import { getMessageObject } from '../../../../app/shared/variables/message-vars';
 import { UC_NavigateToPage } from '../../../../app/core/use-cases/navigation/navigate-to-page.use-case';
 import { UC_NavigateToSpecificPage } from '../../../../app/core/use-cases/navigation/navigate-to-specific-page.use-case';
@@ -24,10 +24,11 @@ import { UC_ShowLoginMessage } from '../../../../app/core/use-cases/user/show-lo
 import { ROUTES_LIST } from '../../../../app/shared/variables/routes-list';
 import { UC_ShortenString } from '../../../../app/core/use-cases/string/shorten-string.use-case';
 import { TitleFormattingPipe } from '../../../../pipes/titleFormatting/title-formatting.pipe';
-import { TooltipModule } from 'primeng/tooltip';
+import { TooltipModule } from '@openng/optimus-ui/tooltip';
 import { I_Recommendation } from '../../../../app/shared/interfaces/recommendation-interfaces';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-recommendation-card',
     imports: [TitleFormattingPipe, TooltipModule],
     templateUrl: './recommendation-card.component.html',

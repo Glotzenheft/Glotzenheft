@@ -15,28 +15,30 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { provideAppTesting } from '../testing/app-test-providers';
 import { TestBed } from '@angular/core/testing';
 import { AppComponent } from './app.component';
 
 describe('AppComponent', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
+            providers: provideAppTesting(),
             imports: [AppComponent],
         }).compileComponents();
     });
 
     it('should create the app', () => {
         const fixture = TestBed.createComponent(AppComponent);
+        fixture.detectChanges();
         const app = fixture.componentInstance;
         expect(app).toBeTruthy();
     });
 
-    it('should render title', () => {
+    it('should render the sidebar and routed content outlet', () => {
         const fixture = TestBed.createComponent(AppComponent);
         fixture.detectChanges();
         const compiled = fixture.nativeElement as HTMLElement;
-        expect(compiled.querySelector('h1')?.textContent).toContain(
-            'Hello, Frontend',
-        );
+        expect(compiled.querySelector('app-sidebar')).toBeTruthy();
+        expect(compiled.querySelector('.content router-outlet')).toBeTruthy();
     });
 });

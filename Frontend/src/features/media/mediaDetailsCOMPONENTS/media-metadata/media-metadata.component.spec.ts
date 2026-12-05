@@ -30,6 +30,9 @@ describe('MediaMetadataComponent', () => {
 
         fixture = TestBed.createComponent(MediaMetadataComponent);
         component = fixture.componentInstance;
+        fixture.componentRef.setInput('inpIsMovie', true);
+        fixture.componentRef.setInput('inpFilmData', null);
+        fixture.componentRef.setInput('inpSeasonData', null);
         fixture.detectChanges();
     });
 

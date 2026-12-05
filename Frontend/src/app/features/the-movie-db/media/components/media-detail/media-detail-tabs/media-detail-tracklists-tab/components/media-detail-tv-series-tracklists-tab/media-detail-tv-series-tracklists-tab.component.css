@@ -22,6 +22,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     display: block;
     min-width: 0;
 }
+/* Let the open panel shrink with the space beside the sidebar. */
+.series-tracklists p-accordion-content,
+:host ::ng-deep .series-tracklists p-accordion-content > .p-motion {
+    grid-template-columns: minmax(0, 1fr);
+}
 .series-tracklists h2 {
     margin: 0 0 1rem;
 }

@@ -15,22 +15,22 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import {ActivatedRoute, Params, RouterLink, Router} from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { map, Observable, Subscription } from 'rxjs';
 import {CommonModule, NgOptimizedImage} from '@angular/common';
-import { PanelModule } from 'primeng/panel';
-import { CardModule } from 'primeng/card';
-import { DialogModule } from 'primeng/dialog';
-import { RatingModule } from 'primeng/rating';
-import { ButtonModule } from 'primeng/button';
-import { FloatLabelModule } from 'primeng/floatlabel';
-import { InputTextModule } from 'primeng/inputtext';
-import { MessageModule } from 'primeng/message';
-import { MessageService } from 'primeng/api';
-import { AccordionModule } from 'primeng/accordion';
-import { SelectModule } from 'primeng/select';
+import { PanelModule } from '@openng/optimus-ui/panel';
+import { CardModule } from '@openng/optimus-ui/card';
+import { DialogModule } from '@openng/optimus-ui/dialog';
+import { RatingModule } from '@openng/optimus-ui/rating';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { FloatLabelModule } from '@openng/optimus-ui/floatlabel';
+import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { MessageModule } from '@openng/optimus-ui/message';
+import { MessageService } from '@openng/optimus-ui/api';
+import { AccordionModule } from '@openng/optimus-ui/accordion';
+import { SelectModule } from '@openng/optimus-ui/select';
 import {
     FormBuilder,
     FormGroup,
@@ -41,9 +41,9 @@ import {
 import { DateFormattingPipe } from '../../../../pipes/date-formatting/date-formatting.pipe';
 import { DatetimeWithUnitFormattingPipe } from '../../../../app/shared/pipes/datetime-with-unit-formatting/datetime-with-unit-formatting.pipe';
 import { EpisodeListComponent } from '../../episodesCOMPONENTS/episode-list/episode-list.component';
-import { MenuModule } from 'primeng/menu';
+import { MenuModule } from '@openng/optimus-ui/menu';
 import { CreateTracklistEpisodeFormComponent } from '../../episodesCOMPONENTS/tracklist-episodes/create-tracklist-episode-form/create-tracklist-episode-form.component';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { ProgressSpinnerModule } from '@openng/optimus-ui/progressspinner';
 import {
     I_TracklistFormOutput,
     Tracklist,
@@ -69,7 +69,7 @@ import { TABLIST } from '../../../../app/shared/variables/tab-lists';
 import { MediaTabsComponent } from '../../../sharedCOMPONENTS/media-tabs/media-tabs.component';
 import { I_APIRecommendationResponse } from '../../../../app/shared/interfaces/recommendation-interfaces';
 import { ApiRecommendationComponent } from '../api-recommendation/api-recommendation.component';
-import { TooltipModule } from 'primeng/tooltip';
+import { TooltipModule } from '@openng/optimus-ui/tooltip';
 import { MediaMetadataComponent } from '../media-metadata/media-metadata.component';
 import { TracklistFormularComponent } from '../tracklist-formular/tracklist-formular.component';
 import { UC_NavigateToSpecificPage } from '../../../../app/core/use-cases/navigation/navigate-to-specific-page.use-case';
@@ -80,9 +80,9 @@ import { UC_GetTracklistUPDATEResponseSubject } from '../../../../app/core/use-c
 import { UC_GetTracklistDELETEResponseSubject } from '../../../../app/core/use-cases/media/get-tracklist-delete-response-subject.use-case';
 import { UC_TriggerTracklistUPDATESubject } from '../../../../app/core/use-cases/media/trigger-tracklist-update.subject.use-case';
 import { UC_TriggerTracklistDELETESubject } from '../../../../app/core/use-cases/media/trigger-tracklist-delete-subject.use-case';
-import {Tag} from 'primeng/tag';
-import {Image} from 'primeng/image';
-import { DialogService, DynamicDialogRef } from 'primeng/dynamicdialog';
+import {Tag} from '@openng/optimus-ui/tag';
+import {Image} from '@openng/optimus-ui/image';
+import { DialogService, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
 import { TracklistTagSelectionDialogComponent } from '../../../../app/features/the-movie-db/tags-and-groups/tracklist-tag/components/tracklist-tag-selection-dialog/tracklist-tag-selection-dialog.component';
 import { TracklistTagUnlinkDialogComponent } from '../../../../app/features/the-movie-db/tags-and-groups/tracklist-tag/components/tracklist-tag-unlink-dialog/tracklist-tag-unlink-dialog.component';
 import { TracklistTagAssociationService } from '../../../../app/features/the-movie-db/tags-and-groups/tracklist-tag/services/tracklist-tag-association.service';
@@ -94,7 +94,7 @@ import { LanguageNamePipe } from '../../../../app/shared/pipes/language-name/lan
 import { convertTracklistStatusIntoGerman } from '../../../../app/shared/variables/tracklist';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TRACKLIST_TAG_TYPE_OPTIONS } from '../../../../app/features/the-movie-db/tags-and-groups/tracklist-tag/models/constants/tracklist-tag-type.constants';
-import {TableModule} from 'primeng/table';
+import {TableModule} from '@openng/optimus-ui/table';
 import {
     TracklistResponseDto
 } from '../../../../app/features/the-movie-db/tracklists/tracklist/models/response/tracklist-response.dto';
@@ -108,6 +108,7 @@ import {
 } from '../../../../app/features/the-movie-db/media/models/response/media-season-episode-detail-response.dto';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-season-page',
     imports: [
         CommonModule,
@@ -644,7 +645,7 @@ export class SeasonPageComponent implements OnInit, OnDestroy {
 
     public openTagSelectionDialog(tracklist: any) {
         const existingTagIds = tracklist.tags?.map((t: any) => t.id) || [];
-        this.dialogRef = this.dialogService.open(TracklistTagSelectionDialogComponent, {
+        const ref = this.dialogService.open(TracklistTagSelectionDialogComponent, {
             header: 'Tags zu Trackliste hinzufügen',
             modal: true,
             width: '60vw',
@@ -657,7 +658,9 @@ export class SeasonPageComponent implements OnInit, OnDestroy {
             data: { existingTagIds }
         });
 
-        this.dialogRef.onClose.subscribe((selectedTags: any[]) => {
+        if (!ref) return;
+        this.dialogRef = ref;
+        ref.onClose.subscribe((selectedTags: any[]) => {
             if (selectedTags && selectedTags.length > 0) {
                 const tagIds = selectedTags.map(t => t.id);
                 const request$ = tagIds.length === 1
@@ -677,7 +680,7 @@ export class SeasonPageComponent implements OnInit, OnDestroy {
 
     public openTagUnlinkDialog(tracklist: any) {
         const tags = tracklist.tags || [];
-        this.dialogRef = this.dialogService.open(TracklistTagUnlinkDialogComponent, {
+        const ref = this.dialogService.open(TracklistTagUnlinkDialogComponent, {
             header: 'Tags von Trackliste entfernen',
             modal: true,
             width: '60vw',
@@ -690,7 +693,9 @@ export class SeasonPageComponent implements OnInit, OnDestroy {
             data: { tags }
         });
 
-        this.dialogRef.onClose.subscribe((selectedTags: any[]) => {
+        if (!ref) return;
+        this.dialogRef = ref;
+        ref.onClose.subscribe((selectedTags: any[]) => {
             if (selectedTags && selectedTags.length > 0) {
                 const tagIds = selectedTags.map(t => t.id);
                 const request$ = tagIds.length === 1
@@ -710,7 +715,7 @@ export class SeasonPageComponent implements OnInit, OnDestroy {
 
     public openCreateTagDialog(tracklist: any) {
         if (!tracklist) return;
-        this.dialogRef = this.dialogService.open(TracklistTagFormDialogComponent, {
+        const ref = this.dialogService.open(TracklistTagFormDialogComponent, {
             header: 'Neuen Tag erstellen',
             modal: true,
             width: '60vw',
@@ -723,7 +728,9 @@ export class SeasonPageComponent implements OnInit, OnDestroy {
             data: { prefill: { tracklistId: tracklist.id } }
         });
 
-        this.dialogRef.onClose.subscribe((newTag: any) => {
+        if (!ref) return;
+        this.dialogRef = ref;
+        ref.onClose.subscribe((newTag: any) => {
             if (newTag) {
                 this.refreshPage();
             }

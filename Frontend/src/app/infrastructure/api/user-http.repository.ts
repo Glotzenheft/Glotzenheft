@@ -26,7 +26,7 @@ import {
     throwError,
 } from 'rxjs';
 import { isPlatformBrowser } from '@angular/common';
-import { MessageService } from 'primeng/api';
+import { MessageService } from '@openng/optimus-ui/api';
 import { Router } from '@angular/router';
 import { isUserLoggedIn } from '../../../guards/auth.guard';
 import {

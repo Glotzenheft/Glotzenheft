@@ -34,15 +34,15 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
     <div class="form-field">
         <label for="tracklist_tag_type">Typ <span class="required">*</span></label>
-        <p-dropdown
-            id="tracklist_tag_type"
+        <p-select
+            inputId="tracklist_tag_type"
             formControlName="tracklist_tag_type"
             [options]="typeOptions"
             optionLabel="label"
             optionValue="value"
             placeholder="Typ auswählen"
-            styleClass="full-width-element">
-        </p-dropdown>
+            class="full-width-element">
+        </p-select>
     </div>
 
     <div class="form-field">

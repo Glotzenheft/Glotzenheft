@@ -17,17 +17,17 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectorRef, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { ConfirmationService, MessageService } from 'primeng/api';
-import { Button } from 'primeng/button';
-import { ConfirmDialog } from 'primeng/confirmdialog';
-import { DatePicker } from 'primeng/datepicker';
-import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
-import { FloatLabel } from 'primeng/floatlabel';
-import { Image } from 'primeng/image';
-import { Message } from 'primeng/message';
+import { ConfirmationService, MessageService } from '@openng/optimus-ui/api';
+import { Button } from '@openng/optimus-ui/button';
+import { ConfirmDialog } from '@openng/optimus-ui/confirmdialog';
+import { DatePicker } from '@openng/optimus-ui/datepicker';
+import { DynamicDialogConfig, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
+import { FloatLabel } from '@openng/optimus-ui/floatlabel';
+import { Image } from '@openng/optimus-ui/image';
+import { Message } from '@openng/optimus-ui/message';
 import { finalize, Observable } from 'rxjs';
 import { TMDB_ORIGINAL_IMAGE_PATH, TMDB_POSTER_PATH } from '../../../../../../shared/variables/tmdb-vars';
 import {
@@ -42,6 +42,7 @@ import {
 import { TracklistEpisodeService } from '../../services/tracklist-episode.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-tracklist-episode-form-dialog',
     standalone: true,
     imports: [Button, ConfirmDialog, DatePipe, DatePicker, FloatLabel, Image, Message, ReactiveFormsModule],

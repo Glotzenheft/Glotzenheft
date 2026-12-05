@@ -15,12 +15,12 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { MessageService } from 'primeng/api';
-import { Button } from 'primeng/button';
-import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
-import { Tag } from 'primeng/tag';
+import { MessageService } from '@openng/optimus-ui/api';
+import { Button } from '@openng/optimus-ui/button';
+import { DynamicDialogConfig, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
+import { Tag } from '@openng/optimus-ui/tag';
 import { TRACKLIST_TAG_URLS } from '../../../../../../core/constants/urls.constants';
 import { TracklistTagLightResponseDto } from '../../models/response/tracklist-tag-light-response.dto';
 import { getTagTextColor, groupTagsByCategory } from '../../utils/tracklist-tag.utils';
@@ -30,6 +30,7 @@ export interface TracklistTagTableDialogData {
 }
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-tracklist-tag-table-dialog',
     standalone: true,
     imports: [Button, RouterLink, Tag],

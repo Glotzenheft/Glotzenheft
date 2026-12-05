@@ -52,6 +52,33 @@ h2 {
     overflow: auto;
     min-height: 3rem;
 }
+.episode-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.episode-picker > p-picklist {
+    flex: 1;
+    min-height: 0;
+}
+:host ::ng-deep .episode-picker .p-picklist-list-container {
+    min-width: 0;
+    min-height: 0;
+}
+:host ::ng-deep .episode-picker .p-listbox {
+    display: flex;
+    flex-direction: column;
+}
+:host ::ng-deep .episode-picker .p-listbox-list-container {
+    flex: 1;
+}
+:host ::ng-deep .episode-picker .p-listbox-list {
+    height: auto;
+    gap: 0.375rem;
+}
+:host ::ng-deep .episode-picker .p-listbox-option {
+    overflow-wrap: anywhere;
+}
 .episode {
     display: flex;
     flex-wrap: wrap;
@@ -91,6 +118,10 @@ footer {
     justify-content: flex-end;
 }
 @media (max-width: 700px) {
+    .episode-picker > p-picklist {
+        /* Leave room for both stacked lists and their filters on short screens. */
+        min-height: 24rem;
+    }
     .episode {
         flex-direction: column;
         align-items: stretch;

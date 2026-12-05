@@ -15,35 +15,52 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import type { MockedObject } from 'vitest';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ConfirmationService, MessageService } from 'primeng/api';
-import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
+import { ConfirmationService, MessageService } from '@openng/optimus-ui/api';
+import {
+    DynamicDialogConfig,
+    DynamicDialogRef,
+} from '@openng/optimus-ui/dynamicdialog';
 import { of, Subject, throwError } from 'rxjs';
-import { createEpisodeSighting, createSeriesEpisode } from '../../../../media/testing/media-detail.fixtures';
+import {
+    createEpisodeSighting,
+    createSeriesEpisode,
+} from '../../../../media/testing/media-detail.fixtures';
 import { TracklistEpisodeDetailDataDto } from '../../../tracklist/models/response/tracklist-season/tracklist-episode/tracklist-episode-detail-data.dto';
 import { TracklistEpisodeDialogData } from '../../models/tracklist-episode-dialog-data';
 import { TracklistEpisodeService } from '../../services/tracklist-episode.service';
 import { TracklistEpisodeFormDialogComponent } from './tracklist-episode-form-dialog.component';
 
 describe('TracklistEpisodeFormDialogComponent', () => {
-    let api: jasmine.SpyObj<TracklistEpisodeService>;
-    let ref: jasmine.SpyObj<DynamicDialogRef>;
-    let confirmation: jasmine.SpyObj<ConfirmationService>;
+    let api: MockedObject<Pick<TracklistEpisodeService, 'createTracklistEpisode' | 'updateTracklistEpisode' | 'deleteTracklistEpisode'>>;
+    let ref: MockedObject<Pick<DynamicDialogRef, 'close'>>;
+    let confirmation: MockedObject<Pick<ConfirmationService, 'confirm'>>;
     let config: DynamicDialogConfig<TracklistEpisodeDialogData>;
 
     beforeEach(() => {
-        api = jasmine.createSpyObj<TracklistEpisodeService>('TracklistEpisodeService', [
-            'createTracklistEpisode',
-            'updateTracklistEpisode',
-            'deleteTracklistEpisode',
-        ]);
-        api.createTracklistEpisode.and.returnValue(of(createEpisodeSighting()));
-        api.updateTracklistEpisode.and.returnValue(of(createEpisodeSighting()));
-        api.deleteTracklistEpisode.and.returnValue(of(undefined));
-        ref = jasmine.createSpyObj('DynamicDialogRef', ['close']);
-        confirmation = jasmine.createSpyObj('ConfirmationService', ['confirm']);
+        api = {
+            createTracklistEpisode: vi
+                .fn()
+                .mockName('TracklistEpisodeService.createTracklistEpisode'),
+            updateTracklistEpisode: vi
+                .fn()
+                .mockName('TracklistEpisodeService.updateTracklistEpisode'),
+            deleteTracklistEpisode: vi
+                .fn()
+                .mockName('TracklistEpisodeService.deleteTracklistEpisode'),
+        };
+        api.createTracklistEpisode.mockReturnValue(of(createEpisodeSighting()));
+        api.updateTracklistEpisode.mockReturnValue(of(createEpisodeSighting()));
+        api.deleteTracklistEpisode.mockReturnValue(of(undefined));
+        ref = {
+            close: vi.fn().mockName('DynamicDialogRef.close'),
+        };
+        confirmation = {
+            confirm: vi.fn().mockName('ConfirmationService.confirm'),
+        };
     });
 
     function create(edit = false): TracklistEpisodeFormDialogComponent {
@@ -64,11 +81,21 @@ describe('TracklistEpisodeFormDialogComponent', () => {
                 { provide: DynamicDialogConfig, useValue: config },
                 { provide: DynamicDialogRef, useValue: ref },
                 { provide: ConfirmationService, useValue: confirmation },
-                { provide: MessageService, useValue: jasmine.createSpyObj('MessageService', ['add']) },
-                { provide: ChangeDetectorRef, useValue: { markForCheck: () => {} } },
+                {
+                    provide: MessageService,
+                    useValue: {
+                        add: vi.fn().mockName('MessageService.add'),
+                    },
+                },
+                {
+                    provide: ChangeDetectorRef,
+                    useValue: { markForCheck: () => {} },
+                },
             ],
         });
-        return TestBed.runInInjectionContext(() => new TracklistEpisodeFormDialogComponent());
+        return TestBed.runInInjectionContext(
+            () => new TracklistEpisodeFormDialogComponent(),
+        );
     }
 
     it('allows a new sighting with no known watch date', () => {
@@ -80,13 +107,16 @@ describe('TracklistEpisodeFormDialogComponent', () => {
         component.save();
 
         // Assert
-        expect(api.createTracklistEpisode).toHaveBeenCalledOnceWith({
+        expect(api.createTracklistEpisode).toHaveBeenCalledExactlyOnceWith({
             tracklist_id: 42,
             tracklist_season_id: 50,
             episode_id: 60,
             watch_date_time: null,
         });
-        expect(ref.close).toHaveBeenCalledOnceWith({ action: 'saved', episode: createEpisodeSighting() });
+        expect(ref.close).toHaveBeenCalledExactlyOnceWith({
+            action: 'saved',
+            episode: createEpisodeSighting(),
+        });
     });
 
     it('preserves an unknown watch date when editing instead of replacing it with now', () => {
@@ -103,13 +133,15 @@ describe('TracklistEpisodeFormDialogComponent', () => {
     it('updates by sighting ID and serializes local time without a UTC shift', () => {
         // Arrange
         const component = create(true);
-        component.form.controls.watchDateTime.setValue(new Date(2026, 9, 28, 23, 45, 12));
+        component.form.controls.watchDateTime.setValue(
+            new Date(2026, 9, 28, 23, 45, 12),
+        );
 
         // Act
         component.save();
 
         // Assert
-        expect(api.updateTracklistEpisode).toHaveBeenCalledOnceWith(70, {
+        expect(api.updateTracklistEpisode).toHaveBeenCalledExactlyOnceWith(70, {
             watch_date_time: '2026-10-28 23:45:12',
         });
         expect(api.createTracklistEpisode).not.toHaveBeenCalled();
@@ -125,14 +157,14 @@ describe('TracklistEpisodeFormDialogComponent', () => {
 
         // Assert
         expect(api.createTracklistEpisode).not.toHaveBeenCalled();
-        expect(component.form.invalid).toBeTrue();
+        expect(component.form.invalid).toBe(true);
         expect(ref.close).not.toHaveBeenCalled();
     });
 
     it('blocks duplicate requests and closing while saving', () => {
         // Arrange
         const pending = new Subject<TracklistEpisodeDetailDataDto>();
-        api.createTracklistEpisode.and.returnValue(pending);
+        api.createTracklistEpisode.mockReturnValue(pending);
         const component = create();
 
         // Act
@@ -142,9 +174,9 @@ describe('TracklistEpisodeFormDialogComponent', () => {
 
         // Assert
         expect(api.createTracklistEpisode).toHaveBeenCalledTimes(1);
-        expect(config.closable).toBeFalse();
-        expect(config.closeOnEscape).toBeFalse();
-        expect(component.form.disabled).toBeTrue();
+        expect(config.closable).toBe(false);
+        expect(config.closeOnEscape).toBe(false);
+        expect(component.form.disabled).toBe(true);
         expect(ref.close).not.toHaveBeenCalled();
     });
 
@@ -154,21 +186,26 @@ describe('TracklistEpisodeFormDialogComponent', () => {
 
         // Act
         component.confirmDelete();
-        const callsBeforeConfirmation = api.deleteTracklistEpisode.calls.count();
-        confirmation.confirm.calls.mostRecent().args[0].accept?.();
+        const callsBeforeConfirmation = vi.mocked(api.deleteTracklistEpisode)
+            .mock.calls.length;
+        vi.mocked(confirmation.confirm).mock.lastCall![0].accept?.();
 
         // Assert
         expect(callsBeforeConfirmation).toBe(0);
-        expect(api.deleteTracklistEpisode).toHaveBeenCalledOnceWith(70);
-        expect(ref.close).toHaveBeenCalledOnceWith({ action: 'deleted', tracklistEpisodeId: 70 });
+        expect(api.deleteTracklistEpisode).toHaveBeenCalledExactlyOnceWith(70);
+        expect(ref.close).toHaveBeenCalledExactlyOnceWith({
+            action: 'deleted',
+            tracklistEpisodeId: 70,
+        });
     });
 
     it('retains the input and permits an immediate retry after an error', () => {
         // Arrange
-        api.updateTracklistEpisode.and.returnValues(
-            throwError(() => new HttpErrorResponse({ status: 500 })),
-            of(createEpisodeSighting()),
-        );
+        api.updateTracklistEpisode
+            .mockReturnValueOnce(
+                throwError(() => new HttpErrorResponse({ status: 500 })),
+            )
+            .mockReturnValueOnce(of(createEpisodeSighting()));
         const component = create(true);
         const date = new Date(2026, 9, 28, 20);
         component.form.controls.watchDateTime.setValue(date);
@@ -182,7 +219,7 @@ describe('TracklistEpisodeFormDialogComponent', () => {
         // Assert
         expect(afterError).toBeTruthy();
         expect(dateAfterError).toEqual(date);
-        expect(config.closable).toBeTrue();
+        expect(config.closable).toBe(true);
         expect(api.updateTracklistEpisode).toHaveBeenCalledTimes(2);
         expect(ref.close).toHaveBeenCalledTimes(1);
     });

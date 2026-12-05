@@ -15,12 +15,12 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component } from '@angular/core';
-import { InputTextModule } from 'primeng/inputtext';
-import { IconFieldModule } from 'primeng/iconfield';
-import { InputIconModule } from 'primeng/inputicon';
-import { TooltipModule } from 'primeng/tooltip';
-import { ButtonModule } from 'primeng/button';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { IconFieldModule } from '@openng/optimus-ui/iconfield';
+import { InputIconModule } from '@openng/optimus-ui/inputicon';
+import { TooltipModule } from '@openng/optimus-ui/tooltip';
+import { ButtonModule } from '@openng/optimus-ui/button';
 import { isUserLoggedIn } from '../../../guards/auth.guard';
 import { UC_NavigateToSpecificPage } from '../../core/use-cases/navigation/navigate-to-specific-page.use-case';
 import { CommonModule } from '@angular/common';
@@ -30,6 +30,7 @@ import {
 } from "../../core/constants/urls.constants";
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-start-main',
     imports: [
         InputTextModule,

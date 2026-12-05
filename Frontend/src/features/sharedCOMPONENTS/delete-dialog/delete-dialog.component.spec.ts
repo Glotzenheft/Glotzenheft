@@ -30,6 +30,9 @@ describe('DeleteDialogComponent', () => {
 
         fixture = TestBed.createComponent(DeleteDialogComponent);
         component = fixture.componentInstance;
+        fixture.componentRef.setInput('inpHeading', 'Test');
+        fixture.componentRef.setInput('inpText', 'Test');
+        fixture.componentRef.setInput('inpIsButtonEnabled', false);
         fixture.detectChanges();
     });
 

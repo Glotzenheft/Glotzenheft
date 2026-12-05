@@ -15,14 +15,14 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import {Component, computed, inject, signal} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {CommonModule, NgOptimizedImage} from '@angular/common';
 import {TracklistTagDetailStateService} from '../../../services/tracklist-tag-detail-state.service';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
-import {Card} from 'primeng/card';
-import {PrimeTemplate} from 'primeng/api';
+import {Card} from '@openng/optimus-ui/card';
+import {PrimeTemplate} from '@openng/optimus-ui/api';
 
-import {Image} from 'primeng/image';
+import {Image} from '@openng/optimus-ui/image';
 import {DateFormattingPipe} from '../../../../../../../../pipes/date-formatting/date-formatting.pipe';
 import {MediaTypePipe} from '../../../../../../../shared/pipes/media-type/media-type.pipe';
 import {TracklistStatusPipe} from '../../../../../../../shared/pipes/tracklist-status/tracklist-status.pipe';
@@ -33,7 +33,7 @@ import {
     DatetimeWithUnitFormattingPipe
 } from '../../../../../../../shared/pipes/datetime-with-unit-formatting/datetime-with-unit-formatting.pipe';
 import {TmdbImagePipe} from '../../../../../../../shared/pipes/tmdb-image/tmdb-image.pipe';
-import {Rating} from 'primeng/rating';
+import {Rating} from '@openng/optimus-ui/rating';
 import {FormsModule} from '@angular/forms';
 import {TRACKLIST_STATUS_COLORS} from '../../../../../../../core/constants/color.constants';
 import {TracklistStatusEnum} from '../../../../../tracklists/tracklist/models/enums/tracklist-status.enum';
@@ -41,13 +41,14 @@ import {
     TRACKLIST_STATUS_LABELS_DE
 } from '../../../../../tracklists/tracklist/models/constants/tracklist-status.constants';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {Button} from 'primeng/button';
-import {DropdownModule} from 'primeng/dropdown';
-import {MultiSelect} from 'primeng/multiselect';
-import {InputText} from 'primeng/inputtext';
+import {Button} from '@openng/optimus-ui/button';
+import {SelectModule} from '@openng/optimus-ui/select';
+import {MultiSelect} from '@openng/optimus-ui/multiselect';
+import {InputText} from '@openng/optimus-ui/inputtext';
 import {MEDIA_DETAILS_URLS} from '../../../../../../../core/constants/urls.constants';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-tracklist-tag-detail-tracklists-tab',
     standalone: true,
     imports: [
@@ -66,7 +67,7 @@ import {MEDIA_DETAILS_URLS} from '../../../../../../../core/constants/urls.const
         Rating,
         FormsModule,
         Button,
-        DropdownModule,
+        SelectModule,
         MultiSelect,
         InputText,
     ],

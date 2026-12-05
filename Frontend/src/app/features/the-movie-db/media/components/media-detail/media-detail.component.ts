@@ -16,8 +16,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import {
+    ChangeDetectionStrategy,
     Component,
     DestroyRef,
+    DOCUMENT,
     effect,
     ElementRef,
     HostListener,
@@ -37,22 +39,22 @@ import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {filter, startWith, Subscription} from 'rxjs';
 import {MEDIA_DETAILS_PATHS} from '../../../../../core/constants/paths.constants';
 import {ActivatedRoute, NavigationEnd, Router, RouterOutlet} from '@angular/router';
-import {Tab, TabList, Tabs} from 'primeng/tabs';
-import {Tooltip} from 'primeng/tooltip';
-import {Button} from 'primeng/button';
-import {Image} from 'primeng/image';
-import { Carousel } from 'primeng/carousel';
-import {DecimalPipe, DOCUMENT, isPlatformBrowser, NgOptimizedImage} from '@angular/common';
-import {MessageService, PrimeTemplate} from 'primeng/api';
-import {ProgressSpinner} from 'primeng/progressspinner';
+import {Tab, TabList, Tabs} from '@openng/optimus-ui/tabs';
+import {Tooltip} from '@openng/optimus-ui/tooltip';
+import {Button} from '@openng/optimus-ui/button';
+import {Image} from '@openng/optimus-ui/image';
+import { Carousel } from '@openng/optimus-ui/carousel';
+import {DecimalPipe, isPlatformBrowser, NgOptimizedImage} from '@angular/common';
+import {MessageService, PrimeTemplate} from '@openng/optimus-ui/api';
+import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
 import {
     TMDB_ORIGINAL_IMAGE_PATH,
     TMDB_POSTER_PATH
 } from '../../../../../shared/variables/tmdb-vars';
 import {MediaType} from '../../models/enums/media-type.enum';
-import {Panel} from 'primeng/panel';
+import {Panel} from '@openng/optimus-ui/panel';
 import {TMDB_MAIN_ROUTE} from '../../../../../shared/variables/tmdb-route';
-import {Tag} from 'primeng/tag';
+import {Tag} from '@openng/optimus-ui/tag';
 import {LanguageNamePipe} from '../../../../../shared/pipes/language-name/language-name.pipe';
 import {RuntimePipe} from '../../../../../shared/pipes/runtime/runtime.pipe';
 import {TmdbStatusPipe} from '../../../../../shared/pipes/tmdb-status/tmdb-status.pipe';
@@ -63,6 +65,7 @@ import {
 } from '../../../../../shared/pipes/datetime-with-unit-formatting/datetime-with-unit-formatting.pipe';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-media-detail',
     imports: [
         RouterOutlet,
@@ -182,7 +185,8 @@ export class MediaDetailComponent implements OnChanges{
             });
     }
 
-    onTabChange(newRoute: string | number): void {
+    onTabChange(newRoute: string | number | undefined): void {
+        if (newRoute === undefined) return;
         const routeStr = newRoute.toString();
         void this.router.navigate([routeStr], { relativeTo: this.route });
     }

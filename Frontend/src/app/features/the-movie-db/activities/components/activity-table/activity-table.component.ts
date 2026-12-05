@@ -15,18 +15,18 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, computed, effect, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { CommonModule, NgOptimizedImage } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { InputText } from 'primeng/inputtext';
-import { Select } from 'primeng/select';
-import { Tooltip } from 'primeng/tooltip';
-import { Button } from 'primeng/button';
+import { InputText } from '@openng/optimus-ui/inputtext';
+import { Select } from '@openng/optimus-ui/select';
+import { Tooltip } from '@openng/optimus-ui/tooltip';
+import { Button } from '@openng/optimus-ui/button';
 import { RuntimePipe } from '../../../../../shared/pipes/runtime/runtime.pipe';
-import { ImageModule } from 'primeng/image';
-import { PaginatorModule, PaginatorState } from 'primeng/paginator';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { ImageModule } from '@openng/optimus-ui/image';
+import { PaginatorModule, PaginatorState } from '@openng/optimus-ui/paginator';
+import { ProgressSpinnerModule } from '@openng/optimus-ui/progressspinner';
 import { MediaType } from '../../../media/models/enums/media-type.enum';
 import { ActivityDayResponseDto, ActivityMedia, ActivityScope, UserActivity } from '../../../../../shared/interfaces/user-interfaces';
 import { MEDIA_DETAILS_URLS } from '../../../../../core/constants/urls.constants';
@@ -43,6 +43,7 @@ interface ActivityDay {
 }
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-activity-table',
     imports: [CommonModule, FormsModule, RouterLink, ImageModule, NgOptimizedImage, PaginatorModule,
         ProgressSpinnerModule, DatetimeWithUnitFormattingPipe, RuntimePipe, InputText, Select, Tooltip, Button],

@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import {
     FormBuilder,
     FormGroup,
@@ -25,14 +25,14 @@ import {
 import { AsyncPipe, CommonModule } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { Observable, Subscription } from 'rxjs';
-import { DialogModule } from 'primeng/dialog';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
-import { CardModule } from 'primeng/card';
-import { TooltipModule } from 'primeng/tooltip';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { SelectModule } from 'primeng/select';
-import { FloatLabelModule } from 'primeng/floatlabel';
+import { DialogModule } from '@openng/optimus-ui/dialog';
+import { ProgressSpinnerModule } from '@openng/optimus-ui/progressspinner';
+import { CardModule } from '@openng/optimus-ui/card';
+import { TooltipModule } from '@openng/optimus-ui/tooltip';
+import { MessageService } from '@openng/optimus-ui/api';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { SelectModule } from '@openng/optimus-ui/select';
+import { FloatLabelModule } from '@openng/optimus-ui/floatlabel';
 import {
     MediaIDResponse,
     MediaResult,
@@ -51,6 +51,7 @@ import { PaginationComponent } from '../../../sharedCOMPONENTS/pagination/pagina
 import { SelectOption } from '../../../../shared/interfaces/select-option.interface';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-multi-search',
     templateUrl: './multi-search.component.html',
     imports: [

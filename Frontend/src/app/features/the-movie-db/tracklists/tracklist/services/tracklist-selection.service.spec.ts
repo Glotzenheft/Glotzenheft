@@ -15,34 +15,49 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import type { MockedObject } from 'vitest';
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TracklistSelectionService } from './tracklist-selection.service';
 
 describe('TracklistSelectionService', () => {
-    const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    const originalStorage = Object.getOwnPropertyDescriptor(
+        globalThis,
+        'localStorage',
+    );
     let values: Map<string, string>;
-    let storage: jasmine.SpyObj<Storage>;
+    let storage: MockedObject<Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>>;
 
     beforeEach(() => {
         values = new Map();
-        storage = jasmine.createSpyObj<Storage>('Storage', ['getItem', 'setItem', 'removeItem']);
-        storage.getItem.and.callFake((key) => values.get(key) ?? null);
-        storage.setItem.and.callFake((key, value) => {
+        storage = {
+            getItem: vi.fn().mockName('Storage.getItem'),
+            setItem: vi.fn().mockName('Storage.setItem'),
+            removeItem: vi.fn().mockName('Storage.removeItem'),
+        };
+        storage.getItem.mockImplementation((key) => values.get(key) ?? null);
+        storage.setItem.mockImplementation((key, value) => {
             values.set(key, value);
         });
-        storage.removeItem.and.callFake((key) => {
+        storage.removeItem.mockImplementation((key) => {
             values.delete(key);
         });
-        Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage });
+        Object.defineProperty(globalThis, 'localStorage', {
+            configurable: true,
+            value: storage,
+        });
     });
     afterEach(() => {
-        if (originalStorage) Object.defineProperty(globalThis, 'localStorage', originalStorage);
+        if (originalStorage)
+            Object.defineProperty(globalThis, 'localStorage', originalStorage);
         else Reflect.deleteProperty(globalThis, 'localStorage');
     });
     function create(platform = 'browser'): TracklistSelectionService {
         TestBed.configureTestingModule({
-            providers: [TracklistSelectionService, { provide: PLATFORM_ID, useValue: platform }],
+            providers: [
+                TracklistSelectionService,
+                { provide: PLATFORM_ID, useValue: platform },
+            ],
         });
         return TestBed.inject(TracklistSelectionService);
     }
@@ -92,8 +107,12 @@ describe('TracklistSelectionService', () => {
     it('remains usable when storage is unavailable or full', () => {
         // Arrange
         const service = create();
-        storage.getItem.and.throwError('Blocked');
-        storage.setItem.and.throwError('Quota exceeded');
+        storage.getItem.mockImplementation(() => {
+            throw new Error('Blocked');
+        });
+        storage.setItem.mockImplementation(() => {
+            throw new Error('Quota exceeded');
+        });
 
         // Act
         service.set(11, 20, 42);

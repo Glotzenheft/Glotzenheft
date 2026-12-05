@@ -15,16 +15,16 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, DestroyRef, inject, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { ConfirmationService } from 'primeng/api';
-import { Button } from 'primeng/button';
-import { ConfirmDialog } from 'primeng/confirmdialog';
-import { DatePicker } from 'primeng/datepicker';
-import { DynamicDialogComponent, DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
-import { PickList } from 'primeng/picklist';
-import { SelectButton } from 'primeng/selectbutton';
+import { ConfirmationService } from '@openng/optimus-ui/api';
+import { Button } from '@openng/optimus-ui/button';
+import { ConfirmDialog } from '@openng/optimus-ui/confirmdialog';
+import { DatePicker } from '@openng/optimus-ui/datepicker';
+import { DynamicDialog, DynamicDialogConfig, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
+import { PickList } from '@openng/optimus-ui/picklist';
+import { SelectButton } from '@openng/optimus-ui/selectbutton';
 import { finalize, timeout } from 'rxjs';
 import { MediaSeasonEpisodeDetailResponseDto } from '../../../../media/models/response/media-season-episode-detail-response.dto';
 import { TracklistSeasonEpisodeState } from '../../models/request/patch-tracklist-season-episodes-request.dto';
@@ -54,6 +54,7 @@ interface EpisodeDraft {
 }
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-tracklist-season-episodes-dialog',
     imports: [Button, ConfirmDialog, DatePicker, FormsModule, PickList, ReactiveFormsModule, SelectButton],
     providers: [ConfirmationService],
@@ -64,7 +65,7 @@ interface EpisodeDraft {
 export class TracklistSeasonEpisodesDialogComponent {
     private readonly config = inject<DynamicDialogConfig<SeasonEpisodesDialogData>>(DynamicDialogConfig);
     private readonly data = this.config.data!;
-    readonly dialog = inject(DynamicDialogComponent, { optional: true });
+    readonly dialog = inject(DynamicDialog, { optional: true });
     readonly title = this.data.tracklistName;
     readonly seasonNumber = this.data.season.season.seasonNumber;
     private readonly api = inject(TracklistSeasonService);

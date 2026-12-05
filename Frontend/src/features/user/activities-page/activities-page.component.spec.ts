@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { provideRouter } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ActivitiesPageComponent } from './activities-page.component';
@@ -25,6 +26,7 @@ describe('ActivitiesPageComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
+            providers: [provideRouter([])],
             imports: [ActivitiesPageComponent],
         }).compileComponents();
 

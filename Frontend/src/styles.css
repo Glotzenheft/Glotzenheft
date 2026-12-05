@@ -16,7 +16,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 @import url("https://fonts.bunny.net/css?family=open-sans:300,400,700");
-@import "primeicons/primeicons.css";
+@import "@openng/icons/openng-icons.css";
 
 input {
     width: 100%;
@@ -1590,6 +1590,7 @@ p {
     height: 2rem;
 }
 
+.p-tablist,
 .p-tablist-tab-list,
 .p-tabpanels {
     background: transparent !important;
@@ -1715,8 +1716,20 @@ p {
 
 @supports (width: anchor-size(width)) {
     .p-tieredmenu-overlay.season-action-menu {
-        /* PrimeNG writes an inline left coordinate when opening the popup. */
+        /* Optimus UI writes an inline left coordinate when opening the popup. */
         left: anchor(left) !important;
         width: anchor-size(width);
     }
+}
+
+.p-datepicker-buttonbar .p-button.p-button-text {
+    background: var(--p-button-primary-background);
+    border-color: var(--p-button-primary-border-color);
+    color: var(--p-button-primary-color);
+}
+
+.p-datepicker-buttonbar .p-button.p-button-text:not(:disabled):hover {
+    background: var(--p-button-primary-hover-background);
+    border-color: var(--p-button-primary-hover-border-color);
+    color: var(--p-button-primary-hover-color);
 }

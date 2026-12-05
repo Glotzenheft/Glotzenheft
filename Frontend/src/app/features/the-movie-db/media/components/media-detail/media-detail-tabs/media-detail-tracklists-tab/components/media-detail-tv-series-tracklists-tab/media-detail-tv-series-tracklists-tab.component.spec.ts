@@ -15,10 +15,14 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import type { MockedObject } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { MessageService, ConfirmationService } from 'primeng/api';
+import { MessageService, ConfirmationService } from '@openng/optimus-ui/api';
 import { provideHttpClient } from '@angular/common/http';
-import { DialogService, DynamicDialogRef } from 'primeng/dynamicdialog';
+import {
+    DialogService,
+    DynamicDialogRef,
+} from '@openng/optimus-ui/dynamicdialog';
 import { of, Subject, throwError } from 'rxjs';
 import { MediaDetailStateService } from '../../../../../../services/media-detail-state.service';
 import { MediaDetailService } from '../../../../../../services/media-detail.service';
@@ -41,14 +45,14 @@ import { MediaDetailTvSeriesTracklistsTabComponent } from './media-detail-tv-ser
 describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
     let component: MediaDetailTvSeriesTracklistsTabComponent;
     let state: MediaDetailStateService;
-    let forms: jasmine.SpyObj<TracklistFormDialogService>;
-    let selections: jasmine.SpyObj<TracklistSelectionService>;
-    let dialogs: jasmine.SpyObj<DialogService>;
-    let tracklists: jasmine.SpyObj<TracklistService>;
-    let associations: jasmine.SpyObj<TracklistTagAssociationService>;
-    let mediaApi: jasmine.SpyObj<MediaDetailService>;
+    let forms: MockedObject<Pick<TracklistFormDialogService, 'open'>>;
+    let selections: MockedObject<Pick<TracklistSelectionService, 'get' | 'set'>>;
+    let dialogs: MockedObject<Pick<DialogService, 'open'>>;
+    let tracklists: MockedObject<Pick<TracklistService, 'getTracklist'>>;
+    let associations: MockedObject<Pick<TracklistTagAssociationService, 'addTagsToTracklist' | 'removeTagsFromTracklist'>>;
+    let mediaApi: MockedObject<Pick<MediaDetailService, 'getMedia'>>;
     let closed: Subject<unknown>;
-    let ref: jasmine.SpyObj<DynamicDialogRef<unknown>>;
+    let ref: DynamicDialogRef;
 
     const tag = (id: number): TracklistTagLightResponseDto => ({
         id,
@@ -65,22 +69,38 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
     });
 
     beforeEach(() => {
-        forms = jasmine.createSpyObj<TracklistFormDialogService>('TracklistFormDialogService', ['open']);
-        selections = jasmine.createSpyObj<TracklistSelectionService>('TracklistSelectionService', [
-            'get',
-            'set',
-        ]);
-        selections.get.and.returnValue(null);
-        dialogs = jasmine.createSpyObj<DialogService>('DialogService', ['open']);
-        tracklists = jasmine.createSpyObj<TracklistService>('TracklistService', ['getTracklist']);
-        associations = jasmine.createSpyObj<TracklistTagAssociationService>(
-            'TracklistTagAssociationService',
-            ['addTagsToTracklist', 'removeTagsFromTracklist'],
-        );
-        mediaApi = jasmine.createSpyObj<MediaDetailService>('MediaDetailService', ['getMedia']);
+        forms = {
+            open: vi.fn().mockName('TracklistFormDialogService.open'),
+        };
+        selections = {
+            get: vi.fn().mockName('TracklistSelectionService.get'),
+            set: vi.fn().mockName('TracklistSelectionService.set'),
+        };
+        selections.get.mockReturnValue(null);
+        dialogs = {
+            open: vi.fn().mockName('DialogService.open'),
+        };
+        tracklists = {
+            getTracklist: vi.fn().mockName('TracklistService.getTracklist'),
+        };
+        associations = {
+            addTagsToTracklist: vi
+                .fn()
+                .mockName('TracklistTagAssociationService.addTagsToTracklist'),
+            removeTagsFromTracklist: vi
+                .fn()
+                .mockName(
+                    'TracklistTagAssociationService.removeTagsFromTracklist',
+                ),
+        };
+        mediaApi = {
+            getMedia: vi.fn().mockName('MediaDetailService.getMedia'),
+        };
         closed = new Subject();
-        ref = jasmine.createSpyObj('DynamicDialogRef', ['destroy'], { onClose: closed.asObservable() });
-        dialogs.open.and.returnValue(ref);
+        ref = new DynamicDialogRef();
+        vi.spyOn(ref, 'destroy');
+        ref.onClose = closed.asObservable();
+        dialogs.open.mockReturnValue(ref);
         TestBed.configureTestingModule({
             providers: [
                 provideHttpClient(),
@@ -90,16 +110,29 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
                 { provide: TracklistSelectionService, useValue: selections },
                 { provide: DialogService, useValue: dialogs },
                 { provide: TracklistService, useValue: tracklists },
-                { provide: TracklistTagAssociationService, useValue: associations },
+                {
+                    provide: TracklistTagAssociationService,
+                    useValue: associations,
+                },
                 { provide: MediaDetailService, useValue: mediaApi },
-                { provide: MessageService, useValue: jasmine.createSpyObj('MessageService', ['add']) },
+                {
+                    provide: MessageService,
+                    useValue: {
+                        add: vi.fn().mockName('MessageService.add'),
+                    },
+                },
             ],
         });
         state = TestBed.inject(MediaDetailStateService);
-        component = TestBed.runInInjectionContext(() => new MediaDetailTvSeriesTracklistsTabComponent());
+        component = TestBed.runInInjectionContext(
+            () => new MediaDetailTvSeriesTracklistsTabComponent(),
+        );
     });
 
-    function load(tracklists = [createSeriesTracklist()], seasons = [createSeriesSeason()]): void {
+    function load(
+        tracklists = [createSeriesTracklist()],
+        seasons = [createSeriesSeason()],
+    ): void {
         const data = createSeriesMedia(tracklists, seasons);
         state.setMedia(data);
         component.mediaData = data;
@@ -110,17 +143,41 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
 
     it('keeps sightings and planned lists visible when their catalog entries are missing', () => {
         const sighting = createEpisodeSighting();
-        const watched = createSeriesTracklist({}, { tracklistEpisodes: [sighting] });
-        const planned = createSeriesTracklist({ id: 43, status: TracklistStatusEnum.PLAN_TO_WATCH, tags: [tag(1)] }, {
-            season: { ...watched.tracklistSeason!.season, id: 21, seasonNumber: 2 },
-        });
+        const watched = createSeriesTracklist(
+            {},
+            { tracklistEpisodes: [sighting] },
+        );
+        const planned = createSeriesTracklist(
+            {
+                id: 43,
+                status: TracklistStatusEnum.PLAN_TO_WATCH,
+                tags: [tag(1)],
+            },
+            {
+                season: {
+                    ...watched.tracklistSeason!.season,
+                    id: 21,
+                    seasonNumber: 2,
+                },
+            },
+        );
         load([watched, planned], [createSeriesSeason({ episodes: [] })]);
 
         expect(component.panels().length).toBe(1);
         expect(component.panels()[0].episodes).toEqual([]);
         expect(component.unavailableTracklistEntries()).toEqual([
-            { tracklist: watched, seasonNumber: 0, seasonMissing: false, sightings: [sighting] },
-            { tracklist: planned, seasonNumber: 2, seasonMissing: true, sightings: [] },
+            {
+                tracklist: watched,
+                seasonNumber: 0,
+                seasonMissing: false,
+                sightings: [sighting],
+            },
+            {
+                tracklist: planned,
+                seasonNumber: 2,
+                seasonMissing: true,
+                sightings: [],
+            },
         ]);
     });
 
@@ -129,32 +186,56 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
         const second = createSeriesSeason({ id: 21, seasonNumber: 1 });
         const secondTracklist = createSeriesTracklist(
             { id: 43 },
-            { season: { id: 21, seasonNumber: 1, createdAt: '2026-10-01 19:00:00', updatedAt: null } },
+            {
+                season: {
+                    id: 21,
+                    seasonNumber: 1,
+                    createdAt: '2026-10-01 19:00:00',
+                    updatedAt: null,
+                },
+            },
         );
-        load([secondTracklist, createSeriesTracklist()], [second, createSeriesSeason()]);
+        load(
+            [secondTracklist, createSeriesTracklist()],
+            [second, createSeriesSeason()],
+        );
 
         // Act
         const panels = component.panels();
 
         // Assert
-        expect(panels.map((panel) => panel.season.seasonNumber)).toEqual([0, 1]);
+        expect(panels.map((panel) => panel.season.seasonNumber)).toEqual([
+            0, 1,
+        ]);
         expect(panels[0].tracklist?.id).toBe(42);
         expect(panels[1].tracklist?.id).toBe(43);
-        expect(panels[0].episodes.map((row) => row.episode.episodeNumber)).toEqual([1, 2, 3]);
+        expect(
+            panels[0].episodes.map((row) => row.episode.episodeNumber),
+        ).toEqual([1, 2, 3]);
     });
 
     it('restores a stored selection only when it belongs to that season', () => {
         // Arrange
-        selections.get.and.returnValues(43, 999);
+        selections.get.mockReturnValueOnce(43).mockReturnValueOnce(999);
         load([createSeriesTracklist(), createSeriesTracklist({ id: 43 })]);
         const otherTracklist = createSeriesTracklist(
             { id: 44 },
-            { season: { id: 30, seasonNumber: 1, createdAt: '2026-10-01 19:00:00', updatedAt: null } },
+            {
+                season: {
+                    id: 30,
+                    seasonNumber: 1,
+                    createdAt: '2026-10-01 19:00:00',
+                    updatedAt: null,
+                },
+            },
         );
 
         // Act
         const restored = component.panels()[0].tracklist?.id;
-        component.mediaData = createSeriesMedia([otherTracklist], [createSeriesSeason({ id: 30 })]);
+        component.mediaData = createSeriesMedia(
+            [otherTracklist],
+            [createSeriesSeason({ id: 30 })],
+        );
 
         // Assert
         expect(restored).toBe(43);
@@ -165,7 +246,10 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
         // Arrange
         load(
             [createSeriesTracklist(), createSeriesTracklist({ id: 43 })],
-            [createSeriesSeason(), createSeriesSeason({ id: 21, seasonNumber: 1 })],
+            [
+                createSeriesSeason(),
+                createSeriesSeason({ id: 21, seasonNumber: 1 }),
+            ],
         );
 
         // Act
@@ -185,19 +269,22 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
         // Arrange
         load();
         component.onSeasonChange(20);
-        const saved = createSeriesTracklist({ id: 43, tracklistName: 'New viewing' });
-        forms.open.and.returnValue(of({ action: 'saved', tracklist: saved }));
+        const saved = createSeriesTracklist({
+            id: 43,
+            tracklistName: 'New viewing',
+        });
+        forms.open.mockReturnValue(of({ action: 'saved', tracklist: saved }));
 
         // Act
         component.createTracklist(20);
         renderUpdatedInput();
 
         // Assert
-        expect(forms.open).toHaveBeenCalledOnceWith(
-            jasmine.objectContaining({
+        expect(forms.open).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({
                 mode: 'create',
                 mediaType: 'tv',
-                season: jasmine.objectContaining({ id: 20, seasonNumber: 0 }),
+                season: expect.objectContaining({ id: 20, seasonNumber: 0 }),
             }),
         );
         expect(component.activeSeasonId()).toBe(20);
@@ -212,14 +299,17 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
         load([original]);
         component.onSeasonChange(20);
         const saved = { ...original, tracklistName: 'Updated', comment: null };
-        forms.open.and.returnValue(of({ action: 'saved', tracklist: saved }));
+        forms.open.mockReturnValue(of({ action: 'saved', tracklist: saved }));
 
         // Act
         component.editTracklist(original);
         renderUpdatedInput();
 
         // Assert
-        expect(forms.open).toHaveBeenCalledOnceWith({ mode: 'edit', tracklist: original });
+        expect(forms.open).toHaveBeenCalledExactlyOnceWith({
+            mode: 'edit',
+            tracklist: original,
+        });
         expect(component.activeSeasonId()).toBe(20);
         expect(component.panels()[0].tracklist).toBe(saved);
         expect(mediaApi.getMedia).not.toHaveBeenCalled();
@@ -229,9 +319,15 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
         it(`keeps the panel open after deleting its selected tracklist (${keepAnother ? 'fallback selection' : 'empty season'})`, () => {
             // Arrange
             const original = createSeriesTracklist();
-            load(keepAnother ? [original, createSeriesTracklist({ id: 43 })] : [original]);
+            load(
+                keepAnother
+                    ? [original, createSeriesTracklist({ id: 43 })]
+                    : [original],
+            );
             component.onSeasonChange(20);
-            forms.open.and.returnValue(of({ action: 'deleted', tracklistId: 42 }));
+            forms.open.mockReturnValue(
+                of({ action: 'deleted', tracklistId: 42 }),
+            );
 
             // Act
             component.editTracklist(original);
@@ -239,8 +335,14 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
 
             // Assert
             expect(component.activeSeasonId()).toBe(20);
-            expect(component.panels()[0].tracklist?.id ?? null).toBe(keepAnother ? 43 : null);
-            expect(selections.set).toHaveBeenCalledWith(11, 20, keepAnother ? 43 : null);
+            expect(component.panels()[0].tracklist?.id ?? null).toBe(
+                keepAnother ? 43 : null,
+            );
+            expect(selections.set).toHaveBeenCalledWith(
+                11,
+                20,
+                keepAnother ? 43 : null,
+            );
             expect(mediaApi.getMedia).not.toHaveBeenCalled();
         });
     }
@@ -249,7 +351,7 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
         // Arrange
         load();
         const original = state.mediaData();
-        forms.open.and.returnValue(of(undefined));
+        forms.open.mockReturnValue(of(undefined));
 
         // Act
         component.createTracklist(20);
@@ -261,7 +363,12 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
 
     it('filters an inclusive episode range and keeps relative and original numbering', () => {
         // Arrange
-        load([createSeriesTracklist({}, { startEpisodeNumber: 2, endEpisodeNumber: 3 })]);
+        load([
+            createSeriesTracklist(
+                {},
+                { startEpisodeNumber: 2, endEpisodeNumber: 3 },
+            ),
+        ]);
 
         // Act
         const filtered = component.panels()[0].episodes;
@@ -269,7 +376,9 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
         const all = component.panels()[0].episodes;
 
         // Assert
-        expect(filtered.map((row) => row.episode.episodeNumber)).toEqual([2, 3]);
+        expect(filtered.map((row) => row.episode.episodeNumber)).toEqual([
+            2, 3,
+        ]);
         expect(filtered[0].title).toBe('E01 (E02): Episode 2');
         expect(all.map((row) => row.episode.episodeNumber)).toEqual([1, 2, 3]);
     });
@@ -288,9 +397,12 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
 
         // Assert
         expect(dialogs.open).toHaveBeenCalledWith(
-            jasmine.any(Function),
-            jasmine.objectContaining({
-                data: jasmine.objectContaining({ tracklistId: 42, tracklistSeasonId: 50 }),
+            expect.any(Function),
+            expect.objectContaining({
+                data: expect.objectContaining({
+                    tracklistId: 42,
+                    tracklistSeasonId: 50,
+                }),
             }),
         );
         expect(component.panels()[0].episodes[0].sighting).toEqual(sighting);
@@ -301,7 +413,10 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
     it('edits an existing sighting without a date and removes it locally after deletion', () => {
         // Arrange
         const sighting = createEpisodeSighting();
-        const tracklist = createSeriesTracklist({}, { tracklistEpisodes: [sighting] });
+        const tracklist = createSeriesTracklist(
+            {},
+            { tracklistEpisodes: [sighting] },
+        );
         load([tracklist]);
 
         // Act
@@ -311,8 +426,10 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
 
         // Assert
         expect(dialogs.open).toHaveBeenCalledWith(
-            jasmine.any(Function),
-            jasmine.objectContaining({ data: jasmine.objectContaining({ sighting }) }),
+            expect.any(Function),
+            expect.objectContaining({
+                data: expect.objectContaining({ sighting }),
+            }),
         );
         expect(component.panels()[0].episodes[0].sighting).toBeUndefined();
         expect(mediaApi.getMedia).not.toHaveBeenCalled();
@@ -335,8 +452,8 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
         const original = createSeriesTracklist({ tags: [tag(1)] });
         load([original]);
         const saved = { ...original, tags: [tag(1), tag(2), tag(3)] };
-        associations.addTagsToTracklist.and.returnValue(of(undefined));
-        tracklists.getTracklist.and.returnValue(of(saved));
+        associations.addTagsToTracklist.mockReturnValue(of(undefined));
+        tracklists.getTracklist.mockReturnValue(of(saved));
 
         // Act
         component.linkTags(original);
@@ -344,8 +461,11 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
         renderUpdatedInput();
 
         // Assert
-        expect(associations.addTagsToTracklist).toHaveBeenCalledOnceWith(42, [2, 3]);
-        expect(tracklists.getTracklist).toHaveBeenCalledOnceWith(42);
+        expect(associations.addTagsToTracklist).toHaveBeenCalledExactlyOnceWith(
+            42,
+            [2, 3],
+        );
+        expect(tracklists.getTracklist).toHaveBeenCalledExactlyOnceWith(42);
         expect(component.panels()[0].tracklist?.tags.length).toBe(3);
         expect(mediaApi.getMedia).not.toHaveBeenCalled();
     });
@@ -354,15 +474,20 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
         // Arrange
         const original = createSeriesTracklist({ tags: [tag(1), tag(2)] });
         load([original]);
-        associations.removeTagsFromTracklist.and.returnValue(of(undefined));
-        tracklists.getTracklist.and.returnValue(of({ ...original, tags: [tag(1)] }));
+        associations.removeTagsFromTracklist.mockReturnValue(of(undefined));
+        tracklists.getTracklist.mockReturnValue(
+            of({ ...original, tags: [tag(1)] }),
+        );
 
         // Act
         component.unlinkTags(original);
         closed.next([tag(2)]);
 
         // Assert
-        expect(associations.removeTagsFromTracklist).toHaveBeenCalledOnceWith(42, [2]);
+        expect(associations.removeTagsFromTracklist).toHaveBeenCalledExactlyOnceWith(
+            42,
+            [2],
+        );
         expect(state.mediaData()?.tracklists[0].tags).toEqual([tag(1)]);
     });
 
@@ -370,7 +495,9 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
         // Arrange
         const original = createSeriesTracklist();
         load([original]);
-        tracklists.getTracklist.and.returnValue(of({ ...original, tags: [tag(2)] }));
+        tracklists.getTracklist.mockReturnValue(
+            of({ ...original, tags: [tag(2)] }),
+        );
 
         // Act
         component.createTag(original);
@@ -378,8 +505,8 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
 
         // Assert
         expect(dialogs.open).toHaveBeenCalledWith(
-            jasmine.any(Function),
-            jasmine.objectContaining({ data: { prefill: { tracklistId: 42 } } }),
+            expect.any(Function),
+            expect.objectContaining({ data: { prefill: { tracklistId: 42 } } }),
         );
         expect(state.mediaData()?.tracklists[0].tags).toEqual([tag(2)]);
         expect(mediaApi.getMedia).not.toHaveBeenCalled();
@@ -389,11 +516,10 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
         // Arrange
         const original = createSeriesTracklist();
         load([original]);
-        associations.addTagsToTracklist.and.returnValue(of(undefined));
-        tracklists.getTracklist.and.returnValues(
-            throwError(() => new Error('Failed')),
-            of({ ...original, tags: [tag(2)] }),
-        );
+        associations.addTagsToTracklist.mockReturnValue(of(undefined));
+        tracklists.getTracklist
+            .mockReturnValueOnce(throwError(() => new Error('Failed')))
+            .mockReturnValueOnce(of({ ...original, tags: [tag(2)] }));
 
         // Act
         component.linkTags(original);
@@ -403,7 +529,7 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
 
         // Assert
         expect(error).toBeTruthy();
-        expect(component.tagBusy()).toBeFalse();
+        expect(component.tagBusy()).toBe(false);
         expect(component.tagError()).toBeNull();
         expect(associations.addTagsToTracklist).toHaveBeenCalledTimes(1);
         expect(tracklists.getTracklist).toHaveBeenCalledTimes(2);
@@ -418,8 +544,8 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
 
         // Assert
         expect(dialogs.open).toHaveBeenCalledWith(
-            jasmine.any(Function),
-            jasmine.objectContaining({
+            expect.any(Function),
+            expect.objectContaining({
                 data: { tags: tracklist.tags },
                 header: 'Tracklisten-Tags',
             }),
@@ -434,8 +560,8 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
         component.markPosterError(20);
 
         // Assert
-        expect(component.posterErrors().has(20)).toBeTrue();
-        expect(component.posterErrors().has(21)).toBeFalse();
+        expect(component.posterErrors().has(20)).toBe(true);
+        expect(component.posterErrors().has(21)).toBe(false);
     });
 
     it('destroys auxiliary dialogs when leaving the tab', () => {

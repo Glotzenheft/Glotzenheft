@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subject, Subscription, timer } from 'rxjs';
 import { switchMap, takeUntil } from 'rxjs/operators';
@@ -25,10 +25,10 @@ import { UC_GetBackups } from '../../../../app/core/use-cases/backup/get-backups
 import { UC_CreateBackup } from '../../../../app/core/use-cases/backup/create-backup.use-case';
 import { UC_UploadBackup } from '../../../../app/core/use-cases/backup/upload-backup.use-case';
 import { UC_DownloadBackup } from '../../../../app/core/use-cases/backup/download-backup.use-case';
-import { ButtonModule } from 'primeng/button';
-import { TableModule } from 'primeng/table';
-import { FileUpload, FileUploadHandlerEvent } from 'primeng/fileupload';
-import { MessageService } from 'primeng/api';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { TableModule } from '@openng/optimus-ui/table';
+import { FileUpload, FileUploadHandlerEvent } from '@openng/optimus-ui/fileupload';
+import { MessageService } from '@openng/optimus-ui/api';
 import { UC_LogoutOfAccount } from '../../../../app/core/use-cases/user/log-out-of-account.use-case';
 import { UC_NavigateToSpecificPage } from '../../../../app/core/use-cases/navigation/navigate-to-specific-page.use-case';
 import {
@@ -36,9 +36,10 @@ import {
     getMessageObject,
 } from '../../../../app/shared/variables/message-vars';
 import { ROUTES_LIST } from '../../../../app/shared/variables/routes-list';
-import { ProgressSpinner } from 'primeng/progressspinner';
+import { ProgressSpinner } from '@openng/optimus-ui/progressspinner';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-backup-page',
     standalone: true,
     imports: [

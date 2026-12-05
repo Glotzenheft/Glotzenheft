@@ -43,7 +43,7 @@ describe('MediaDetailStateService', () => {
         expect(state.mediaData()?.tracklists).toEqual([tracklist]);
         expect(state.mediaData()?.media).toBe(original.media);
         expect(original.tracklists).toEqual([]);
-        expect(state.isLoading()).toBeFalse();
+        expect(state.isLoading()).toBe(false);
         expect(state.viewState().error).toBeNull();
     });
 
@@ -63,7 +63,7 @@ describe('MediaDetailStateService', () => {
         expect(state.mediaData()?.tracklists).toEqual([updated, second]);
         expect(state.mediaData()?.tracklists[1]).toBe(second);
         expect(original.tracklists).toEqual([first, second]);
-        expect(state.isLoading()).toBeFalse();
+        expect(state.isLoading()).toBe(false);
     });
 
     it('removes a tracklist without changing the original array or other tracklists', () => {
@@ -80,7 +80,7 @@ describe('MediaDetailStateService', () => {
         // Assert
         expect(state.mediaData()?.tracklists).toEqual([second]);
         expect(original.tracklists).toEqual([first, second]);
-        expect(state.isLoading()).toBeFalse();
+        expect(state.isLoading()).toBe(false);
     });
 
     it('ignores late results for another medium or media type', () => {
@@ -109,7 +109,7 @@ describe('MediaDetailStateService', () => {
 
         // Assert
         expect(state.mediaData()).toBeNull();
-        expect(state.isLoading()).toBeTrue();
+        expect(state.isLoading()).toBe(true);
     });
 
     it('clears old data when loading another medium and recovers after a load error', () => {
@@ -148,7 +148,7 @@ describe('MediaDetailStateService', () => {
         // Assert
         expect(state.mediaData()?.tracklists[0].tracklistSeason?.tracklistEpisodes).toEqual([sighting]);
         expect(tracklist.tracklistSeason?.tracklistEpisodes).toEqual([]);
-        expect(state.isLoading()).toBeFalse();
+        expect(state.isLoading()).toBe(false);
     });
 
     it('updates a sighting in place and deletes using the sighting ID', () => {

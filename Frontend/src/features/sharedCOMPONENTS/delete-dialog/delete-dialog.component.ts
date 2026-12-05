@@ -16,6 +16,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import {
+    ChangeDetectionStrategy,
     Component,
     EventEmitter,
     input,
@@ -23,10 +24,11 @@ import {
     OnInit,
     Output,
 } from '@angular/core';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { DialogModule } from '@openng/optimus-ui/dialog';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-delete-dialog',
     imports: [ButtonModule, DialogModule],
     templateUrl: './delete-dialog.component.html',

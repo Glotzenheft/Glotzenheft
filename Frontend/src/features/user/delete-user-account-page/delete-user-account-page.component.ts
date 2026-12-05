@@ -15,21 +15,21 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
-import { MessageModule } from 'primeng/message';
-import { SelectModule } from 'primeng/select';
-import { ToastModule } from 'primeng/toast';
+import { MessageService } from '@openng/optimus-ui/api';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { MessageModule } from '@openng/optimus-ui/message';
+import { SelectModule } from '@openng/optimus-ui/select';
+import { ToastModule } from '@openng/optimus-ui/toast';
 import {
     FormBuilder,
     FormGroup,
     ReactiveFormsModule,
     Validators,
 } from '@angular/forms';
-import { FloatLabelModule } from 'primeng/floatlabel';
+import { FloatLabelModule } from '@openng/optimus-ui/floatlabel';
 import { Observable } from 'rxjs';
 import { DeleteDialogComponent } from '../../sharedCOMPONENTS/delete-dialog/delete-dialog.component';
 import { VALIDATION_QUESTIONS } from '../../../app/shared/variables/validation-questions';
@@ -43,6 +43,7 @@ import { UC_LogoutOfAccount } from '../../../app/core/use-cases/user/log-out-of-
 import { DeleteUserRequest } from '../../../app/shared/interfaces/user-interfaces';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-delete-user-account-page',
     imports: [
         ButtonModule,

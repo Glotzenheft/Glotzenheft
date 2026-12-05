@@ -15,14 +15,15 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, NavigationEnd } from '@angular/router';
-import { TabsModule } from 'primeng/tabs';
+import { TabsModule } from '@openng/optimus-ui/tabs';
 import { filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-activity-tabs',
     standalone: true,
     imports: [CommonModule, TabsModule],
@@ -60,7 +61,8 @@ export class ActivityTabsComponent implements OnInit {
      * Wird aufgerufen, wenn der Benutzer auf einen Tab klickt.
      * Das Event von p-tabs kann string oder number sein, wir behandeln es als string.
      */
-    public onTabChange(event: string | number) {
+    public onTabChange(event: string | number | undefined) {
+        if (event === undefined) return;
         const newTabRoute = event.toString();
         this.currentTab = newTabRoute;
         void this.router.navigate([newTabRoute], { relativeTo: this.route });

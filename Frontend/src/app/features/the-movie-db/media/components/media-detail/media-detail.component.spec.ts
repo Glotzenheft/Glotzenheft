@@ -15,10 +15,11 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import type { MockedObject } from 'vitest';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
-import { MessageService } from 'primeng/api';
+import { MessageService } from '@openng/optimus-ui/api';
 import { EMPTY, of, Subject, throwError } from 'rxjs';
 import { MediaResponse } from '../../models/response/media-response.dto';
 import { MediaDetailStateService } from '../../services/media-detail-state.service';
@@ -27,25 +28,42 @@ import { createMediaDetailResponse } from '../../testing/media-detail.fixtures';
 import { MediaDetailComponent } from './media-detail.component';
 
 describe('MediaDetailComponent loading', () => {
-    let api: jasmine.SpyObj<MediaDetailService>;
+    let api: MockedObject<Pick<MediaDetailService, 'getMedia'>>;
     let state: MediaDetailStateService;
     let component: MediaDetailComponent;
-    let messageService: jasmine.SpyObj<MessageService>;
+    let messageService: MockedObject<Pick<MessageService, 'add'>>;
+
+    afterEach(() => vi.restoreAllMocks());
 
     beforeEach(() => {
-        api = jasmine.createSpyObj<MediaDetailService>('MediaDetailService', ['getMedia']);
-        messageService = jasmine.createSpyObj<MessageService>('MessageService', ['add']);
+        api = {
+            getMedia: vi.fn().mockName('MediaDetailService.getMedia'),
+        };
+        messageService = {
+            add: vi.fn().mockName('MessageService.add'),
+        };
         TestBed.configureTestingModule({
             providers: [
                 MediaDetailStateService,
                 { provide: MediaDetailService, useValue: api },
-                { provide: Router, useValue: jasmine.createSpyObj('Router', ['navigate'], { events: EMPTY }) },
-                { provide: ActivatedRoute, useValue: { snapshot: { firstChild: null } } },
+                {
+                    provide: Router,
+                    useValue: {
+                        navigate: vi.fn().mockName('Router.navigate'),
+                        events: EMPTY,
+                    },
+                },
+                {
+                    provide: ActivatedRoute,
+                    useValue: { snapshot: { firstChild: null } },
+                },
                 { provide: MessageService, useValue: messageService },
             ],
         });
         state = TestBed.inject(MediaDetailStateService);
-        component = TestBed.runInInjectionContext(() => new MediaDetailComponent());
+        component = TestBed.runInInjectionContext(
+            () => new MediaDetailComponent(),
+        );
         component.mediaId = '10';
         component.mediaTypeUrlParam = 'movie';
     });
@@ -53,22 +71,22 @@ describe('MediaDetailComponent loading', () => {
     it('loads the medium using the bound route inputs', () => {
         // Arrange
         const data = createMediaDetailResponse();
-        api.getMedia.and.returnValue(of(data));
+        api.getMedia.mockReturnValue(of(data));
 
         // Act
         component.ngOnChanges();
 
         // Assert
-        expect(api.getMedia).toHaveBeenCalledOnceWith('movie', 10);
+        expect(api.getMedia).toHaveBeenCalledExactlyOnceWith('movie', 10);
         expect(state.mediaData()).toBe(data);
-        expect(state.isLoading()).toBeFalse();
+        expect(state.isLoading()).toBe(false);
     });
 
     it('cancels the previous request and ignores its late answer when switching media', () => {
         // Arrange
         const previous = new Subject<MediaResponse>();
         const current = new Subject<MediaResponse>();
-        api.getMedia.and.returnValues(previous, current);
+        api.getMedia.mockReturnValueOnce(previous).mockReturnValueOnce(current);
         const next = createMediaDetailResponse([], { id: 20 });
 
         // Act
@@ -80,9 +98,9 @@ describe('MediaDetailComponent loading', () => {
         previous.next(createMediaDetailResponse());
 
         // Assert
-        expect(oldRequestHasObservers).toBeFalse();
+        expect(oldRequestHasObservers).toBe(false);
         expect(state.mediaData()).toBe(next);
-        expect(api.getMedia.calls.allArgs()).toEqual([
+        expect(vi.mocked(api.getMedia).mock.calls).toEqual([
             ['movie', 10],
             ['movie', 20],
         ]);
@@ -91,10 +109,11 @@ describe('MediaDetailComponent loading', () => {
     it('shows a load error and lets the user retry', () => {
         // Arrange
         const data = createMediaDetailResponse();
-        api.getMedia.and.returnValues(
-            throwError(() => new HttpErrorResponse({ status: 500 })),
-            of(data),
-        );
+        api.getMedia
+            .mockReturnValueOnce(
+                throwError(() => new HttpErrorResponse({ status: 500 })),
+            )
+            .mockReturnValueOnce(of(data));
 
         // Act
         component.ngOnChanges();
@@ -102,7 +121,7 @@ describe('MediaDetailComponent loading', () => {
         component.loadMedia();
 
         // Assert
-        expect(failure.loading).toBeFalse();
+        expect(failure.loading).toBe(false);
         expect(failure.error).toBeTruthy();
         expect(state.mediaData()).toBe(data);
         expect(state.viewState().error).toBeNull();
@@ -110,30 +129,48 @@ describe('MediaDetailComponent loading', () => {
 
     it('copies the displayed title to the clipboard', async () => {
         // Arrange
-        const writeText = jasmine.createSpy('writeText').and.resolveTo();
-        spyOnProperty(navigator, 'clipboard', 'get').and.returnValue({ writeText } as unknown as Clipboard);
+        const writeText = vi.fn().mockName('writeText').mockResolvedValue(undefined);
+        vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue({
+            writeText,
+        } as unknown as Clipboard);
 
         // Act
         await component.copyTitle('  Der Pate  ');
 
         // Assert
-        expect(writeText).toHaveBeenCalledOnceWith('Der Pate');
-        expect(component.isTitleCopied()).toBeTrue();
-        expect(messageService.add).toHaveBeenCalledWith(jasmine.objectContaining({ severity: 'success' }));
+        expect(writeText).toHaveBeenCalledExactlyOnceWith('Der Pate');
+        expect(component.isTitleCopied()).toBe(true);
+        expect(messageService.add).toHaveBeenCalledWith(
+            expect.objectContaining({ severity: 'success' }),
+        );
     });
 
     it('falls back to execCommand when the clipboard API fails', async () => {
         // Arrange
-        const writeText = jasmine.createSpy('writeText').and.rejectWith(new Error('denied'));
-        spyOnProperty(navigator, 'clipboard', 'get').and.returnValue({ writeText } as unknown as Clipboard);
-        const execCommand = spyOn(document, 'execCommand').and.returnValue(true);
+        let denyClipboardAccess!: (reason: Error) => void;
+        const pendingWrite = new Promise<void>((_, reject) => {
+            denyClipboardAccess = reject;
+        });
+        const writeText = vi
+            .fn()
+            .mockName('writeText')
+            .mockReturnValue(pendingWrite);
+        vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue({
+            writeText,
+        } as unknown as Clipboard);
+        const execCommand = vi
+            .spyOn(document, 'execCommand')
+            .mockReturnValue(true);
 
         // Act
-        await component.copyTitle('The Godfather');
+        const copy = component.copyTitle('The Godfather');
+        denyClipboardAccess(new Error('denied'));
+        await copy;
 
         // Assert
-        expect(execCommand).toHaveBeenCalledOnceWith('copy');
-        expect(component.isTitleCopied()).toBeTrue();
+        expect(writeText).toHaveBeenCalledExactlyOnceWith('The Godfather');
+        expect(execCommand).toHaveBeenCalledExactlyOnceWith('copy');
+        expect(component.isTitleCopied()).toBe(true);
     });
 
     for (const id of ['0', '-1', 'abc', '1.5']) {
@@ -147,7 +184,7 @@ describe('MediaDetailComponent loading', () => {
             // Assert
             expect(api.getMedia).not.toHaveBeenCalled();
             expect(state.viewState().error).toContain('ungültig');
-            expect(state.isLoading()).toBeFalse();
+            expect(state.isLoading()).toBe(false);
         });
     }
 });

@@ -15,12 +15,13 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 
 import { ActivityTableComponent } from '../../../../../activities/components/activity-table/activity-table.component';
 import { MediaDetailStateService } from '../../../../services/media-detail-state.service';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-media-detail-activities-tab',
   imports: [ActivityTableComponent],
   templateUrl: './media-detail-activities-tab.component.html',

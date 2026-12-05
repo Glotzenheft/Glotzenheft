@@ -15,15 +15,16 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, Output, EventEmitter } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { MenuModule } from 'primeng/menu';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { MenuModule } from '@openng/optimus-ui/menu';
 import { getVisibleRoutes } from '../../../app/shared/variables/routes-list';
 import { VisibleRoute } from '../../../app/shared/interfaces/route-list-item';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-footer',
     imports: [CommonModule, ButtonModule, MenuModule],
     templateUrl: './footer.component.html',

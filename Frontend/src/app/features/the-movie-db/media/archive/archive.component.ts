@@ -15,11 +15,11 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
+import { ButtonModule } from '@openng/optimus-ui/button';
 import { MEDIA_DETAILS_URLS } from '../../../../core/constants/urls.constants';
 import { TracklistStatusPipe } from '../../../../shared/pipes/tracklist-status/tracklist-status.pipe';
 
@@ -70,6 +70,7 @@ interface ArchiveEntry {
 }
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-media-archive',
     standalone: true,
     imports: [ButtonModule, DatePipe, RouterLink, TracklistStatusPipe],

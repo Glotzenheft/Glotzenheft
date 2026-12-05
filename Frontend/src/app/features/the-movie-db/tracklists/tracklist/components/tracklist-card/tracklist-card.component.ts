@@ -18,6 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import { FitSingleLineTextDirective } from './fit-single-line-text.directive';
 import { DatePipe } from '@angular/common';
 import {
+    ChangeDetectionStrategy,
     Component,
     DestroyRef,
     EventEmitter,
@@ -30,14 +31,14 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { MenuItem, MessageService } from 'primeng/api';
-import { Button } from 'primeng/button';
-import { Card } from 'primeng/card';
-import { DialogService, DynamicDialogRef } from 'primeng/dynamicdialog';
-import { Image } from 'primeng/image';
-import { SplitButton } from 'primeng/splitbutton';
-import { Tag } from 'primeng/tag';
-import { Tooltip } from 'primeng/tooltip';
+import { MenuItem, MessageService } from '@openng/optimus-ui/api';
+import { Button } from '@openng/optimus-ui/button';
+import { Card } from '@openng/optimus-ui/card';
+import { DialogService, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
+import { Image } from '@openng/optimus-ui/image';
+import { SplitButton } from '@openng/optimus-ui/splitbutton';
+import { Tag } from '@openng/optimus-ui/tag';
+import { Tooltip } from '@openng/optimus-ui/tooltip';
 import { EMPTY, finalize, Observable, switchMap, take } from 'rxjs';
 import { TRACKLIST_TAG_URLS } from '../../../../../../core/constants/urls.constants';
 import { TRACKLIST_STATUS_COLORS } from '../../../../../../core/constants/color.constants';
@@ -62,6 +63,7 @@ import { TracklistService } from '../../services/tracklist.service';
 import { parseTracklistDate } from '../../utils/tracklist-form.utils';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-tracklist-card',
     standalone: true,
     imports: [
@@ -162,13 +164,13 @@ export class TracklistCardComponent implements OnChanges {
 
     positionTagMenu(button: SplitButton): void {
         const menu = button.menu?.container as HTMLElement | undefined;
-        const anchor = button.containerViewChild?.nativeElement as
+        const anchor = button.el.nativeElement as
             | HTMLElement
             | undefined;
         if (!menu || !anchor) return;
 
-        // PrimeNG emits onMenuShow before appending the overlay to body.
-        // Avoid PrimeNG focusing an unpositioned overlay and scrolling the page.
+        // Optimus UI emits onMenuShow before appending the overlay to body.
+        // Avoid Optimus UI focusing an unpositioned overlay and scrolling the page.
         // Measure after the overlay has moved to body and its content has rendered.
         menu.style.visibility = 'hidden';
         for (const property of [

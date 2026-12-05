@@ -15,11 +15,12 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ActivityTableComponent } from '../../../../../activities/components/activity-table/activity-table.component';
 import { TracklistTagDetailStateService } from '../../../services/tracklist-tag-detail-state.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-tracklist-tag-detail-activities-tab',
     imports: [ActivityTableComponent],
     template: `

@@ -358,7 +358,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                                             <p-button
                                                                 icon="pi pi-plus"
                                                                 label="Tag erstellen"
-                                                                (onClick)="openCreateTagDialog(tracklistSelectionForm.get('selectedTracklist')?.value)"
+                                                                (onClick)="openCreateTagDialog(tracklistSelectionForm.get('selectedTracklist')?.value ?? null)"
                                                                 size="small"
                                                                 [outlined]="true"
                                                             ></p-button>
@@ -366,7 +366,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                                             <p-button
                                                                 icon="pi pi-tags"
                                                                 label="Tags verknüpfen"
-                                                                (onClick)="openTagSelectionDialog(tracklistSelectionForm.get('selectedTracklist')?.value)"
+                                                                (onClick)="openTagSelectionDialog(tracklistSelectionForm.get('selectedTracklist')?.value ?? null)"
                                                                 size="small"
                                                                 [outlined]="true"
                                                             ></p-button>
@@ -375,7 +375,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                                                 <p-button
                                                                     label="Tags entfernen"
                                                                     severity="danger"
-                                                                    (onClick)="openTagUnlinkDialog(tracklistSelectionForm.get('selectedTracklist')?.value)"
+                                                                    (onClick)="openTagUnlinkDialog(tracklistSelectionForm.get('selectedTracklist')?.value ?? null)"
                                                                     size="small"
                                                                     [outlined]="true"
                                                                 >
@@ -395,8 +395,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                                                 size="small"
                                                                 [outlined]="!applyEpisodeFilter"
                                                                 [severity]="applyEpisodeFilter ? 'info' : 'secondary'"
-                                                                [disabled]="!hasCustomEpisodeBoundaries(tracklistSelectionForm.get('selectedTracklist')?.value)"
-                                                                [title]="!hasCustomEpisodeBoundaries(tracklistSelectionForm.get('selectedTracklist')?.value) ? 'Keine spezifischen Episoden für diese Trackliste definiert' : 'Episodenfilter umschalten'"
+                                                                [disabled]="!hasCustomEpisodeBoundaries(tracklistSelectionForm.get('selectedTracklist')?.value ?? null)"
+                                                                [title]="!hasCustomEpisodeBoundaries(tracklistSelectionForm.get('selectedTracklist')?.value ?? null) ? 'Keine spezifischen Episoden für diese Trackliste definiert' : 'Episodenfilter umschalten'"
                                                             ></p-button>
 
                                                         </div>
@@ -476,7 +476,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                                     }
                                                 }
                                                 <app-episode-list
-                                                    [episodeList]="getFilteredEpisodes(season.episodes, tracklistSelectionForm.get('selectedTracklist')?.value)"
+                                                    [episodeList]="getFilteredEpisodes(season.episodes, tracklistSelectionForm.get('selectedTracklist')?.value ?? null)"
                                                     [tracklistSelectionForm]="tracklistSelectionForm"
                                                     [selectedSeason]="selectedSeason"
                                                     [tracklistsOfSeason]="tracklistsOfSeason"
@@ -536,9 +536,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         <app-tracklist-formular
             [inpIsMovie]="false"
             [inpIsUpdating]="true"
-            [inpTracklist]="tracklistSelectionForm.get('selectedTracklist')?.value"
+            [inpTracklist]="tracklistSelectionForm.get('selectedTracklist')?.value ?? null"
             (outCancelTracklist)="cancelTracklistForm()"
-            (outSubmitTracklist)="updateTracklist($event, tracklistSelectionForm.get('selectedTracklist')?.value)"
+            (outSubmitTracklist)="updateTracklist($event, tracklistSelectionForm.get('selectedTracklist')?.value ?? null)"
             (outDeleteTracklist)="deleteTracklist($event)"
         />
     </ng-container>
@@ -549,7 +549,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         && currentEpisode && currentSeason
         ) {
         <app-create-tracklist-episode-form
-            [inpTracklist]="tracklistSelectionForm.get('selectedTracklist')?.value"
+            [inpTracklist]="tracklistSelectionForm.get('selectedTracklist')?.value ?? null"
             [inpEpisode]="currentEpisode"
             [inpSeasonID]="currentSeason.id"
             [inpIsEpisodeEditing]="false"
@@ -565,7 +565,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         && currentSeason
         ) {
         <app-create-tracklist-episode-form
-            [inpTracklist]="tracklistSelectionForm.get('selectedTracklist')?.value"
+            [inpTracklist]="tracklistSelectionForm.get('selectedTracklist')?.value ?? null"
             [inpEpisode]="currentEpisode"
             [inpSeasonID]="currentSeason.id"
             [inpIsEpisodeEditing]="true"
