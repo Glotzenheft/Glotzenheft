@@ -203,14 +203,15 @@ describe('TracklistSeasonEpisodesDialogComponent', () => {
     for (const action of ['Änderungen zurücksetzen', 'Abbrechen']) {
         it(
             'renders exactly one confirmation for ' + action + ' and clears it after each decision',
-            fakeAsync(() => {
+            async () => {
                 open([303]);
+                fixture.autoDetectChanges();
                 confirmation.and.callThrough();
                 expect(fixture.nativeElement.querySelector('h2').textContent).toContain(data.tracklistName);
                 changeDate(3);
                 for (const decision of ['Zurück', 'close', 'accept']) {
                     clickButton(action);
-                    tick();
+                    await fixture.whenStable();
                     fixture.detectChanges();
                     const dialogs = document.querySelectorAll('.p-confirmdialog');
                     expect(dialogs.length).toBe(1);
@@ -226,13 +227,23 @@ describe('TracklistSeasonEpisodesDialogComponent', () => {
                         clickButton(label, dialogs[0]);
                     }
                     fixture.detectChanges();
-                    tick();
+                    // PrimeNG removes the overlay after its CSS leave transition.
+                    if (dialogs[0].isConnected) {
+                        await new Promise<void>((resolve) => {
+                            const observer = new MutationObserver(() => {
+                                if (dialogs[0].isConnected) return;
+                                observer.disconnect();
+                                resolve();
+                            });
+                            observer.observe(document.body, { childList: true, subtree: true });
+                        });
+                    }
                     expect(document.querySelectorAll('.p-confirmdialog').length).toBe(0);
                     if (decision !== 'accept') expect(editor.changed.length).toBe(1);
                 }
                 if (action === 'Abbrechen') expect(close).toHaveBeenCalledOnceWith();
                 else expect(editor.changed).toEqual([]);
-            }),
+            },
         );
     }
 

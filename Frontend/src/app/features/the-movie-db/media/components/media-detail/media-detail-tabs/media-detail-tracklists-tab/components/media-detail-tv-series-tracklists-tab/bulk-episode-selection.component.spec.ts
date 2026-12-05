@@ -18,6 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { providePrimeNG } from 'primeng/config';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -64,6 +65,7 @@ describe('Bulk episode selection in the series tracklists tab', () => {
                 provideHttpClient(),
                 provideHttpClientTesting(),
                 provideNoopAnimations(),
+                providePrimeNG({ pt: { tieredMenu: { motion: { disabled: true } } } }),
                 MediaDetailStateService,
                 MessageService,
                 { provide: TracklistSelectionService, useValue: { get: () => null, set: () => {} } },
