@@ -1721,3 +1721,15 @@ p {
         width: anchor-size(width);
     }
 }
+
+.p-datepicker-buttonbar .p-button.p-button-text {
+    background: var(--p-button-primary-background);
+    border-color: var(--p-button-primary-border-color);
+    color: var(--p-button-primary-color);
+}
+
+.p-datepicker-buttonbar .p-button.p-button-text:not(:disabled):hover {
+    background: var(--p-button-primary-hover-background);
+    border-color: var(--p-button-primary-hover-border-color);
+    color: var(--p-button-primary-hover-color);
+}

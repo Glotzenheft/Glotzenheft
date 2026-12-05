@@ -62,6 +62,11 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "prebundle": {
+              "exclude": ["primeng"]
+            }
+          },
           "configurations": {
             "production": {
               "buildTarget": "Frontend:build:production"
