@@ -189,6 +189,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 }
 
 :host ::ng-deep .media-detail-plot-panel .p-panel-content-container,
+:host ::ng-deep .media-detail-plot-panel .p-panel-content-wrapper,
 :host ::ng-deep .media-detail-plot-panel .p-panel-content {
     display: flex;
     flex: 1 1 auto;

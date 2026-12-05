@@ -30,7 +30,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     />
 </header>
 @if (picking) {
-    <div class="list">
+    <div class="list episode-picker">
         <p-picklist
             [source]="source"
             [target]="target"
@@ -40,6 +40,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             targetHeader="Im Editor angezeigt"
             [responsive]="true"
             breakpoint="700px"
+            [style]="{ height: '100%' }"
+            scrollHeight="none"
             [showSourceControls]="false"
             [showTargetControls]="false"
             rightButtonAriaLabel="Ausgewählte einblenden"
