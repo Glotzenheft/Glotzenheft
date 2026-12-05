@@ -28,27 +28,32 @@
     "@openng/optimus-ui-themes": "^2.2.1",
     "chart.js": "^4.6.2",
     "echarts": "^6.1.0",
-    "express": "^4.22.3",
+    "express": "^5.3.0",
     "ngx-echarts": "^22.0.0",
     "prettier": "^3.10.2",
     "rxjs": "~7.8.2",
     "tslib": "^2.9.1",
-    "zone.js": "~0.15.1"
+    "zone.js": "~0.16.3"
   },
   "devDependencies": {
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.2",
-    "@types/express": "^4.17.25",
+    "@types/express": "^5.0.6",
     "@types/jasmine": "~5.1.15",
-    "@types/node": "^22.20.7",
+    "@types/node": "^26.6.11",
     "istanbul-lib-instrument": "^6.0.3",
-    "jasmine-core": "~5.5.0",
+    "jasmine-core": "~5.13.0",
     "karma": "~6.4.0",
     "karma-chrome-launcher": "~3.2.0",
     "karma-coverage": "~2.2.0",
     "karma-jasmine": "~5.1.0",
-    "karma-jasmine-html-reporter": "~2.1.0",
+    "karma-jasmine-html-reporter": "~2.3.0",
     "typescript": "~6.0.0"
+  },
+  "overrides": {
+    "karma-jasmine": {
+      "jasmine-core": "$jasmine-core"
+    }
   }
 }

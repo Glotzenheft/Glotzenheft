@@ -124,14 +124,19 @@ describe('MediaDetailComponent loading', () => {
 
     it('falls back to execCommand when the clipboard API fails', async () => {
         // Arrange
-        const writeText = jasmine.createSpy('writeText').and.rejectWith(new Error('denied'));
+        let denyClipboardAccess!: (reason: Error) => void;
+        const pendingWrite = new Promise<void>((_, reject) => { denyClipboardAccess = reject; });
+        const writeText = jasmine.createSpy('writeText').and.returnValue(pendingWrite);
         spyOnProperty(navigator, 'clipboard', 'get').and.returnValue({ writeText } as unknown as Clipboard);
         const execCommand = spyOn(document, 'execCommand').and.returnValue(true);
 
         // Act
-        await component.copyTitle('The Godfather');
+        const copy = component.copyTitle('The Godfather');
+        denyClipboardAccess(new Error('denied'));
+        await copy;
 
         // Assert
+        expect(writeText).toHaveBeenCalledOnceWith('The Godfather');
         expect(execCommand).toHaveBeenCalledOnceWith('copy');
         expect(component.isTitleCopied()).toBeTrue();
     });
