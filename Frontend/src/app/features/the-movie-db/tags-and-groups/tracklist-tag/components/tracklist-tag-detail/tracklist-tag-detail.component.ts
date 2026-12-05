@@ -20,12 +20,12 @@ import { CommonModule } from '@angular/common';
 import {RouterModule, Router, ActivatedRoute, NavigationEnd} from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, startWith, Subscription } from 'rxjs';
-import { ButtonModule } from 'primeng/button';
-import { DialogService } from 'primeng/dynamicdialog';
-import { TabsModule } from 'primeng/tabs';
-import { Tooltip } from 'primeng/tooltip';
-import { ChartModule } from 'primeng/chart';
-import { ToggleSwitch } from 'primeng/toggleswitch';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { DialogService } from '@openng/optimus-ui/dynamicdialog';
+import { TabsModule } from '@openng/optimus-ui/tabs';
+import { Tooltip } from '@openng/optimus-ui/tooltip';
+import { ChartModule } from '@openng/optimus-ui/chart';
+import { ToggleSwitch } from '@openng/optimus-ui/toggleswitch';
 import { FormsModule } from '@angular/forms';
 
 import { TracklistTagService } from '../../services/tracklist-tag.service';

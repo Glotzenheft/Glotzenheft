@@ -20,9 +20,9 @@ import {
     output,
     OutputEmitterRef,
 } from '@angular/core';
-import { Tooltip } from 'primeng/tooltip';
+import { Tooltip } from '@openng/optimus-ui/tooltip';
 import { TitleFormattingPipe } from '../../../../pipes/titleFormatting/title-formatting.pipe';
-import { ProgressSpinner } from 'primeng/progressspinner';
+import { ProgressSpinner } from '@openng/optimus-ui/progressspinner';
 import { UC_GetAPIRecommendations } from '../../../../app/core/use-cases/media/get-api-recommendations.use-case';
 import { UC_LogoutOfAccount } from '../../../../app/core/use-cases/user/log-out-of-account.use-case';
 import { UC_NavigateToSpecificPage } from '../../../../app/core/use-cases/navigation/navigate-to-specific-page.use-case';
@@ -32,7 +32,7 @@ import { UC_ShortenString } from '../../../../app/core/use-cases/string/shorten-
 import { UC_NavigateToPage } from '../../../../app/core/use-cases/navigation/navigate-to-page.use-case';
 import { I_APIRecommendationResponse } from '../../../../app/shared/interfaces/recommendation-interfaces';
 import { TMDB_POSTER_PATH } from '../../../../app/shared/variables/tmdb-vars';
-import { MessageService } from 'primeng/api';
+import { MessageService } from '@openng/optimus-ui/api';
 import {
     ERR_OBJECT_INVALID_AUTHENTICATION,
     getMessageObject,

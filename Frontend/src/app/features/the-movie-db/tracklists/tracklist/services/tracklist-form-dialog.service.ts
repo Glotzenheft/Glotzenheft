@@ -17,7 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import { DestroyRef, inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DialogService, DynamicDialogRef } from 'primeng/dynamicdialog';
+import { DialogService, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
 import { EMPTY, Observable, take } from 'rxjs';
 import { TracklistFormDialogComponent } from '../components/tracklist-form-dialog/tracklist-form-dialog.component';
 import { TracklistFormDialogData, TracklistFormDialogResult } from '../models/tracklist-form-dialog-data';
@@ -54,7 +54,7 @@ export class TracklistFormDialogService {
             styleClass: 'tracklist-form-dialog',
             closeAriaLabel: 'Dialog schließen',
         });
-        // PrimeNG can decline a duplicate dialog even though its return type is non-nullable.
+        // Optimus UI can decline a duplicate dialog even though its return type is non-nullable.
         if (!ref) return EMPTY;
         this.openDialogs.add(ref);
         ref.onClose

@@ -19,7 +19,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
+import { ButtonModule } from '@openng/optimus-ui/button';
 import { MEDIA_DETAILS_URLS } from '../../../../core/constants/urls.constants';
 import { TracklistStatusPipe } from '../../../../shared/pipes/tracklist-status/tracklist-status.pipe';
 

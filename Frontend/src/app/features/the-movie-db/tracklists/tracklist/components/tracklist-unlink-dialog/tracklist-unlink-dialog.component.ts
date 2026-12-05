@@ -19,12 +19,12 @@ import {Component, computed, inject, OnDestroy, OnInit, signal} from '@angular/c
 import {CommonModule} from '@angular/common';
 import {FormControl, ReactiveFormsModule} from '@angular/forms';
 import {Subject, takeUntil} from 'rxjs';
-import {DynamicDialogConfig, DynamicDialogRef} from 'primeng/dynamicdialog';
-import {InputTextModule} from 'primeng/inputtext';
-import {ButtonModule} from 'primeng/button';
-import {TableModule} from 'primeng/table';
-import {TooltipModule} from 'primeng/tooltip';
-import {AccordionModule} from 'primeng/accordion';
+import {DynamicDialogConfig, DynamicDialogRef} from '@openng/optimus-ui/dynamicdialog';
+import {InputTextModule} from '@openng/optimus-ui/inputtext';
+import {ButtonModule} from '@openng/optimus-ui/button';
+import {TableModule} from '@openng/optimus-ui/table';
+import {TooltipModule} from '@openng/optimus-ui/tooltip';
+import {AccordionModule} from '@openng/optimus-ui/accordion';
 import {TracklistTracklistTagResponseDto} from '../../../../tags-and-groups/tracklist-tag/models/response/tracklist-tracklist-tag-response.dto';
 
 @Component({

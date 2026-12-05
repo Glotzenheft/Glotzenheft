@@ -19,14 +19,14 @@ import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular
 import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Subject, takeUntil, finalize } from 'rxjs';
-import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
-import { InputTextModule } from 'primeng/inputtext';
-import { ButtonModule } from 'primeng/button';
-import { TableModule } from 'primeng/table';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
-import { AccordionModule } from 'primeng/accordion';
-import { TagModule } from 'primeng/tag';
-import { MessageService } from 'primeng/api';
+import { DynamicDialogConfig, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
+import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { TableModule } from '@openng/optimus-ui/table';
+import { ProgressSpinnerModule } from '@openng/optimus-ui/progressspinner';
+import { AccordionModule } from '@openng/optimus-ui/accordion';
+import { TagModule } from '@openng/optimus-ui/tag';
+import { MessageService } from '@openng/optimus-ui/api';
 
 import { TracklistTagService } from '../../services/tracklist-tag.service';
 import { TracklistTagLightResponseDto } from '../../models/response/tracklist-tag-light-response.dto';

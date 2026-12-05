@@ -19,22 +19,22 @@ import {Component, inject, OnInit, signal} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormBuilder, FormControl, ReactiveFormsModule, Validators} from '@angular/forms';
 
-import {InputTextModule} from 'primeng/inputtext';
-import {SelectModule} from 'primeng/select';
-import {ColorPickerModule} from 'primeng/colorpicker';
-import {CheckboxModule} from 'primeng/checkbox';
-import {InputNumberModule} from 'primeng/inputnumber';
-import {ButtonModule} from 'primeng/button';
+import {InputTextModule} from '@openng/optimus-ui/inputtext';
+import {SelectModule} from '@openng/optimus-ui/select';
+import {ColorPickerModule} from '@openng/optimus-ui/colorpicker';
+import {CheckboxModule} from '@openng/optimus-ui/checkbox';
+import {InputNumberModule} from '@openng/optimus-ui/inputnumber';
+import {ButtonModule} from '@openng/optimus-ui/button';
 import {TracklistTagService} from '../../services/tracklist-tag.service';
-import {DynamicDialogConfig, DynamicDialogRef} from 'primeng/dynamicdialog';
+import {DynamicDialogConfig, DynamicDialogRef} from '@openng/optimus-ui/dynamicdialog';
 import {TracklistTagType} from '../../models/tracklist-tag-type.enum';
 import {TracklistTagResponseDto} from '../../models/response/tracklist-tag-response.dto';
 import {CreateTracklistTagRequestDto} from '../../models/request/create-tracklist-tag-request.dto';
 import {UpdateTracklistTagRequestDto} from '../../models/request/update-tracklist-tag-request.dto';
-import {TextareaModule} from 'primeng/textarea';
-import {Tooltip} from 'primeng/tooltip';
+import {TextareaModule} from '@openng/optimus-ui/textarea';
+import {Tooltip} from '@openng/optimus-ui/tooltip';
 import {TRACKLIST_TAG_TYPE_OPTIONS} from '../../models/constants/tracklist-tag-type.constants';
-import {MessageService} from 'primeng/api';
+import {MessageService} from '@openng/optimus-ui/api';
 
 @Component({
     selector: 'app-tracklist-tag-form-dialog',

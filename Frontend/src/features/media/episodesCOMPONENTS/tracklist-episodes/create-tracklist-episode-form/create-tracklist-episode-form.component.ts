@@ -24,15 +24,15 @@ import {
     Output,
 } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { DatePickerModule } from 'primeng/datepicker';
-import { MessageModule } from 'primeng/message';
-import { InputTextModule } from 'primeng/inputtext';
-import { ButtonModule } from 'primeng/button';
-import { FloatLabelModule } from 'primeng/floatlabel';
-import { SelectModule } from 'primeng/select';
-import { MessageService } from 'primeng/api';
+import { DatePickerModule } from '@openng/optimus-ui/datepicker';
+import { MessageModule } from '@openng/optimus-ui/message';
+import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { FloatLabelModule } from '@openng/optimus-ui/floatlabel';
+import { SelectModule } from '@openng/optimus-ui/select';
+import { MessageService } from '@openng/optimus-ui/api';
 import { Observable } from 'rxjs';
-import { TooltipModule } from 'primeng/tooltip';
+import { TooltipModule } from '@openng/optimus-ui/tooltip';
 import { Router } from '@angular/router';
 import { DeleteDialogComponent } from '../../../../sharedCOMPONENTS/delete-dialog/delete-dialog.component';
 import {
@@ -50,12 +50,12 @@ import { UC_DeleteTracklistEpisode } from '../../../../../app/core/use-cases/epi
 import { UC_LogoutOfAccount } from '../../../../../app/core/use-cases/user/log-out-of-account.use-case';
 import { UC_SetSelectedTracklistInLocalStorage } from '../../../../../app/core/use-cases/tracklist/set-selected-tracklist-in-local-storage.use-case';
 import {DatePipe, NgOptimizedImage} from '@angular/common';
-import {Image} from 'primeng/image';
+import {Image} from '@openng/optimus-ui/image';
 import {
     TMDB_POSTER_PATH,
     TMDB_ORIGINAL_IMAGE_PATH,
 } from '../../../../../app/shared/variables/tmdb-vars';
-import {ProgressSpinner} from 'primeng/progressspinner';
+import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
 import {
     MediaSeasonEpisodeDetailResponseDto
 } from '../../../../../app/features/the-movie-db/media/models/response/media-season-episode-detail-response.dto';

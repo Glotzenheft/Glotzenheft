@@ -24,10 +24,10 @@ import {
     Output,
 } from '@angular/core';
 import { FormGroup } from '@angular/forms';
-import { DialogModule } from 'primeng/dialog';
-import { ButtonModule } from 'primeng/button';
-import { TooltipModule } from 'primeng/tooltip';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { DialogModule } from '@openng/optimus-ui/dialog';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { TooltipModule } from '@openng/optimus-ui/tooltip';
+import { ProgressSpinnerModule } from '@openng/optimus-ui/progressspinner';
 import { DateFormattingPipe } from '../../../../pipes/date-formatting/date-formatting.pipe';
 import {
     TVSeasonWithTracklist,
@@ -42,7 +42,7 @@ import {
     NgOptimizedImage
 } from "@angular/common";
 import { DatetimeWithUnitFormattingPipe } from '../../../../app/shared/pipes/datetime-with-unit-formatting/datetime-with-unit-formatting.pipe';
-import {Image} from 'primeng/image';
+import {Image} from '@openng/optimus-ui/image';
 import { MediaSeasonEpisodeDetailResponseDto } from "../../../../app/features/the-movie-db/media/models/response/media-season-episode-detail-response.dto";
 import {
     TracklistResponseDto

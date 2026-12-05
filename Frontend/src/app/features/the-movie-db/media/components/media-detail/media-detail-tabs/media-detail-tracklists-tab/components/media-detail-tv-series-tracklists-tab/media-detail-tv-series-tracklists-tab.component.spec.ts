@@ -16,9 +16,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { TestBed } from '@angular/core/testing';
-import { MessageService, ConfirmationService } from 'primeng/api';
+import { MessageService, ConfirmationService } from '@openng/optimus-ui/api';
 import { provideHttpClient } from '@angular/common/http';
-import { DialogService, DynamicDialogRef } from 'primeng/dynamicdialog';
+import { DialogService, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
 import { of, Subject, throwError } from 'rxjs';
 import { MediaDetailStateService } from '../../../../../../services/media-detail-state.service';
 import { MediaDetailService } from '../../../../../../services/media-detail.service';

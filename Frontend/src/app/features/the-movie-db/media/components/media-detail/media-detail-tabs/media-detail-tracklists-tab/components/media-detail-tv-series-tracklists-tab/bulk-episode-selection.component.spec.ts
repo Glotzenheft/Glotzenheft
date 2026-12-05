@@ -18,11 +18,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { providePrimeNG } from 'primeng/config';
+import { provideOptimus } from '@openng/optimus-ui/config';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
-import { MessageService } from 'primeng/api';
-import { DialogService } from 'primeng/dynamicdialog';
+import { MessageService } from '@openng/optimus-ui/api';
+import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { Subject } from 'rxjs';
 import { MediaDetailStateService } from '../../../../../../services/media-detail-state.service';
 import {
@@ -65,7 +65,7 @@ describe('Bulk episode selection in the series tracklists tab', () => {
                 provideHttpClient(),
                 provideHttpClientTesting(),
                 provideNoopAnimations(),
-                providePrimeNG({ pt: { tieredMenu: { motion: { disabled: true } } } }),
+                provideOptimus({ pt: { tieredMenu: { motion: { disabled: true } } } }),
                 MediaDetailStateService,
                 MessageService,
                 { provide: TracklistSelectionService, useValue: { get: () => null, set: () => {} } },
@@ -121,12 +121,12 @@ describe('Bulk episode selection in the series tracklists tab', () => {
         return state.mediaData()!.tracklists[0].tracklistSeason!.tracklistEpisodes;
     }
 
-    it('keeps a mobile popup positioned absolutely when PrimeNG appends it to the body', fakeAsync(() => {
+    it('keeps a mobile popup positioned absolutely when Optimus UI appends it to the body', fakeAsync(() => {
         start();
         click('Episodenaktionen auswählen');
         const menu = document.body.querySelector<HTMLElement>('.p-tieredmenu-overlay')!;
         expect(menu.parentElement).toBe(document.body);
-        // Karma also runs at desktop widths. Apply the class PrimeNG sets below its breakpoint.
+        // Karma also runs at desktop widths. Apply the class Optimus UI sets below its breakpoint.
         menu.classList.add('p-tieredmenu-mobile');
         expect(getComputedStyle(menu).position).toBe('absolute');
     }));

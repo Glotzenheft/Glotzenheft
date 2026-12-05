@@ -16,8 +16,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { Component, input, output } from '@angular/core';
-import { Button } from 'primeng/button';
-import { Toolbar } from 'primeng/toolbar';
+import { Button } from '@openng/optimus-ui/button';
+import { Toolbar } from '@openng/optimus-ui/toolbar';
 
 export type EpisodeSelectionMode = 'edit' | 'add' | 'remove';
 export const selectionActions = {

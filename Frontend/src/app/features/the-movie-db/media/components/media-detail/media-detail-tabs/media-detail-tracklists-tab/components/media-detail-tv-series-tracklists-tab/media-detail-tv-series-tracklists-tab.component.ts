@@ -19,10 +19,10 @@ import { Component, computed, DestroyRef, inject, Input, signal, Type } from '@a
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ConfirmationService, MenuItem, MessageService } from 'primeng/api';
-import { Checkbox } from 'primeng/checkbox';
-import { ConfirmDialog } from 'primeng/confirmdialog';
-import { SplitButton } from 'primeng/splitbutton';
+import { ConfirmationService, MenuItem, MessageService } from '@openng/optimus-ui/api';
+import { Checkbox } from '@openng/optimus-ui/checkbox';
+import { ConfirmDialog } from '@openng/optimus-ui/confirmdialog';
+import { SplitButton } from '@openng/optimus-ui/splitbutton';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
     EpisodeSelectionToolbarComponent,
@@ -38,17 +38,17 @@ import {
     inTracklistRange,
     unknownEpisodeWriteResult,
 } from '../../../../../../../tracklists/tracklist/utils/tracklist-episode.utils';
-import { AccordionModule } from 'primeng/accordion';
-import { Button } from 'primeng/button';
-import { Carousel } from 'primeng/carousel';
-import { Dialog } from 'primeng/dialog';
-import { DialogService, DynamicDialogRef } from 'primeng/dynamicdialog';
-import { Image } from 'primeng/image';
-import { Message } from 'primeng/message';
-import { Panel } from 'primeng/panel';
-import { Select } from 'primeng/select';
-import { Tag } from 'primeng/tag';
-import { Tooltip } from 'primeng/tooltip';
+import { AccordionModule } from '@openng/optimus-ui/accordion';
+import { Button } from '@openng/optimus-ui/button';
+import { Carousel } from '@openng/optimus-ui/carousel';
+import { Dialog } from '@openng/optimus-ui/dialog';
+import { DialogService, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
+import { Image } from '@openng/optimus-ui/image';
+import { Message } from '@openng/optimus-ui/message';
+import { Panel } from '@openng/optimus-ui/panel';
+import { Select } from '@openng/optimus-ui/select';
+import { Tag } from '@openng/optimus-ui/tag';
+import { Tooltip } from '@openng/optimus-ui/tooltip';
 import { EMPTY, finalize, Observable, switchMap, take, timeout } from 'rxjs';
 import { TracklistEpisodeDetailDataDto } from '../../../../../../../tracklists/tracklist/models/response/tracklist-season/tracklist-episode/tracklist-episode-detail-data.dto';
 import { MediaResponse } from '../../../../../../models/response/media-response.dto';
@@ -317,7 +317,7 @@ export class MediaDetailTvSeriesTracklistsTabComponent {
         menu.style.setProperty('position-anchor', anchor);
 
         if (!CSS.supports('width', 'anchor-size(width)')) {
-            // Measure after PrimeNG has moved the popup into the body and positioned it vertically.
+            // Measure after Optimus UI has moved the popup into the body and positioned it vertically.
             queueMicrotask(() => {
                 const bounds = trigger.getBoundingClientRect();
                 menu.style.width = `${bounds.width}px`;

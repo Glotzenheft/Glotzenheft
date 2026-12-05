@@ -18,7 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import { computed, effect, inject, Injectable, linkedSignal, signal, untracked } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { MessageService } from 'primeng/api';
+import { MessageService } from '@openng/optimus-ui/api';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { UC_GetUserActivites } from '../../../../../core/use-cases/user/get-user-activities.use-case';
 import { UC_LogoutOfAccount } from '../../../../../core/use-cases/user/log-out-of-account.use-case';

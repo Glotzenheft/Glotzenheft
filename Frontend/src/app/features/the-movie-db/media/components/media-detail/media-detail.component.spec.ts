@@ -18,7 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
-import { MessageService } from 'primeng/api';
+import { MessageService } from '@openng/optimus-ui/api';
 import { EMPTY, of, Subject, throwError } from 'rxjs';
 import { MediaResponse } from '../../models/response/media-response.dto';
 import { MediaDetailStateService } from '../../services/media-detail-state.service';

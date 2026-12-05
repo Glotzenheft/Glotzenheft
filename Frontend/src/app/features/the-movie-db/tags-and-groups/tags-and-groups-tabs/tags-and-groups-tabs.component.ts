@@ -19,7 +19,7 @@ import {Component, inject, OnInit, signal} from '@angular/core';
 import {ActivatedRoute, NavigationEnd, Router} from '@angular/router';
 import {filter} from 'rxjs';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {Tab, TabList, Tabs} from 'primeng/tabs';
+import {Tab, TabList, Tabs} from '@openng/optimus-ui/tabs';
 
 import {
     TRACKLIST_TAG_PATHS,

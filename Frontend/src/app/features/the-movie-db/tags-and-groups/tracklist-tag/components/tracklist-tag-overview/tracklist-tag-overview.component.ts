@@ -19,15 +19,15 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 
-import { DialogService } from 'primeng/dynamicdialog';
-import { Button } from 'primeng/button';
+import { DialogService } from '@openng/optimus-ui/dynamicdialog';
+import { Button } from '@openng/optimus-ui/button';
 
 import { TracklistTagService } from '../../services/tracklist-tag.service';
 import { TracklistTagLightResponseDto } from '../../models/response/tracklist-tag-light-response.dto';
 import { TracklistTagType } from '../../models/tracklist-tag-type.enum';
 import { TracklistTagTypeLabelPipe } from '../../../../../../shared/pipes/tracklist-tags/tracklist-tag-type-label.pipe';
 import { TracklistTagFormDialogComponent } from '../tracklist-tag-form-dialog/tracklist-tag-form-dialog.component';
-import { Tooltip } from 'primeng/tooltip';
+import { Tooltip } from '@openng/optimus-ui/tooltip';
 import { TRACKLIST_TAG_URLS } from '../../../../../../core/constants/urls.constants';
 
 interface TagGroup {

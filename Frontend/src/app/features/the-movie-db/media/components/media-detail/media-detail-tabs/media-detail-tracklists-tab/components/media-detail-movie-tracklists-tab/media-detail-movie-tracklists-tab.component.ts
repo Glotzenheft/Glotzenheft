@@ -18,8 +18,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import { Component, DestroyRef, inject, Input } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TracklistCardComponent } from '../../../../../../../tracklists/tracklist/components/tracklist-card/tracklist-card.component';
-import { Button } from 'primeng/button';
-import { DialogService } from 'primeng/dynamicdialog';
+import { Button } from '@openng/optimus-ui/button';
+import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { TracklistResponseDto } from '../../../../../../../tracklists/tracklist/models/response/tracklist-response.dto';
 import { TracklistFormDialogData } from '../../../../../../../tracklists/tracklist/models/tracklist-form-dialog-data';
 import { TracklistFormDialogService } from '../../../../../../../tracklists/tracklist/services/tracklist-form-dialog.service';

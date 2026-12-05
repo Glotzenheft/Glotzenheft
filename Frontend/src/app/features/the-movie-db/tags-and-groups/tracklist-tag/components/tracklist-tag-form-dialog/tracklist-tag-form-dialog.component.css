@@ -66,7 +66,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     height: var(--input-height); /* Erzwingt die Container-Höhe */
 }
 
-/* Native Inputs und PrimeNG Wrapper auf 100% der Container-Höhe zwingen */
+/* Native Inputs und Optimus UI Wrapper auf 100% der Container-Höhe zwingen */
 .custom-color-group input[pInputText],
 .custom-input-group p-inputNumber,
 .custom-input-group .p-inputnumber,
@@ -75,7 +75,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     height: 100% !important;
 }
 
-/* Fix für PrimeNG Button-Komponente */
+/* Fix für Optimus UI Button-Komponente */
 :host ::ng-deep .p-button {
     height: 100% !important;
     display: flex !important;

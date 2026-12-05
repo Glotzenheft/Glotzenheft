@@ -19,9 +19,9 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
-import { MenuModule } from 'primeng/menu';
-import { MenuItem } from 'primeng/api';
-import { TooltipModule } from 'primeng/tooltip';
+import { MenuModule } from '@openng/optimus-ui/menu';
+import { MenuItem } from '@openng/optimus-ui/api';
+import { TooltipModule } from '@openng/optimus-ui/tooltip';
 
 import {
     SIDEBAR_MAIN_MENU,
@@ -103,7 +103,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
                             this.logoutUseCase.execute();
                         },
                     }
-                    : this.mapItemToPrimeNg(item),
+                    : this.mapToMenuItem(item),
             )
             : this.mapSidebarItems(SIDEBAR_GUEST_MENU);
 
@@ -111,10 +111,10 @@ export class SidebarComponent implements OnInit, OnDestroy {
     };
 
     private mapSidebarItems(items: SidebarMenuItem[], withTooltip: boolean = false): MenuItem[] {
-        return items.map((item) => this.mapItemToPrimeNg(item, withTooltip));
+        return items.map((item) => this.mapToMenuItem(item, withTooltip));
     }
 
-    private mapItemToPrimeNg(item: SidebarMenuItem, withTooltip: boolean = false): MenuItem {
+    private mapToMenuItem(item: SidebarMenuItem, withTooltip: boolean = false): MenuItem {
         const menuItem: MenuItem = {
             label: withTooltip ? undefined : item.label,
             icon: item.icon,

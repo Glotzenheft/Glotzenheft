@@ -16,11 +16,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { Component, OnInit } from '@angular/core';
-import { ButtonModule } from 'primeng/button';
-import { MenuModule } from 'primeng/menu';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { MenuModule } from '@openng/optimus-ui/menu';
 import { Router } from '@angular/router';
-import { MessageService } from 'primeng/api';
-import { TooltipModule } from 'primeng/tooltip';
+import { MessageService } from '@openng/optimus-ui/api';
+import { TooltipModule } from '@openng/optimus-ui/tooltip';
 import { UserMenuList } from '../../../../app/shared/interfaces/user-interfaces';
 import { isUserLoggedIn } from '../../../../guards/auth.guard';
 import { ROUTES_LIST } from '../../../../app/shared/variables/routes-list';

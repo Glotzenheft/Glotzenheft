@@ -19,8 +19,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { ConfirmationService } from 'primeng/api';
-import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
+import { ConfirmationService } from '@openng/optimus-ui/api';
+import { DynamicDialogConfig, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
 import {
     createSeriesEpisode,
     createSeriesTracklist,
@@ -227,7 +227,7 @@ describe('TracklistSeasonEpisodesDialogComponent', () => {
                         clickButton(label, dialogs[0]);
                     }
                     fixture.detectChanges();
-                    // PrimeNG removes the overlay after its CSS leave transition.
+                    // Optimus UI removes the overlay after its CSS leave transition.
                     if (dialogs[0].isConnected) {
                         await new Promise<void>((resolve) => {
                             const observer = new MutationObserver(() => {

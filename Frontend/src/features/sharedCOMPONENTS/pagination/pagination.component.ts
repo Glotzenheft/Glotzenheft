@@ -22,10 +22,10 @@ import {
     output,
     OutputEmitterRef,
 } from '@angular/core';
-import { SelectModule } from 'primeng/select';
+import { SelectModule } from '@openng/optimus-ui/select';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
-import { Tooltip } from 'primeng/tooltip';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { Tooltip } from '@openng/optimus-ui/tooltip';
 import { StringFormattingPipe } from '../../../pipes/string-formatting/string-formatting.pipe';
 import { SelectOption } from '../../../shared/interfaces/select-option.interface';
 

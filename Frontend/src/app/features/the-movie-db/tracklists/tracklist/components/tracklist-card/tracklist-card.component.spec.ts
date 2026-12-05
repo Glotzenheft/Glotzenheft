@@ -1,4 +1,4 @@
-import { SplitButton } from 'primeng/splitbutton';
+import { SplitButton } from '@openng/optimus-ui/splitbutton';
 /*
 This file is part of Glotzenheft.
 
@@ -17,7 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { fakeAsync, flushMicrotasks, TestBed } from '@angular/core/testing';
-import { DialogService, DynamicDialogRef } from 'primeng/dynamicdialog';
+import { DialogService, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
 import { of, Subject, throwError } from 'rxjs';
 import {
     createMediaDetailResponse,

@@ -20,7 +20,7 @@ import {
     output,
     OutputEmitterRef,
 } from '@angular/core';
-import { TabsModule } from 'primeng/tabs';
+import { TabsModule } from '@openng/optimus-ui/tabs';
 
 @Component({
     selector: 'app-media-tabs',

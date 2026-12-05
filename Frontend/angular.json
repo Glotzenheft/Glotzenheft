@@ -64,7 +64,7 @@
           "builder": "@angular/build:dev-server",
           "options": {
             "prebundle": {
-              "exclude": ["primeng"]
+              "exclude": ["@openng/optimus-ui"]
             }
           },
           "configurations": {

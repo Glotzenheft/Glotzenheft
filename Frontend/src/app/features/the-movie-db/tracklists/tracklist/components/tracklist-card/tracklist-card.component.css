@@ -278,7 +278,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
 }
 
-/* Body overlays use document coordinates; override PrimeNG's relative mobile menu. */
+/* Body overlays use document coordinates; override Optimus UI's relative mobile menu. */
 ::ng-deep .tracklist-tag-action-menu.p-tieredmenu-overlay {
     position: absolute !important;
     top: var(--tracklist-menu-top, 8px) !important;
