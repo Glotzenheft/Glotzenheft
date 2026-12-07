@@ -50,7 +50,7 @@ class TracklistEpisodeTest extends TestCase
         $tracklistEpisode->setWatchDate($watchDate);
         
         // Assert
-        $this->assertSame($watchDate, $tracklistEpisode->getWatchDate());
+        $this->assertEquals($watchDate, $tracklistEpisode->getWatchDate());
     }
 
     public function testSetAndGetTracklistSeason(): void

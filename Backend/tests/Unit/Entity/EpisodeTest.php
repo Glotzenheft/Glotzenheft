@@ -89,7 +89,7 @@ class EpisodeTest extends TestCase
         
         $episode->setAirDate($airDate);
         
-        $this->assertSame($airDate, $episode->getAirDate());
+        $this->assertEquals($airDate, $episode->getAirDate());
     }
 
     public function testTracklistEpisodesCollection(): void

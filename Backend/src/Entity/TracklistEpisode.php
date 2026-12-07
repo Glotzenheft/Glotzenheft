@@ -23,6 +23,7 @@ namespace App\Entity;
 use App\Entity\Traits\TimestampsTrait;
 use App\Enum\WatchActivityVisibility;
 use App\Repository\TracklistEpisodeRepository;
+use DateTimeImmutable;
 use DateTimeInterface;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -49,10 +50,10 @@ class TracklistEpisode
     #[Groups(['tracklist_details', 'tracklist_episode'])]
     private ?Episode $episode = null;
 
-    #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['tracklist_details', 'tracklist_episode'])]
     #[Context(['datetime_format' => 'Y-m-d H:i:s'])]
-    private ?DateTimeInterface $watchDate = null;
+    private ?DateTimeImmutable $watchDate = null;
 
     #[ORM\ManyToOne(inversedBy: 'tracklistEpisodes')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
@@ -85,14 +86,14 @@ class TracklistEpisode
         return $this;
     }
 
-    public function getWatchDate(): ?DateTimeInterface
+    public function getWatchDate(): ?DateTimeImmutable
     {
         return $this->watchDate;
     }
 
     public function setWatchDate(?DateTimeInterface $watchDate): static
     {
-        $this->watchDate = $watchDate;
+        $this->watchDate = $watchDate === null ? null : DateTimeImmutable::createFromInterface($watchDate);
 
         return $this;
     }

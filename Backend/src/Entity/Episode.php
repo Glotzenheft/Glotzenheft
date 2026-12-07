@@ -23,6 +23,7 @@ namespace App\Entity;
 use App\Entity\Traits\TimestampsTrait;
 use App\Entity\Traits\TmdbAvailabilityTrait;
 use App\Repository\EpisodeRepository;
+use DateTimeImmutable;
 use DateTimeInterface;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -65,10 +66,10 @@ class Episode
     #[Groups(['media_details', 'tracklist_episodes'])]
     private ?int $runtime = null;
 
-    #[ORM\Column(type: Types::DATE_MUTABLE, nullable: true)]
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     #[Groups(['media_details', 'tracklist_episodes'])]
     #[Context(['datetime_format' => 'Y-m-d'])]
-    private ?DateTimeInterface $airDate = null;
+    private ?DateTimeImmutable $airDate = null;
 
     #[ORM\OneToMany(targetEntity: TracklistEpisode::class, mappedBy: 'episode', cascade: ['persist'], orphanRemoval: true)]
     private Collection $tracklistEpisodes;
@@ -164,14 +165,14 @@ class Episode
         return $this;
     }
 
-    public function getAirDate(): ?DateTimeInterface
+    public function getAirDate(): ?DateTimeImmutable
     {
         return $this->airDate;
     }
 
     public function setAirDate(?DateTimeInterface $airDate): static
     {
-        $this->airDate = $airDate;
+        $this->airDate = $airDate === null ? null : DateTimeImmutable::createFromInterface($airDate);
 
         return $this;
     }

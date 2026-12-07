@@ -103,7 +103,7 @@ class SeasonTest extends TestCase
         $season->setAirDate($date);
         
         // Assert
-        $this->assertSame($date, $season->getAirDate());
+        $this->assertEquals($date, $season->getAirDate());
     }
 
     public function testSetAndGetEpisodeCount(): void
