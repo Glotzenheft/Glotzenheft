@@ -23,6 +23,7 @@ namespace App\Entity;
 use App\Entity\Traits\TimestampsTrait;
 use App\Enum\MediaType;
 use App\Repository\MediaRepository;
+use DateTimeImmutable;
 use DateTimeInterface;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -63,10 +64,10 @@ class Media
     #[Groups(['media_details'])]
     private ?string $description = null;
 
-    #[ORM\Column(type: Types::DATE_MUTABLE, nullable: true)]
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     #[Groups(['media_details'])]
     #[Context(['datetime_format' => 'Y-m-d'])]
-    private ?DateTimeInterface $firstAirDate = null;
+    private ?DateTimeImmutable $firstAirDate = null;
 
     /**
      * @var Collection<int, TMDBGenre>
@@ -238,14 +239,14 @@ class Media
         return $this;
     }
 
-    public function getFirstAirDate(): ?DateTimeInterface
+    public function getFirstAirDate(): ?DateTimeImmutable
     {
         return $this->firstAirDate;
     }
 
     public function setFirstAirDate(?DateTimeInterface $firstAirDate): static
     {
-        $this->firstAirDate = $firstAirDate;
+        $this->firstAirDate = $firstAirDate === null ? null : DateTimeImmutable::createFromInterface($firstAirDate);
 
         return $this;
     }

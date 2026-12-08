@@ -78,8 +78,8 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     private ?DateTimeImmutable $termsAcceptedAt = null;
 
-    #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
-    private ?DateTimeInterface $lastLogin = null;
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?DateTimeImmutable $lastLogin = null;
 
     /**
      * @var Collection<int, Backup>
@@ -231,14 +231,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    public function getLastLogin(): ?DateTimeInterface
+    public function getLastLogin(): ?DateTimeImmutable
     {
         return $this->lastLogin;
     }
 
     public function setLastLogin(?DateTimeInterface $lastLogin): static
     {
-        $this->lastLogin = $lastLogin;
+        $this->lastLogin = $lastLogin === null ? null : DateTimeImmutable::createFromInterface($lastLogin);
 
         return $this;
     }

@@ -22,6 +22,7 @@ use App\Entity\Traits\TimestampsTrait;
 use App\Enum\BackupStatus;
 use App\Enum\BackupType;
 use App\Repository\BackupRepository;
+use DateTimeImmutable;
 use DateTimeInterface;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -63,10 +64,10 @@ class Backup
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $contentHash = null;
 
-    #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Groups(['backup_details'])]
     #[Context(['datetime_format' => 'Y-m-d H:i:s'])]
-    private ?DateTimeInterface $completedAt = null;
+    private ?DateTimeImmutable $completedAt = null;
 
     public function getId(): ?int
     {
@@ -145,14 +146,14 @@ class Backup
         return $this;
     }
 
-    public function getCompletedAt(): ?DateTimeInterface
+    public function getCompletedAt(): ?DateTimeImmutable
     {
         return $this->completedAt;
     }
 
     public function setCompletedAt(?DateTimeInterface $completedAt): static
     {
-        $this->completedAt = $completedAt;
+        $this->completedAt = $completedAt === null ? null : DateTimeImmutable::createFromInterface($completedAt);
 
         return $this;
     }
