@@ -15,139 +15,210 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { NavigationEnd, Router } from '@angular/router';
-import { filter, Subscription } from 'rxjs';
-import { MenuModule } from '@openng/optimus-ui/menu';
+import { ChangeDetectorRef, Component, computed, effect, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { Router, RouterLink } from '@angular/router';
+import { fromEvent, merge } from 'rxjs';
 import { MenuItem } from '@openng/optimus-ui/api';
-import { TooltipModule } from '@openng/optimus-ui/tooltip';
-
-import {
-    SIDEBAR_MAIN_MENU,
-    SIDEBAR_LEGAL_MENU,
-    SIDEBAR_OPTION_MENU,
-    SIDEBAR_GUEST_MENU,
-} from './sidebar.constants';
+import { DialogModule } from '@openng/optimus-ui/dialog';
+import { FullscreenButtonComponent } from './fullscreen-button.component';
+import { MenuModule } from '@openng/optimus-ui/menu';
+import { GlobalMediaSearchComponent } from '../../../features/the-movie-db/global-media-search/global-media-search.component';
+import { MOBILE_TAB_KEY } from '../../constants/device-preferences';
+import { AUTHENTICATION_URLS, EXTERNAL_URLS } from '../../constants/urls.constants';
 import { SidebarMenuItem } from '../../models/sidebar.models';
 import { UC_IsSearchBarVisible } from '../../use-cases/user/get-is-search-bar-visible.use-case';
 import { UC_LogoutOfAccount } from '../../use-cases/user/log-out-of-account.use-case';
-import {AppAction} from '../../constants/actions.constants';
-import {EXTERNAL_URLS} from '../../constants/urls.constants';
+import { SIDEBAR_MAIN_MENU, SIDEBAR_GUEST_MENU, SIDEBAR_OPTION_MENU, SIDEBAR_LEGAL_MENU } from './sidebar.constants';
 
 @Component({
-    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-sidebar',
-    imports: [CommonModule, MenuModule, TooltipModule],
-    standalone: true,
+    imports: [FullscreenButtonComponent, MenuModule, DialogModule, RouterLink, GlobalMediaSearchComponent],
+    providers: [UC_IsSearchBarVisible, UC_LogoutOfAccount],
     templateUrl: './sidebar.component.html',
     styleUrl: './sidebar.component.css',
-    providers: [UC_IsSearchBarVisible, UC_LogoutOfAccount],
+    host: {
+        '[class.side-mode]': 'sideMode()',
+        '[class.top-mode]': '!mobile() && !sideMode()',
+        '(window:resize)': 'resize()',
+        '(keydown.escape)': 'escapeSearch($event)',
+    },
 })
-export class SidebarComponent implements OnInit, OnDestroy {
-    public isLoggedIn: boolean = false;
-    public isSidebarOpen: boolean = window.innerWidth > 850;
+export class SidebarComponent {
+    private readonly router = inject(Router);
+    private readonly logout = inject(UC_LogoutOfAccount);
+    private readonly changes = inject(ChangeDetectorRef);
+    readonly signedIn = toSignal(inject(UC_IsSearchBarVisible).observe());
+    readonly width = signal(typeof window === 'undefined' ? 1280 : window.innerWidth);
+    readonly mobile = computed(() => this.width() <= 850);
+    readonly headerHidden = signal(false);
+    private scrollAnchor = 0;
+    readonly sidebar = signal(true);
+    readonly sideMode = computed(() => !this.mobile() && this.sidebar());
+    readonly density = signal<'labels' | 'icons' | 'overflow'>('labels');
+    private readonly available = viewChild<ElementRef<HTMLElement>>('available');
+    private readonly measured = viewChild<ElementRef<HTMLElement>>('measured');
+    readonly topBarHeight = signal(0);
+    readonly searching = signal(false);
+    readonly keyboardInset = signal(0);
+    readonly choosing = signal(false);
+    readonly choices = SIDEBAR_MAIN_MENU.slice(3);
+    readonly preferred = signal(this.loadPreference());
+    readonly destinations = computed(() => this.signedIn() ? SIDEBAR_MAIN_MENU : SIDEBAR_GUEST_MENU);
+    readonly active = computed(() => {
+        this.router.lastSuccessfulNavigation();
+        return [...this.destinations(), ...SIDEBAR_LEGAL_MENU, ...SIDEBAR_OPTION_MENU].find(item =>
+            item.routerLink && this.router.isActive('/' + item.routerLink, {
+                paths: 'subset', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored',
+            }));
+    });
+    readonly visibleLinks = computed(() => {
+        const links = this.destinations();
+        if (this.mobile() && this.signedIn()) return [...links.slice(0, 3), this.preferred()];
+        if (!this.sidebar() && !this.mobile() && this.density() === 'overflow') {
+            return [links.find(item => item === this.active()) ?? links[0]];
+        }
+        return links;
+    });
 
-    public mainMenuItems: MenuItem[] = [];
-    public optionsPopupItems: MenuItem[] = [];
-    public footerMenuItems: MenuItem[] = [];
-    public collapsedMainMenuItems: MenuItem[] = [];
+    readonly accountMenu = computed(() => (this.signedIn() ? SIDEBAR_OPTION_MENU : SIDEBAR_GUEST_MENU).map(item => this.menuItem(item)));
+    readonly websiteMenu = computed(() => SIDEBAR_LEGAL_MENU.map(item => this.menuItem(item)));
+    readonly moreMenu = computed(() => {
+        const more = this.destinations().filter(item => !this.visibleLinks().includes(item)).map(item => this.menuItem(item));
+        if (this.mobile() && this.signedIn()) {
+            more.push({ label: 'Tableiste anpassen', icon: 'pi pi-pencil', command: () => this.choosing.set(true) });
+        }
+        return [
+            ...(more.length ? [{ label: 'Weitere Bereiche', items: more }] : []),
+            { label: 'Konto', items: this.accountMenu() },
+            { label: 'Über diese Website', items: this.websiteMenu() },
+        ];
+    });
 
-    private routerSubscription: Subscription | undefined;
-    private authSubscription: Subscription | undefined;
+    private readonly search = viewChild(GlobalMediaSearchComponent);
+    private readonly opener = viewChild<ElementRef<HTMLButtonElement>>('opener');
+    private holdTimer?: ReturnType<typeof setTimeout>;
+    private held = false;
 
-    constructor(
-        private router: Router,
-        private isSearchBarVisibleUseCase: UC_IsSearchBarVisible,
-        private logoutUseCase: UC_LogoutOfAccount,
-    ) {}
-
-    ngOnInit() {
-        this.authSubscription = this.isSearchBarVisibleUseCase
-            .observe()
-            .subscribe((status: boolean) => {
-                this.isLoggedIn = status;
-                this.rebuildMenuItems();
+    constructor() {
+        effect(onCleanup => {
+            const available = this.available()?.nativeElement;
+            const measured = this.measured()?.nativeElement;
+            const current = this.active();
+            if (!available || !measured) return;
+            const bar = available.parentElement!;
+            const host = bar.parentElement!;
+            const observer = new ResizeObserver(() => {
+                // The centered bar can grow into the free space on either side.
+                this.topBarHeight.set(bar.offsetHeight);
+                const space = available.clientWidth + host.clientWidth - bar.offsetWidth;
+                const tabs = Array.from(measured.children) as HTMLElement[];
+                const gap = parseFloat(getComputedStyle(measured).columnGap);
+                const iconWidth = parseFloat(getComputedStyle(measured).fontSize) * 2.75;
+                const compactWidth = tabs.reduce((sum, tab) =>
+                    sum + (tab.dataset['route'] === current?.routerLink ? tab.offsetWidth : iconWidth),
+                    Math.max(0, tabs.length - 1) * gap);
+                if (measured.offsetWidth <= space) this.density.set('labels');
+                else this.density.set(compactWidth <= space ? 'icons' : 'overflow');
             });
-
-        this.routerSubscription = this.router.events
-            .pipe(filter((event) => event instanceof NavigationEnd))
-            .subscribe(() => {
-                this.rebuildMenuItems();
-            });
-
-        this.rebuildMenuItems();
+            observer.observe(bar);
+            observer.observe(host);
+            observer.observe(available);
+            observer.observe(measured);
+            onCleanup(() => observer.disconnect());
+        });
+        const viewport = typeof window !== 'undefined' && window.visualViewport;
+        if (viewport) {
+            const updateInset = () => this.keyboardInset.set(Math.max(0,
+                window.innerHeight - viewport.height - viewport.offsetTop));
+            merge(fromEvent(viewport, 'resize'), fromEvent(viewport, 'scroll'))
+                .pipe(takeUntilDestroyed()).subscribe(updateInset);
+            updateInset();
+        }
+        inject(DestroyRef).onDestroy(() => this.cancelHold());
     }
 
-    ngOnDestroy() {
-        this.routerSubscription?.unsubscribe();
-        this.authSubscription?.unsubscribe();
+    resize(): void {
+        this.width.set(window.innerWidth);
+        if (!this.mobile()) {
+            this.headerHidden.set(false);
+            this.scrollAnchor = 0;
+        }
     }
 
-    public setSidebarOpen(newValue: boolean): void {
-        this.isSidebarOpen = newValue;
+    onContentScroll(content: HTMLElement): void {
+        if (!this.mobile()) return;
+        const top = Math.max(0, Math.min(content.scrollTop, content.scrollHeight - content.clientHeight));
+        // Measure from the last change of direction, including slow, small swipes.
+        this.scrollAnchor = this.headerHidden()
+            ? Math.max(this.scrollAnchor, top)
+            : Math.min(this.scrollAnchor, top);
+        if (top === 0 || Math.abs(top - this.scrollAnchor) >= 16) {
+            this.headerHidden.set(top > this.scrollAnchor);
+            this.scrollAnchor = top;
+        }
     }
 
-    private rebuildMenuItems = (): void => {
-        const mainSource = this.isLoggedIn ? SIDEBAR_MAIN_MENU : SIDEBAR_GUEST_MENU;
-
-        this.mainMenuItems = this.mapSidebarItems(mainSource);
-        this.collapsedMainMenuItems = this.mapSidebarItems(mainSource, true);
-
-        this.optionsPopupItems = this.isLoggedIn
-            ? SIDEBAR_OPTION_MENU.map((item) =>
-                item.action === 'logout'
-                    ? {
-                        label: item.label,
-                        icon: item.icon,
-                        command: () => {
-                            this.logoutUseCase.execute();
-                        },
-                    }
-                    : this.mapToMenuItem(item),
-            )
-            : this.mapSidebarItems(SIDEBAR_GUEST_MENU);
-
-        this.footerMenuItems = this.mapSidebarItems(SIDEBAR_LEGAL_MENU);
-    };
-
-    private mapSidebarItems(items: SidebarMenuItem[], withTooltip: boolean = false): MenuItem[] {
-        return items.map((item) => this.mapToMenuItem(item, withTooltip));
+    toggleSearch(open: boolean): void {
+        this.searching.set(open);
+        this.changes.detectChanges();
+        if (open) this.search()?.focus();
+        else this.opener()?.nativeElement.focus({ preventScroll: true });
     }
 
-    private mapToMenuItem(item: SidebarMenuItem, withTooltip: boolean = false): MenuItem {
-        const menuItem: MenuItem = {
-            label: withTooltip ? undefined : item.label,
-            icon: item.icon,
-            tooltip: withTooltip ? item.label : undefined,
-            styleClass: withTooltip ? 'icon-only-menu-item' : ''
+    escapeSearch(event: Event): void {
+        if (this.searching() && !this.choosing() && (event.target as Element).closest('.nav-bar, .search-row')) {
+            this.toggleSearch(false);
+        }
+    }
+
+    dismissMobileMenu(event: Event, menu: HTMLElement): void {
+        if ((event.target as Element).closest('[role="menuitem"]')) menu.hidePopover();
+    }
+
+    startHold(event: PointerEvent): void {
+        this.cancelHold();
+        this.held = false;
+        if (!event.isPrimary || event.button !== 0) return;
+        this.holdTimer = setTimeout(() => {
+            this.held = true;
+            this.choosing.set(true);
+        }, 550);
+    }
+
+    cancelHold(): void { clearTimeout(this.holdTimer); }
+
+    activatePreferred(event: MouseEvent): void {
+        if (!this.held || event.detail === 0) void this.router.navigateByUrl('/' + this.preferred().routerLink);
+        this.held = false;
+    }
+
+    selectTab(item: SidebarMenuItem): void {
+        this.preferred.set(item);
+        try { localStorage.setItem(MOBILE_TAB_KEY, item.routerLink!); } catch { /* Storage unavailable. */ }
+        this.choosing.set(false);
+    }
+
+    private loadPreference(): SidebarMenuItem {
+        try {
+            const route = localStorage.getItem(MOBILE_TAB_KEY);
+            return this.choices.find(item => item.routerLink === route) ?? this.choices[0];
+        } catch { return this.choices[0]; }
+    }
+
+    private menuItem(item: SidebarMenuItem): MenuItem {
+        const entry: MenuItem = { label: item.label, icon: item.icon };
+        if (item.routerLink) entry.routerLink = '/' + item.routerLink;
+        if (item === this.active()) entry.icon = 'pi pi-check';
+        if (item.action === 'openGitHub') {
+            entry.url = EXTERNAL_URLS.gitHubRepo;
+            entry.target = '_blank';
+        }
+        if (item.action === 'logout') entry.command = () => {
+            this.searching.set(false);
+            this.logout.execute();
+            void this.router.navigateByUrl('/' + AUTHENTICATION_URLS.logIn);
         };
-
-        if (item.action) {
-            menuItem.command = () => this.handleAction(item.action!);
-        }
-        else if (item.routerLink) {
-            menuItem.routerLink = [item.routerLink];
-
-            if (!withTooltip
-                && this.router.isActive(item.routerLink, { paths: 'subset', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' })
-            ) {
-                menuItem.styleClass = 'active-sidebar-menu';
-            }
-        }
-
-        return menuItem;
-    }
-
-    private handleAction(action: AppAction): void {
-        switch (action) {
-            case 'logout':
-                this.logoutUseCase.execute();
-                break;
-            case 'openGitHub':
-                const win = window.open(EXTERNAL_URLS.gitHubRepo, '_blank', 'noopener,noreferrer');
-                win?.focus();
-                break;
-        }
+        return entry;
     }
 }

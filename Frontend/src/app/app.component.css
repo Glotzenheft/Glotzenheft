@@ -15,76 +15,51 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+.appwrapper {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: linear-gradient(var(--content-background-color), var(--content-background-color2));
+}
+
+.appwrapper:has(.side-mode) { flex-direction: row; }
+app-sidebar { flex: none; z-index: 101; min-height: 0; }
+
 .content {
-    /* Keep page backdrops behind the content and above its background. */
     isolation: isolate;
     box-sizing: border-box;
-    width: 100%;
+    flex: 1;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
     padding-bottom: 2rem;
 }
 
+.appwrapper:has(> app-sidebar.top-mode) {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.appwrapper:has(> app-sidebar.top-mode) > * { grid-area: 1 / 1; }
+.appwrapper:has(> app-sidebar.top-mode) app-sidebar { align-self: start; pointer-events: none; }
+.appwrapper:has(> app-sidebar.top-mode) .content {
+    --top-nav-clearance: calc(var(--top-bar-height) + 1rem);
+    overflow-anchor: none;
+}
+.appwrapper:has(> app-sidebar.top-mode) .content::before {
+    content: '';
+    display: block;
+    height: var(--top-nav-clearance);
+}
+
 @media (max-width: 850px) {
-    .appwrapper {
-        display: flex;
-        flex-direction: column;
-        height: 100vh;
-        height: 100dvh;
-        width: 100%;
-        margin: 0;
-        padding: 0;
-        background: linear-gradient(
-            var(--content-background-color),
-            var(--content-background-color2)
-        );
-        overflow: hidden;
+    /* The mobile header floats over the scrolling content. Reserve its initial space. */
+    .content::before {
+        content: '';
+        display: block;
+        height: calc(3.75rem + env(safe-area-inset-top));
     }
-
-    app-sidebar {
-        flex: 0 0 auto;
-    }
-
-    .content {
-        flex: 1 1 0;
-        height: auto;
-        min-height: 0;
-        padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
-    }
-}
-
-@media (min-width: 850px) and (max-width: 940px) {
-    .appwrapper {
-        height: 100%;
-        width: 100%;
-        margin: 0;
-        padding: 0;
-        /* overflow: hidden; */
-
-        background: linear-gradient(
-            var(--content-background-color),
-            var(--content-background-color2)
-        );
-
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
-}
-
-@media (min-width: 940px) {
-    .appwrapper {
-        height: 100%;
-        width: 100%;
-        margin: 0;
-        padding: 0;
-        /* overflow: hidden; */
-
-        background: linear-gradient(
-            var(--content-background-color),
-            var(--content-background-color2)
-        );
-
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
+    .content { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
 }

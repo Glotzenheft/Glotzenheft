@@ -79,7 +79,7 @@ export const SIDEBAR_LEGAL_MENU: SidebarMenuItem[] = [
         routerLink: LEGAL_URLS.privacy,
     },
     {
-        label: 'Nutzungsbedingung',
+        label: 'Nutzungsbedingungen',
         icon: 'pi pi-flag',
         routerLink: LEGAL_URLS.terms,
     },

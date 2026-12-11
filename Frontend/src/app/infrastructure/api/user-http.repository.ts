@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { clearAccountData } from '../../core/constants/device-preferences';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Inject, Injectable, PLATFORM_ID } from '@angular/core';
 import {
@@ -134,7 +135,7 @@ export class R_UserHTTP implements I_UserRepository {
     logoutOfAccount = () => {
         if (isUserLoggedIn()) {
             if (isPlatformBrowser(this.platformId)) {
-                localStorage.clear();
+                clearAccountData();
             }
             this.isSearchBarVisible.next(false);
             this.visibleUserName.next('');

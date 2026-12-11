@@ -16,10 +16,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 -->
 
 <div class="appwrapper">
-    <app-sidebar/>
+    <app-sidebar #navigation />
 
-    <div class="content">
-        <app-search-bar (emitSearchQuery)="setUserQuery($event)" />
+    <div #content class="content" [style.--top-bar-height.px]="navigation.topBarHeight()" (scroll)="navigation.onContentScroll(content)">
         <router-outlet></router-outlet>
     </div>
 </div>
