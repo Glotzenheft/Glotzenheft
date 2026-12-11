@@ -78,10 +78,10 @@ button:hover, a:hover { background-color: color-mix(in srgb, currentColor 9%, tr
 }
 .rail :is(.switch, .search-toggle, .close) { border-radius: 50%; height: 2.75rem; }
 .rail .action-tile { align-self: center; }
-:host(.side-mode) { margin: .5rem; }
+:host(.side-mode) { margin: var(--sidebar-margin); }
 .rail {
     border-radius: 1.5rem;
-    width: 17rem;
+    width: var(--sidebar-width);
     height: 100%;
     box-sizing: border-box;
     padding: .75rem;
