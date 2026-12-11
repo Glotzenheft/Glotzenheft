@@ -1,0 +1,32 @@
+:host { display: block; min-width: 0; }
+:host([hidden]) { display: none; }
+form {
+    height: 2.75rem;
+    display: flex;
+    align-items: center;
+    border-radius: 2rem;
+    border: 1px solid var(--nav-line);
+    background: var(--nav-glass);
+    overflow: hidden;
+}
+input {
+    min-width: 0;
+    flex: 1;
+    color: inherit;
+    border: none;
+    border-radius: 2rem;
+    background: transparent;
+    padding-inline: .75rem 0;
+    font-size: 1rem;
+}
+input::placeholder { color: inherit; opacity: .8; }
+button {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    width: 2.75rem;
+    align-self: stretch;
+    border-radius: inherit;
+}
+:is(input, button):focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }

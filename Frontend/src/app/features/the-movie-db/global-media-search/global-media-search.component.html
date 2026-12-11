@@ -1,0 +1,7 @@
+<form role="search" aria-label="Mediensuche" (submit)="submit($event, query.value)">
+    <input #query pInputText aria-label="Filme und Serien suchen" type="text"
+           enterkeyhint="search" placeholder="Filme und Serien suchen" />
+    <button type="submit" aria-label="Suche starten" title="Suche starten">
+        <i class="pi pi-search" aria-hidden="true"></i>
+    </button>
+</form>
