@@ -189,7 +189,11 @@ button:hover, a:hover { background-color: color-mix(in srgb, currentColor 9%, tr
 .mobile .destination > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .search-row { box-sizing: border-box; border-radius: 2rem; }
 .mobile .search-row { flex: 1; }
-.mobile .close { order: -1; }
+.mobile .close {
+    order: -1;
+    color: white;
+    background: linear-gradient(145deg, rgba(255,255,255,.15), transparent 60%), rgba(3,35,40,.72);
+}
 @media (prefers-reduced-motion: reduce) {
     .rail .search-row { animation: none; }
     .mobile-head { transition: none; }
