@@ -50,12 +50,16 @@ app-sidebar { flex: none; z-index: 101; min-height: 0; }
 .appwrapper > app-sidebar.side-mode { justify-self: start; }
 .appwrapper:has(> app-sidebar.side-mode) .content {
     /* Reserve space for the sidebar while the scroll area and backdrop span the full width. */
-    padding-inline-start: calc(var(--sidebar-width) + 2 * var(--sidebar-margin) + var(--padding--left-right));
+    padding-inline: calc(var(--sidebar-width) + 2 * var(--sidebar-margin)) var(--sidebar-margin);
+    /* Sticky offsets start at the padded content edge. */
+    --toolbar-top: calc(var(--sidebar-margin) - var(--padding--top-bottom));
 }
 
 .appwrapper:has(> app-sidebar.top-mode) app-sidebar { align-self: start; pointer-events: none; }
 .appwrapper:has(> app-sidebar.top-mode) .content {
     --top-nav-clearance: calc(var(--top-bar-height) + 1rem);
+    --toolbar-gap: .25rem;
+    --toolbar-top: calc(var(--top-bar-height) + .5rem + var(--toolbar-gap) - var(--padding--top-bottom));
     overflow-anchor: none;
 }
 .appwrapper:has(> app-sidebar.top-mode) .content::before {

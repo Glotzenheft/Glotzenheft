@@ -17,7 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 .tracklist-tag-detail-tracklists-tab-toolbar {
     position: sticky;
-    top: 1rem;
+    top: var(--toolbar-top, 1rem);
     z-index: 100;
     display: flex;
     justify-content: space-between;

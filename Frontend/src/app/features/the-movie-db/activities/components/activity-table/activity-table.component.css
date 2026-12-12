@@ -32,7 +32,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 .sticky-stack {
     position: sticky;
-    top: var(--top-nav-clearance, .5rem);
+    top: var(--toolbar-top, .5rem);
     z-index: 100;
     display: grid;
     gap: var(--bubble-gap);
