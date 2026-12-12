@@ -98,7 +98,7 @@ button:hover, a:hover { background-color: color-mix(in srgb, currentColor 9%, tr
 .rail :is(.search-toggle, .search-row) { grid-area: search; }
 .rail :is(.layout-actions, .close) { grid-area: switch; }
 .rail :is(.search-toggle, .close, .search-row) { align-self: center; }
-.rail .search-row { animation: reveal .18s ease-out; }
+.rail .search-row { --history-width: calc(100% + 3rem); animation: reveal .18s ease-out; }
 @keyframes reveal { from { clip-path: inset(0 100% 0 0 round 2rem); } to { clip-path: inset(0 round 2rem); } }
 :host(.top-mode) { margin: .5rem .65rem; }
 .top {

@@ -1,8 +1,11 @@
 export const MOBILE_TAB_KEY = 'glotzenheft.mobileTab';
+export const SEARCH_HISTORY_PREFIX = 'glotzenheft.search.history.v1.';
 
-// Login and logout clear account data. The tab choice belongs to the device.
+// Keep device preferences and account-specific local histories across sign-ins.
 export function clearAccountData(): void {
-    const mobileTab = localStorage.getItem(MOBILE_TAB_KEY);
-    localStorage.clear();
-    if (mobileTab !== null) localStorage.setItem(MOBILE_TAB_KEY, mobileTab);
+    for (const key of Object.keys(localStorage)) {
+        if (key !== MOBILE_TAB_KEY && !key.startsWith(SEARCH_HISTORY_PREFIX)) {
+            localStorage.removeItem(key);
+        }
+    }
 }
