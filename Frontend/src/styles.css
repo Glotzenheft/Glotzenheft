@@ -69,14 +69,16 @@ p {
     box-shadow: var(--box--shadow-button);
 }
 
-/* customizing scrollbar */
-
-/* Für Webkit-basierte Browser (z. B. Chrome, Edge, Safari) */
 ::-webkit-scrollbar {
-    width: 1rem;
-    /* Breite der Scrollbar */
-    height: 12px;
-    /* Höhe der Scrollbar (bei horizontalen Scrollbars) */
+    width: 6px;
+    height: 6px;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--link--color) black;
+    }
 }
 
 ::-webkit-scrollbar-track {
