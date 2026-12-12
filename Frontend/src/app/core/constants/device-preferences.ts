@@ -15,22 +15,14 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { computed, Injectable, signal, Signal } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
-import { I_SearchRepository } from '../../core/interfaces/search.repository';
+export const MOBILE_TAB_KEY = 'glotzenheft.mobileTab';
+export const SEARCH_HISTORY_PREFIX = 'glotzenheft.search.history.v1.';
 
-@Injectable({
-    providedIn: 'root',
-})
-export class R_Search implements I_SearchRepository {
-    private searchTerm = new BehaviorSubject<string>('');
-    public searchTerm$: Observable<string> = this.searchTerm.asObservable();
-    public isSearchTermGiven = signal(false);
-
-    constructor() {}
-
-    public updateSearchTerm = (newSearchTerm: string) => {
-        this.searchTerm.next(newSearchTerm);
-        this.isSearchTermGiven.set(true);
-    };
+// Keep device preferences and account-specific local histories across sign-ins.
+export function clearAccountData(): void {
+    for (const key of Object.keys(localStorage)) {
+        if (key !== MOBILE_TAB_KEY && !key.startsWith(SEARCH_HISTORY_PREFIX)) {
+            localStorage.removeItem(key);
+        }
+    }
 }

@@ -1,0 +1,169 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+@let kind = type();
+@let search = query();
+@let preview = search.type === 'all';
+<ng-template #paging>
+    @if (!preview && page.hasValue() && (page.value().total_pages > 1 || search.page > 1)) {
+        <nav aria-label="Ergebnisseiten">
+            @if (search.page > 1) {
+                <a routerLink="." [queryParams]="{ page: search.page - 1 }" queryParamsHandling="merge">‹ Zurück</a>
+            }
+            <span>Seite {{ search.page }} von {{ page.value().total_pages }}</span>
+            @if (search.page < page.value().total_pages) {
+                <a routerLink="." [queryParams]="{ page: search.page + 1 }" queryParamsHandling="merge">Weiter ›</a>
+            }
+        </nav>
+    }
+</ng-template>
+<section [attr.aria-label]="labels[kind]" [attr.aria-busy]="page.isLoading()">
+    <header>
+        <h2>{{ labels[kind] }}
+            @if (page.hasValue()) { <small>{{ page.value().total_results | number }}</small> }
+        </h2>
+        @if (preview && page.hasValue() && page.value().total_results > 6) {
+            <a routerLink="." [queryParams]="{ q: search.q, type: kind }">
+                Alle {{ labels[kind] }} anzeigen <i class="pi pi-chevron-right"></i>
+            </a>
+        }
+        <ng-container *ngTemplateOutlet="paging" />
+    </header>
+    @if (page.error()) {
+        <p role="alert">
+            @if (expired) { Deine Sitzung ist abgelaufen. Bitte melde dich erneut an. }
+            @else { Die Suche konnte nicht geladen werden. <button (click)="page.reload()">Erneut versuchen</button> }
+        </p>
+    } @else if (page.isLoading()) {
+        <div class="results loading" [class]="view()" role="status" [attr.aria-label]="labels[kind] + ' werden geladen'">
+            @for (slot of [0, 1, 2, 3, 4, 5]; track slot) {
+                <article class="glass-surface" aria-hidden="true">
+                    <div class="poster">
+                        <p-skeleton height="100%" borderRadius="0" />
+                    </div>
+                    <div class="info">
+                        <p-skeleton width="46%" height=".75rem" />
+                        <p-skeleton [width]="slot % 2 ? '68%' : '84%'" height="1.15rem" />
+                        <p-skeleton width="58%" height=".95rem" borderRadius="1rem" />
+                        @if (view() === 'detailed' && kind !== 'person') {
+                            <p-skeleton class="summary" height=".8rem" />
+                            <p-skeleton width="92%" height=".8rem" />
+                            <p-skeleton width="74%" height=".8rem" />
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+    } @else if (page.hasValue()) {
+        @let data = page.value();
+        <div class="results" [class]="view()">
+            @for (hit of (preview ? data.results.slice(0, 6) : data.results); track hit.id) {
+                <article class="glass-surface">
+                    @if (view() === 'detailed' && hit.backdrop) {
+                        <img #backdrop class="backdrop" [src]="images.w780PosterUrl + hit.backdrop"
+                             alt="" loading="lazy" decoding="async" fetchpriority="low"
+                             (load)="backdrop.classList.add('loaded')" (error)="backdrop.classList.remove('loaded')" />
+                    }
+                    <div class="poster">
+                        @if (hit.image) {
+                            <img [src]="(view() === 'compact' ? images.w185PosterUrl : images.w342PosterUrl) + hit.image"
+                                 alt="" loading="lazy" />
+                        } @else {
+                            <i class="pi" [class.pi-user]="kind === 'person'" [class.pi-image]="kind !== 'person'" aria-hidden="true"></i>
+                        }
+                    </div>
+                    <div class="info">
+                        <div class="meta">
+                            <span>{{ hit.department || (kind === 'movie' ? 'Film' : 'Serie') }}</span>
+                            @if (hit.year) { <span>{{ hit.year }}</span> }
+                            @if (hit.language && view() !== 'compact') { <span>{{ hit.language | languageName }}</span> }
+                        </div>
+                        <h3>
+                            @if (kind === 'person') {
+                                <a [href]="'https://www.themoviedb.org/person/' + hit.id" target="_blank" rel="noopener"
+                                   [attr.aria-label]="hit.title + ' auf TMDB öffnen (neuer Tab)'">
+                                    {{ hit.title }} <i class="pi pi-external-link"></i>
+                                </a>
+                            } @else {
+                                <button type="button" (click)="open(hit.id)" [attr.aria-busy]="opening() === hit.id">
+                                    {{ hit.title }}
+                                    @if (opening() === hit.id) { <i class="pi pi-spin pi-spinner"></i> }
+                                </button>
+                            }
+                            @if (view() === 'detailed' && hit.original && hit.original !== hit.title) {
+                                <span class="original">(<bdi>{{ hit.original }}</bdi>)</span>
+                            }
+                        </h3>
+                        @if (failed()?.id === hit.id) { <small role="alert">{{ failed()?.message }}</small> }
+                        @if (hit.rating != null) {
+                            <span class="rating" title="TMDB-Bewertung">
+                                <i class="pi pi-star-fill" aria-hidden="true"></i> {{ hit.rating | number:'1.1-1' }}
+                                @if (view() === 'detailed') { / 10 · {{ hit.votes | number }} {{ hit.votes === 1 ? 'Bewertung' : 'Bewertungen' }} }
+                            </span>
+                        }
+                        @if (hit.genres.length || hit.tracklists.length) {
+                            <div class="badges">
+                                @if (hit.tracklists.length) {
+                                    <button class="tracklists" type="button" aria-haspopup="dialog"
+                                            [attr.aria-label]="'Meine Tracklisten für ' + hit.title"
+                                            (click)="selected.set(hit)">
+                                        <i class="pi pi-bookmark-fill" aria-hidden="true"></i>
+                                        @if (hit.tracklists.length === 1) {
+                                            {{ hit.tracklists[0].status | tracklistStatus }}
+                                        } @else {
+                                            {{ hit.tracklists.length }} Tracklisten
+                                        }
+                                    </button>
+                                }
+                                @for (genre of hit.genres; track genre) {
+                                    <span class="genre">{{ genre }}</span>
+                                }
+                            </div>
+                        }
+                        @if (hit.overview && (view() === 'detailed' || kind === 'person' && view() === 'cards')) {
+                            <p>{{ hit.overview }}</p>
+                        }
+                    </div>
+                </article>
+            } @empty {
+                <p>Keine {{ labels[kind] }} gefunden.</p>
+            }
+        </div>
+        <ng-container *ngTemplateOutlet="paging" />
+    }
+</section>
+
+@if (selected(); as hit) {
+    <p-dialog header="Meine Tracklisten" [visible]="true" (visibleChange)="selected.set(null)"
+              [modal]="true" [dismissableMask]="true" [draggable]="false" appendTo="body"
+              [style]="{ width: 'min(28rem, 94vw)', maxHeight: '80dvh' }">
+        <h3 class="list-title">{{ hit.title }}</h3>
+        @for (list of hit.tracklists; track list.id) {
+            <div class="list-entry">
+                <strong>{{ list.name }}</strong>
+                <span>{{ list.status | tracklistStatus }}</span>
+                @if (list.season != null) {
+                    <small>
+                        {{ list.season === 0 ? 'Specials' : 'Staffel ' + list.season }}
+                        @if (list.part != null) { · Teil {{ list.part }} }
+                        · {{ list.watchedEpisodes }} {{ list.watchedEpisodes === 1 ? 'Folge' : 'Folgen' }} gesehen
+                    </small>
+                }
+            </div>
+        }
+    </p-dialog>
+}

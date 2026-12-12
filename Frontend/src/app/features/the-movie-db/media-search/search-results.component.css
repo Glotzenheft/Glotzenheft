@@ -1,0 +1,179 @@
+/*
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+:host { display: block; container-type: inline-size; }
+header, nav { display: flex; align-items: center; gap: .75rem; justify-content: space-between; }
+header { margin: 1.5rem 0 .85rem; flex-wrap: wrap; }
+h2, h3 { margin: 0; }
+h2 { font-size: 1.25rem; }
+small { font-size: .85rem; font-weight: normal; }
+h2 small { padding: .2rem .55rem; background: #ffffff21; border-radius: 2rem; }
+a, button { font: inherit; color: inherit; text-decoration: none; }
+button { border: none; background: transparent; padding: 0; cursor: pointer; text-align: left; }
+header a, nav a, p button { font-weight: 600; font-size: .95rem; padding: .5rem; }
+:is(header, nav, p) :is(a, button):hover { text-decoration: underline; }
+header i, h3 i { font-size: .75em; }
+.results { display: grid; gap: 1rem; }
+.cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); }
+article {
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: 1.15rem;
+    transition: box-shadow .15s, background-color .15s;
+}
+article:hover { background-color: #ffffff12; }
+article:focus-within { outline: 3px solid currentColor; outline-offset: 2px; }
+.poster {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 2/3;
+    background: linear-gradient(135deg, #123f4166, #01121e66);
+    overflow: hidden;
+}
+.poster i { font-size: 1.75rem; opacity: .7; }
+img { width: 100%; height: 100%; object-fit: cover; }
+.info { min-width: 0; padding: .85rem; display: grid; gap: .4rem; overflow-wrap: anywhere; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: .82rem; }
+.meta span + span::before { content: '·'; margin-inline-end: .5em; font-weight: 700; }
+.meta span:first-child { font-weight: 700; }
+h3 { font-size: 1.07rem; line-height: 1.3; }
+h3 :is(button, a)::after { content: ''; position: absolute; inset: 0; }
+.rating { font-size: .9rem; font-weight: 600; }
+.rating i { color: #ffcd56; font-size: .8rem; }
+.cards .rating {
+    position: absolute;
+    top: .6rem;
+    right: .6rem;
+    background: #06120ed9;
+    color: white;
+    padding: .3rem .6rem;
+    border-radius: 2rem;
+    pointer-events: none;
+}
+.info p { line-height: 1.5; margin: .25rem 0 0; }
+.cards .info p { font-size: .85rem; }
+.original { margin-inline-start: .45rem; font-size: 1rem; font-weight: 400; opacity: .85; }
+.badges { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; grid-column: 1 / -1; }
+.genre, .tracklists {
+    padding: .22rem .55rem;
+    border-radius: 1rem;
+    font-size: .78rem;
+    background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.16);
+}
+.tracklists {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    font-weight: 700;
+    color: #ceffe8;
+    background: #085543;
+    border-color: #70ebba80;
+}
+.tracklists i { font-size: .75rem; }
+.tracklists:hover { background: #0a6a50; }
+.list-title, .list-entry { overflow-wrap: anywhere; }
+.list-entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .35rem .75rem;
+    padding-block: .85rem;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+.list-entry small { grid-column: 1 / -1; }
+.compact .genre { border: 0; background: none; padding: 0; }
+.compact .genre + .genre::before { content: '·'; margin-right: .3rem; }
+.compact .badges { margin-top: .15rem; }
+.compact { gap: .5rem; }
+:is(.compact, .detailed) article { display: flex; align-items: center; }
+.compact .poster { width: 3.2rem; flex: none; }
+.compact .info { flex: 1; grid-template-columns: 1fr auto; align-items: center; gap: .15rem; }
+.compact h3 { grid-column: 1; font-size: 1rem; }
+.compact .rating { grid-area: 1 / 2 / 3; }
+.detailed article { isolation: isolate; }
+.backdrop {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: -1;
+    width: min(100%, 49rem);
+    object-position: center 35%;
+    pointer-events: none;
+    mask-image: linear-gradient(to right, transparent, black 80%);
+    filter: brightness(.38);
+    opacity: 0;
+    transition: opacity .25s ease-out;
+}
+.backdrop.loaded { opacity: 1; }
+.detailed .poster { width: 10rem; flex: none; align-self: flex-start; }
+.detailed .info { padding: 1.25rem; }
+.detailed h3 { font-size: 1.3rem; }
+nav { justify-content: center; padding: 1.5rem 0; flex-wrap: wrap; }
+header nav { padding: 0; }
+@media (max-width: 850px) {
+    nav { gap: .35rem; font-size: .9rem; }
+    nav a { padding: .65rem .35rem; }
+    header nav { flex: 1 0 auto; justify-content: flex-end; max-width: 100%; }
+}
+@media (min-width: 851px) {
+    /* The poster determines the row height, even for long titles and descriptions. */
+    .detailed .info {
+        flex: 1;
+        align-self: stretch;
+        contain: size;
+        display: flex;
+        flex-direction: column;
+        justify-content: safe center;
+        overflow-y: auto;
+    }
+    .detailed .info p {
+        position: relative;
+        min-height: min(2lh, 100%);
+        overflow-y: auto;
+        padding-inline-end: .5rem;
+    }
+}
+@container (max-width: 28rem) {
+    header nav { flex-basis: 100%; justify-content: center; }
+}
+@container (max-width: 36rem) {
+    .backdrop {
+        height: min(100%, 17rem);
+        mask-image: linear-gradient(to bottom, black, transparent);
+    }
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+    .info, .detailed .info { padding: .65rem; }
+    @media (max-width: 850px) {
+        .detailed article { display: block; }
+        .detailed .poster { float: left; width: 5rem; margin: .65rem; }
+        .detailed .info { display: block; }
+    }
+    .detailed h3 { margin: .4rem 0; }
+    .meta { gap: .3rem; }
+    header a { font-size: .85rem; }
+    h3 { font-size: 1rem; }
+}
+.loading { pointer-events: none; }
+.loading .info { display: flex; flex-direction: column; gap: .55rem; }
+.loading.compact .info { gap: .3rem; padding-block: .5rem; }
+.loading .summary { margin-top: .65rem; }
+.loading p-skeleton { display: block; background: rgba(255,255,255,.15); }
+@media (prefers-reduced-motion: reduce) {
+    .loading p-skeleton::after { animation: none; }
+    article, .backdrop { transition: none; }
+}

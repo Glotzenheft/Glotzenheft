@@ -15,64 +15,113 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 -->
 
-<div class="sidebar-container" [class.sidebar--closed]="!isSidebarOpen">
-    @if (isSidebarOpen) {
-        <div class="sidebar">
-            <div class="appHeading">
-                <div class="sidebarToggleDIV">
-                    <div (click)="setSidebarOpen(false)">
-                        <span class="pi pi-times" pTooltip="Klicken zum Schließen des Menüs" tooltipPosition="right"></span>
-                    </div>
-
-                    <p-menu #optionsMenu [model]="optionsPopupItems" [popup]="true" class="options-menu-overlay"/>
-                    <div (click)="optionsMenu.toggle($event)" class="menuDIV" pTooltip="Optionen" tooltipPosition="right">
-                        <span class="pi pi-user"></span>
-                    </div>
-                </div>
-
-                <h1><a href="/">Glotzenheft</a></h1>
-            </div>
-
-            <div class="sidebar-main-menu">
-                <p-menu [model]="mainMenuItems"></p-menu>
-            </div>
-
-            <div class="footer">
-                <h1>Weiteres</h1>
-                <div class="footerContent">
-                    <p-menu #footerMenu [model]="footerMenuItems" [popup]="true" class="footer-menu-overlay"/>
-                    <div (click)="footerMenu.toggle($event)" class="toggleDIV">
-                        <span class="pi pi-ellipsis-v"></span>
-                        <p>Über diese Webseite</p>
-                    </div>
-                </div>
-
-                <small>This product uses the TMDB API but is not endorsed or certified by TMDB.</small>
-                <small>&copy; M. Seide, H. Tran, H. Keller</small>
-            </div>
+@if (mobile()) {
+    <header class="mobile-head" [class.scrolled-away]="headerHidden()">
+        <a routerLink="/" class="brand">Glotzenheft</a>
+        <div class="action-tile">
+            <button appFullscreen></button>
+            <button type="button" aria-label="Weitere Optionen" aria-haspopup="menu" popovertarget="mobile-options">
+                <i aria-hidden="true" class="pi pi-ellipsis-h"></i>
+            </button>
         </div>
-    } @else {
-        <div class="closedSidebar">
-            <div class="closedSidebarToggleDIV">
-                <div (click)="setSidebarOpen(true)">
-                    <span class="pi pi-bars" pTooltip="Klicken zum Öffnen des Menüs" tooltipPosition="right"></span>
-                </div>
-
-                <div class="closedSidebarOptions">
-                    <p-menu #optionsMenu [model]="optionsPopupItems" [popup]="true" class="options-menu-overlay"/>
-                    <div (click)="optionsMenu.toggle($event)" class="menuDIV" pTooltip="Optionen" tooltipPosition="right">
-                        <span class="pi pi-user"></span>
-                    </div>
-                </div>
-            </div>
-
-            <div style="height: 0.8rem"></div>
-            <div class="sidebar-main-menu">
-                <p-menu
-                    [model]="collapsedMainMenuItems"
+        <div id="mobile-options" #mobileOptions popover="auto"
+             (click)="dismissMobileMenu($event, mobileOptions)">
+            <p-menu ariaLabel="Weitere Optionen" [model]="moreMenu()" />
+        </div>
+    </header>
+}
+<nav class="nav-bar" aria-label="Hauptnavigation" [class.mobile]="mobile()"
+     [class.glass-surface]="!mobile()" [class.rail]="sideMode()" [class.top]="!mobile() && !sideMode()"
+     [class.searching]="signedIn() && searching()" [style.--keyboard-inset]="keyboardInset() + 'px'">
+    @if (!mobile() && !(sideMode() && searching() && signedIn())) {
+        <div class="layout-actions" [class.action-tile]="sideMode()">
+            @if (sideMode()) { <button appFullscreen></button> }
+            <button class="switch" type="button" [attr.aria-label]="sideMode() ? 'Obere Tableiste anzeigen' : 'Sidebar öffnen'"
+                    (click)="sidebar.set(!sidebar())">
+                <svg
+                    aria-hidden="true"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
                 >
-                </p-menu>
-            </div>
+                    <rect x="2.75" y="4.25" width="18.5" height="15.5" rx="3" />
+                    @if (sideMode()) {
+                        <path d="M7 8.5H17" />
+                    } @else {
+                        <path d="M6.5 8.5h3m-3 3.5h3m-3 3.5h3" />
+                    }
+                </svg>
+            </button>
         </div>
     }
-</div>
+    @if (sideMode()) { <a routerLink="/" class="brand">Glotzenheft</a> }
+    <div #available class="links" [class.icons]="density() === 'icons'" [hidden]="mobile() && searching() && signedIn()">
+        @for (item of visibleLinks(); track item.routerLink) {
+            @if (mobile() && signedIn() && item === preferred()) {
+                <button class="destination" [class.active]="item === active()" [attr.aria-current]="item === active() ? 'page' : null"
+                        aria-description="Zum Anpassen gedrückt halten" [attr.aria-label]="item.label" (pointerdown)="startHold($event)" (pointerup)="cancelHold()"
+                        (pointerleave)="cancelHold()" (pointercancel)="cancelHold()" (contextmenu)="$event.preventDefault()"
+                        (click)="activatePreferred($event)">
+                    <span class="preferred-icon" aria-hidden="true">
+                        <i [class]="item.icon"></i><b class="tab-adjust-hint">&lt;&gt;</b>
+                    </span>
+                    <span>{{ item.label }}</span>
+                </button>
+            } @else {
+                <a class="destination" [routerLink]="'/' + item.routerLink" [attr.title]="item.label"
+                   [attr.aria-label]="item.label" [class.active]="item === active()" [attr.aria-current]="item === active() ? 'page' : null">
+                    <i aria-hidden="true" [class]="item.icon"></i><span>{{ item.label }}</span>
+                </a>
+            }
+        }
+    </div>
+    @if (!sideMode() && !mobile()) {
+        <div class="measure" #measured aria-hidden="true" inert>
+            @for (item of destinations(); track item.routerLink) {
+                <span class="destination" [attr.data-route]="item.routerLink" [class.active]="item === active()">
+                    <i [class]="item.icon"></i>{{ item.label }}
+                </span>
+            }
+        </div>
+    }
+    @if (sideMode()) {
+        <div class="foot">
+            <button type="button" aria-haspopup="menu" (click)="account.toggle($event)"><i aria-hidden="true" class="pi pi-user"></i> Profil</button>
+            <button type="button" aria-haspopup="menu" (click)="website.toggle($event)"><i aria-hidden="true" class="pi pi-info-circle"></i> Über diese Website</button>
+        </div>
+    } @else if (!mobile()) {
+        <button class="more" type="button" aria-label="Weitere Optionen" aria-haspopup="menu" (click)="more.toggle($event)">
+            <i aria-hidden="true" class="pi pi-ellipsis-h"></i>
+        </button>
+        <button appFullscreen class="fullscreen"></button>
+    }
+    @if (signedIn()) {
+        <button #opener class="search-toggle" type="button" [hidden]="searching()"
+                aria-label="Mediensuche öffnen" (click)="toggleSearch(true)"><i aria-hidden="true" class="pi pi-search"></i></button>
+        <app-global-media-search class="search-row" [dismissKeyboardOnSubmit]="mobile()" [hidden]="!searching()" />
+        @if (searching()) {
+            <button class="close" type="button" aria-label="Suche schließen" (click)="toggleSearch(false)">
+                <i aria-hidden="true" [class]="mobile() ? (active()?.icon ?? 'pi pi-arrow-left') : 'pi pi-times'"></i>
+            </button>
+        }
+    }
+</nav>
+
+<p-menu #account [model]="accountMenu()" [popup]="true" appendTo="body" />
+<p-menu #website [model]="websiteMenu()" [popup]="true" appendTo="body" />
+<p-menu #more [model]="moreMenu()" [popup]="true" appendTo="body" [style]="{ maxHeight: '75dvh', overflowY: 'auto' }" />
+
+<p-dialog header="Tableiste anpassen" [(visible)]="choosing" [modal]="true" appendTo="body" [draggable]="false">
+    <div class="choices">
+        @for (item of choices; track item.routerLink) {
+            <button type="button" [attr.aria-pressed]="item === preferred()" (click)="selectTab(item)">
+                <i aria-hidden="true" [class]="item.icon"></i> {{ item.label }}
+                @if (item === preferred()) { <i aria-hidden="true" class="pi pi-check"></i> }
+            </button>
+        }
+    </div>
+</p-dialog>

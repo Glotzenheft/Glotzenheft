@@ -15,76 +15,83 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+.appwrapper {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: linear-gradient(var(--content-background-color), var(--content-background-color2));
+}
+
+app-sidebar { flex: none; z-index: 101; min-height: 0; }
+
 .content {
-    /* Keep page backdrops behind the content and above its background. */
     isolation: isolate;
     box-sizing: border-box;
-    width: 100%;
+    flex: 1;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
     padding-bottom: 2rem;
 }
 
+.appwrapper:has(> app-sidebar:is(.side-mode, .top-mode)) {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.appwrapper:has(> app-sidebar:is(.side-mode, .top-mode)) > * { grid-area: 1 / 1; }
+
+.appwrapper:has(> app-sidebar.side-mode) {
+    --sidebar-width: 17rem;
+    --sidebar-margin: .5rem;
+}
+.appwrapper > app-sidebar.side-mode { justify-self: start; }
+.appwrapper:has(> app-sidebar.side-mode) .content {
+    /* Reserve space for the sidebar while the scroll area and backdrop span the full width. */
+    padding-inline: calc(var(--sidebar-width) + 2 * var(--sidebar-margin)) var(--sidebar-margin);
+    /* Sticky offsets start at the padded content edge. */
+    --toolbar-top: calc(var(--sidebar-margin) - var(--padding--top-bottom));
+}
+.appwrapper:has(> app-sidebar.side-mode) .content:has(> app-media-detail) {
+    padding-top: var(--sidebar-margin);
+    --media-title-align: flex-start;
+    --toolbar-top: 0px;
+}
+
+.appwrapper:has(> app-sidebar.top-mode) app-sidebar { align-self: start; pointer-events: none; }
+.appwrapper:has(> app-sidebar.top-mode) .content {
+    --top-nav-clearance: calc(var(--top-bar-height) + 1rem);
+    --toolbar-gap: .25rem;
+    --toolbar-top: calc(var(--top-bar-height) + .5rem + var(--toolbar-gap) - var(--padding--top-bottom));
+    overflow-anchor: none;
+}
+.appwrapper:has(> app-sidebar.top-mode) .content::before {
+    content: '';
+    display: block;
+    height: var(--top-nav-clearance);
+}
+
+.appwrapper:has(> app-sidebar.top-mode) .content:has(> app-media-detail) {
+    --media-title-gap: .1rem;
+    --media-title-align: flex-start;
+    --top-nav-clearance: calc(var(--top-bar-height) + .5rem + var(--media-title-gap) - var(--padding--top-bottom));
+}
+
 @media (max-width: 850px) {
-    .appwrapper {
-        display: flex;
-        flex-direction: column;
-        height: 100vh;
-        height: 100dvh;
-        width: 100%;
-        margin: 0;
-        padding: 0;
-        background: linear-gradient(
-            var(--content-background-color),
-            var(--content-background-color2)
-        );
-        overflow: hidden;
-    }
-
-    app-sidebar {
-        flex: 0 0 auto;
-    }
-
     .content {
-        flex: 1 1 0;
-        height: auto;
-        min-height: 0;
-        padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+        --mobile-header-space: calc(3.75rem + env(safe-area-inset-top));
+        --mobile-sticky-top: var(--mobile-header-space);
+        padding-bottom: calc(6rem + env(safe-area-inset-bottom));
     }
-}
-
-@media (min-width: 850px) and (max-width: 940px) {
-    .appwrapper {
-        height: 100%;
-        width: 100%;
-        margin: 0;
-        padding: 0;
-        /* overflow: hidden; */
-
-        background: linear-gradient(
-            var(--content-background-color),
-            var(--content-background-color2)
-        );
-
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
+    /* Keep the initial spacer fixed while the floating header slides out. */
+    .content::before {
+        content: '';
+        display: block;
+        height: var(--mobile-header-space);
     }
-}
-
-@media (min-width: 940px) {
-    .appwrapper {
-        height: 100%;
-        width: 100%;
-        margin: 0;
-        padding: 0;
-        /* overflow: hidden; */
-
-        background: linear-gradient(
-            var(--content-background-color),
-            var(--content-background-color2)
-        );
-
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
+    app-sidebar:has(> .mobile-head.scrolled-away):not(:has(> .mobile-head :is(:focus-visible, :popover-open))) + .content {
+        --mobile-sticky-top: calc(.35rem + env(safe-area-inset-top));
     }
 }

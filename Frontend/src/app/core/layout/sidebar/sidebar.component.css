@@ -15,320 +15,200 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-/* Hauptcontainer des Menüs */
-::ng-deep .sidebar-main-menu {
-    flex: auto;
-}
-::ng-deep .sidebar-main-menu .p-menu {
-    border: none !important;
-}
-
-::ng-deep .sidebar-main-menu .p-menuitem-text {
-    color: #e5e7eb;
-}
-
-::ng-deep .active-sidebar-menu {
-    background-color: var(--content-background-color) !important;
-    outline: #ffffff solid 1px;
-    z-index: 100;
-    border-radius: 8px;
-    text-decoration: none !important;
-}
-
-/*Sidebar Popup Menü*/
-::ng-deep .p-menu-overlay,
-::ng-deep .p-menu-overlay .p-menu {
-    background-color: rgba(0, 0, 0, 0.975) !important;
-    border: 1px solid rgba(255, 255, 255, 0.6) !important;
-}
-
-::ng-deep .p-menu-overlay .p-menuitem-text {
-    color: #e5e7eb !important;
-}
-
-/* Labels der Menüitems bei zugeklappter Sidebar deaktivieren*/
-::ng-deep .icon-only-menu-item .p-menuitem-text {
-    display: none !important;
-}
-
-::ng-deep .icon-only-menu-item .p-menu-item-link {
-    padding: 10% !important;
-}
-
-::ng-deep .options-menu-overlay .p-menu {
-    min-width: 13rem !important;
-}
-
-::ng-deep .options-menu-overlay .p-menu-item-link {
-    width: -webkit-fill-available;
-}
-
-::ng-deep .footer-menu-overlay .p-menu {
-    min-width: 15rem !important;
-}
-
-.closedSidebarToggleDIV {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.closedSidebarOptions {
-    display: flex;
-    justify-content: center;
-}
-
 :host {
+    --nav-ink: #153536;
+    --nav-line: rgba(21, 64, 63, .22);
+    --nav-active: #c6ebe3;
     display: block;
-    --p-menu-item-focus-background: transparent;
-    --p-menu-item-focus-color: inherit;
-    --p-menu-item-focus-text-decoration: none;
-    --p-menu-item-icon-focus-color: white !important;
-    --p-menu-item-icon-color: white !important;
-    --p-menu-item-gap: 15% !important;
-    --p-menu-item-padding: 6% !important;
-    --p-menu-submenu-label-color: red;
-    --p-menu-background: transparent !important;
+    color: var(--nav-ink);
 }
-
-.sidebar-container {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
+@media (prefers-color-scheme: dark) {
+    :host {
+        --nav-ink: #edf8f7;
+        --nav-line: rgba(220, 251, 245, .23);
+        --nav-active: #21564f;
+    }
 }
-
-.menuDIV {
-    width: 3rem;
-    height: 3rem;
-    display: flex;
-    justify-content: center;
+button, a, .measure .destination {
+    display: inline-flex;
     align-items: center;
-    background-color: transparent;
-    border-radius: var(--border--radius);
-    transition-duration: var(--transition--duration);
-}
-
-.menuDIV:hover {
+    justify-content: center;
+    gap: .55rem;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: 1.4rem;
+    padding: .5rem;
+    min-height: 2.75rem;
+    box-sizing: border-box;
     cursor: pointer;
-    background-color: rgba(255, 255, 255, 0.3);
+    font: inherit;
+    text-decoration: none;
 }
-
-.footer {
-    width: 100%;
-    height: 15rem;
-    padding-top: var(--padding--top-bottom);
-    padding-bottom: var(--padding--top-bottom);
-    margin-top: 1rem;
-    background-color: rgba(0, 0, 0, 0.5);
+button:hover, a:hover { background-color: color-mix(in srgb, currentColor 9%, transparent); }
+:is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.destination.active { background: var(--nav-active); font-weight: 700; }
+:is(.rail, .top) .destination.active {
+    color: white;
+    background: linear-gradient(135deg, rgba(103, 255, 164, .95), rgba(32, 225, 125, .88));
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.55), inset 0 0 0 1px rgba(113,255,177,.6);
+}
+[hidden] { display: none !important; }
+.switch, button[appFullscreen], .more, .search-toggle, .close, .mobile-head button { width: 2.75rem; flex: none; }
+.links, .foot, .choices { display: flex; gap: .25rem; min-width: 0; }
+.brand { font-size: 1.2rem; font-weight: 700; }
+.choices, .foot { flex-direction: column; }
+.choices button, .foot button { justify-content: flex-start; }
+.action-tile {
+    display: inline-flex;
+    align-items: center;
+    gap: .2rem;
+    padding: .15rem;
+    border-radius: 2rem;
+}
+.mobile-head .brand, .action-tile, .mobile .links, .search-row,
+:is(.rail, .mobile) .search-toggle, .close {
+    background: linear-gradient(145deg, rgba(255,255,255,.38), rgba(255,255,255,.08) 55%, rgba(255,255,255,.19));
+    border: 1px solid rgba(255,255,255,.32);
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.65), inset 0 -1px 2px rgba(255,255,255,.22),
+        0 3px 8px rgba(0,0,0,.12);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    backdrop-filter: blur(16px) saturate(180%);
+}
+.mobile-head .brand:hover, .action-tile button:hover, .rail :is(.search-toggle, .close):hover { background-color: rgba(255,255,255,.18); }
+.rail :is(.switch, .search-toggle, .close) { border-radius: 50%; height: 2.75rem; }
+.rail .action-tile { align-self: center; }
+:host(.side-mode) { margin: var(--sidebar-margin); }
+.rail {
+    border-radius: 1.5rem;
+    width: var(--sidebar-width);
+    height: 100%;
+    box-sizing: border-box;
+    padding: .75rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 3.25rem auto minmax(0, 1fr) auto;
+    grid-template-areas: "search switch" "brand brand" "links links" "foot foot";
+    gap: .65rem .25rem;
+}
+.rail .brand { grid-area: brand; justify-self: start; }
+.rail .links { grid-area: links; overflow-y: auto; flex-direction: column; }
+.rail .destination { justify-content: flex-start; }
+.rail .foot { grid-area: foot; border-top: 1px solid var(--nav-line); padding-top: .5rem; }
+.rail :is(.search-toggle, .search-row) { grid-area: search; }
+.rail :is(.layout-actions, .close) { grid-area: switch; }
+.rail :is(.search-toggle, .close, .search-row) { align-self: center; }
+.rail .search-row { --history-width: calc(100% + 3rem); animation: reveal .18s ease-out; }
+@keyframes reveal { from { clip-path: inset(0 100% 0 0 round 2rem); } to { clip-path: inset(0 round 2rem); } }
+:host(.top-mode) { margin: .5rem .65rem; }
+.top {
+    color: white;
+    pointer-events: auto;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: 100%;
+    margin-inline: auto;
+    border-radius: 1.8rem;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    align-items: center;
+    gap: .25rem;
+    padding: .35rem .65rem;
+}
+.top .layout-actions { grid-column: 1; grid-row: 1; }
+.top .links { grid-column: 2; grid-row: 1; justify-content: center; }
+.top .more { grid-column: 3; grid-row: 1; }
+.top .fullscreen { grid-column: 4; grid-row: 1; }
+.top :is(.close, .search-toggle) { grid-column: 5; grid-row: 1; }
+.top .search-row { grid-column: 1 / -1; grid-row: 2; width: min(100%, 38rem); justify-self: center; }
+.measure {
+    position: fixed;
+    visibility: hidden;
+    pointer-events: none;
     display: flex;
-    flex-direction: column;
+    gap: .25rem;
+    width: max-content;
+    white-space: nowrap;
+}
+.top .destination { white-space: nowrap; }
+.top .icons .destination:not(.active) span { display: none; }
+.top .icons .destination { min-width: 2.75em; }
+.mobile-head {
+    position: fixed;
+    inset: 0 0 auto;
+    transition: transform 160ms ease-out;
+    display: flex;
+    align-items: center;
     justify-content: space-between;
-    border-top: 0.1rem solid white;
+    padding: calc(.35rem + env(safe-area-inset-top)) max(.6rem, env(safe-area-inset-right)) 0 max(.6rem, env(safe-area-inset-left));
+    pointer-events: none;
 }
-
-.footer h1 {
-    font-size: medium;
+.mobile-head > * { pointer-events: auto; }
+.mobile-head .brand { padding-inline: 1rem; }
+.mobile-head.scrolled-away:not(:has(:focus-visible, :popover-open)) {
+    transform: translateY(calc(-100% - 1rem));
 }
-
-.footerContent {
+.mobile {
+    --mobile-nav-height: 3.375rem;
+    position: fixed;
+    left: max(.45rem, env(safe-area-inset-left));
+    right: max(.45rem, env(safe-area-inset-right));
+    bottom: calc(.5rem + env(safe-area-inset-bottom) + var(--keyboard-inset, 0px));
     display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    align-items: start;
-    height: 100%;
-}
-
-.toggleDIV {
-    display: flex;
-    justify-content: center;
+    gap: .35rem;
     align-items: center;
-    transition-duration: var(--transition--duration);
-    border-radius: var(--border--radius);
-    padding-left: calc(0.2 * var(--padding--left-right));
-    padding-right: calc(0.2 * var(--padding--left-right));
+    pointer-events: none;
+}
+.mobile > * { pointer-events: auto; }
+.mobile .search-toggle {
+    flex: none;
+    width: var(--mobile-nav-height);
+    height: var(--mobile-nav-height);
+    border-radius: 50%;
+}
+.mobile .links {
+    flex: 1;
+    box-sizing: border-box;
+    height: var(--mobile-nav-height);
+    padding: .2rem;
+    gap: 0;
+    border-radius: 2rem;
+}
+.mobile .destination {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    gap: .12rem;
+    padding: .25rem .1rem;
+    font-size: .73rem;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+.mobile .preferred-icon { display: inline-flex; align-items: center; gap: .18rem; }
+.tab-adjust-hint { font-size: .65rem; transform: rotate(90deg); }
+.mobile .destination > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-row { box-sizing: border-box; border-radius: 2rem; }
+.mobile .search-row { flex: 1; }
+.mobile .close {
+    order: -1;
+    color: white;
+    background: linear-gradient(145deg, rgba(255,255,255,.15), transparent 60%), rgba(3,35,40,.72);
+}
+@media (prefers-reduced-motion: reduce) {
+    .rail .search-row { animation: none; }
+    .mobile-head { transition: none; }
 }
 
-.toggleDIV:hover {
-    cursor: pointer;
-    background-color: rgba(255, 255, 255, 0.3);
-}
-
-.sidebar--closed ::ng-deep .sidebar-main-menu .p-menuitem-text {
-    display: none;
-}
-
-
-@media (max-width: 850px) {
-    .sidebar--closed .sidebar-main-menu,
-    .sidebar--closed .sidebar-legal-menu,
-    .sidebar--closed .sidebar-closed-user-menu {
-        display: none;
-    }
-
-    .sidebar--closed .footer {
-        display: none;
-    }
-
-    .appHeading {
-        width: 100%;
-        padding: 0;
-        display: block;
-        justify-content: space-between;
-        align-items: start;
-    }
-
-    .appHeading h1:hover {
-        text-decoration: underline;
-        cursor: pointer;
-    }
-
-    .appHeading h1 a {
-        text-decoration: none;
-        color: white;
-    }
-
-    .appHeading h1 {
-        margin-left: 1.5rem;
-    }
-
-    .closedSidebarToggleDIV {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        width: 100%;
-        height: 5rem;
-        flex-direction: row;
-    }
-
-    .sidebarToggleDIV {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        width: 100%;
-        height: 3rem;
-    }
-
-    .sidebarToggleDIV div,
-    .closedSidebarToggleDIV div {
-        width: 2rem;
-        height: 2rem;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        border-radius: var(--border--radius);
-        transition-duration: var(--transition--duration);
-    }
-
-    .sidebarToggleDIV div:hover,
-    .closedSidebarToggleDIV div:hover {
-        background-color: rgba(255, 255, 255, 0.3);
-        cursor: pointer;
-    }
-}
-
-@media (min-width: 850px) and (max-width: 940px) {
-    :host {
-        height: 100%;
-    }
-    .appHeading {
-        width: 100%;
-        font-size: 1.2rem;
-    }
-
-    .appHeading h1:hover {
-        text-decoration: underline;
-        cursor: pointer;
-    }
-
-    .appHeading h1 a {
-        text-decoration: none;
-        color: white;
-    }
-
-    .closedSidebarToggleDIV {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 100%;
-        height: 5rem;
-    }
-
-    .sidebarToggleDIV {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        width: 100%;
-        height: 3rem;
-    }
-
-    .sidebarToggleDIV div,
-    .closedSidebarToggleDIV div {
-        width: 2rem;
-        height: 2rem;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        border-radius: var(--border--radius);
-        transition-duration: var(--transition--duration);
-    }
-
-    .sidebarToggleDIV div:hover,
-    .closedSidebarToggleDIV div:hover {
-        background-color: rgba(255, 255, 255, 0.3);
-        cursor: pointer;
-    }
-}
-
-@media (min-width: 940px) {
-    :host {
-        height: 100%;
-    }
-    .appHeading {
-        width: 100%;
-        display: flex;
-        flex-direction: column;
-        justify-content: start;
-        align-items: center;
-    }
-
-    .closedSidebarToggleDIV {
-        width: 100%;
-        height: 5rem;
-    }
-
-    .sidebarToggleDIV {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        width: 100%;
-        height: 3rem;
-    }
-
-    .sidebarToggleDIV div,
-    .closedSidebarToggleDIV div {
-        width: 2rem;
-        height: 2rem;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        border-radius: var(--border--radius);
-        transition-duration: var(--transition--duration);
-    }
-
-    .sidebarToggleDIV div:hover,
-    .closedSidebarToggleDIV div:hover {
-        background-color: rgba(255, 255, 255, 0.3);
-        cursor: pointer;
-    }
-
-    .appHeading h1:hover {
-        text-decoration: underline;
-        cursor: pointer;
-    }
-
-    .appHeading h1 a {
-        text-decoration: none;
-        color: white;
-    }
+#mobile-options {
+    position: fixed;
+    inset: calc(3.65rem + env(safe-area-inset-top)) max(.5rem, env(safe-area-inset-right)) auto auto;
+    margin: 0;
+    padding: 0;
+    max-width: calc(100vw - 1rem);
+    max-height: calc(100dvh - 4rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    border-radius: 1rem;
+    box-shadow: 0 6px 24px rgba(0,0,0,.24);
 }

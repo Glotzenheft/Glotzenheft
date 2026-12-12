@@ -74,6 +74,8 @@ export const SIDEBAR_GUEST_OPTION_URLS = {
     register: `${AUTHENTICATION_PATHS.base}/${AUTHENTICATION_PATHS.register}`,
 } as const;
 
+export const MEDIA_SEARCH_URL = `${MEDIA_PATHS.base}/${MEDIA_PATHS.multiSearch}`;
+
 // Legacy media pages remain available for direct navigation.
 export const MEDIA_URLS = {
     baseUrl: `${MEDIA_PATHS.base}`,

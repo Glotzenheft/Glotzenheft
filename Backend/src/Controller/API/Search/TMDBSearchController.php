@@ -20,9 +20,13 @@ declare(strict_types=1);
 
 namespace App\Controller\API\Search;
 
+use App\Entity\User;
+use App\Enum\MediaType;
 use App\Model\Request\Movie\MovieSearchRequestDto;
-use App\Model\Request\Search\MultiSearchRequestDto;
+use App\Model\Request\Search\SearchRequestDto;
 use App\Model\Request\TV\TvSearchRequestDto;
+use App\Security\IsAuthenticated;
+use App\Service\TMDB\Search\PersonalSearchService;
 use App\Service\TMDB\Search\TMDBSearchService;
 use App\TmdbApi\ApiException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -38,13 +42,13 @@ final class TMDBSearchController extends AbstractController
     ){}
 
     /**
-     * @param MultiSearchRequestDto $searchParams
+     * @param SearchRequestDto $searchParams
      * @return JsonResponse
      * @throws ApiException
      */
     #[Route('/api/search/multi', name: 'searchMultiEndpoint', methods: ['GET'])]
     public function searchMultiEndpoint(
-        #[MapQueryString] MultiSearchRequestDto $searchParams
+        #[MapQueryString] SearchRequestDto $searchParams
     ): JsonResponse
     {
         return $this->json(
@@ -76,5 +80,37 @@ final class TMDBSearchController extends AbstractController
         return $this->json(
             $this->searchService->searchTV($searchParams)
         );
+    }
+
+    #[Route('/api/search/person', name: 'searchPersonEndpoint', methods: ['GET'])]
+    public function searchPersonEndpoint(#[MapQueryString] SearchRequestDto $params): JsonResponse
+    {
+        return $this->json($this->searchService->searchPerson($params));
+    }
+
+    #[IsAuthenticated]
+    #[Route('/api/search/personal/movie', methods: ['GET'], stateless: true)]
+    public function personalMovies(
+        User $user,
+        #[MapQueryString] MovieSearchRequestDto $params,
+        PersonalSearchService $personalSearch,
+    ): JsonResponse {
+        $page = $this->searchService->searchMovie($params);
+        return $this->json($personalSearch->enrich($page, MediaType::Movie, $user), headers: [
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    #[IsAuthenticated]
+    #[Route('/api/search/personal/tv', methods: ['GET'], stateless: true)]
+    public function personalSeries(
+        User $user,
+        #[MapQueryString] TvSearchRequestDto $params,
+        PersonalSearchService $personalSearch,
+    ): JsonResponse {
+        $page = $this->searchService->searchTV($params);
+        return $this->json($personalSearch->enrich($page, MediaType::TV, $user), headers: [
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 }

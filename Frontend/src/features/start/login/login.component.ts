@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { clearAccountData } from '../../../app/core/constants/device-preferences';
 import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { FloatLabel } from '@openng/optimus-ui/floatlabel';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
@@ -144,7 +145,7 @@ export class LoginComponent implements OnInit {
 
         this.loginIntoAccountUseCase.execute(loginData).subscribe({
             next: (res: LoginAndMessageResponse) => {
-                localStorage.clear();
+                clearAccountData();
                 localStorage.setItem('token', res.token);
                 localStorage.setItem('username', this.userName);
                 this.navigateToUserStartUseCase.execute();

@@ -28,6 +28,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
 
+/** @deprecated Use TMDBSearchController for media searches. */
 class TMDBMultiSearchController extends AbstractController
 {
 
@@ -41,6 +42,7 @@ class TMDBMultiSearchController extends AbstractController
      * @param Request $request
      * @return JsonResponse
      */
+    #[\Deprecated('Use GET /api/search/multi instead.')]
     #[Route('/api/multi-search', methods: ['GET'])]
     public function multiSearch(Request $request): JsonResponse
     {

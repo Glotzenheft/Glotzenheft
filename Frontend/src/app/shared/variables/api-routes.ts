@@ -16,15 +16,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 const API_ROUTE: string = '/api/';
-const SEARCH_ROUTE: string = 'search/';
-
-export const ROUTE_MULTI_SEARCH: string[] = [
-    API_ROUTE + SEARCH_ROUTE + 'multi?',
-    'q=',
-    '&include_adult=',
-    '&language=',
-    '&page=',
-];
 
 export const ROUTE_MEDIA_DETAILS_SEARCH: string[] = [
     API_ROUTE + 'tv?media_id=',

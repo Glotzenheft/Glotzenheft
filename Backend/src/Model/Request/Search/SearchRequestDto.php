@@ -23,7 +23,7 @@ namespace App\Model\Request\Search;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 use Symfony\Component\Validator\Constraints as Assert;
 
-readonly class MultiSearchRequestDto
+readonly class SearchRequestDto
 {
     public function __construct(
         #[Assert\NotBlank(

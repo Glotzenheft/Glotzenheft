@@ -23,6 +23,7 @@ namespace App\Tests\Integration\Media;
 use App\Entity\Episode;
 use App\Entity\Media;
 use App\Entity\Season;
+use App\Entity\TMDBGenre;
 use App\Entity\Tracklist;
 use App\Entity\TracklistEpisode;
 use App\Entity\TracklistSeason;
@@ -43,6 +44,7 @@ use App\Service\WatchActivity\WatchActivitySynchronizer;
 use App\Service\TMDB\Movies\MovieDetailService;
 use App\Service\TMDB\TVSeries\TVSeriesDetailService;
 use App\Service\TMDB\TVSeries\TVSeriesSeasonService;
+use App\TmdbApi\Api\SearchApi;
 use App\TmdbApi\Api\TVApi;
 use App\TmdbApi\Model\ExternalIdsModel;
 use App\TmdbApi\Model\TvSeasonDetails200Response;
@@ -97,6 +99,58 @@ final class MediaDetailLookupTest extends KernelTestCase
             $this->entityManager->rollback();
         }
         parent::tearDown();
+    }
+
+    public function testPersonalSearchSeparatesUsersTypesAndTracklistProgress(): void
+    {
+        $tmdb = $this->mockTmdb();
+        $this->refreshSeries($tmdb, [['id' => 42, 'season_number' => 1]], [
+            'id' => 42, 'season_number' => 1, 'episodes' => [['id' => 81, 'episode_number' => 1, 'name' => 'Pilot']],
+        ]);
+        $season = $this->series->getSeasons()->first();
+        $other = (new User())->setUsername(uniqid('search-'))->setPassword('unused')
+            ->setSecurityQuestion(SecurityQuestions::PET_COLOR)->setSecurityAnswer('unused')
+            ->setTermsAccepted(true)->setTermsAcceptedAt(new DateTimeImmutable());
+        $this->entityManager->persist($other);
+        $this->user->setPassword(self::getContainer()->get(UserPasswordHasherInterface::class)
+            ->hashPassword($this->user, 'test-password'));
+        $this->entityManager->persist((new TMDBGenre())->setTmdbGenreID($this->tmdbId)->setName('Drama'));
+        $this->plannedTracklist($season)->setUser($other)->setTracklistName('Privat');
+        $first = $this->plannedTracklist($season)->setTracklistName('Erste Sichtung')->setStatus(TracklistStatus::COMPLETED);
+        $first->getTracklistSeason()->addTracklistEpisode((new TracklistEpisode())->setEpisode($season->getEpisodes()->first()));
+        $this->plannedTracklist($season)->setTracklistName('Rewatch');
+        $this->entityManager->persist((new Tracklist())->setUser($this->user)->setMedia($this->movie)
+            ->setTracklistName('Film')->setStatus(TracklistStatus::WATCHING)->setIsRewatching(false));
+        $this->entityManager->flush();
+
+        $token = $this->loginForUser($this->user);
+        $handler = new MockHandler();
+        self::getContainer()->set(SearchApi::class, new SearchApi(new Client(['handler' => $handler])));
+        foreach (['movie', 'tv'] as $type) {
+            $handler->append($this->tmdbJson(['page' => 1, 'total_pages' => 1, 'total_results' => 2, 'results' => [
+                ['id' => $this->tmdbId, 'genre_ids' => [$this->tmdbId, -1]],
+                ['id' => 1, 'genre_ids' => []],
+            ]]));
+            $response = self::getContainer()->get('http_kernel')->handle(Request::create(
+                '/api/search/personal/'.$type.'?q=test', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$token]
+            ));
+            self::assertSame(200, $response->getStatusCode(), substr($response->getContent(), 0, 500));
+            self::assertTrue($response->headers->hasCacheControlDirective('no-store'));
+            [$hit, $otherHit] = json_decode($response->getContent(), true, flags: JSON_THROW_ON_ERROR)['results'];
+            self::assertSame(['Drama'], $hit['genres']);
+            self::assertSame([], $otherHit['genres']);
+            self::assertSame([], $otherHit['tracklists']);
+            $lists = $hit['tracklists'];
+            if ($type === 'movie') {
+                self::assertSame(['Film'], array_column($lists, 'name'));
+                self::assertSame('watching', $lists[0]['status']);
+            } else {
+                self::assertSame(['Rewatch', 'Erste Sichtung'], array_column($lists, 'name'));
+                self::assertSame([0, 1], array_column($lists, 'watchedEpisodes'));
+                self::assertSame([1, 1], array_column($lists, 'season'));
+                self::assertSame(['plan to watch', 'completed'], array_column($lists, 'status'));
+            }
+        }
     }
 
     public function testTmdbIdSharedByMovieAndSeriesResolvesByType(): void
@@ -493,8 +547,8 @@ final class MediaDetailLookupTest extends KernelTestCase
         self::assertNotSame($episode->getId(), $newId);
         self::assertSame(0, (int) $db->fetchOne('SELECT COUNT(*) FROM tracklist_episode WHERE episode_id = ?', [$newId]));
 
-        $firstToken = $this->loginForArchive($this->user);
-        $secondToken = $this->loginForArchive($secondUser);
+        $firstToken = $this->loginForUser($this->user);
+        $secondToken = $this->loginForUser($secondUser);
         $first = $this->personalArchive($firstToken);
         $second = $this->personalArchive($secondToken);
         self::assertCount(2, $first);
@@ -619,8 +673,8 @@ final class MediaDetailLookupTest extends KernelTestCase
         $watcher = $this->entityManager->find(User::class, $watcher->getId());
         $this->refreshSeries($tmdb, [$first, $second], $firstDetails, $secondDetails);
         self::assertSame(1, (int) $db->fetchOne('SELECT COUNT(*) FROM tracklist WHERE media_id = ?', [$this->series->getId()]));
-        $plannerToken = $this->loginForArchive($this->user);
-        $watcherToken = $this->loginForArchive($watcher);
+        $plannerToken = $this->loginForUser($this->user);
+        $watcherToken = $this->loginForUser($watcher);
         $plannerArchive = $this->personalArchive($plannerToken, 'seasons');
         $watcherArchive = $this->personalArchive($watcherToken, 'seasons');
         self::assertCount(1, $plannerArchive);
@@ -695,7 +749,7 @@ final class MediaDetailLookupTest extends KernelTestCase
         self::fail('The confirmed episode must have a queued archive message.');
     }
 
-    private function loginForArchive(User $user): string
+    private function loginForUser(User $user): string
     {
         $request = Request::create('/api/login', 'POST', content: json_encode(['username' => $user->getUsername(), 'password' => 'test-password'], JSON_THROW_ON_ERROR));
         $response = self::getContainer()->get('http_kernel')->handle($request);

@@ -22,9 +22,11 @@ namespace App\Repository;
 use App\Entity\Media;
 use App\Entity\Tracklist;
 use App\Entity\User;
+use App\Enum\MediaType;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<Tracklist>
@@ -34,6 +36,35 @@ class TracklistRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Tracklist::class);
+    }
+
+    /**
+     * @param list<int> $tmdbIds
+     * @return list<array{tmdbId: int, id: int, name: string, status: string, season: ?int, part: ?int}>
+     */
+    public function findSearchTracklists(User $user, MediaType $type, array $tmdbIds): array
+    {
+        if (!$tmdbIds) {
+            return [];
+        }
+
+        return $this->createQueryBuilder('t')
+            ->select('m.tmdbID AS tmdbId', 't.id AS id', 't.tracklistName AS name', 't.status AS status',
+                'COALESCE(ts.customSeasonNumber, s.seasonNumber) AS season', 'ts.customPartNumber AS part')
+            ->join('t.media', 'm')
+            ->leftJoin('t.tracklistSeason', 'ts')
+            ->leftJoin('ts.season', 's')
+            ->where('t.user = :user')
+            ->andWhere('m.type = :type')
+            ->andWhere('m.tmdbID IN (:ids)')
+            ->setParameter('user', $user)
+            ->setParameter('type', $type)
+            ->setParameter('ids', $tmdbIds)
+            ->orderBy('season', SortDirection::Ascending)
+            ->addOrderBy('part', SortDirection::Ascending)
+            ->addOrderBy('t.id', SortDirection::Descending)
+            ->getQuery()
+            ->getScalarResult();
     }
 
     /**

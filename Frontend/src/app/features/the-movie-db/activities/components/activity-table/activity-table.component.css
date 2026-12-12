@@ -32,21 +32,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 .sticky-stack {
     position: sticky;
-    top: .5rem;
+    top: var(--toolbar-top, .5rem);
     z-index: 100;
     display: grid;
     gap: var(--bubble-gap);
     margin: .75rem 0 var(--bubble-gap);
-}
-
-.activity-toolbar, .column-header, .activity-body {
-    background: linear-gradient(135deg, rgba(255,255,255,.08), rgba(255,255,255,.02));
-    -webkit-backdrop-filter: blur(24px) saturate(200%);
-    backdrop-filter: blur(24px) saturate(200%);
-    border: 1px solid rgba(255,255,255,.1);
-    border-top-color: rgba(255,255,255,.2);
-    border-radius: 24px;
-    box-shadow: 0 10px 30px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.1);
 }
 
 .activity-search {

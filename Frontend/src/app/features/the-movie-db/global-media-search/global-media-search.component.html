@@ -1,0 +1,47 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+<form role="search" aria-label="Mediensuche" (submit)="submit($event, query.value)">
+    <input #query pInputText aria-label="Filme und Serien suchen" type="text"
+           autocomplete="off" enterkeyhint="search" placeholder="Titel oder Name"
+           (focus)="showHistory()" (click)="!entries().length && showHistory()"
+           (input)="onInput(query.value)" />
+    <button type="submit" aria-label="Suche starten" title="Suche starten">
+        <i class="pi pi-search" aria-hidden="true"></i>
+    </button>
+</form>
+@if (matches().length) {
+    <section class="history" aria-label="Zuletzt gesucht">
+        <div class="history-head">
+            <strong>Zuletzt gesucht</strong>
+            <button type="button" aria-label="Gesamten Suchverlauf löschen" (click)="remove()">Alle löschen</button>
+        </div>
+        <div class="entries">
+            @for (term of matches(); track term) {
+                <div class="entry">
+                    <button class="repeat" type="button" (click)="submit($event, term)">
+                        <i class="pi pi-history" aria-hidden="true"></i>
+                        <span>{{ term }}</span>
+                    </button>
+                    <button type="button" [attr.aria-label]="term + ' aus dem Verlauf entfernen'" (click)="remove(term)">
+                        <i class="pi pi-times" aria-hidden="true"></i>
+                    </button>
+                </div>
+            }
+        </div>
+    </section>
+}

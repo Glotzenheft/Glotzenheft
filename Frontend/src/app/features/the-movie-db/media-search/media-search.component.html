@@ -1,0 +1,54 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+@let search = query();
+@if (search.q) {
+    <div class="toolbar glass-surface">
+        <nav aria-label="Suchbereich">
+            @for (tab of tabs; track tab.type) {
+                <a routerLink="." [queryParams]="{ q: search.q, type: tab.type === 'all' ? null : tab.type }"
+                   [attr.aria-current]="search.type === tab.type ? 'page' : null">{{ tab.label }}</a>
+            }
+        </nav>
+        @if (search.type === 'movie' || search.type === 'tv') {
+            <form (submit)="filter($event, year.value)">
+                @let label = search.type === 'movie' ? 'Erscheinungsjahr' : 'Startjahr';
+                <input #year pInputText inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4"
+                       [attr.aria-label]="label" [placeholder]="label" [value]="search.year ?? ''" />
+                <button type="submit" title="Nach Jahr filtern" aria-label="Nach Jahr filtern"><i class="pi pi-filter"></i></button>
+                @if (search.year) {
+                    <button type="button" aria-label="Jahresfilter entfernen" (click)="filter($event, '')"><i class="pi pi-times"></i></button>
+                }
+            </form>
+        }
+        <div class="views" role="group" aria-label="Ergebnisansicht">
+            @for (option of views; track option.value) {
+                <button type="button" [attr.aria-label]="option.label" [title]="option.label"
+                        [attr.aria-pressed]="view() === option.value" (click)="setView(option.value)">
+                    <i class="pi" [class]="option.icon" aria-hidden="true"></i>
+                </button>
+            }
+        </div>
+    </div>
+    <h1>Suche nach „{{ search.q }}“</h1>
+    @for (type of groups(); track type) {
+        <app-search-results [type]="type" [query]="search" [view]="view()" />
+    }
+} @else {
+    <h1>Suche</h1>
+    <p>Gib in der Navigation einen Titel oder einen Namen ein.</p>
+}

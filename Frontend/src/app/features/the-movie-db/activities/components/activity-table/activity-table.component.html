@@ -18,7 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 @let result = state.response();
 <div role="table" aria-label="Gesehene Aktivitäten" class="activity-table">
     <div class="sticky-stack">
-        <section class="activity-toolbar" aria-label="Aktivitäten durchsuchen, filtern und blättern">
+        <section class="activity-toolbar glass-surface" aria-label="Aktivitäten durchsuchen, filtern und blättern">
             <label class="activity-search">
                 <i class="pi pi-search" aria-hidden="true"></i>
                 <input pInputText type="search" aria-label="Nach Medien- oder Tracklistnamen suchen"
@@ -65,7 +65,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             </div>
         </section>
         @if (result?.total_results && !state.error()) {
-            <div class="column-header glass-row" role="row">
+            <div class="column-header glass-row glass-surface" role="row">
                 @if (state.view() === 'days') {
                     <span class="day-date" role="columnheader" aria-colspan="4">Tag</span>
                     <span class="day-count" role="columnheader">Geschaut</span>
@@ -90,7 +90,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     } @else if (!result.total_results) {
         <p>Keine Aktivitäten gefunden.</p>
     } @else {
-        <div class="activity-body" [attr.aria-busy]="state.loading()">
+        <div class="activity-body glass-surface" [attr.aria-busy]="state.loading()">
             @for (day of days(); track day.date; let firstDay = $first) {
                 <div class="day-group" role="rowgroup" [class.glass-bubble]="state.view() !== 'activities'">
                     @if (state.view() !== 'activities' && day.summary; as summary) {

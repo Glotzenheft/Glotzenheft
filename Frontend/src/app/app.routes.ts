@@ -29,7 +29,7 @@ import {
     AUTHENTICATION_URLS,
     LEGAL_URLS,
     ROOT_URLS,
-    SIDEBAR_OPTION_URLS, MEDIA_URLS,
+    SIDEBAR_OPTION_URLS, MEDIA_URLS, MEDIA_SEARCH_URL,
 } from "./core/constants/urls.constants";
 import { TMDB_SIDEBAR_PATHS } from "./core/constants/paths.constants";
 
@@ -66,6 +66,13 @@ export const routes: Routes = [
         loadChildren: () => import('../app/features/the-movie-db/tmdb.routes')
             .then(m => m.TMDB_ROUTES),
         canActivate: [authGuard],
+    },
+    {
+        path: MEDIA_SEARCH_URL,
+        loadComponent: () => import('./features/the-movie-db/media-search/media-search.component')
+            .then(m => m.MediaSearchComponent),
+        canActivate: [authGuard],
+        title: 'Suche',
     },
     {
         // 5

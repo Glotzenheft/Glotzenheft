@@ -21,12 +21,13 @@ declare(strict_types=1);
 namespace App\Service\TMDB\Search;
 
 use App\Model\Request\Movie\MovieSearchRequestDto;
-use App\Model\Request\Search\MultiSearchRequestDto;
+use App\Model\Request\Search\SearchRequestDto;
 use App\Model\Request\TV\TvSearchRequestDto;
 use App\TmdbApi\Api\SearchApi;
 use App\TmdbApi\ApiException;
 use App\TmdbApi\Model\SearchMovie200Response;
 use App\TmdbApi\Model\SearchMulti200Response;
+use App\TmdbApi\Model\SearchPerson200Response;
 use App\TmdbApi\Model\SearchTv200Response;
 
 readonly class TMDBSearchService
@@ -36,11 +37,11 @@ readonly class TMDBSearchService
     ){}
 
     /**
-     * @param MultiSearchRequestDto $params
+     * @param SearchRequestDto $params
      * @return SearchMulti200Response
      * @throws ApiException
      */
-    public function searchMulti(MultiSearchRequestDto $params): SearchMulti200Response
+    public function searchMulti(SearchRequestDto $params): SearchMulti200Response
     {
         return $this->searchApi->searchMulti(
             query: $params->q,
@@ -82,6 +83,16 @@ readonly class TMDBSearchService
             language: $params->language,
             page: $params->page,
             year: $params->year,
+        );
+    }
+
+    public function searchPerson(SearchRequestDto $params): SearchPerson200Response
+    {
+        return $this->searchApi->searchPerson(
+            query: $params->q,
+            include_adult: $params->includeAdult,
+            language: $params->language,
+            page: $params->page,
         );
     }
 }
