@@ -18,7 +18,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 @import url("https://fonts.bunny.net/css?family=open-sans:300,400,700");
 @import "@openng/icons/openng-icons.css";
 
-.glass-surface {
+.glass-surface,
+.p-tablist .p-tablist-tab-list {
     background: linear-gradient(135deg, rgba(255,255,255,.08), rgba(255,255,255,.02));
     -webkit-backdrop-filter: blur(24px) saturate(200%);
     backdrop-filter: blur(24px) saturate(200%);
@@ -1603,17 +1604,63 @@ p {
 }
 
 .p-tablist,
-.p-tablist-tab-list,
 .p-tabpanels {
     background: transparent !important;
 }
 
-.p-tab {
-    color: white !important;
+/* The viewport scrolls while the glass frame spans every tab. */
+.p-tablist .p-tablist-tab-list {
+    box-sizing: border-box;
+    width: max-content;
+    min-width: 100%;
+    gap: 0.25rem;
+    padding: 0.35rem 0.65rem;
+    border-radius: 1.8rem;
+    /* The scrolling viewport clips outer shadows at the corners. */
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.1);
 }
 
-.p-tab-active {
-    color: #10b981 !important;
+@media (min-width: 850px) {
+    .p-tablist .p-tablist-tab-list {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+    }
+}
+
+.p-tablist .p-tablist-active-bar {
+    display: none;
+}
+
+.p-tablist .p-tab {
+    box-sizing: border-box;
+    flex-grow: 1;
+    justify-content: center;
+    min-height: 2.75rem;
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    gap: 0.55rem;
+    border: 0;
+    border-radius: 1.4rem;
+    background: transparent;
+    color: white;
+}
+
+.p-tablist .p-tab:not(.p-tab-active, .p-disabled):hover {
+    background: rgba(255,255,255,.09);
+    color: white;
+}
+
+.p-tablist .p-tab.p-tab-active {
+    background: linear-gradient(135deg, rgba(103,255,164,.95), rgba(32,225,125,.88));
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.55), inset 0 0 0 1px rgba(113,255,177,.6);
+    color: white;
+    font-weight: 700;
+}
+
+.p-tablist .p-tab:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
 }
 
 .recommendationCardContainer {
