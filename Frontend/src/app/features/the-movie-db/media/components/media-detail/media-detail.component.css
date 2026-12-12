@@ -27,24 +27,105 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 }
 
 .media-detail-header {
-    padding-block: 0.5rem 0.875rem;
+    padding: 0.75rem 1.125rem;
+    flex-shrink: 0;
     text-shadow: 0 2px 6px rgb(0 0 0 / 65%);
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
     gap: 1rem;
     width: 100%;
     box-sizing: border-box;
 }
 
-.media-detail-title {
-    align-self: var(--media-title-align, auto);
+.media-detail-title,
+.title-measure {
+    grid-area: 1 / 1;
     margin: 0;
-    word-break: break-word;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.25;
+    overflow: clip;
+    white-space: nowrap;
+}
+
+/* Keep measuring the collapsed column even when the heading spans both columns. */
+.title-measure {
+    height: 0;
+    visibility: hidden;
+}
+
+.title-measure span {
+    display: inline-block;
+    width: max-content;
+}
+
+.title-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-shadow: inherit;
+    text-align: start;
+    font: inherit;
+    cursor: pointer;
+}
+
+.title-toggle:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
+
+.title-text {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.title-toggle[aria-expanded="true"] .title-text {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.title-tagline {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.8em;
+    font-weight: 400;
+    opacity: 0.85;
+}
+
+.title-toggle .pi {
+    flex: none;
+    font-size: 0.85rem;
+}
+
+.title-toggle[aria-expanded="true"] .pi {
+    transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .title-toggle .pi {
+        transition: transform 180ms ease;
+    }
+
+    .title-toggle[aria-expanded="true"] .title-text {
+        animation: reveal-title 180ms ease-out;
+    }
+
+    @keyframes reveal-title {
+        from { opacity: 0.6; transform: translateY(-0.2rem); }
+    }
 }
 
 .media-detail-title-actions {
-    flex-shrink: 0;
+    grid-area: 1 / 2;
     background-color: var(--glass-tint);
 }
 
@@ -457,22 +538,37 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
 }
 
-@media (min-width: 850px) {
-    .media-detail-title {
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-
-        flex: 1;
-        min-width: 0;
+@media (max-width: 850px) {
+    .media-detail-header {
+        gap: 0.5rem;
+        padding-inline: 0.875rem;
     }
 
-    .media-detail-meta-content-container {
-        height: auto;
+    .media-detail-title,
+    .title-measure {
+        font-size: 1.2rem;
     }
 }
 
-@media (min-width: 1200px) {
+@media (max-width: 560px) {
+    .media-detail-title:has([aria-expanded="true"]) {
+        grid-column: 1 / -1;
+    }
+
+    .media-detail-title:has([aria-expanded="true"]) + .media-detail-title-actions {
+        grid-row: 2;
+    }
+}
+
+@media (width > 850px) {
+    .title-text {
+        flex: 1;
+    }
+
+    .title-toggle[aria-expanded="true"] .title-text {
+        overflow: visible;
+    }
+
     .media-detail-panel-carousel,
     .media-detail-bar-container {
         --glass-filter: var(--glass-backdrop-filter);
@@ -480,7 +576,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
 
     .media-detail-meta-container {
-        height: 400px;
+        align-items: flex-start;
         flex-direction: row;
         gap: 1rem;
     }
@@ -490,8 +586,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
 
     .media-detail-meta-content-container {
-        height: 100%;
-        min-height: 0;
+        min-height: 400px;
         display: flex;
         flex-direction: column;
         gap: 1rem;
@@ -503,6 +598,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
 
     .media-detail-panel-carousel {
+        flex-direction: column;
         flex: 1 1 auto;
         min-height: 0;
         display: flex;
@@ -510,9 +606,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
     .media-detail-panel-carousel > p-carousel {
         display: flex;
-        flex: 1 1 auto;
+        /* Reserve room for the description even when the heading spans many lines. */
+        flex: 1 0 8rem;
         min-width: 0;
-        min-height: 0;
+        height: 0;
     }
 
     :host ::ng-deep .media-detail-panel-carousel .p-carousel-content-container,

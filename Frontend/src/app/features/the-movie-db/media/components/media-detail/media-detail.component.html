@@ -36,37 +36,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                  [style.--bg-image]="'url(' + backdropPath + mediaData.backdropPath + ')'">
             </div>
         }
-        <header class="media-detail-header">
-            <h1 #mediaTitleElement
-                class="media-detail-title"
-                [pTooltip]="showOriginalTitle() ? data.media.originalName : data.media.name"
-                [tooltipDisabled]="isTooltipDisabled()"
-                tooltipPosition="bottom">
-                {{ showOriginalTitle() ? mediaData.originalName : mediaData.name }} {{ mediaData.tagline ? " - " + mediaData.tagline : ""}}
-            </h1>
-
-            <div class="media-detail-title-actions action-tile" role="group" aria-label="Titelaktionen">
-                <p-button
-                    class="media-detail-title-copy-button"
-                    [icon]="isTitleCopied() ? 'pi pi-check' : 'pi pi-copy'"
-                    [rounded]="true"
-                    [text]="true"
-                    pTooltip="Titel in die Zwischenablage kopieren"
-                    [ariaLabel]="'Titel in die Zwischenablage kopieren'"
-                    (onClick)="copyTitle(showOriginalTitle() ? mediaData.originalName : mediaData.name)"
-                ></p-button>
-
-                <p-button
-                    class="media-detail-title-toggle-button"
-                    [icon]="showOriginalTitle() ? 'pi pi-language' : 'pi pi-globe'"
-                    [rounded]="true"
-                    [text]="true"
-                    [ariaLabel]="showOriginalTitle() ? 'Deutschen Titel anzeigen' : 'Originaltitel anzeigen'"
-                    [pTooltip]="showOriginalTitle() ? 'Deutschen Titel anzeigen' : 'Originaltitel anzeigen'"
-                    (onClick)="toggleTitle()"
-                ></p-button>
-            </div>
-        </header>
         <div class="media-detail-meta-container">
             <div class="media-detail-meta-poster">
                 @if (mediaData.posterPath && !imageError()) {
@@ -123,6 +92,58 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
             <div class="media-detail-meta-content-container">
                 <div class="media-detail-panel-carousel glass-card">
+                    <header class="media-detail-header">
+                        @let title = showOriginalTitle() ? mediaData.originalName : mediaData.name;
+                        @let tagline = mediaData.tagline?.trim();
+                        @let fullTitle = tagline ? title + ' – ' + tagline : title;
+                        <span class="title-measure" aria-hidden="true">
+                            <span #titleLine>{{ fullTitle }}</span>
+                        </span>
+                        <h1 class="media-detail-title">
+                            @if (titleExpandable()) {
+                                <button type="button" class="title-toggle"
+                                    [attr.aria-expanded]="titleExpanded()"
+                                    [pTooltip]="fullTitle" tooltipPosition="bottom"
+                                    (click)="toggleTitleExpansion()">
+                                    <span class="title-text">
+                                        @if (titleExpanded()) {
+                                            {{ title }}
+                                            @if (tagline) {
+                                                <em class="title-tagline">{{ tagline }}</em>
+                                            }
+                                        } @else {
+                                            {{ fullTitle }}
+                                        }
+                                    </span>
+                                    <i class="pi pi-chevron-down" aria-hidden="true"></i>
+                                </button>
+                            } @else {
+                                {{ fullTitle }}
+                            }
+                        </h1>
+
+                        <div class="media-detail-title-actions action-tile" role="group" aria-label="Titelaktionen">
+                            <p-button
+                                class="media-detail-title-copy-button"
+                                [icon]="isTitleCopied() ? 'pi pi-check' : 'pi pi-copy'"
+                                [rounded]="true"
+                                [text]="true"
+                                pTooltip="Titel in die Zwischenablage kopieren"
+                                [ariaLabel]="'Titel in die Zwischenablage kopieren'"
+                                (onClick)="copyTitle(title)"
+                            ></p-button>
+
+                            <p-button
+                                class="media-detail-title-toggle-button"
+                                [icon]="showOriginalTitle() ? 'pi pi-language' : 'pi pi-globe'"
+                                [rounded]="true"
+                                [text]="true"
+                                [ariaLabel]="showOriginalTitle() ? 'Deutschen Titel anzeigen' : 'Originaltitel anzeigen'"
+                                [pTooltip]="showOriginalTitle() ? 'Deutschen Titel anzeigen' : 'Originaltitel anzeigen'"
+                                (onClick)="toggleTitle()"
+                            ></p-button>
+                        </div>
+                    </header>
                     <p-carousel
                         [value]="boxPages"
                         [numVisible]="1"
@@ -130,7 +151,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                         [circular]="true"
                         [showNavigators]="false"
                         [showIndicators]="true"
-                        [style]="{ height: '100%', position: 'relative' }"
+                        [style]="{ position: 'relative' }"
                     >
                         <ng-template #item let-page>
                             <div
@@ -140,7 +161,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                 (touchend)="$event.stopPropagation()"
                             >
                                 @if (page === 'info') {
-                                    <p-panel header="Handlung" class="media-detail-plot-panel">
+                                    <p-panel [showHeader]="false" class="media-detail-plot-panel">
                                         <div class="media-detail-description">
                                             {{mediaData.description ? mediaData.description : "Keine Beschreibung vorhanden"}}
                                         </div>

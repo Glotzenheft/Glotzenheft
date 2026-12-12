@@ -22,7 +22,6 @@ import {
     DOCUMENT,
     effect,
     ElementRef,
-    HostListener,
     inject,
     Input,
     OnChanges,
@@ -125,8 +124,9 @@ export class MediaDetailComponent implements OnChanges{
     paths = MEDIA_DETAILS_PATHS;
 
     showOriginalTitle = signal<boolean>(false);
-    mediaTitleElement = viewChild<ElementRef<HTMLHeadingElement>>('mediaTitleElement');
-    isTooltipDisabled = signal<boolean>(true);
+    private readonly titleLine = viewChild<ElementRef<HTMLElement>>('titleLine');
+    protected readonly titleExpandable = signal(false);
+    protected readonly titleExpanded = signal(false);
     imageError = signal<boolean>(false);
     isThumbnailLoading = signal<boolean>(true);
     isTitleCopied = signal<boolean>(false);
@@ -140,11 +140,21 @@ export class MediaDetailComponent implements OnChanges{
             this.activeTab.set(this.route.snapshot.firstChild?.routeConfig?.path ?? MEDIA_DETAILS_PATHS.tracklists);
         });
 
-        effect(() => {
-            if (this.mediaTitleElement()) {
-                setTimeout(() => this.checkTruncation())
-            }
-        })
+        effect(onCleanup => {
+            const line = this.titleLine()?.nativeElement;
+            const slot = line?.parentElement;
+            if (!line || !slot || !isPlatformBrowser(this.platformId)) return;
+
+            // Measure the full single line independently of the chevron and expanded text.
+            const observer = new ResizeObserver(() => {
+                const clipped = line.getBoundingClientRect().width > slot.getBoundingClientRect().width;
+                this.titleExpandable.set(clipped);
+                if (!clipped) this.titleExpanded.set(false);
+            });
+            observer.observe(line);
+            observer.observe(slot);
+            onCleanup(() => observer.disconnect());
+        });
 
         this.destroyRef.onDestroy(() => clearTimeout(this.copyResetTimeout));
     }
@@ -159,6 +169,8 @@ export class MediaDetailComponent implements OnChanges{
         this.imageError.set(false);
         this.isThumbnailLoading.set(true);
         this.showOriginalTitle.set(false);
+        this.titleExpanded.set(false);
+        this.titleExpandable.set(false);
 
         const id = Number(this.mediaId);
         if (
@@ -195,7 +207,10 @@ export class MediaDetailComponent implements OnChanges{
 
     toggleTitle(): void {
         this.showOriginalTitle.update(current => !current);
-        setTimeout(() => this.checkTruncation())
+    }
+
+    protected toggleTitleExpansion(): void {
+        this.titleExpanded.update(expanded => !expanded);
     }
 
     protected selectMetadataValue(event: MouseEvent): void {
@@ -260,19 +275,6 @@ export class MediaDetailComponent implements OnChanges{
         }
 
         return success;
-    }
-
-    checkTruncation(): void {
-        const element = this.mediaTitleElement()?.nativeElement;
-        if (element) {
-            const isTruncated = element.scrollWidth > element.clientWidth;
-            this.isTooltipDisabled.set(!isTruncated);
-        }
-    }
-
-    @HostListener('window:resize')
-    onResize(): void {
-        this.checkTruncation();
     }
 
     protected getPopularityLabel(popularity: number): string {
