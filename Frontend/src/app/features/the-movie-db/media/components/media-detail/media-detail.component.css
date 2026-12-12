@@ -25,6 +25,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 }
 
 .media-detail-title {
+    align-self: var(--media-title-align, auto);
     margin: 0;
     word-break: break-word;
 }

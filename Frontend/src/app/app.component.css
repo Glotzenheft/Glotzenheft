@@ -54,6 +54,11 @@ app-sidebar { flex: none; z-index: 101; min-height: 0; }
     /* Sticky offsets start at the padded content edge. */
     --toolbar-top: calc(var(--sidebar-margin) - var(--padding--top-bottom));
 }
+.appwrapper:has(> app-sidebar.side-mode) .content:has(> app-media-detail) {
+    padding-top: var(--sidebar-margin);
+    --media-title-align: flex-start;
+    --toolbar-top: 0px;
+}
 
 .appwrapper:has(> app-sidebar.top-mode) app-sidebar { align-self: start; pointer-events: none; }
 .appwrapper:has(> app-sidebar.top-mode) .content {
@@ -66,6 +71,12 @@ app-sidebar { flex: none; z-index: 101; min-height: 0; }
     content: '';
     display: block;
     height: var(--top-nav-clearance);
+}
+
+.appwrapper:has(> app-sidebar.top-mode) .content:has(> app-media-detail) {
+    --media-title-gap: .1rem;
+    --media-title-align: flex-start;
+    --top-nav-clearance: calc(var(--top-bar-height) + .5rem + var(--media-title-gap) - var(--padding--top-bottom));
 }
 
 @media (max-width: 850px) {
