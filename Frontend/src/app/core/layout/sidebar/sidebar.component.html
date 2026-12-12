@@ -59,7 +59,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         </div>
     }
     @if (sideMode()) { <a routerLink="/" class="brand">Glotzenheft</a> }
-    <div #available class="links" [class.icons]="density() === 'icons'" [class.glass]="mobile()" [hidden]="mobile() && searching() && signedIn()">
+    <div #available class="links" [class.icons]="density() === 'icons'" [hidden]="mobile() && searching() && signedIn()">
         @for (item of visibleLinks(); track item.routerLink) {
             @if (mobile() && signedIn() && item === preferred()) {
                 <button class="destination" [class.active]="item === active()" [attr.aria-current]="item === active() ? 'page' : null"

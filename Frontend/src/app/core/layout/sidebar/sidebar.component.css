@@ -16,7 +16,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 :host {
-    --nav-glass: rgba(245, 251, 250, .94);
     --nav-ink: #153536;
     --nav-line: rgba(21, 64, 63, .22);
     --nav-active: #c6ebe3;
@@ -25,17 +24,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 }
 @media (prefers-color-scheme: dark) {
     :host {
-        --nav-glass: rgba(20, 38, 40, .94);
         --nav-ink: #edf8f7;
         --nav-line: rgba(220, 251, 245, .23);
         --nav-active: #21564f;
     }
-}
-.glass, .mobile > :is(.search-toggle, .close, .search-row) {
-    background: linear-gradient(135deg, rgba(255,255,255,.09), transparent), var(--nav-glass);
-    border: 1px solid var(--nav-line);
-    box-shadow: inset 0 1px rgba(255,255,255,.14), 0 4px 16px rgba(0,0,0,.13);
-    backdrop-filter: blur(20px) saturate(160%);
 }
 button, a, .measure .destination {
     display: inline-flex;
@@ -74,7 +66,8 @@ button:hover, a:hover { background-color: color-mix(in srgb, currentColor 9%, tr
     padding: .15rem;
     border-radius: 2rem;
 }
-.mobile-head .brand, .action-tile, .rail :is(.search-toggle, .close) {
+.mobile-head .brand, .action-tile, .mobile .links, .search-row,
+:is(.rail, .mobile) .search-toggle, .close {
     background: linear-gradient(145deg, rgba(255,255,255,.38), rgba(255,255,255,.08) 55%, rgba(255,255,255,.19));
     border: 1px solid rgba(255,255,255,.32);
     box-shadow: inset 0 1px 1px rgba(255,255,255,.65), inset 0 -1px 2px rgba(255,255,255,.22),
@@ -109,7 +102,6 @@ button:hover, a:hover { background-color: color-mix(in srgb, currentColor 9%, tr
 @keyframes reveal { from { clip-path: inset(0 100% 0 0 round 2rem); } to { clip-path: inset(0 round 2rem); } }
 :host(.top-mode) { margin: .5rem .65rem; }
 .top {
-    --nav-line: rgba(222, 251, 245, .3);
     color: white;
     pointer-events: auto;
     box-sizing: border-box;
@@ -195,7 +187,8 @@ button:hover, a:hover { background-color: color-mix(in srgb, currentColor 9%, tr
 .mobile .preferred-icon { display: inline-flex; align-items: center; gap: .18rem; }
 .tab-adjust-hint { font-size: .65rem; transform: rotate(90deg); }
 .mobile .destination > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mobile .search-row { min-width: 0; flex: 1; border-radius: 2rem; }
+.search-row { box-sizing: border-box; border-radius: 2rem; }
+.mobile .search-row { flex: 1; }
 .mobile .close { order: -1; }
 @media (prefers-reduced-motion: reduce) {
     .rail .search-row { animation: none; }
