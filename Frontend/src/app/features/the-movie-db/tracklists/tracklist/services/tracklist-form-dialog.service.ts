@@ -51,7 +51,7 @@ export class TracklistFormDialogService {
             style: { maxWidth: '64rem', maxHeight: 'calc(100dvh - 1rem)' },
             contentStyle: { overflow: 'auto', minWidth: '0', paddingBottom: '0' },
             breakpoints: { '1200px': '75vw', '960px': '90vw', '640px': '96vw' },
-            styleClass: 'tracklist-form-dialog',
+            styleClass: 'tracklist-form-dialog glass-dialog',
             closeAriaLabel: 'Dialog schließen',
         });
         // Optimus UI can decline a duplicate dialog even though its return type is non-nullable.

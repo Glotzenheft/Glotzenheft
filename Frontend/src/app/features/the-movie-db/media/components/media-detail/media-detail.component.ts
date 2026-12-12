@@ -37,6 +37,7 @@ import {MediaResponse} from '../../models/response/media-response.dto';
 import {HttpErrorResponse} from '@angular/common/http';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {filter, startWith, Subscription} from 'rxjs';
+import { TMDB_IMAGE_URLS } from '../../../../../core/constants/urls.constants';
 import {MEDIA_DETAILS_PATHS} from '../../../../../core/constants/paths.constants';
 import {ActivatedRoute, NavigationEnd, Router, RouterOutlet} from '@angular/router';
 import {Tab, TabList, Tabs} from '@openng/optimus-ui/tabs';
@@ -108,6 +109,7 @@ export class MediaDetailComponent implements OnChanges{
     protected readonly originalPosterPath = TMDB_ORIGINAL_IMAGE_PATH;
     protected readonly posterPath = TMDB_POSTER_PATH;
     protected readonly backdropPath = TMDB_ORIGINAL_IMAGE_PATH;
+    protected readonly mobileBackdropPath = TMDB_IMAGE_URLS.w780PosterUrl;
     protected readonly tmdbMediaUrl: string = TMDB_MAIN_ROUTE;
     protected readonly mediaTypes = MediaType;
     protected readonly boxPages = ['info', 'meta'];

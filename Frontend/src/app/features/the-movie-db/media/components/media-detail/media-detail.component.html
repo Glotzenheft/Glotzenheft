@@ -23,7 +23,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             <p-progress-spinner ariaLabel="loading" strokeWidth="8" [style]="{ width: '5rem', height: '5rem' }" />
         </div>
     } @else if (viewState.error) {
-        <div class="media-detail-load-error" role="alert">
+        <div class="media-detail-load-error glass-card" role="alert">
             <p>{{ viewState.error }}</p>
             <p-button label="Erneut versuchen" icon="pi pi-refresh" (onClick)="loadMedia()" />
         </div>
@@ -31,7 +31,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         @let data = viewState.data;
         @let mediaData = data.media;
         @if (mediaData.backdropPath) {
-            <div class="media-detail-backdrop"
+            <div class="media-detail-backdrop" aria-hidden="true"
+                 [style.--mobile-bg-image]="'url(' + mobileBackdropPath + mediaData.backdropPath + ')'"
                  [style.--bg-image]="'url(' + backdropPath + mediaData.backdropPath + ')'">
             </div>
         }
@@ -44,13 +45,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 {{ showOriginalTitle() ? mediaData.originalName : mediaData.name }} {{ mediaData.tagline ? " - " + mediaData.tagline : ""}}
             </h1>
 
-            <div class="media-detail-title-actions">
+            <div class="media-detail-title-actions action-tile" role="group" aria-label="Titelaktionen">
                 <p-button
                     class="media-detail-title-copy-button"
                     [icon]="isTitleCopied() ? 'pi pi-check' : 'pi pi-copy'"
                     [rounded]="true"
                     [text]="true"
-                    severity="secondary"
                     pTooltip="Titel in die Zwischenablage kopieren"
                     [ariaLabel]="'Titel in die Zwischenablage kopieren'"
                     (onClick)="copyTitle(showOriginalTitle() ? mediaData.originalName : mediaData.name)"
@@ -61,7 +61,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                     [icon]="showOriginalTitle() ? 'pi pi-language' : 'pi pi-globe'"
                     [rounded]="true"
                     [text]="true"
-                    severity="secondary"
+                    [ariaLabel]="showOriginalTitle() ? 'Deutschen Titel anzeigen' : 'Originaltitel anzeigen'"
                     [pTooltip]="showOriginalTitle() ? 'Deutschen Titel anzeigen' : 'Originaltitel anzeigen'"
                     (onClick)="toggleTitle()"
                 ></p-button>
@@ -81,7 +81,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                     <p-image
                         [src]="posterPath + mediaData.posterPath"
                         [previewImageSrc]="originalPosterPath + mediaData.posterPath"
-                        [alt]="'Poster für die Serie' + mediaData.name"
+                        [alt]="'Poster für ' + mediaData.name"
                         [preview]="true"
                         appendTo="body">
                         <ng-template pTemplate="image">
@@ -92,13 +92,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                 alt="Poster für {{ mediaData.type === mediaTypes.MOVIE ? 'den Film ' : 'die Serie '}} {{ mediaData.name }}"
                                 width="267"
                                 height="400"
-                                class="episode-dialog-img"
-                                style="object-fit: cover; border-radius: 8px; cursor: pointer;"
                             />
                         </ng-template>
                     </p-image>
                     <div class="media-detail-poster-rating-wrapper">
-                        <div class="media-detail-poster-rating">
+                        <div class="media-detail-poster-rating glass-card">
                             <div class="media-detail-poster-rating-summary">
                                 <span class="media-detail-poster-rating-value">
                                     <i class="pi pi-star-fill" aria-hidden="true"></i>
@@ -116,15 +114,15 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                     </div>
                 }
                 @else {
-                    <div class="image-error-fallback2">
-                        <i class="pi pi-image" style="font-size: 3rem; color: #999;"></i>
+                    <div class="media-detail-poster-fallback glass-card">
+                        <i class="pi pi-image" aria-hidden="true"></i>
                         <p> Kein Poster für {{ mediaData.type === mediaTypes.MOVIE ? 'den Film' : 'die Serie' }} "{{ mediaData.name }}" vorhanden. </p>
                     </div>
                 }
             </div>
 
             <div class="media-detail-meta-content-container">
-                <div class="media-detail-panel-carousel">
+                <div class="media-detail-panel-carousel glass-card">
                     <p-carousel
                         [value]="boxPages"
                         [numVisible]="1"
@@ -240,7 +238,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 </div>
 
                 <div class="media-detail-bottom-area">
-                    <div class="media-detail-bar-container">
+                    <div class="media-detail-bar-container glass-toolbar">
                         <p-carousel
                             [value]="barPages"
                             [numVisible]="1"
@@ -263,6 +261,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                                 <p-tag>
                                                     {{ genre.name }}
                                                 </p-tag>
+                                            } @empty {
+                                                <span>Keine Genres hinterlegt</span>
                                             }
                                         </div>
                                     } @else {

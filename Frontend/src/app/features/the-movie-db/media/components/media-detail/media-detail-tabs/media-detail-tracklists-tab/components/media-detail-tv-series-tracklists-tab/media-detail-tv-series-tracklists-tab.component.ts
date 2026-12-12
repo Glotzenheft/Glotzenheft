@@ -803,6 +803,7 @@ export class MediaDetailTvSeriesTracklistsTabComponent {
         useDefaultHeader = true,
     ): Observable<T | undefined> {
         const ref = this.dialogs.open(component, {
+            styleClass: 'glass-dialog',
             data,
             header,
             modal: true,

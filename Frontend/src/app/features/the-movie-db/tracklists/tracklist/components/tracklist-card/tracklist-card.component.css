@@ -47,11 +47,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     line-height: 1.1;
     text-align: center;
     overflow-wrap: anywhere;
-    color: var(--link--color);
+    color: inherit;
+    padding: 0.5rem;
 }
 .tracklist-content {
     display: flex;
-    border-top: 1px solid var(--p-content-border-color);
+    border-top: 1px solid var(--glass-line);
 }
 .poster-container {
     position: relative;
@@ -75,7 +76,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     display: grid;
     place-items: center;
     height: 100%;
-    background: var(--p-content-hover-background);
+    background: var(--glass-sheen), var(--glass-tint);
     font-size: 2rem;
 }
 .rating {
@@ -85,7 +86,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     display: flex;
     gap: 0.35rem;
     align-items: center;
-    background: rgba(0, 0, 0, 0.75);
+    background: var(--glass-overlay);
+    border: 1px solid var(--glass-line);
     color: white;
     border-radius: 20em;
     padding: 0.5em 0.75em;
@@ -103,7 +105,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 }
 .info-item {
     padding: 0.2rem 0.75rem;
-    border-top: 1px solid var(--p-content-border-color);
+    border-top: 1px solid var(--glass-line);
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
@@ -138,7 +140,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     align-items: center;
     gap: 0.5rem;
     padding: 0.5rem;
-    border-top: 1px solid var(--p-content-border-color);
+    border-top: 1px solid var(--glass-line);
     margin-top: auto;
     min-width: 0;
 }
@@ -163,7 +165,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     white-space: nowrap;
 }
 .no-tags {
-    color: var(--p-text-muted-color);
+    color: inherit;
+    opacity: 0.8;
     white-space: nowrap;
 }
 .tag-toolbar {
@@ -179,7 +182,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     justify-content: center;
     gap: 0.5rem;
     padding: 0.5rem;
-    border-top: 1px solid var(--p-content-border-color);
+    border-top: 1px solid var(--glass-line);
 }
 .tag-error {
     padding: 0.5rem;
