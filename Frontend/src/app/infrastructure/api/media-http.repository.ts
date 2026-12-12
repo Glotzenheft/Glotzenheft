@@ -53,7 +53,6 @@ import {
     ROUTE_MEDIA_DETAILS_SEARCH,
     ROUTE_MEDIA_ID_FOR_MEDIA,
     ROUTE_MOVIE_DETAILS_SEARCH,
-    ROUTE_MULTI_SEARCH,
     ROUTE_UPDATE_TRACKLIST,
 } from '../../shared/variables/api-routes';
 import { I_MediaRepository } from '../../core/interfaces/media.repository';
@@ -187,10 +186,6 @@ export class R_MediaHttp implements I_MediaRepository {
      * @returns
      */
     public getMediaIdForMedia = (
-        /*
-        Function in the app: on multi search, the user clicks on the media (movie or tv) but there is only tmdb id available at this moment
-        -> this function sends a request to the api -> media is created (if not) and mediaID will be returned
-        */
         tmdbId: number,
         isMovie: boolean,
     ): Observable<MediaIDResponse> => {
@@ -241,31 +236,6 @@ export class R_MediaHttp implements I_MediaRepository {
             catchError((error: HttpErrorResponse) => {
                 return throwError(() => error);
             }),
-        );
-    };
-
-    public getMultiSearchResults = (
-        searchString: string,
-        page: number,
-    ): Observable<any> => {
-        const includeAdult = true;
-        const language = 'de-DE';
-
-        const url = [
-            ROUTE_MULTI_SEARCH[0],
-            ROUTE_MULTI_SEARCH[1],
-            encodeURIComponent(searchString),
-            ROUTE_MULTI_SEARCH[2],
-            String(includeAdult),
-            ROUTE_MULTI_SEARCH[3],
-            language,
-            ROUTE_MULTI_SEARCH[4],
-            String(page),
-        ].join('');
-
-        return this.http.get(url).pipe(
-            shareReplay(1),
-            catchError((error: HttpErrorResponse) => throwError(() => error)),
         );
     };
 

@@ -15,6 +15,8 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { MEDIA_PATHS } from '../../core/constants/paths.constants';
+import { MEDIA_SEARCH_URL } from '../../core/constants/urls.constants';
 import { RoutesListItem, VisibleRoute } from '../interfaces/route-list-item';
 
 export const ROUTES_LIST: RoutesListItem[] = [
@@ -52,9 +54,9 @@ export const ROUTES_LIST: RoutesListItem[] = [
     },
     {
         // 4
-        description: 'Multisuche',
-        fullUrl: 'media/multi-search',
-        shortUrl: 'multi-search',
+        description: 'Mediensuche',
+        fullUrl: MEDIA_SEARCH_URL,
+        shortUrl: MEDIA_PATHS.multiSearch,
         showInLinkList: false,
         showInSidebar: false,
     },

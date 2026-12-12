@@ -39,34 +39,6 @@ export interface SeasonWithEpisodes {
     episodes: SeasonEpisode[];
 }
 
-export interface MediaResult {
-    // attention: title is only available in movies and name only in tv
-    release_date: string;
-    backdrop_path: string;
-    id: number;
-    name: string;
-    title: string;
-    original_name: string;
-    overview: string;
-    poster_path: string;
-    media_type: string;
-    adult: boolean;
-    original_language: string;
-    genre_ids: number[];
-    popularity: number;
-    first_air_date: string;
-    vote_average: number;
-    vote_count: number;
-    origin_country: string[];
-}
-
-export interface MultiSearchResponse {
-    page: number;
-    results: MediaResult[];
-    total_results: number;
-    total_pages: number;
-}
-
 export interface MediaIDResponse {
     media_id: string;
 }

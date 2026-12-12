@@ -44,10 +44,6 @@ export interface I_MediaRepository {
     ) => Observable<MediaIDResponse>;
     getSeasonForTV: (mediaID: string) => Observable<MediaResponse> | null;
     getFilmDetails: (movieID: string) => Observable<MediaResponse> | null;
-    getMultiSearchResults: (
-        searchString: string,
-        page: number,
-    ) => Observable<any>;
     triggerTracklistCREATESEASONSubject: (
         tracklistData: CreateSeasonTracklistData,
     ) => void;
