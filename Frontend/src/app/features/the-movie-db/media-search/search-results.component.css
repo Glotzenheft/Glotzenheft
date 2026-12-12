@@ -133,6 +133,12 @@ header nav { padding: 0; }
     header a { font-size: .85rem; }
     h3 { font-size: 1rem; }
 }
+.loading { pointer-events: none; }
+.loading .info { display: flex; flex-direction: column; gap: .55rem; }
+.loading.compact .info { gap: .3rem; padding-block: .5rem; }
+.loading .summary { margin-top: .65rem; }
+.loading p-skeleton { display: block; background: rgba(255,255,255,.15); }
 @media (prefers-reduced-motion: reduce) {
+    .loading p-skeleton::after { animation: none; }
     article { transition: none; }
 }

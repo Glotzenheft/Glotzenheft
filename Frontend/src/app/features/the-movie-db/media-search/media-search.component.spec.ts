@@ -41,6 +41,33 @@ describe('MediaSearchComponent', () => {
         http.verify();
     });
 
+    it('uses the selected view for placeholders until each result group settles', async () => {
+        const page = await visit(url);
+        const root = harness.routeNativeElement!;
+        for (const view of ['cards', 'compact', 'detailed'] as const) {
+            page.setView(view);
+            harness.detectChanges();
+            expect(root.querySelectorAll('.loading.' + view)).toHaveLength(2);
+            expect(root.querySelector('.loading p-skeleton')).not.toBeNull();
+            expect(root.querySelector('.loading :is(a, button)')).toBeNull();
+        }
+
+        request('movie').flush({ page: 1, total_pages: 1, total_results: 1, results: [movie] });
+        // The TV request is intentionally still pending.
+        await vi.waitFor(() => {
+            harness.detectChanges();
+            expect(root.querySelectorAll('.loading')).toHaveLength(1);
+        });
+        expect(root.querySelector('h3')?.textContent).toContain('Solaris');
+        expect(root.querySelector('[aria-label="Serien"] .loading')).not.toBeNull();
+
+        request('tv').flush({}, { status: 503, statusText: 'Unavailable' });
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        expect(root.querySelector('p-skeleton')).toBeNull();
+        expect(root.querySelector('[role=alert]')).not.toBeNull();
+    });
+
     it('loads both types, reuses previews, and distinguishes identical TMDB IDs', async () => {
         await visit(url);
         request('movie').flush({ page: 1, total_pages: 4, total_results: 71, results: [movie] });

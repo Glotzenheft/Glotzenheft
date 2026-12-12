@@ -32,7 +32,25 @@
             @else { Die Suche konnte nicht geladen werden. <button (click)="page.reload()">Erneut versuchen</button> }
         </p>
     } @else if (page.isLoading()) {
-        <p role="status"><i class="pi pi-spin pi-spinner"></i> Suche läuft …</p>
+        <div class="results loading" [class]="view()" role="status" [attr.aria-label]="labels[kind] + ' werden geladen'">
+            @for (slot of [0, 1, 2, 3, 4, 5]; track slot) {
+                <article class="glass-surface" aria-hidden="true">
+                    <div class="poster">
+                        <p-skeleton height="100%" borderRadius="0" />
+                    </div>
+                    <div class="info">
+                        <p-skeleton width="46%" height=".75rem" />
+                        <p-skeleton [width]="slot % 2 ? '68%' : '84%'" height="1.15rem" />
+                        <p-skeleton width="58%" height=".95rem" borderRadius="1rem" />
+                        @if (view() === 'detailed' && kind !== 'person') {
+                            <p-skeleton class="summary" height=".8rem" />
+                            <p-skeleton width="92%" height=".8rem" />
+                            <p-skeleton width="74%" height=".8rem" />
+                        }
+                    </div>
+                </article>
+            }
+        </div>
     } @else if (page.hasValue()) {
         @let data = page.value();
         <div class="results" [class]="view()">

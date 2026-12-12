@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, signal }
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Dialog } from '@openng/optimus-ui/dialog';
+import { Skeleton } from '@openng/optimus-ui/skeleton';
 import { finalize, skip, takeUntil } from 'rxjs';
 import { MEDIA_DETAILS_URLS, TMDB_IMAGE_URLS } from '../../../core/constants/urls.constants';
 import { LanguageNamePipe } from '../../../shared/pipes/language-name/language-name.pipe';
@@ -14,7 +15,7 @@ import { MediaSearchService } from './media-search.service';
 @Component({
     selector: 'app-search-results',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [DecimalPipe, Dialog, LanguageNamePipe, NgTemplateOutlet, RouterLink, TracklistStatusPipe],
+    imports: [DecimalPipe, Dialog, LanguageNamePipe, NgTemplateOutlet, RouterLink, Skeleton, TracklistStatusPipe],
     templateUrl: './search-results.component.html',
     styleUrl: './search-results.component.css',
 })
