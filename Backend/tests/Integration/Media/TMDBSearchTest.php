@@ -51,6 +51,15 @@ final class TMDBSearchTest extends WebTestCase
         }
     }
 
+    public function testPersonalSearchRequiresAuthentication(): void
+    {
+        $browser = self::createClient();
+        foreach (['movie', 'tv'] as $type) {
+            $browser->request('GET', '/api/search/personal/'.$type, ['q' => 'Solaris']);
+            self::assertResponseStatusCodeSame(401);
+        }
+    }
+
     public function testInvalidPersonPageDoesNotReachTmdb(): void
     {
         $browser = self::createClient();
