@@ -45,6 +45,7 @@ interface TitleResult {
     tracklists: SearchTracklist[];
     id: number;
     poster_path?: string | null;
+    backdrop_path?: string | null;
     original_language?: string;
     overview?: string;
     vote_average?: number;
@@ -80,6 +81,7 @@ export interface SearchHit {
     title: string;
     original?: string;
     image?: string | null;
+    backdrop?: string | null;
     year?: string;
     language?: string;
     overview?: string;
@@ -98,6 +100,7 @@ export function titleHit(item: MovieResult | TvResult): SearchHit {
         original: movie ? item.original_title : item.original_name,
         year: (movie ? item.release_date : item.first_air_date)?.slice(0, 4),
         image: item.poster_path,
+        backdrop: item.backdrop_path,
         language: item.original_language?.toLowerCase(),
         rating: item.vote_count ? item.vote_average : undefined,
         votes: item.vote_count,

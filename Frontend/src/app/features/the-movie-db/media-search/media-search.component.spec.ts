@@ -122,6 +122,33 @@ describe('MediaSearchComponent', () => {
         expect(entries[1].textContent).toContain('1 Folge gesehen');
     });
 
+    it('only renders available backdrops in the detailed view and hides failed images', async () => {
+        const page = await visit(url + '&type=movie');
+        request('movie').flush({ page: 1, total_pages: 1, total_results: 2, results: [
+            { ...movie, backdrop_path: '/scene.jpg' },
+            { ...movie, id: 43, backdrop_path: null },
+        ] });
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        const root = harness.routeNativeElement!;
+        expect(root.querySelector('.backdrop')).toBeNull();
+
+        page.setView('detailed');
+        harness.detectChanges();
+        const images = root.querySelectorAll<HTMLImageElement>('img.backdrop');
+        expect(images).toHaveLength(1);
+        expect(images[0].src).toBe('https://image.tmdb.org/t/p/w780/scene.jpg');
+        expect(images[0].alt).toBe('');
+        images[0].dispatchEvent(new Event('load'));
+        expect(images[0].classList.contains('loaded')).toBe(true);
+        images[0].dispatchEvent(new Event('error'));
+        expect(images[0].classList.contains('loaded')).toBe(false);
+
+        page.setView('compact');
+        harness.detectChanges();
+        expect(root.querySelector('.backdrop')).toBeNull();
+    });
+
     it('localizes metadata and keeps both pagers on the filtered search', async () => {
         const page = await visit(url + '&type=movie&year=1972&page=2');
         request('movie').flush({ page: 2, total_pages: 3, total_results: 45, results: [

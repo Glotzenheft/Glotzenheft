@@ -56,6 +56,11 @@
         <div class="results" [class]="view()">
             @for (hit of (preview ? data.results.slice(0, 6) : data.results); track hit.id) {
                 <article class="glass-surface">
+                    @if (view() === 'detailed' && hit.backdrop) {
+                        <img #backdrop class="backdrop" [src]="images.w780PosterUrl + hit.backdrop"
+                             alt="" loading="lazy" decoding="async" fetchpriority="low"
+                             (load)="backdrop.classList.add('loaded')" (error)="backdrop.classList.remove('loaded')" />
+                    }
                     <div class="poster">
                         @if (hit.image) {
                             <img [src]="(view() === 'compact' ? images.w185PosterUrl : images.w342PosterUrl) + hit.image"

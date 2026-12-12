@@ -89,6 +89,20 @@ h3 :is(button, a)::after { content: ''; position: absolute; inset: 0; }
 .compact .info { flex: 1; grid-template-columns: 1fr auto; align-items: center; gap: .15rem; }
 .compact h3 { grid-column: 1; font-size: 1rem; }
 .compact .rating { grid-area: 1 / 2 / 3; }
+.detailed article { isolation: isolate; }
+.backdrop {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: -1;
+    width: min(100%, 49rem);
+    object-position: center 35%;
+    pointer-events: none;
+    mask-image: linear-gradient(to right, transparent, black 80%);
+    filter: brightness(.38);
+    opacity: 0;
+    transition: opacity .25s ease-out;
+}
+.backdrop.loaded { opacity: 1; }
 .detailed .poster { width: 10rem; flex: none; align-self: flex-start; }
 .detailed .info { padding: 1.25rem; }
 .detailed h3 { font-size: 1.3rem; }
@@ -121,6 +135,10 @@ header nav { padding: 0; }
     header nav { flex-basis: 100%; justify-content: center; }
 }
 @container (max-width: 36rem) {
+    .backdrop {
+        height: min(100%, 17rem);
+        mask-image: linear-gradient(to bottom, black, transparent);
+    }
     .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
     .info, .detailed .info { padding: .65rem; }
     @media (max-width: 850px) {
@@ -140,5 +158,5 @@ header nav { padding: 0; }
 .loading p-skeleton { display: block; background: rgba(255,255,255,.15); }
 @media (prefers-reduced-motion: reduce) {
     .loading p-skeleton::after { animation: none; }
-    article { transition: none; }
+    article, .backdrop { transition: none; }
 }
