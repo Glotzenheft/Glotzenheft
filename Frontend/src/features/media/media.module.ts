@@ -20,7 +20,6 @@ import { CommonModule } from '@angular/common';
 import { RouterModule, Routes } from '@angular/router';
 import { FilmPageComponent } from './mediaDetailsCOMPONENTS/film-page/film-page.component';
 import { SeasonPageComponent } from './mediaDetailsCOMPONENTS/season-page/season-page.component';
-import { MultiSearchComponent } from './mediaSearchCOMPONENTS/search/multi-search.component';
 import { MEDIA_PATHS } from '../../app/core/constants/paths.constants';
 
 const mediaRoutes: Routes = [
@@ -31,10 +30,6 @@ const mediaRoutes: Routes = [
     {
         path: `${MEDIA_PATHS.tv}/:id`,
         component: SeasonPageComponent,
-    },
-    {
-        path: MEDIA_PATHS.multiSearch,
-        component: MultiSearchComponent,
     },
 ];
 

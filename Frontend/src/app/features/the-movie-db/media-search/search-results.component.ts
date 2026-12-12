@@ -1,0 +1,55 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, signal } from '@angular/core';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { finalize, skip, takeUntil } from 'rxjs';
+import { MEDIA_DETAILS_URLS, TMDB_IMAGE_URLS } from '../../../core/constants/urls.constants';
+import { LanguageNamePipe } from '../../../shared/pipes/language-name/language-name.pipe';
+import { SearchQuery, SearchType, SearchView } from './media-search.model';
+import { MediaSearchService } from './media-search.service';
+
+@Component({
+    selector: 'app-search-results',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [DecimalPipe, LanguageNamePipe, NgTemplateOutlet, RouterLink],
+    templateUrl: './search-results.component.html',
+    styleUrl: './search-results.component.css',
+})
+export class SearchResultsComponent {
+    readonly query = input.required<SearchQuery>();
+    readonly type = input.required<SearchType>();
+    readonly view = input.required<SearchView>();
+    readonly labels = { movie: 'Filme', tv: 'Serien', person: 'Personen' };
+    readonly images = TMDB_IMAGE_URLS;
+    private readonly service = inject(MediaSearchService);
+    private readonly router = inject(Router);
+    private readonly route = inject(ActivatedRoute);
+    private readonly destroyRef = inject(DestroyRef);
+    readonly page = rxResource({
+        params: () => ({ type: this.type(), query: this.query() }),
+        stream: ({ params }) => this.service.search(params.type, params.query),
+    });
+    readonly opening = signal<number | null>(null);
+    readonly failed = signal<{ id: number; message: string } | null>(null);
+
+    open(id: number): void {
+        const type = this.type();
+        if (type === 'person' || this.opening()) return;
+        this.opening.set(id);
+        this.failed.set(null);
+        this.service.resolveMediaId(type, id).pipe(
+            takeUntil(this.route.queryParamMap.pipe(skip(1))),
+            takeUntilDestroyed(this.destroyRef),
+            finalize(() => this.opening.set(null)),
+        ).subscribe({
+            next: mediaId => void this.router.navigateByUrl('/' + MEDIA_DETAILS_URLS.detail(type, mediaId)),
+            error: (error: unknown) => this.failed.set({
+                id,
+                message: error instanceof HttpErrorResponse && error.status === 401
+                    ? 'Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.'
+                    : 'Öffnen fehlgeschlagen. Bitte erneut versuchen.',
+            }),
+        });
+    }
+}

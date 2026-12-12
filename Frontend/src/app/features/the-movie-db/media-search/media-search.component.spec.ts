@@ -1,0 +1,167 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { vi } from 'vitest';
+import { MediaSearchComponent } from './media-search.component';
+
+describe('MediaSearchComponent', () => {
+    let http: HttpTestingController;
+    let harness: RouterTestingHarness;
+    const url = '/media/multi-search?q=Solaris';
+    const storageKey = 'glotzenheft.search.view.v1';
+    const movie = { id: 42, title: 'Solaris', release_date: '1972-01-01', vote_count: 0 };
+    const tv = { id: 42, name: 'Solaris TV', first_air_date: '2024-01-01' };
+
+    function request(type: string) {
+        return http.expectOne(req => req.url === '/api/search/' + type);
+    }
+
+    async function visit(path: string) {
+        const page = await harness.navigateByUrl(path, MediaSearchComponent);
+        harness.detectChanges();
+        return page;
+    }
+
+    beforeEach(async () => {
+        TestBed.configureTestingModule({
+            providers: [
+                provideRouter([{ path: 'media/multi-search', component: MediaSearchComponent }]),
+                provideHttpClient(), provideHttpClientTesting(),
+            ],
+        });
+        http = TestBed.inject(HttpTestingController);
+        harness = await RouterTestingHarness.create();
+    });
+
+    afterEach(() => {
+        localStorage.removeItem(storageKey);
+        vi.restoreAllMocks();
+        http.verify();
+    });
+
+    it('loads both types, reuses previews, and distinguishes identical TMDB IDs', async () => {
+        await visit(url);
+        request('movie').flush({ page: 1, total_pages: 4, total_results: 71, results: [movie] });
+        request('tv').flush({ page: 1, total_pages: 1, total_results: 1, results: [tv] });
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        const root = harness.routeNativeElement!;
+        expect(root.querySelectorAll('article')).toHaveLength(2);
+        expect(root.textContent).toContain('1972');
+        expect(root.textContent).toContain('2024');
+        expect(root.querySelector('.rating')).toBeNull();
+        await visit(url + '&type=tv');
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        expect(root.querySelectorAll('article')).toHaveLength(1);
+        const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+        root.querySelector<HTMLButtonElement>('article button')!.click();
+        const lookup = http.expectOne(req => req.url === '/api/media');
+        expect(lookup.request.params.get('tmdb_id')).toBe('42');
+        expect(lookup.request.params.get('media_type')).toBe('tv');
+        lookup.flush({ media_id: 7 });
+        expect(navigate).toHaveBeenCalledWith('/tmdb/media/tv/7');
+    });
+
+    it('localizes metadata and keeps both pagers on the filtered search', async () => {
+        const page = await visit(url + '&type=movie&year=1972&page=2');
+        request('movie').flush({ page: 2, total_pages: 3, total_results: 45, results: [
+            { ...movie, original_language: 'en', vote_average: 8, vote_count: 21 },
+            { ...movie, id: 43, original_language: 'ja', vote_average: 7, vote_count: 1 },
+        ] });
+        page.setView('detailed');
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+
+        const root = harness.routeNativeElement!;
+        expect(root.textContent).toContain('Englisch');
+        expect(root.textContent).toContain('Japanisch');
+        expect(root.textContent).toContain('21 Bewertungen');
+        expect(root.textContent).toContain('1 Bewertung');
+        const pagers = root.querySelectorAll('nav[aria-label="Ergebnisseiten"]');
+        expect(pagers).toHaveLength(2);
+        for (const pager of pagers) {
+            const links = pager.querySelectorAll('a');
+            expect(new URL(links[0].href).searchParams.get('page')).toBe('1');
+            const next = new URL(links[1].href);
+            expect(next.searchParams.get('page')).toBe('3');
+            expect(next.searchParams.get('year')).toBe('1972');
+            expect(next.searchParams.get('type')).toBe('movie');
+        }
+    });
+
+    it('keeps the successful group visible while retrying the other one', async () => {
+        await visit(url);
+        request('movie').flush({}, { status: 503, statusText: 'Unavailable' });
+        request('tv').flush({ page: 1, total_pages: 1, total_results: 1, results: [tv] });
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        const root = harness.routeNativeElement!;
+        expect(root.textContent).toContain('Solaris TV');
+        root.querySelector<HTMLButtonElement>('[role=alert] button')!.click();
+        harness.detectChanges();
+        request('movie').flush({ page: 1, total_pages: 0, total_results: 0, results: [] });
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        expect(root.textContent).toContain('Keine Filme gefunden');
+    });
+
+    it('cancels stale searches and maps year filters by endpoint', async () => {
+        await visit(url + '&type=movie&year=1972&page=3');
+        const film = request('movie');
+        expect(film.request.params.get('primary_release_year')).toBe('1972');
+        expect(film.request.params.get('page')).toBe('3');
+        await visit(url + '&type=tv&year=2024');
+        expect(film.cancelled).toBe(true);
+        const series = request('tv');
+        expect(series.request.params.get('first_air_date_year')).toBe('2024');
+        expect(series.request.params.get('page')).toBe('1');
+        series.flush({ page: 1, total_pages: 1, total_results: 1, results: [tv] });
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+    });
+
+    it('restores a saved view and changes presentation without fetching again', async () => {
+        localStorage.setItem(storageKey, 'compact');
+        const page = await visit(url + '&type=person&year=1972');
+        const people = request('person');
+        expect(people.request.params.has('year')).toBe(false);
+        people.flush({ page: 1, total_pages: 1, total_results: 1, results: [
+            { id: 1, name: 'Alex', known_for_department: 'Acting', known_for: [movie] },
+        ] });
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        expect(page.view()).toBe('compact');
+        page.setView('detailed');
+        harness.detectChanges();
+        expect(localStorage.getItem(storageKey)).toBe('detailed');
+        expect(harness.routeNativeElement!.textContent).toContain('Bekannt aus: Solaris');
+    });
+
+    it('reports an expired session and cancels pending detail navigation on a new query', async () => {
+        await visit(url + '&type=movie');
+        request('movie').flush({ page: 1, total_pages: 1, total_results: 1, results: [movie] });
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        const root = harness.routeNativeElement!;
+        const open = root.querySelector<HTMLButtonElement>('article button')!;
+        open.click();
+        http.expectOne(req => req.url === '/api/media').flush({}, { status: 401, statusText: 'Unauthorized' });
+        harness.detectChanges();
+        expect(root.textContent).toContain('Deine Sitzung ist abgelaufen');
+        open.click();
+        const lookup = http.expectOne(req => req.url === '/api/media');
+        await visit('/media/multi-search?q=Moon&type=movie');
+        expect(lookup.cancelled).toBe(true);
+        request('movie').flush({ page: 1, total_pages: 0, total_results: 0, results: [] });
+        await harness.fixture.whenStable();
+    });
+
+    it('does not request empty terms or require browser storage', async () => {
+        vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error(); });
+        const page = await visit('/media/multi-search?q=%20');
+        expect(page.view()).toBe('cards');
+    });
+});

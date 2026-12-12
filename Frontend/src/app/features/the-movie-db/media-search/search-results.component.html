@@ -1,0 +1,86 @@
+@let kind = type();
+@let search = query();
+@let preview = search.type === 'all';
+<ng-template #paging>
+    @if (!preview && page.hasValue() && (page.value().total_pages > 1 || search.page > 1)) {
+        <nav aria-label="Ergebnisseiten">
+            @if (search.page > 1) {
+                <a routerLink="." [queryParams]="{ page: search.page - 1 }" queryParamsHandling="merge">‹ Zurück</a>
+            }
+            <span>Seite {{ search.page }} von {{ page.value().total_pages }}</span>
+            @if (search.page < page.value().total_pages) {
+                <a routerLink="." [queryParams]="{ page: search.page + 1 }" queryParamsHandling="merge">Weiter ›</a>
+            }
+        </nav>
+    }
+</ng-template>
+<section [attr.aria-label]="labels[kind]" [attr.aria-busy]="page.isLoading()">
+    <header>
+        <h2>{{ labels[kind] }}
+            @if (page.hasValue()) { <small>{{ page.value().total_results | number }}</small> }
+        </h2>
+        @if (preview && page.hasValue() && page.value().total_results > 6) {
+            <a routerLink="." [queryParams]="{ q: search.q, type: kind }">
+                Alle {{ labels[kind] }} anzeigen <i class="pi pi-chevron-right"></i>
+            </a>
+        }
+        <ng-container *ngTemplateOutlet="paging" />
+    </header>
+    @if (page.error()) {
+        <p role="alert">Die Suche konnte nicht geladen werden. <button (click)="page.reload()">Erneut versuchen</button></p>
+    } @else if (page.isLoading()) {
+        <p role="status"><i class="pi pi-spin pi-spinner"></i> Suche läuft …</p>
+    } @else if (page.hasValue()) {
+        @let data = page.value();
+        <div class="results" [class]="view()">
+            @for (hit of (preview ? data.results.slice(0, 6) : data.results); track hit.id) {
+                <article class="glass-surface">
+                    <div class="poster">
+                        @if (hit.image) {
+                            <img [src]="(view() === 'compact' ? images.w185PosterUrl : images.w342PosterUrl) + hit.image"
+                                 alt="" loading="lazy" />
+                        } @else {
+                            <i class="pi" [class.pi-user]="kind === 'person'" [class.pi-image]="kind !== 'person'" aria-hidden="true"></i>
+                        }
+                    </div>
+                    <div class="info">
+                        <div class="meta">
+                            <span>{{ hit.department || (kind === 'movie' ? 'Film' : 'Serie') }}</span>
+                            @if (hit.year) { <span>{{ hit.year }}</span> }
+                            @if (hit.language && view() !== 'compact') { <span>{{ hit.language | languageName }}</span> }
+                        </div>
+                        <h3>
+                            @if (kind === 'person') {
+                                <a [href]="'https://www.themoviedb.org/person/' + hit.id" target="_blank" rel="noopener"
+                                   [attr.aria-label]="hit.title + ' auf TMDB öffnen (neuer Tab)'">
+                                    {{ hit.title }} <i class="pi pi-external-link"></i>
+                                </a>
+                            } @else {
+                                <button type="button" (click)="open(hit.id)" [attr.aria-busy]="opening() === hit.id">
+                                    {{ hit.title }}
+                                    @if (opening() === hit.id) { <i class="pi pi-spin pi-spinner"></i> }
+                                </button>
+                            }
+                        </h3>
+                        @if (failed()?.id === hit.id) { <small role="alert">{{ failed()?.message }}</small> }
+                        @if (view() === 'detailed' && hit.original && hit.original !== hit.title) {
+                            <span class="original">{{ hit.original }}</span>
+                        }
+                        @if (hit.rating != null) {
+                            <span class="rating" title="TMDB-Bewertung">
+                                <i class="pi pi-star-fill" aria-hidden="true"></i> {{ hit.rating | number:'1.1-1' }}
+                                @if (view() === 'detailed') { / 10 · {{ hit.votes | number }} {{ hit.votes === 1 ? 'Bewertung' : 'Bewertungen' }} }
+                            </span>
+                        }
+                        @if (hit.overview && (view() === 'detailed' || kind === 'person' && view() === 'cards')) {
+                            <p>{{ hit.overview }}</p>
+                        }
+                    </div>
+                </article>
+            } @empty {
+                <p>Keine {{ labels[kind] }} gefunden.</p>
+            }
+        </div>
+        <ng-container *ngTemplateOutlet="paging" />
+    }
+</section>
