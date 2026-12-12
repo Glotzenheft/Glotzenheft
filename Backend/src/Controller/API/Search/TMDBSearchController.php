@@ -21,7 +21,7 @@ declare(strict_types=1);
 namespace App\Controller\API\Search;
 
 use App\Model\Request\Movie\MovieSearchRequestDto;
-use App\Model\Request\Search\MultiSearchRequestDto;
+use App\Model\Request\Search\SearchRequestDto;
 use App\Model\Request\TV\TvSearchRequestDto;
 use App\Service\TMDB\Search\TMDBSearchService;
 use App\TmdbApi\ApiException;
@@ -38,13 +38,13 @@ final class TMDBSearchController extends AbstractController
     ){}
 
     /**
-     * @param MultiSearchRequestDto $searchParams
+     * @param SearchRequestDto $searchParams
      * @return JsonResponse
      * @throws ApiException
      */
     #[Route('/api/search/multi', name: 'searchMultiEndpoint', methods: ['GET'])]
     public function searchMultiEndpoint(
-        #[MapQueryString] MultiSearchRequestDto $searchParams
+        #[MapQueryString] SearchRequestDto $searchParams
     ): JsonResponse
     {
         return $this->json(
@@ -76,5 +76,11 @@ final class TMDBSearchController extends AbstractController
         return $this->json(
             $this->searchService->searchTV($searchParams)
         );
+    }
+
+    #[Route('/api/search/person', name: 'searchPersonEndpoint', methods: ['GET'])]
+    public function searchPersonEndpoint(#[MapQueryString] SearchRequestDto $params): JsonResponse
+    {
+        return $this->json($this->searchService->searchPerson($params));
     }
 }
