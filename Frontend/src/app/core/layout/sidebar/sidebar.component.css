@@ -74,7 +74,7 @@ button:hover, a:hover { background-color: color-mix(in srgb, currentColor 9%, tr
     padding: .15rem;
     border-radius: 2rem;
 }
-.rail .action-tile, .rail :is(.search-toggle, .close) {
+.mobile-head .brand, .action-tile, .rail :is(.search-toggle, .close) {
     background: linear-gradient(145deg, rgba(255,255,255,.38), rgba(255,255,255,.08) 55%, rgba(255,255,255,.19));
     border: 1px solid rgba(255,255,255,.32);
     box-shadow: inset 0 1px 1px rgba(255,255,255,.65), inset 0 -1px 2px rgba(255,255,255,.22),
@@ -82,7 +82,7 @@ button:hover, a:hover { background-color: color-mix(in srgb, currentColor 9%, tr
     -webkit-backdrop-filter: blur(16px) saturate(180%);
     backdrop-filter: blur(16px) saturate(180%);
 }
-.rail :is(.action-tile button, .search-toggle, .close):hover { background-color: rgba(255,255,255,.18); }
+.mobile-head .brand:hover, .action-tile button:hover, .rail :is(.search-toggle, .close):hover { background-color: rgba(255,255,255,.18); }
 .rail :is(.switch, .search-toggle, .close) { border-radius: 50%; height: 2.75rem; }
 .rail .action-tile { align-self: center; }
 :host(.side-mode) { margin: var(--sidebar-margin); }
