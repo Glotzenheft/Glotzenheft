@@ -15,6 +15,11 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+:host {
+    display: block;
+    container-type: inline-size;
+}
+
 .tracklist-tag-detail-tracklists-tab-toolbar {
     position: sticky;
     top: var(--toolbar-top, 1rem);
@@ -24,7 +29,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     align-items: center;
     padding: 0.75rem 1.25rem;
 
-    margin-right: 1rem;
     margin-top: 1rem;
     gap: 1rem;
     flex-wrap: nowrap;
@@ -94,23 +98,18 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 }
 
 .tracklist-tag-detail-tracklists-tab-wrapper {
-    container-type: inline-size;
-    display: flex;
-    flex-wrap: wrap;
-    row-gap: 1rem;
+    display: grid;
+    grid-template-columns: repeat(var(--columns, 6), minmax(0, 1fr));
+    gap: 1rem;
     margin: 1rem 0;
 }
 
 .tracklist-tag-detail-tracklist-card {
     display: inline-block;
-    --column-gutter: 1rem;
-    --column-width: 16.6666666667%;
-    margin-inline-end: var(--column-gutter);
     overflow: hidden;
     position: relative;
     vertical-align: top;
     white-space: nowrap;
-    width: calc(var(--column-width) - var(--column-gutter));
     font-size: 14px;
     text-align: center;
 }
@@ -292,49 +291,57 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         overflow: hidden;
     }
 
-    .tracklist-tag-detail-tracklists-tab-toolbar {
-        margin-right: 0;
-    }
-
     .tracklist-tag-detail-tracklist-info-value {
         white-space: nowrap;
     }
 }
 
 @container (max-width: 160em) {
-    .tracklist-tag-detail-tracklist-card {
-        --column-width: 20%
-    }
+    .tracklist-tag-detail-tracklists-tab-wrapper { --columns: 5; }
 }
 
 @container (max-width: 120em) {
-    .tracklist-tag-detail-tracklist-card {
-        --column-width: 25%
-    }
+    .tracklist-tag-detail-tracklists-tab-wrapper { --columns: 4; }
 }
 
 @container (max-width: 92em) {
-    .tracklist-tag-detail-tracklist-card {
-        --column-width: 33.3333333333%
-    }
+    .tracklist-tag-detail-tracklists-tab-wrapper { --columns: 3; }
 }
 
 @container (max-width: 74.99875em) {
-    .tracklist-tag-detail-tracklist-card {
-        --column-width: 50%
-    }
+    .tracklist-tag-detail-tracklists-tab-wrapper { --columns: 2; }
 }
 
 @container (max-width: 63.99875em) {
     .tracklist-tag-detail-tracklist-card {
-        white-space:normal
+        white-space: normal;
+    }
+}
+
+@container (max-width: 48em) {
+    .tracklist-tag-detail-tracklists-tab-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 0.75rem;
+        gap: 0.5rem;
+    }
+
+    .tracklist-tag-detail-tracklists-tab-toolbar-search-input-wrapper input {
+        min-width: 0;
+        max-width: none;
+    }
+
+    .toolbar-right {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+        gap: 0.35rem;
+    }
+
+    .toolbar-right > :is(p-multiselect, p-select) {
+        min-width: 0;
     }
 }
 
 @container (max-width: 39.99875em) {
-    .tracklist-tag-detail-tracklist-card {
-        --column-width: 100%;
-        display: block;
-        --column-gutter: 0rem;
-    }
+    .tracklist-tag-detail-tracklists-tab-wrapper { --columns: 1; }
 }
