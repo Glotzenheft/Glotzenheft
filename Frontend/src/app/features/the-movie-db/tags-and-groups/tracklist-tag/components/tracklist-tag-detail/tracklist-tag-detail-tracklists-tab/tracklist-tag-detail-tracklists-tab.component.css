@@ -24,15 +24,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     align-items: center;
     padding: 0.75rem 1.25rem;
 
-    /* iOS Liquid Glass Effect */
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
-    backdrop-filter: blur(24px) saturate(200%);
-    -webkit-backdrop-filter: blur(24px) saturate(200%);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-top: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 24px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-
     margin-right: 1rem;
     margin-top: 1rem;
     gap: 1rem;

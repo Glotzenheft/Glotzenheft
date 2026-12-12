@@ -31,7 +31,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     </header>
 }
 <nav class="nav-bar" aria-label="Hauptnavigation" [class.mobile]="mobile()"
-     [class.rail]="sideMode()" [class.top]="!mobile() && !sideMode()"
+     [class.glass-surface]="!mobile()" [class.rail]="sideMode()" [class.top]="!mobile() && !sideMode()"
      [class.searching]="signedIn() && searching()" [style.--keyboard-inset]="keyboardInset() + 'px'">
     @if (!mobile() && !(sideMode() && searching() && signedIn())) {
         <div class="layout-actions" [class.action-tile]="sideMode()">
