@@ -11,11 +11,11 @@ describe('MediaSearchComponent', () => {
     let harness: RouterTestingHarness;
     const url = '/media/multi-search?q=Solaris';
     const storageKey = 'glotzenheft.search.view.v1';
-    const movie = { id: 42, title: 'Solaris', release_date: '1972-01-01', vote_count: 0 };
-    const tv = { id: 42, name: 'Solaris TV', first_air_date: '2024-01-01' };
+    const movie = { id: 42, title: 'Solaris', release_date: '1972-01-01', vote_count: 0, genres: [], tracklists: [] };
+    const tv = { id: 42, name: 'Solaris TV', first_air_date: '2024-01-01', genres: [], tracklists: [] };
 
     function request(type: string) {
-        return http.expectOne(req => req.url === '/api/search/' + type);
+        return http.expectOne(req => req.url === (type === 'person' ? '/api/search/person' : '/api/search/personal/' + type));
     }
 
     async function visit(path: string) {
@@ -65,17 +65,49 @@ describe('MediaSearchComponent', () => {
         expect(navigate).toHaveBeenCalledWith('/tmdb/media/tv/7');
     });
 
+    it('shows genres and separate personal tracklists in every view without opening the title', async () => {
+        const page = await visit(url + '&type=tv');
+        request('tv').flush({ page: 1, total_pages: 1, total_results: 2, results: [
+            { ...tv, genres: ['Drama', 'Mystery'], tracklists: [
+                { id: 8, name: 'Original', status: 'completed', season: 1, watchedEpisodes: 8 },
+                { id: 9, name: 'Rewatch', status: 'watching', season: 1, watchedEpisodes: 1 },
+            ] },
+            { ...tv, id: 43, tracklists: [{ id: 10, name: 'Später', status: 'plan to watch' }] },
+        ] });
+        await harness.fixture.whenStable();
+        const root = harness.routeNativeElement!;
+        for (const view of ['cards', 'compact', 'detailed'] as const) {
+            page.setView(view);
+            harness.detectChanges();
+            expect(root.querySelectorAll('.genre')).toHaveLength(2);
+            expect(root.textContent).toContain('Drama');
+            expect(root.textContent).toContain('2 Tracklisten');
+            expect(root.textContent).toContain('Geplant');
+        }
+        root.querySelector<HTMLButtonElement>('.tracklists')!.click();
+        harness.detectChanges();
+        await harness.fixture.whenStable();
+        const entries = document.querySelectorAll('.list-entry');
+        expect(entries).toHaveLength(2);
+        expect(entries[0].textContent).toContain('Abgeschlossen');
+        expect(entries[0].textContent).toContain('8 Folgen gesehen');
+        expect(entries[1].textContent).toContain('Rewatch');
+        expect(entries[1].textContent).toContain('1 Folge gesehen');
+    });
+
     it('localizes metadata and keeps both pagers on the filtered search', async () => {
         const page = await visit(url + '&type=movie&year=1972&page=2');
         request('movie').flush({ page: 2, total_pages: 3, total_results: 45, results: [
-            { ...movie, original_language: 'en', vote_average: 8, vote_count: 21 },
-            { ...movie, id: 43, original_language: 'ja', vote_average: 7, vote_count: 1 },
+            { ...movie, original_title: 'Solaris', original_language: 'en', vote_average: 8, vote_count: 21 },
+            { ...movie, id: 43, original_title: 'ソラリス', original_language: 'ja', vote_average: 7, vote_count: 1 },
         ] });
         page.setView('detailed');
         await harness.fixture.whenStable();
         harness.detectChanges();
 
         const root = harness.routeNativeElement!;
+        expect(root.querySelectorAll('h3 .original')).toHaveLength(1);
+        expect(root.querySelector('h3 .original')?.textContent).toBe('(ソラリス)');
         expect(root.textContent).toContain('Englisch');
         expect(root.textContent).toContain('Japanisch');
         expect(root.textContent).toContain('21 Bewertungen');

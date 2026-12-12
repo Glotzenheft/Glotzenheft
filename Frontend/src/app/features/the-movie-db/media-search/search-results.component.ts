@@ -3,16 +3,18 @@ import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Dialog } from '@openng/optimus-ui/dialog';
 import { finalize, skip, takeUntil } from 'rxjs';
 import { MEDIA_DETAILS_URLS, TMDB_IMAGE_URLS } from '../../../core/constants/urls.constants';
 import { LanguageNamePipe } from '../../../shared/pipes/language-name/language-name.pipe';
-import { SearchQuery, SearchType, SearchView } from './media-search.model';
+import { TracklistStatusPipe } from '../../../shared/pipes/tracklist-status/tracklist-status.pipe';
+import { SearchHit, SearchQuery, SearchType, SearchView } from './media-search.model';
 import { MediaSearchService } from './media-search.service';
 
 @Component({
     selector: 'app-search-results',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [DecimalPipe, LanguageNamePipe, NgTemplateOutlet, RouterLink],
+    imports: [DecimalPipe, Dialog, LanguageNamePipe, NgTemplateOutlet, RouterLink, TracklistStatusPipe],
     templateUrl: './search-results.component.html',
     styleUrl: './search-results.component.css',
 })
@@ -30,8 +32,14 @@ export class SearchResultsComponent {
         params: () => ({ type: this.type(), query: this.query() }),
         stream: ({ params }) => this.service.search(params.type, params.query),
     });
+    readonly selected = signal<SearchHit | null>(null);
     readonly opening = signal<number | null>(null);
     readonly failed = signal<{ id: number; message: string } | null>(null);
+
+    get expired(): boolean {
+        const error = this.page.error();
+        return error instanceof HttpErrorResponse && error.status === 401;
+    }
 
     open(id: number): void {
         const type = this.type();

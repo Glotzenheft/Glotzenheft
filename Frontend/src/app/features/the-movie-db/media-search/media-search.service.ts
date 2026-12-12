@@ -27,7 +27,7 @@ export class MediaSearchService {
         if (query.year && type !== 'person') {
             params = params.set(type === 'movie' ? 'primary_release_year' : 'first_air_date_year', query.year);
         }
-        const url = '/api/search/' + type;
+        const url = type === 'person' ? '/api/search/person' : '/api/search/personal/' + type;
         const page = type === 'person'
             ? this.http.get<SearchPage<PersonResult>>(url, { params }).pipe(
                 map(data => ({ ...data, results: data.results.map(personHit) })))

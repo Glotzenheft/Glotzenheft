@@ -50,7 +50,39 @@ h3 :is(button, a)::after { content: ''; position: absolute; inset: 0; }
 }
 .info p { line-height: 1.5; margin: .25rem 0 0; }
 .cards .info p { font-size: .85rem; }
-.original { opacity: .85; }
+.original { margin-inline-start: .45rem; font-size: 1rem; font-weight: 400; opacity: .85; }
+.badges { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; grid-column: 1 / -1; }
+.genre, .tracklists {
+    padding: .22rem .55rem;
+    border-radius: 1rem;
+    font-size: .78rem;
+    background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.16);
+}
+.tracklists {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    font-weight: 700;
+    color: #ceffe8;
+    background: #085543;
+    border-color: #70ebba80;
+}
+.tracklists i { font-size: .75rem; }
+.tracklists:hover { background: #0a6a50; }
+.list-title, .list-entry { overflow-wrap: anywhere; }
+.list-entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .35rem .75rem;
+    padding-block: .85rem;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+.list-entry small { grid-column: 1 / -1; }
+.compact .genre { border: 0; background: none; padding: 0; }
+.compact .genre + .genre::before { content: '·'; margin-right: .3rem; }
+.compact .badges { margin-top: .15rem; }
 .compact { gap: .5rem; }
 :is(.compact, .detailed) article { display: flex; align-items: center; }
 .compact .poster { width: 3.2rem; flex: none; }

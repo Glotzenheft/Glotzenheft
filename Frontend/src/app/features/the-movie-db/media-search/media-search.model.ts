@@ -1,4 +1,5 @@
 import { ParamMap } from '@angular/router';
+import { TracklistStatusEnum } from '../tracklists/tracklist/models/enums/tracklist-status.enum';
 
 export type SearchType = 'movie' | 'tv' | 'person';
 export type SearchView = 'cards' | 'compact' | 'detailed';
@@ -30,7 +31,18 @@ export interface SearchPage<T> {
     results: T[];
 }
 
+export interface SearchTracklist {
+    id: number;
+    name: string;
+    status: TracklistStatusEnum;
+    season: number | null;
+    part: number | null;
+    watchedEpisodes?: number;
+}
+
 interface TitleResult {
+    genres: string[];
+    tracklists: SearchTracklist[];
     id: number;
     poster_path?: string | null;
     original_language?: string;
@@ -62,6 +74,8 @@ export interface PersonResult {
 }
 
 export interface SearchHit {
+    genres: string[];
+    tracklists: SearchTracklist[];
     id: number;
     title: string;
     original?: string;
@@ -78,6 +92,8 @@ export function titleHit(item: MovieResult | TvResult): SearchHit {
     const movie = 'title' in item;
     return {
         id: item.id,
+        genres: item.genres,
+        tracklists: item.tracklists,
         title: movie ? item.title : item.name,
         original: movie ? item.original_title : item.original_name,
         year: (movie ? item.release_date : item.first_air_date)?.slice(0, 4),
@@ -99,6 +115,8 @@ export function personHit(item: PersonResult): SearchHit {
     const works = item.known_for?.map(work => work.title || work.name).filter(Boolean).join(' · ');
     return {
         id: item.id,
+        genres: [],
+        tracklists: [],
         title: item.name,
         original: item.original_name,
         image: item.profile_path,
