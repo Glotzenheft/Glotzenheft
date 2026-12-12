@@ -69,11 +69,18 @@ app-sidebar { flex: none; z-index: 101; min-height: 0; }
 }
 
 @media (max-width: 850px) {
-    /* The mobile header floats over the scrolling content. Reserve its initial space. */
+    .content {
+        --mobile-header-space: calc(3.75rem + env(safe-area-inset-top));
+        --mobile-sticky-top: var(--mobile-header-space);
+        padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+    }
+    /* Keep the initial spacer fixed while the floating header slides out. */
     .content::before {
         content: '';
         display: block;
-        height: calc(3.75rem + env(safe-area-inset-top));
+        height: var(--mobile-header-space);
     }
-    .content { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+    app-sidebar:has(> .mobile-head.scrolled-away):not(:has(> .mobile-head :is(:focus-visible, :popover-open))) + .content {
+        --mobile-sticky-top: calc(.35rem + env(safe-area-inset-top));
+    }
 }

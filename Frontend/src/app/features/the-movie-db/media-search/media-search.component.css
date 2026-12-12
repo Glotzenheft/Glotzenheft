@@ -33,13 +33,17 @@ a { padding: .5rem .85rem; }
 input { width: 10rem; border-radius: 2rem; }
 .views { margin-inline-start: auto; }
 @media (min-width: 851px) {
-    :host { display: flex; flex-direction: column; }
-    .toolbar { order: -1; }
     h1 { margin-bottom: 0; }
 }
 @media (max-width: 850px) {
-    .toolbar { position: static; }
+    .toolbar {
+        top: calc(var(--mobile-sticky-top) - var(--padding--top-bottom));
+        transition: top 160ms ease-out;
+    }
     nav { width: 100%; flex-wrap: wrap; }
     a { font-size: .88rem; padding: .4rem; flex: 1 0 auto; }
     input { width: 9rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .toolbar { transition: none; }
 }

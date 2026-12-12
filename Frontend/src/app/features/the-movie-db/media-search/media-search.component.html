@@ -1,6 +1,5 @@
 @let search = query();
 @if (search.q) {
-    <h1>Suche nach „{{ search.q }}“</h1>
     <div class="toolbar glass-surface">
         <nav aria-label="Suchbereich">
             @for (tab of tabs; track tab.type) {
@@ -28,6 +27,7 @@
             }
         </div>
     </div>
+    <h1>Suche nach „{{ search.q }}“</h1>
     @for (type of groups(); track type) {
         <app-search-results [type]="type" [query]="search" [view]="view()" />
     }
