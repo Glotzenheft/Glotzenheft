@@ -1,4 +1,4 @@
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, inject, signal, viewChildren } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
@@ -20,10 +20,20 @@ const viewKey = 'glotzenheft.search.view.v1';
 export class MediaSearchComponent {
     private readonly router = inject(Router);
     private readonly route = inject(ActivatedRoute);
+    private readonly results = viewChildren(SearchResultsComponent);
     readonly query = toSignal(this.route.queryParamMap.pipe(map(readSearchQuery)), { requireSync: true });
     readonly groups = computed<SearchType[]>(() => {
-        const { type } = this.query();
-        return type === 'all' ? ['movie', 'tv'] : [type];
+        const query = this.query();
+        if (query.type !== 'all') return [query.type];
+
+        const groups = this.results().filter(group => group.query() === query);
+        const movies = groups.find(group => group.type() === 'movie')?.page;
+        const series = groups.find(group => group.type() === 'tv')?.page;
+        if (movies?.hasValue() && movies.value().results.length === 0 &&
+            series?.hasValue() && series.value().results.length > 0) {
+            return ['tv', 'movie'];
+        }
+        return ['movie', 'tv'];
     });
     readonly tabs = [
         { type: 'all', label: 'Filme & Serien' },

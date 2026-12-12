@@ -68,6 +68,22 @@ describe('MediaSearchComponent', () => {
         expect(root.querySelector('[role=alert]')).not.toBeNull();
     });
 
+    it.each([
+        { films: [], series: [tv], first: 'Serien' },
+        { films: [movie], series: [], first: 'Filme' },
+        { films: [movie], series: [tv], first: 'Filme' },
+        { films: [], series: [], first: 'Filme' },
+    ])('shows $first first for films=$films and series=$series', async ({ films, series, first }) => {
+        await visit(url);
+        request('tv').flush({ page: 1, total_pages: series.length, total_results: series.length, results: series });
+        request('movie').flush({ page: 1, total_pages: films.length, total_results: films.length, results: films });
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        const groups = harness.routeNativeElement!.querySelectorAll('app-search-results section');
+        expect(groups).toHaveLength(2);
+        expect(groups[0].getAttribute('aria-label')).toBe(first);
+    });
+
     it('loads both types, reuses previews, and distinguishes identical TMDB IDs', async () => {
         await visit(url);
         request('movie').flush({ page: 1, total_pages: 4, total_results: 71, results: [movie] });
@@ -192,6 +208,7 @@ describe('MediaSearchComponent', () => {
         await harness.fixture.whenStable();
         harness.detectChanges();
         expect(root.textContent).toContain('Keine Filme gefunden');
+        expect(root.querySelector('app-search-results section')?.getAttribute('aria-label')).toBe('Serien');
     });
 
     it('cancels stale searches and maps year filters by endpoint', async () => {
