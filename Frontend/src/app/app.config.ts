@@ -23,7 +23,7 @@ import {
 import {provideRouter, TitleStrategy, withComponentInputBinding} from '@angular/router';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideOptimus } from '@openng/optimus-ui/config';
-import Aura from '@openng/optimus-ui-themes/aura';
+import { glassPreset } from './core/layout/glass-preset';
 
 import { routes } from './app.routes';
 import {
@@ -51,7 +51,7 @@ export const appConfig: ApplicationConfig = {
         provideAnimationsAsync(),
         provideOptimus({
             theme: {
-                preset: Aura,
+                preset: glassPreset,
             },
             translation: {
                 today: 'Heute',

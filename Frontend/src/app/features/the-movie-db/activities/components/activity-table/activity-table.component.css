@@ -36,7 +36,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     z-index: 100;
     display: grid;
     gap: var(--bubble-gap);
-    margin: .75rem 0 var(--bubble-gap);
+    margin: var(--bubble-gap) 0;
 }
 
 .activity-search {

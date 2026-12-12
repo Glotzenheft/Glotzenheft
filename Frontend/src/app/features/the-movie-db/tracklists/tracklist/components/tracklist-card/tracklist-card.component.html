@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 -->
 
-<p-card styleClass="tracklist-card">
+<p-card styleClass="tracklist-card glass-card">
     <ng-template #title><h3 class="tracklist-title">{{ tracklist.tracklistName }}</h3></ng-template>
     <div class="tracklist-content">
         <div class="poster-container">
@@ -48,12 +48,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 <a [routerLink]="['/' + tagUrls.detailTracklist(tag.id)]"><p-tag [value]="tag.tagName" [style.background-color]="tag.color" [style.color]="tagTextColor(tag.color)" /></a>
             } @empty { <span class="no-tags">Keine Tags</span> }
         </nav>
-        <div class="tag-toolbar">
+        <div class="tag-toolbar glass-button">
             <p-button icon="pi pi-copy" [rounded]="true" [outlined]="true" [dt]="tagToolbarButtonTokens" size="small" ariaLabel="Alle Tag-IDs kopieren" pTooltip="Alle Tag-IDs kopieren" [disabled]="!tracklist.tags.length" (onClick)="copyTagIds()" />
             <p-button icon="pi pi-table" [rounded]="true" [outlined]="true" [dt]="tagToolbarButtonTokens" size="small" ariaLabel="Tag-Tabelle öffnen" pTooltip="Tag-Tabelle öffnen" [disabled]="!tracklist.tags.length" (onClick)="openTagTable()" />
         </div>
     </div>
-    <div class="action-row">
+    <div class="action-row glass-button">
         <p-button class="edit-action" icon="pi pi-pencil" label="Bearbeiten" size="small" [outlined]="true" [ariaLabel]="'Trackliste ' + tracklist.tracklistName + ' bearbeiten'" [disabled]="busy()" (onClick)="edit.emit(tracklist)" />
         <p-splitbutton #tagButton class="tag-action" menuStyleClass="tracklist-tag-action-menu" label="Tags hinzufügen" icon="pi pi-tags" size="small" [outlined]="true" [model]="tagActions" [disabled]="busy()" appendTo="body" (onMenuShow)="positionTagMenu(tagButton)" (onClick)="linkTags()" />
         <span class="poster-action" pTooltip="Eigenes Poster setzen – noch nicht verfügbar" tooltipPosition="top"><p-button icon="pi pi-image" size="small" [outlined]="true" [disabled]="true" ariaLabel="Eigenes Poster setzen (noch nicht verfügbar)" /></span>

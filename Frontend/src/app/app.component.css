@@ -56,7 +56,6 @@ app-sidebar { flex: none; z-index: 101; min-height: 0; }
 }
 .appwrapper:has(> app-sidebar.side-mode) .content:has(> app-media-detail) {
     padding-top: var(--sidebar-margin);
-    --media-title-align: flex-start;
     --toolbar-top: 0px;
 }
 
@@ -75,7 +74,6 @@ app-sidebar { flex: none; z-index: 101; min-height: 0; }
 
 .appwrapper:has(> app-sidebar.top-mode) .content:has(> app-media-detail) {
     --media-title-gap: .1rem;
-    --media-title-align: flex-start;
     --top-nav-clearance: calc(var(--top-bar-height) + .5rem + var(--media-title-gap) - var(--padding--top-bottom));
 }
 

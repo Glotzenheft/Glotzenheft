@@ -357,6 +357,7 @@ export class TracklistCardComponent implements OnChanges {
         header: string,
     ): Observable<T | undefined> {
         const ref = this.dialogs.open(component, {
+            styleClass: 'glass-dialog',
             data,
             header,
             modal: true,

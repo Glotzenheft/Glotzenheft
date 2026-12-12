@@ -15,31 +15,130 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+.media-detail-backdrop {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: 45rem;
+    background: linear-gradient(rgb(3 18 23 / 44%), transparent 25%),
+        var(--bg-image) center top / cover no-repeat;
+    mask-image: linear-gradient(black 52%, transparent);
+    pointer-events: none;
+}
+
 .media-detail-header {
-    display: flex;
+    padding: 0.75rem 1.125rem;
+    flex-shrink: 0;
+    text-shadow: 0 2px 6px rgb(0 0 0 / 65%);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
     gap: 1rem;
     width: 100%;
     box-sizing: border-box;
 }
 
-.media-detail-title {
-    align-self: var(--media-title-align, auto);
+.media-detail-title,
+.title-measure {
+    grid-area: 1 / 1;
     margin: 0;
-    word-break: break-word;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.25;
+    overflow: clip;
+    white-space: nowrap;
+}
+
+/* Keep measuring the collapsed column even when the heading spans both columns. */
+.title-measure {
+    height: 0;
+    visibility: hidden;
+}
+
+.title-measure span {
+    display: inline-block;
+    width: max-content;
+}
+
+.title-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-shadow: inherit;
+    text-align: start;
+    font: inherit;
+    cursor: pointer;
+}
+
+.title-toggle:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
+
+.title-text {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.title-toggle[aria-expanded="true"] .title-text {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.title-tagline {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.8em;
+    font-weight: 400;
+    opacity: 0.85;
+}
+
+.title-toggle .pi {
+    flex: none;
+    font-size: 0.85rem;
+}
+
+.title-toggle[aria-expanded="true"] .pi {
+    transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .title-toggle .pi {
+        transition: transform 180ms ease;
+    }
+
+    .title-toggle[aria-expanded="true"] .title-text {
+        animation: reveal-title 180ms ease-out;
+    }
+
+    @keyframes reveal-title {
+        from { opacity: 0.6; transform: translateY(-0.2rem); }
+    }
 }
 
 .media-detail-title-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    flex-shrink: 0;
+    grid-area: 1 / 2;
+    background-color: var(--glass-tint);
 }
 
-.media-detail-title-toggle-button,
-.media-detail-title-copy-button {
-    flex-shrink: 0;
+:host ::ng-deep .media-detail-title-actions .p-button {
+    width: 2.75rem;
+    height: 2.75rem;
+    color: white;
+    border: 0;
+}
+
+:host ::ng-deep .media-detail-title-actions .p-button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
 }
 
 .media-detail-meta-container {
@@ -56,6 +155,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     flex: none;
     width: min(267px, 100%);
     aspect-ratio: 267 / 400;
+    border-radius: 1.125rem;
+    box-shadow: var(--glass-shadow);
+}
+
+.media-detail-meta-poster img {
+    object-fit: cover;
+    cursor: pointer;
 }
 
 .media-detail-meta-poster > p-image {
@@ -65,15 +171,28 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 .media-detail-meta-poster > p-image,
 :host ::ng-deep .media-detail-meta-poster .p-image,
 .media-detail-meta-poster img,
-.media-detail-meta-poster .image-error-fallback2 {
+.media-detail-meta-poster .media-detail-poster-fallback {
     width: 100%;
     height: 100%;
 }
 
-.media-detail-meta-poster .image-error-fallback2 {
-    max-width: none;
+.media-detail-meta-poster .media-detail-poster-fallback {
+    display: grid;
+    place-items: center;
+    align-content: safe center;
+    padding: 1rem;
     box-sizing: border-box;
+    overflow: auto;
     overflow-wrap: anywhere;
+    text-align: center;
+}
+
+.media-detail-poster-fallback p {
+    text-align: center;
+}
+
+.media-detail-poster-fallback i {
+    font-size: 3rem;
 }
 
 .media-detail-meta-poster > p-progressSpinner {
@@ -100,10 +219,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     align-items: center;
     gap: 0.25rem;
     padding: 0.5rem 0.75rem;
-    border-radius: 20em;
-    background: rgba(0, 0, 0, 0.4);
+    --glass-fill: var(--glass-overlay);
     color: #fff;
-    white-space: nowrap;
+    text-align: center;
     margin: 0 0.5rem 0.5rem;
 }
 
@@ -145,31 +263,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 .media-detail-panel-carousel,
 .media-detail-bar-container {
-    /* Two indicators, their gap and the list's horizontal padding. */
-    --carousel-frame-gap: calc(
-        var(--p-carousel-indicator-width, 2rem) +
-        var(--p-carousel-indicator-width, 2rem) +
-        var(--p-carousel-indicator-list-gap, 0.5rem) + 1rem
-    );
-}
-
-:host ::ng-deep .media-detail-panel-slide .p-panel::after,
-.media-detail-bar-slide::after {
-    content: '';
-    position: absolute;
-    inset: var(--carousel-frame-inset);
-    border: var(--carousel-frame-width) solid var(--carousel-frame-color);
-    border-radius: inherit;
-    pointer-events: none;
-    /* Cut only the frame, leaving the backdrop visible beneath the indicators. */
-    clip-path: polygon(
-        0 0, 100% 0, 100% 100%,
-        calc(50% + min(var(--carousel-frame-gap), 100% - 2rem) / 2) 100%,
-        calc(50% + min(var(--carousel-frame-gap), 100% - 2rem) / 2) calc(100% - var(--carousel-frame-width)),
-        calc(50% - min(var(--carousel-frame-gap), 100% - 2rem) / 2) calc(100% - var(--carousel-frame-width)),
-        calc(50% - min(var(--carousel-frame-gap), 100% - 2rem) / 2) 100%,
-        0 100%
-    );
+    min-width: 0;
+    box-sizing: border-box;
 }
 
 :host ::ng-deep .media-detail-meta-content-container .p-panel {
@@ -181,11 +276,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     margin: 0;
     background: none;
     position: relative;
-    --carousel-frame-width: 2px;
-    --carousel-frame-color: #fff;
-    --carousel-frame-inset: -2px;
-    border: 2px solid transparent;
-    border-radius: 8px;
+    color: inherit;
+    border: 0;
+    border-radius: 1.125rem;
     box-shadow: none;
 }
 
@@ -262,9 +355,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 .media-detail-bar-slide {
     position: relative;
-    --carousel-frame-width: 1px;
-    --carousel-frame-color: #9ca3af;
-    --carousel-frame-inset: 0;
     border-radius: 100px;
     display: flex;
     width: 100%;
@@ -331,7 +421,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     justify-content: safe center;
     overflow-x: auto;
     scrollbar-width: none;
-    background: transparent;
+    background: var(--glass-overlay);
+    border: 1px solid var(--glass-line);
+    border-radius: 2rem;
 }
 
 :host ::ng-deep .media-detail-panel-carousel .p-carousel-indicator-list::-webkit-scrollbar,
@@ -377,11 +469,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     width: 100%;
     min-width: 0;
     max-width: 100%;
-    padding: 0.7rem;
+    padding: 0.7rem 0.9rem 1rem;
     display: flex;
     flex-direction: row;
     gap: 0.5rem;
-    background-color: rgba(0, 0, 0, 0.2);
+    align-items: center;
     overflow-x: auto;
     white-space: nowrap;
     scrollbar-width: none;
@@ -407,116 +499,84 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 .media-detail-tabs-scroll-wrapper {
     width: 100%;
-    overflow-x: auto;
-    white-space: nowrap;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-    padding-bottom: 0.2rem;
-    margin: 1rem 0;
-}
-
-.media-detail-tabs-scroll-wrapper::-webkit-scrollbar {
-    display: none;
+    margin: 1rem 0 0.5rem;
 }
 
 :host ::ng-deep .p-image {
-    border-radius: var(--border--radius);
+    border-radius: inherit;
     overflow: hidden;
     display: inline-flex;
 }
 
-:host ::ng-deep .p-tablist-tab-list {
-    display: flex;
-    gap: 0.25rem;
-
-    background-color: rgba(0, 0, 0, 0.3) !important;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid #9ca3af !important;
-
-    border-radius: 100px !important;
-    padding: 0.3rem !important;
-}
-
-:host ::ng-deep .p-tablist-tab-list::-webkit-scrollbar {
-    display: none;
-}
-
-:host ::ng-deep .p-tablist-ink-bar {
-    display: none !important;
-}
-
-:host ::ng-deep .p-tab {
-    border: none !important;
-    background: transparent !important;
-    border-radius: 25px !important;
-    padding: 0.6rem 1.2rem !important;
-    color: rgba(255, 255, 255, 0.6) !important;
-    transition: all 0.3s ease;
-
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-:host ::ng-deep .p-tab:not(.p-tab-active):hover {
-    background-color: rgba(255, 255, 255, 0.1) !important;
-    color: white !important;
-}
-
-:host ::ng-deep .p-tab-active {
-    background-color: var(--link--color) !important;
-    color: white !important;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3) !important;
-}
-
-:host ::ng-deep .p-tablist-active-bar,
-:host ::ng-deep .p-tablist-ink-bar {
-    display: none !important;
-}
-
-@media (min-width: 850px) {
-    .media-detail-title {
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-
-        flex: 1;
-        min-width: 0;
-    }
-
-    .media-detail-meta-content-container {
-        height: auto;
-    }
-}
-
-@media (min-width: 1200px) {
-    .media-detail-container {
-        height: 525px;
-    }
-    .media-detail-backdrop {
-        position: absolute;
-        z-index: -1;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 720px;
-
-        background-image: var(--bg-image);
-        background-size: cover;
-        background-position: center top;
-        background-repeat: no-repeat;
-
-        opacity: 0.95;
-
-        mask-image: linear-gradient(to bottom, black 0%, transparent 80%);
-        -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 80%);
-
-        pointer-events: none;
-    }
+@media (width < 1200px) {
     .media-detail-meta-container {
-        height: 400px;
+        gap: 1rem;
+    }
+
+    .media-detail-meta-poster {
+        width: min(100%, clamp(180px, 30svh, 267px));
+    }
+
+    .media-detail-backdrop {
+        height: clamp(24rem, 75svh, 40rem);
+        background-position: center;
+        mask-image: linear-gradient(black, transparent 95%);
+        background-image: linear-gradient(rgb(3 18 23 / 55%), rgb(3 26 29 / 30%)), var(--mobile-bg-image);
+    }
+
+    .media-detail-description {
+        max-height: 36svh;
+        overflow-wrap: anywhere;
+    }
+
+    .media-detail-poster-rating-summary {
+        flex-wrap: wrap;
+    }
+
+    .media-detail-info-value {
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (max-width: 850px) {
+    .media-detail-header {
+        gap: 0.5rem;
+        padding-inline: 0.875rem;
+    }
+
+    .media-detail-title,
+    .title-measure {
+        font-size: 1.2rem;
+    }
+}
+
+@media (max-width: 560px) {
+    .media-detail-title:has([aria-expanded="true"]) {
+        grid-column: 1 / -1;
+    }
+
+    .media-detail-title:has([aria-expanded="true"]) + .media-detail-title-actions {
+        grid-row: 2;
+    }
+}
+
+@media (width > 850px) {
+    .title-text {
+        flex: 1;
+    }
+
+    .title-toggle[aria-expanded="true"] .title-text {
+        overflow: visible;
+    }
+
+    .media-detail-panel-carousel,
+    .media-detail-bar-container {
+        --glass-filter: var(--glass-backdrop-filter);
+        text-shadow: 0 1px 3px rgb(0 0 0 / 80%);
+    }
+
+    .media-detail-meta-container {
+        align-items: flex-start;
         flex-direction: row;
         gap: 1rem;
     }
@@ -526,14 +586,19 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
 
     .media-detail-meta-content-container {
-        height: 100%;
-        min-height: 0;
+        min-height: 400px;
         display: flex;
         flex-direction: column;
         gap: 1rem;
     }
 
+    :host ::ng-deep .media-detail-panel-slide .p-panel-content-container {
+        overflow-y: auto;
+        scrollbar-width: thin;
+    }
+
     .media-detail-panel-carousel {
+        flex-direction: column;
         flex: 1 1 auto;
         min-height: 0;
         display: flex;
@@ -541,9 +606,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
     .media-detail-panel-carousel > p-carousel {
         display: flex;
-        flex: 1 1 auto;
+        /* Reserve room for the description even when the heading spans many lines. */
+        flex: 1 0 8rem;
         min-width: 0;
-        min-height: 0;
+        height: 0;
     }
 
     :host ::ng-deep .media-detail-panel-carousel .p-carousel-content-container,
@@ -586,6 +652,5 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     align-items: flex-start;
     gap: 1rem;
     padding: 1.5rem;
-    border: 1px solid var(--p-content-border-color);
-    border-radius: var(--border--radius, 0.6rem);
+    margin-block: 1rem;
 }

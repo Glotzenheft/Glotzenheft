@@ -146,17 +146,6 @@ textarea {
     height: clamp(0.9rem, 4vw, 1.25rem);
 }
 
-.form-footer {
-    position: sticky;
-    bottom: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    padding: 1rem 0;
-    border-top: 1px solid var(--p-content-border-color);
-    background: var(--p-dialog-background, var(--p-content-background));
-    z-index: 1;
-}
 
 .form-actions {
     display: flex;

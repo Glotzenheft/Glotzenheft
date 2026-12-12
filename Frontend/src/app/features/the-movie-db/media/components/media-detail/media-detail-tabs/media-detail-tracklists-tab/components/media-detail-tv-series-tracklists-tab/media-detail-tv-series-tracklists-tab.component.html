@@ -33,7 +33,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     @if (panels().length) {
         <p-accordion [value]="activeSeasonId()" (valueChange)="onSeasonChange($event)">
             @for (panel of panels(); track panel.season.id) {
-                <p-accordion-panel [value]="panel.season.id">
+                <p-accordion-panel class="glass-card" [value]="panel.season.id">
                     <p-accordion-header>{{
                         panel.season.name || 'Staffel ' + panel.season.seasonNumber
                     }}</p-accordion-header>
@@ -67,7 +67,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                 }
                                 @if (panel.tracklist; as tracklist) {
                                     <div class="season-poster-tracklist-wrapper">
-                                        <div class="season-poster-tracklist">
+                                        <div class="season-poster-tracklist glass-card">
                                             <span class="season-poster-rating">
                                                 <i class="pi pi-star-fill" aria-hidden="true"></i>
                                                 <span aria-label="Tracklistenbewertung">{{
@@ -88,7 +88,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                 }
                             </div>
                             <div class="season-page-season-meta">
-                                <div class="season-panel-carousel">
+                                <div class="season-panel-carousel glass-card">
                                     <p-carousel
                                         [value]="metadataPages"
                                         [numVisible]="1"
@@ -251,7 +251,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                 />
                             </div>
                         }
-                        <div class="season-page-action-bar">
+                        <div class="season-page-action-bar glass-button">
                             @if (panel.tracklist; as tracklist) {
                                 <p-splitbutton
                                     #tracklistActions
@@ -325,7 +325,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                                 </a>
                                             }
                                         </div>
-                                        <div class="tag-toolbar">
+                                        <div class="tag-toolbar glass-button">
                                             <p-button
                                                 icon="pi pi-copy"
                                                 [rounded]="true"
@@ -361,7 +361,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                         }
                         <div class="episodeDIVWrapper">
                             @for (row of panel.episodes; track row.episode.id) {
-                                <div class="episodeDIV" [class.episodeInTracklistDIV]="!!row.sighting">
+                                <div class="episodeDIV glass-button" [class.episodeInTracklistDIV]="!!row.sighting">
                                     <button
                                         type="button"
                                         class="episode-title-container"
@@ -411,7 +411,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         <p role="status">Für diese Serie sind noch keine Staffeln vorhanden.</p>
     }
     @if (unavailableTracklistEntries().length) {
-        <p-panel header="Bei TMDB fehlende Einträge">
+        <p-panel class="glass-card" header="Bei TMDB fehlende Einträge">
             @for (entry of unavailableTracklistEntries(); track entry.tracklist.id) {
                 <h3>{{ entry.tracklist.tracklistName }}</h3>
                 <p>
@@ -434,7 +434,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 @if (selection(); as current) {
     <div class="selection-clearance"></div>
-    <app-episode-selection-toolbar
+    <app-episode-selection-toolbar class="glass-toolbar"
         [mode]="current.mode"
         [count]="selectedEligible().length"
         [total]="eligibleIds().length"
@@ -447,10 +447,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         (reload)="reloadSelection()"
     />
 }
-<p-confirmdialog key="season-episode-selection" appendTo="body" [style]="{ width: 'min(30rem, 94vw)' }" />
+<p-confirmdialog styleClass="glass-dialog" key="season-episode-selection" appendTo="body" [style]="{ width: 'min(30rem, 94vw)' }" />
 
 @if (episodeDetails(); as details) {
-    <p-dialog
+    <p-dialog styleClass="glass-dialog"
         [visible]="true"
         (visibleChange)="onEpisodeDetailsVisibilityChange($event)"
         [header]="'E' + details.episode.episodeNumber.toString().padStart(2, '0') + ': ' + details.episode.name"
