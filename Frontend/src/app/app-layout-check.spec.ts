@@ -25,7 +25,7 @@ import { AppComponent } from './app.component';
 import { MediaDetailComponent } from './features/the-movie-db/media/components/media-detail/media-detail.component';
 import { MediaDetailService } from './features/the-movie-db/media/services/media-detail.service';
 import { provideOptimus } from '@openng/optimus-ui/config';
-import Aura from '@openng/optimus-ui-themes/aura';
+import { glassPreset } from './core/layout/glass-preset';
 import { MEDIA_DETAIL_ROUTES } from './features/the-movie-db/media/components/media-detail/media-detail.routes';
 import {
     createMediaDetailResponse,
@@ -39,7 +39,7 @@ async function renderMovie(media: ReturnType<typeof createMediaDetailResponse>) 
         imports: [AppComponent],
         providers: [
             ...provideAppTesting(),
-            provideOptimus({ theme: { preset: Aura } }),
+            provideOptimus({ theme: { preset: glassPreset } }),
             provideRouter(
                 [{ path: 'media/:mediaType/:mediaId', component: MediaDetailComponent }],
                 withComponentInputBinding(),
@@ -112,7 +112,7 @@ it('keeps long season details and mobile tabs scrollable within the page', async
         imports: [AppComponent],
         providers: [
             ...provideAppTesting(),
-            provideOptimus({ theme: { preset: Aura } }),
+            provideOptimus({ theme: { preset: glassPreset } }),
             provideRouter(
                 [{ path: 'media/:mediaType/:mediaId', children: MEDIA_DETAIL_ROUTES }],
                 withComponentInputBinding(),
