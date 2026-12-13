@@ -18,6 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import {inject, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {TracklistTagLightResponseDto} from '../models/response/tracklist-tag-light-response.dto';
+import {TracklistTagOverviewResponseDto} from '../models/response/tracklist-tag-overview-response.dto';
 import {Observable} from 'rxjs';
 import {TracklistTagResponseDto} from '../models/response/tracklist-tag-response.dto';
 import {CreateTracklistTagRequestDto} from '../models/request/create-tracklist-tag-request.dto';
@@ -32,6 +33,10 @@ export class TracklistTagService {
 
     getTag(tagId: number):Observable<TracklistTagLightResponseDto> {
         return this.http.get<TracklistTagLightResponseDto>(`${this.baseUrl}/${tagId}`);
+    }
+
+    getTagOverview(): Observable<TracklistTagOverviewResponseDto> {
+        return this.http.get<TracklistTagOverviewResponseDto>(`${this.baseUrl}/overview`);
     }
 
     getAllTags(): Observable<TracklistTagLightResponseDto[]> {

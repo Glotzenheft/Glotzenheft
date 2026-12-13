@@ -15,7 +15,10 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import {
+    afterRenderEffect, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed,
+    effect, ElementRef, inject, OnInit, signal, viewChild
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 
@@ -23,16 +26,22 @@ import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { Button } from '@openng/optimus-ui/button';
 
 import { TracklistTagService } from '../../services/tracklist-tag.service';
-import { TracklistTagLightResponseDto } from '../../models/response/tracklist-tag-light-response.dto';
+import { FormsModule } from '@angular/forms';
+import { InputText } from '@openng/optimus-ui/inputtext';
+import { DialogModule } from '@openng/optimus-ui/dialog';
+import { accountStorageKey, TAG_OVERVIEW_PREFIX } from '../../../../../../core/constants/device-preferences';
+import { MultiSelect } from '@openng/optimus-ui/multiselect';
+import { Select } from '@openng/optimus-ui/select';
+import { TRACKLIST_TAG_TYPE_OPTIONS } from '../../models/constants/tracklist-tag-type.constants';
+import { TracklistTagOverviewResponseDto } from '../../models/response/tracklist-tag-overview-response.dto';
 import { TracklistTagType } from '../../models/tracklist-tag-type.enum';
 import { TracklistTagTypeLabelPipe } from '../../../../../../shared/pipes/tracklist-tags/tracklist-tag-type-label.pipe';
 import { TracklistTagFormDialogComponent } from '../tracklist-tag-form-dialog/tracklist-tag-form-dialog.component';
 import { Tooltip } from '@openng/optimus-ui/tooltip';
 import { TRACKLIST_TAG_URLS } from '../../../../../../core/constants/urls.constants';
 
-interface TagGroup {
-    type: TracklistTagType;
-    tags: TracklistTagLightResponseDto[];
+function normalizeTagName(name: string): string {
+    return name.normalize('NFD').toLowerCase().replace(/[\p{M}\s]/gu, '').replaceAll('ß', 'ss');
 }
 
 @Component({
@@ -40,7 +49,7 @@ interface TagGroup {
     selector: 'app-tracklist-tag-overview',
     standalone: true,
     imports: [
-        CommonModule,
+        CommonModule, FormsModule, InputText, Select, MultiSelect, DialogModule,
         RouterModule,
         TracklistTagTypeLabelPipe,
         Button,
@@ -55,8 +64,131 @@ export class TracklistTagOverviewComponent implements OnInit {
     private dialogService: DialogService = inject(DialogService);
     readonly getTagDetailUrl = TRACKLIST_TAG_URLS.detail;
 
-    groupedTags = signal<TagGroup[]>([]);
-    isLoading = signal<boolean>(true);
+    readonly overview = signal<TracklistTagOverviewResponseDto | null>(null);
+    readonly isLoading = signal(true);
+    private readonly changes = inject(ChangeDetectorRef);
+    private readonly grid = viewChild<ElementRef<HTMLElement>>('grid');
+    readonly previewLimit = signal(2);
+    readonly expanded = signal(new Set<TracklistTagType>());
+    readonly descending = signal(false);
+    readonly searching = signal(false);
+    readonly filtersOpen = signal(false);
+    readonly search = signal('');
+    readonly selectedCategories = signal<TracklistTagType[]>([]);
+    readonly spoiler = signal<boolean | null>(null);
+    readonly adult = signal<boolean | null>(null);
+    readonly hasFilters = computed(() => this.selectedCategories().length > 0 || this.spoiler() != null || this.adult() != null);
+    readonly spoilerOptions = [
+        { label: 'Nur Spoiler', value: true },
+        { label: 'Ohne Spoiler', value: false }
+    ];
+    readonly adultOptions = [
+        { label: 'Nur 18+', value: true },
+        { label: 'Ohne 18+', value: false }
+    ];
+
+    readonly categories = computed(() => TRACKLIST_TAG_TYPE_OPTIONS.map(({ label, value }) => ({
+        label: `${label} (${this.overview()?.countsByType[value] ?? 0})`, value
+    })));
+
+    constructor() {
+        const key = accountStorageKey(TAG_OVERVIEW_PREFIX);
+        if (key) this.syncPreferences(key);
+
+        // All categories share the same auto-fill grid. Measure its actual column count.
+        afterRenderEffect(onCleanup => {
+            const grid = this.grid()?.nativeElement;
+            if (!grid) return;
+
+            const observer = new ResizeObserver(() => {
+                const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+                this.previewLimit.set(2 * columns);
+            });
+            observer.observe(grid);
+            onCleanup(() => observer.disconnect());
+        });
+    }
+
+    private syncPreferences(key: string): void {
+        try {
+            const saved = JSON.parse(localStorage.getItem(key) ?? '{}');
+            if (Array.isArray(saved?.categories)) {
+                this.selectedCategories.set(Object.values(TracklistTagType).filter(type => saved.categories.includes(type)));
+            }
+            if (typeof saved?.spoiler === 'boolean') this.spoiler.set(saved.spoiler);
+            if (typeof saved?.adult === 'boolean') this.adult.set(saved.adult);
+            this.descending.set(saved?.descending === true);
+        } catch {
+            // Keep defaults if preferences are unavailable or invalid.
+        }
+
+        effect(() => {
+            const preferences = {
+                categories: this.selectedCategories(),
+                spoiler: this.spoiler(),
+                adult: this.adult(),
+                descending: this.descending()
+            };
+            try {
+                localStorage.setItem(key, JSON.stringify(preferences));
+            } catch {
+                // Filters still work if storage is blocked or full.
+            }
+        });
+    }
+
+    toggleGroup(type: TracklistTagType): void {
+        const expanded = new Set(this.expanded());
+        if (expanded.has(type)) expanded.delete(type);
+        else expanded.add(type);
+        this.expanded.set(expanded);
+    }
+
+    toggleSearch(open: boolean, focusTarget: HTMLElement): void {
+        if (!open) this.search.set('');
+        this.searching.set(open);
+        this.changes.detectChanges();
+        focusTarget.focus({ preventScroll: true });
+    }
+
+    private readonly groups = computed(() => {
+        const overview = this.overview();
+        if (!overview) return [];
+
+        return Object.values(TracklistTagType).map(type => ({
+            type,
+            tags: overview.tagsByType[type]
+                .map(tag => ({ ...tag, searchName: normalizeTagName(tag.tagName) }))
+                .sort((a, b) => a.tagName.localeCompare(b.tagName, 'de'))
+        }));
+    });
+
+    private readonly sortedGroups = computed(() => this.descending()
+        ? this.groups().map(({ type, tags }) => ({ type, tags: [...tags].reverse() }))
+        : this.groups());
+
+    readonly groupedTags = computed(() => {
+        const query = normalizeTagName(this.search());
+        const spoiler = this.spoiler();
+        const adult = this.adult();
+        const categories = this.selectedCategories();
+        const groups = this.sortedGroups().filter(group => !categories.length || categories.includes(group.type));
+        if (!query && spoiler == null && adult == null) return groups;
+
+        return groups.map(({ type, tags }) => ({
+            type,
+            tags: tags.filter(tag => tag.searchName.includes(query)
+                && (spoiler == null || tag.isSpoiler === spoiler)
+                && (adult == null || tag.isAdult === adult))
+        })).filter(group => group.tags.length > 0);
+    });
+
+    resetFilters(): void {
+        this.search.set('');
+        this.selectedCategories.set([]);
+        this.spoiler.set(null);
+        this.adult.set(null);
+    }
 
     ngOnInit(): void {
         this.loadTags();
@@ -64,27 +196,12 @@ export class TracklistTagOverviewComponent implements OnInit {
 
     loadTags(): void {
         this.isLoading.set(true);
-        this.tracklistTagService.getAllTags().subscribe({
-            next: (tags) => {
-                this.groupedTags.set(this.buildFullTagGroups(tags));
+        this.tracklistTagService.getTagOverview().subscribe({
+            next: overview => {
+                this.overview.set(overview);
                 this.isLoading.set(false);
             },
             error: () => this.isLoading.set(false)
-        });
-    }
-
-    private buildFullTagGroups(tagsFromServer: TracklistTagLightResponseDto[]): TagGroup[] {
-        const allTypes = Object.values(TracklistTagType);
-
-        return allTypes.map(type => {
-            const filteredTags = tagsFromServer
-                .filter(t => t.tracklistTagType === type)
-                .sort((a, b) => a.tagName.localeCompare(b.tagName));
-
-            return {
-                type: type as TracklistTagType,
-                tags: filteredTags
-            };
         });
     }
 

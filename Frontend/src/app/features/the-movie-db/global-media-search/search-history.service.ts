@@ -16,24 +16,15 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { Injectable } from '@angular/core';
-import { SEARCH_HISTORY_PREFIX } from '../../../core/constants/device-preferences';
-import { KEY_LOCAL_STORAGE_LAST_AUTH_TOKEN } from '../../../shared/variables/local-storage-keys';
+import { accountStorageKey, SEARCH_HISTORY_PREFIX } from '../../../core/constants/device-preferences';
 
 const limit = 10;
 
 @Injectable()
 export class SearchHistoryService {
-    // The subject only namespaces local data. Authentication stays on the server.
-    private key(): string | null {
-        const payload = localStorage.getItem(KEY_LOCAL_STORAGE_LAST_AUTH_TOKEN)?.split('.')[1];
-        if (!payload) return null;
-        const { sub } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
-        return Number.isSafeInteger(sub) && sub > 0 ? SEARCH_HISTORY_PREFIX + sub : null;
-    }
-
     read(): string[] {
         try {
-            const key = this.key();
+            const key = accountStorageKey(SEARCH_HISTORY_PREFIX);
             const data: unknown = key && JSON.parse(localStorage.getItem(key) ?? '[]');
             return Array.isArray(data)
                 ? data.filter((term): term is string => typeof term === 'string' && !!term.trim()).slice(0, limit)
@@ -58,7 +49,7 @@ export class SearchHistoryService {
 
     private save(terms: string[]): void {
         try {
-            const key = this.key();
+            const key = accountStorageKey(SEARCH_HISTORY_PREFIX);
             if (!key) return;
             if (terms.length) localStorage.setItem(key, JSON.stringify(terms));
             else localStorage.removeItem(key);
