@@ -93,6 +93,18 @@ class TracklistTagController extends AbstractController
 
     #[IsAuthenticated]
     #[Route(
+        path: '/api/tags/overview',
+        name: 'get_tracklist_tag_overview',
+        methods: ['GET'],
+        stateless: true,
+    )]
+    public function getTagOverviewEndpoint(User $user): JsonResponse
+    {
+        return $this->json($this->tracklistTagService->getTagOverview($user));
+    }
+
+    #[IsAuthenticated]
+    #[Route(
         path: '/api/tags/{tagId}/tracklists',
         name: 'get_tracklist_tag_with_tracklists',
         requirements: ['tagId' => '\d+'],
