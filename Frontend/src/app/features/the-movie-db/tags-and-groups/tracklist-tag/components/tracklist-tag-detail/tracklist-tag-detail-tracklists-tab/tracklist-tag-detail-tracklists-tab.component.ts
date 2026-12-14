@@ -47,7 +47,7 @@ import {MultiSelect} from '@openng/optimus-ui/multiselect';
 import {MEDIA_DETAILS_URLS} from '../../../../../../../core/constants/urls.constants';
 
 @Component({
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'app-tracklist-tag-detail-tracklists-tab',
     standalone: true,
     providers: [ConfirmationService],
@@ -107,6 +107,13 @@ export class TracklistTagDetailTracklistsTabComponent {
         { label: 'Enddatum', value: 'tracklistFinishDateTime' },
     ];
 
+    private readonly scores = Array.from({ length: 10 }, (_, index) => String(10 - index));
+
+    readonly filterPassThrough = {
+        hiddenInput: { readonly: true, inputmode: 'none' },
+        list: { class: 'tag-tracklist-filters' },
+    };
+
     public groupedFilters = [
         {
             label: 'Status',
@@ -128,6 +135,10 @@ export class TracklistTagDetailTracklistsTabComponent {
                 { label: 'Bewertet', value: 'rated' },
                 { label: 'Nicht bewertet', value: 'unrated' },
             ]
+        },
+        {
+            label: 'Sterne',
+            items: this.scores.map(value => ({ label: value + ' ★', value }))
         }
     ];
 
@@ -154,7 +165,7 @@ export class TracklistTagDetailTracklistsTabComponent {
                 const matchStatus = !statuses.length || (t.tracklistStatus && statuses.includes(t.tracklistStatus));
                 const matchMediaType = !mediaTypes.length || (t.mediaType && mediaTypes.includes(t.mediaType));
                 const matchRating = !ratings.length ||
-                    (ratings.includes('rated') && t.tracklistRating !== null) ||
+                    (t.tracklistRating !== null && (ratings.includes('rated') || ratings.includes(String(t.tracklistRating)))) ||
                     (ratings.includes('unrated') && t.tracklistRating === null);
 
                 return matchSearch && matchStatus && matchMediaType && matchRating;
@@ -231,7 +242,14 @@ export class TracklistTagDetailTracklistsTabComponent {
     public onFilterChange(values: string[]): void {
         const types = values.filter(v => Object.values(MediaType).includes(v as MediaType)) as MediaType[];
         const statuses = values.filter(v => Object.values(TracklistStatusEnum).includes(v as TracklistStatusEnum)) as TracklistStatusEnum[];
-        const ratings = values.filter(v => ['rated', 'unrated'].includes(v));
+        const ratings: string[] = values.filter(v => v === 'unrated');
+        const scores = values.filter(v => this.scores.includes(v));
+        // A newly selected score replaces "Bewertet" and vice versa.
+        if (values.includes('rated') && (!scores.length || !this.selectedRatings().includes('rated'))) {
+            ratings.push('rated');
+        } else {
+            ratings.push(...scores);
+        }
 
         this.selectedMediaTypes.set(types);
         this.selectedStatuses.set(statuses);

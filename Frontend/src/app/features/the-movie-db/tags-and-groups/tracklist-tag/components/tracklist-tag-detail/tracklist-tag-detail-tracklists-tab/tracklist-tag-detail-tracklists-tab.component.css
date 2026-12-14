@@ -147,32 +147,29 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     background: var(--glass-hover);
 }
 
-::ng-deep .tracklist-tag-detail-tracklists-tab-filter-panel .p-multiselect-list-container {
-    max-height: none !important;
-}
-
-::ng-deep .tracklist-tag-detail-tracklists-tab-filter-panel .p-multiselect-list {
+::ng-deep .tracklist-tag-detail-tracklists-tab-filter-panel .tag-tracklist-filters {
+    display: block;
+    box-sizing: border-box;
     column-count: 2;
-    column-gap: 1.5rem;
-    min-width: 400px;
-    display: block !important;
+    column-gap: 0.5rem;
+    width: min(25rem, 94vw);
 }
 
-::ng-deep .tracklist-tag-detail-tracklists-tab-filter-panel .p-multiselect-list > :nth-child(8) {
+::ng-deep .tag-tracklist-filters > li {
+    break-inside: avoid;
+}
+
+::ng-deep .tag-tracklist-filters > :nth-child(4 of .p-multiselect-option-group) {
     break-before: column;
     -webkit-column-break-before: always;
 }
 
-::ng-deep .tracklist-tag-detail-tracklists-tab-filter-panel p-multiselect-item-group,
-::ng-deep .tracklist-tag-detail-tracklists-tab-filter-panel .p-multiselect-option-group {
-    break-inside: avoid;
-    margin-top: 0;
-    display: block;
-}
-
-::ng-deep .tracklist-tag-detail-tracklists-tab-filter-panel p-multiselect-item {
-    break-inside: avoid;
-    display: block;
+@media (max-width: 430px) {
+    ::ng-deep .tag-tracklist-filters > li {
+        padding-inline: 0.35rem;
+        font-size: 0.85rem;
+        white-space: normal;
+    }
 }
 
 .tracklist-tag-detail-tracklist-card-title {

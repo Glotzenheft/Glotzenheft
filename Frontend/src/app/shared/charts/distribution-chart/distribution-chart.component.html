@@ -4,7 +4,7 @@
             @if (ready()) {
                 <div echarts class="plot" [options]="options()" aria-hidden="true"
                     (chartMouseOver)="active.set(entries()[$event.dataIndex])"
-                    (chartClick)="active.set(entries()[$event.dataIndex])"
+                    (chartClick)="activate(entries()[$event.dataIndex], 'segment')"
                     (chartMouseOut)="active.set(null)" (chartGlobalOut)="active.set(null)"></div>
             }
             <div class="center">
@@ -19,11 +19,12 @@
             </div>
         </div>
         <ul>
-            @for (item of entries(); track item.name) {
+            @for (item of entries(); track item.key) {
                 <li>
                     <button type="button" [class.active]="item === selected()"
+                        [attr.aria-pressed]="pressedKeys().includes(item.key)"
                         (mouseenter)="active.set(item)" (mouseleave)="active.set(null)"
-                        (focus)="active.set(item)" (blur)="active.set(null)" (click)="active.set(item)">
+                        (focus)="active.set(item)" (blur)="active.set(null)" (click)="activate(item, 'legend')">
                         <i [style.background-color]="item.color"></i>
                         <span>{{ item.name }}</span>
                         <strong>{{ item.value }}</strong>

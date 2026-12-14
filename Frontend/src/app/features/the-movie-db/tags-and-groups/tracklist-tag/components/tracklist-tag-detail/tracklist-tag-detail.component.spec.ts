@@ -21,7 +21,8 @@ import { DialogService, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialo
 import { vi } from 'vitest';
 import { provideOptimus } from '@openng/optimus-ui/config';
 import { glassPreset } from '../../../../../../core/layout/glass-preset';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TracklistTagDetailTracklistsTabComponent } from './tracklist-tag-detail-tracklists-tab/tracklist-tag-detail-tracklists-tab.component';
 import { TracklistFormDialogComponent } from '../../../../tracklists/tracklist/components/tracklist-form-dialog/tracklist-form-dialog.component';
@@ -103,7 +104,7 @@ describe('TracklistTagDetailComponent', () => {
     expect(component.ratingEntries().length).toBe(2);
     const host: HTMLElement = fixture.nativeElement;
     const legend = host.querySelector<HTMLButtonElement>('app-distribution-chart button')!;
-    legend.click();
+    legend.dispatchEvent(new Event('mouseenter'));
     fixture.detectChanges();
     expect(host.querySelector('.center')?.textContent).toContain('Am glotzen');
     expect(component.averageRating()).toBe('8,5');
@@ -182,6 +183,120 @@ describe('Tag detail card actions', () => {
     const host = harness.routeNativeElement!;
     return { harness, http, host };
   }
+
+  it('combines chart and metric filters in the URL and clears them without reloading', async () => {
+    const { harness, host, http } = await setup();
+    const router = TestBed.inject(Router);
+    const params = () => router.parseUrl(router.url).queryParams;
+    const settle = async () => {
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+    };
+    const metrics = host.querySelectorAll<HTMLButtonElement>('.metrics button');
+    const scores = host.querySelectorAll<HTMLButtonElement>('section:nth-child(2) app-distribution-chart button');
+    const status = harness.routeDebugElement!.queryAll(By.css('.plot'))[0];
+    status.triggerEventHandler('chartClick', { dataIndex: 1 });
+    await settle();
+    expect(params()).toEqual({status: 'completed'});
+    expect(metrics[1].getAttribute('aria-pressed')).toBe('true');
+    expect(host.querySelectorAll('p-card')).toHaveLength(1);
+    scores[0].click();
+    await settle();
+    expect(params()).toEqual({status: 'completed', rating: '9'});
+    expect(scores[0].getAttribute('aria-pressed')).toBe('true');
+    expect(host.querySelector('p-card a')!.textContent).toContain('Kurz');
+    metrics[1].click();
+    await settle();
+    expect(params()).toEqual({rating: '9'});
+    scores[0].click();
+    await settle();
+    expect(params()).toEqual({});
+    expect(host.querySelectorAll('p-card')).toHaveLength(2);
+    scores[1].click();
+    await settle();
+    expect(params()).toEqual({rating: 'unrated'});
+    expect(host.querySelector('p-card a')!.textContent).toContain('Ein sehr langer');
+    metrics[2].click();
+    await settle();
+    expect(params()).toEqual({rating: 'rated'});
+    expect(host.querySelector('p-card a')!.textContent).toContain('Kurz');
+    metrics[0].click();
+    await settle();
+    expect(params()).toEqual({});
+    http.verify();
+  });
+
+  it('toggles legend entries independently and isolates a segment even when already selected', async () => {
+    const { harness, host } = await setup();
+    const router = TestBed.inject(Router);
+    const params = () => router.parseUrl(router.url).queryParams;
+    const legends = Array.from(host.querySelectorAll('app-distribution-chart'),
+      chart => chart.querySelectorAll<HTMLButtonElement>('button'));
+    const plots = harness.routeDebugElement!.queryAll(By.css('.plot'));
+    const settle = async () => {
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+    };
+    for (const legend of legends) {
+      for (const button of legend) {
+        button.click();
+        await settle();
+        expect(button.getAttribute('aria-pressed')).toBe('true');
+      }
+    }
+    expect(params()).toEqual({status: 'watching,completed', rating: '9,unrated'});
+    expect(host.querySelectorAll('p-card')).toHaveLength(2);
+    plots[0].triggerEventHandler('chartClick', { dataIndex: 1 });
+    await settle();
+    expect(params()).toEqual({status: 'completed', rating: '9,unrated'});
+    plots[1].triggerEventHandler('chartClick', { dataIndex: 0 });
+    await settle();
+    expect(params()).toEqual({status: 'completed', rating: '9'});
+    expect(host.querySelectorAll('p-card')).toHaveLength(1);
+    plots[1].triggerEventHandler('chartClick', { dataIndex: 0 });
+    await settle();
+    expect(params()).toEqual({status: 'completed'});
+  });
+
+  it.each([320, 1130])('keeps only scores on the right and focuses a read-only input at %i px', async width => {
+    const { host, harness } = await setup(width);
+    const filter = host.querySelector<HTMLElement>('p-multiselect')!;
+    filter.click();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    const input = filter.querySelector<HTMLInputElement>('input[role="combobox"]')!;
+    expect(input.readOnly).toBe(true);
+    expect(input.inputMode).toBe('none');
+    const list = document.querySelector<HTMLElement>('.tag-tracklist-filters')!;
+    const items = Array.from(list.children);
+    const x = (label: string) => items.find(el => el.textContent?.trim() === label)!.getBoundingClientRect().left;
+    expect(x('Medientyp')).toBe(x('Status'));
+    expect(x('Bewertet')).toBe(x('Film'));
+    expect(x('Nicht bewertet')).toBe(x('Film'));
+    expect(x('10 ★')).toBeGreaterThan(x('Film'));
+    expect(x('1 ★')).toBe(x('10 ★'));
+    expect(list.getBoundingClientRect().left).toBeGreaterThanOrEqual(0);
+    expect(list.getBoundingClientRect().right).toBeLessThanOrEqual(width);
+    const score = items.find(el => el.textContent?.trim() === '9 ★') as HTMLElement;
+    score.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(host.querySelectorAll('p-card')).toHaveLength(1);
+    expect(host.querySelector('section:nth-child(2) button[aria-pressed="true"]')?.textContent).toContain('9 ★');
+  });
+
+  it('restores a specific score from the URL and preserves search and sorting', async () => {
+    const { harness, host } = await setup();
+    await harness.navigateByUrl('/tags/7/tracklists?rating=8&search=Kurz&sortOrder=desc');
+    harness.detectChanges();
+    expect(host.querySelectorAll('p-card')).toHaveLength(0);
+    host.querySelector<HTMLButtonElement>('section:nth-child(2) app-distribution-chart button')!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const router = TestBed.inject(Router);
+    expect(router.parseUrl(router.url).queryParams).toEqual({rating: '8,9', search: 'Kurz', sortOrder: 'desc'});
+    expect(host.querySelectorAll('p-card')).toHaveLength(1);
+  });
 
   it('aligns the posters and counts the search results, including when clearing with Escape', async () => {
     const { harness, host } = await setup();

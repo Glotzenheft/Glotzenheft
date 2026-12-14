@@ -113,12 +113,48 @@ export class TracklistTagDetailComponent implements OnChanges{
         return average == null ? '–' : this.decimal.format(average);
     });
 
+    readonly statuses = this.filterValues('status');
+    readonly ratings = this.filterValues('rating');
+
+    private filterValues(group: 'status' | 'rating') {
+        const value = toSignal(this.route.queryParamMap.pipe(map(params => params.get(group))), { requireSync: true });
+        return computed(() => value()?.split(',') ?? []);
+    }
+
+    toggleFilter(group: 'status' | 'rating', key: string, source: 'legend' | 'segment' | 'metric' = 'metric'): void {
+        const current = group === 'status' ? this.statuses() : this.ratings();
+        let next = [key];
+        if (current.includes(key) && (source !== 'segment' || current.length === 1)) {
+            next = current.filter(item => item !== key);
+        } else if (source === 'legend') {
+            // An exact score narrows the broad "rated" filter.
+            const keep = group === 'rating' && key !== 'unrated'
+                ? current.filter(item => item !== 'rated')
+                : current;
+            next = [...keep, key];
+        }
+        this.openTracklists({ [group]: next.join(',') || null });
+    }
+
+    showAllTracklists(): void {
+        this.openTracklists({ status: null, rating: null, mediaType: null, search: null });
+    }
+
+    private openTracklists(filters: Record<string, string | null>): void {
+        void this.router.navigate([this.paths.tracklists], {
+            relativeTo: this.route,
+            queryParams: filters,
+            queryParamsHandling: this.activeTab() === this.paths.tracklists ? 'merge' : '',
+        });
+    }
+
     readonly statusEntries = computed<DistributionEntry[]>(() => {
         const counts = this.statistics()?.statusDistribution;
         if (!counts) return [];
         return Object.values(TracklistStatusEnum)
             .filter(status => counts[status] > 0)
             .map(status => ({
+                key: status,
                 name: convertTracklistStatusIntoGerman(status),
                 value: counts[status],
                 color: TRACKLIST_STATUS_COLORS[status],
@@ -132,12 +168,13 @@ export class TracklistTagDetailComponent implements OnChanges{
             .filter(([, count]) => count > 0)
             .sort(([a], [b]) => Number(b) - Number(a))
             .map(([rating, value]) => ({
+                key: rating,
                 name: rating + ' ★',
                 value,
                 color: RATING_COLORS_PQ[rating],
             }));
         if (this.showUnratedTracklists() && stats.unratedTracklists) {
-            entries.push({name: 'Unbewertet', value: stats.unratedTracklists, color: RATING_COLORS_PQ['Keine']});
+            entries.push({key: 'unrated', name: 'Unbewertet', value: stats.unratedTracklists, color: RATING_COLORS_PQ['Keine']});
         }
         return entries;
     });

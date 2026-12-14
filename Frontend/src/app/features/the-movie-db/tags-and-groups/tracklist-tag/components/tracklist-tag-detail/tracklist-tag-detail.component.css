@@ -154,6 +154,28 @@ section {
     padding: clamp(0.85rem, 2cqi, 1.5rem);
     min-width: 0;
 }
+.metrics div {
+    position: relative;
+}
+.metrics button {
+    background: none;
+    color: inherit;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+}
+.metrics button::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+.metrics div:has(button:hover) {
+    background-color: var(--glass-hover);
+}
+.metrics div:has([aria-pressed="true"]) {
+    outline: 2px solid var(--p-primary-color);
+}
 dt {
     opacity: 0.85;
     overflow-wrap: anywhere;

@@ -57,6 +57,10 @@ button {
 button.active {
     background: var(--glass-hover);
 }
+button[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 1px var(--p-primary-color);
+    background: var(--glass-hover);
+}
 button i {
     width: 0.6rem;
     height: 0.6rem;

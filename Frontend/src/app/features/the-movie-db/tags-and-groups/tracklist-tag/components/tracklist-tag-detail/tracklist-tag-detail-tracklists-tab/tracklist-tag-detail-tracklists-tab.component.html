@@ -42,6 +42,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     <div class="toolbar-right">
         <p-multiSelect
             [options]="groupedFilters"
+            ariaLabel="Tracklisten filtern"
+            [pt]="filterPassThrough"
+            scrollHeight="min(75dvh, 36rem)"
             [ngModel]="selectedFilters()"
             (ngModelChange)="onFilterChange($event)"
             placeholder="Filtern..."

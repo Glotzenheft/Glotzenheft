@@ -20,12 +20,14 @@ import {
     Component,
     computed,
     input,
+    output,
     signal,
 } from '@angular/core';
 import type { PieSeriesOption } from 'echarts/charts';
 import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
 
 export interface DistributionEntry {
+    key: string;
     name: string;
     value: number;
     color: string;
@@ -43,6 +45,8 @@ export class DistributionChartComponent {
     readonly value = input.required<string>();
     readonly label = input.required<string>();
     readonly emptyText = input.required<string>();
+    readonly pressedKeys = input<string[]>([]);
+    readonly entryClick = output<{ key: string; source: 'legend' | 'segment' }>();
     readonly ready = signal(false);
     readonly active = signal<DistributionEntry | null>(null);
     readonly total = computed(() =>
@@ -52,11 +56,18 @@ export class DistributionChartComponent {
         const entry = this.active();
         return entry && this.entries().includes(entry) ? entry : null;
     });
+    activate(item: DistributionEntry, source: 'legend' | 'segment'): void {
+        this.active.set(item);
+        this.entryClick.emit({ key: item.key, source });
+    }
+
     readonly percent = new Intl.NumberFormat('de-DE', {
         style: 'percent',
         maximumFractionDigits: 1,
     });
     readonly options = computed(() => {
+        const keys = this.pressedKeys();
+        const hasSelection = this.entries().some(entry => keys.includes(entry.key));
         const series: PieSeriesOption = {
             type: 'pie',
             radius: ['69%', '92%'],
@@ -64,10 +75,13 @@ export class DistributionChartComponent {
             emphasis: { scaleSize: 4 },
             padAngle: this.entries().length > 1 ? 1 : 0,
             itemStyle: { borderRadius: 4 },
-            data: this.entries().map(({ name, value, color }) => ({
+            data: this.entries().map(({ key, name, value, color }) => ({
                 name,
                 value,
-                itemStyle: { color },
+                itemStyle: {
+                    color,
+                    opacity: hasSelection && !keys.includes(key) ? 0.42 : 1,
+                },
             })),
         };
         return {

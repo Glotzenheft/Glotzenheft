@@ -62,11 +62,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 <section class="glass-surface">
                     <h2>Status</h2>
                     <app-distribution-chart [entries]="statusEntries()" [value]="totalTracklists().toString()"
+                        [pressedKeys]="statuses()" (entryClick)="toggleFilter('status', $event.key, $event.source)"
                         label="Tracklisten" emptyText="Noch keine Tracklisten verknüpft." />
                 </section>
                 <section class="glass-surface">
                     <h2>Bewertungen</h2>
                     <app-distribution-chart [entries]="ratingEntries()" [value]="averageRating()"
+                        [pressedKeys]="ratings()" (entryClick)="toggleFilter('rating', $event.key, $event.source)"
                         label="Ø Bewertung" emptyText="Noch keine Bewertungen." />
                     @if (stats.unratedTracklists) {
                         <div class="rating-toggle">
@@ -78,10 +80,25 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 </section>
             </div>
             <dl class="metrics" aria-label="Kennzahlen">
-                <div class="glass-card"><dt>Tracklisten</dt><dd>{{ totalTracklists() }}</dd></div>
-                <div class="glass-card"><dt>Abgeschlossen</dt><dd>{{ stats.statusDistribution.completed }}</dd></div>
-                <div class="glass-card"><dt>Bewertet</dt><dd>{{ stats.ratedTracklists }}</dd></div>
-                <div class="glass-card"><dt>Ø Bewertung</dt><dd>{{ averageRating() }}</dd></div>
+                <div class="glass-card">
+                    <dt><button type="button" aria-label="Alle Tracklisten anzeigen und Filter zurücksetzen"
+                                (click)="showAllTracklists()">Tracklisten</button></dt>
+                    <dd>{{ totalTracklists() }}</dd>
+                </div>
+                <div class="glass-card">
+                    <dt><button type="button" [attr.aria-pressed]="statuses().includes('completed')"
+                                (click)="toggleFilter('status', 'completed')">Abgeschlossen</button></dt>
+                    <dd>{{ stats.statusDistribution.completed }}</dd>
+                </div>
+                <div class="glass-card">
+                    <dt><button type="button" [attr.aria-pressed]="ratings().includes('rated')"
+                                (click)="toggleFilter('rating', 'rated')">Bewertet</button></dt>
+                    <dd>{{ stats.ratedTracklists }}</dd>
+                </div>
+                <div class="glass-card">
+                    <dt>Ø Bewertung</dt>
+                    <dd>{{ averageRating() }}</dd>
+                </div>
             </dl>
         }
 
