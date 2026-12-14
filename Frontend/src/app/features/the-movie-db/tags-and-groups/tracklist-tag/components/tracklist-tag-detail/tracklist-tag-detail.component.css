@@ -16,153 +16,228 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 :host {
-    --tracklist-tag-detail-text-color: #333333;
-    --tracklist-tag-detail-text-secondary: #64748b;
-    --tracklist-tag-detail-surface-ground: #f8fafc;
-    --tracklist-tag-detail-surface-border: #e2e8f0;
-    --tracklist-tag-detail-surface-card: #ffffff;
-}
-
-.tracklist-tag-detail-container {
+    display: block;
+    min-width: 0;
     container-type: inline-size;
-    width: 100%;
+}
+.tracklist-tag-detail-container {
+    --glass-fill: var(--glass-tint);
     margin-bottom: 3rem;
 }
-
-.tracklist-tag-detail-content {
+.hero {
+    --accent: var(--tag-color, #95c7d9);
+    --glass-fill:
+        linear-gradient(
+            115deg,
+            color-mix(in srgb, var(--accent) 26%, transparent),
+            transparent 78%
+        ),
+        rgb(10 23 38 / 84%);
+    padding: 1rem clamp(1rem, 2cqi, 1.5rem);
+    border-color: color-mix(in srgb, var(--accent) 38%, var(--glass-line));
+}
+.tag-heading,
+.title,
+.dates,
+.rating-toggle {
     display: flex;
-    flex-direction: row;
     align-items: center;
-    justify-content: flex-start;
-    margin-bottom: 1.5rem;
-}
-
-.tracklist-tag-detail-content h1 {
-    margin: 0;
-    overflow-wrap: anywhere;
-}
-
-.tracklist-tag-detail-overview-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.5rem;
-    margin-bottom: 2rem;
-    align-items: center;
-}
-
-.tracklist-tag-detail-charts {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-    gap: 1rem;
-    justify-items: center;
-    max-width: 34rem;
-    margin-inline: auto;
-}
-
-.tracklist-tag-detail-info-section {
-    display: flex;
-    flex-direction: column;
-    max-height: 25rem;
-    min-width: 0;
-    background-color: var(--tracklist-tag-detail-surface-card);
-    border: 1px solid var(--tracklist-tag-detail-surface-border);
-    border-radius: 8px;
-    padding: 1rem;
-    box-sizing: border-box;
-}
-
-.tracklist-tag-detail-description {
-    flex: 1 1 auto;
-    overflow-y: auto;
-    margin-bottom: 1rem;
-    padding-right: 0.5rem;
-    color: var(--tracklist-tag-detail-text-color);
-    line-height: 1.6;
-}
-
-.tracklist-tag-detail-description p {
-    margin: 0;
-    overflow-wrap: anywhere;
-}
-
-.tracklist-tag-detail-no-description {
-    color: var(--tracklist-tag-detail-text-secondary) !important;
-    font-style: italic;
-}
-
-.tracklist-tag-detail-meta-data {
-    flex: 0 0 auto;
-    font-size: 0.85rem;
-    color: var(--tracklist-tag-detail-text-secondary);
-    border-top: 1px solid var(--tracklist-tag-detail-surface-border);
-    padding: 0.5rem 0;
-}
-
-.tracklist-tag-detail-meta-row {
-    margin-bottom: 0.25rem;
-}
-
-.tracklist-tag-detail-action-buttons {
-    flex: 0 0 auto;
-    display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
 }
-
-@container (min-width: 58rem) {
-    .tracklist-tag-detail-overview-grid {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    }
-    .tracklist-tag-detail-info-section {
-        min-height: 18rem;
-    }
-}
-
-.tracklist-tag-detail-chart-wrapper {
-    position: relative;
-    width: min(100%, 16rem);
+.title {
     min-width: 0;
-    aspect-ratio: 1;
 }
-
-.tracklist-tag-detail-chart-center-text {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+.back {
+    min-height: 2.75rem;
+    gap: 0.45rem;
+    padding-inline: 1rem;
+    box-sizing: border-box;
+    font-size: 0.9rem;
+    color: inherit;
+    text-decoration: none;
+}
+.mobile-actions {
+    display: none;
+    width: 2.75rem;
+    height: 2.75rem;
     justify-content: center;
-    width: 65%;
+    color: inherit;
+    cursor: pointer;
+}
+.tag-actions {
+    max-width: 100%;
+}
+:host ::ng-deep .tag-actions .p-button {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    box-shadow: none;
+    min-height: 2.35rem;
+}
+:host ::ng-deep .tag-actions .p-splitbutton-dropdown {
+    border-left: 1px solid var(--glass-edge);
+}
+.mobile-actions:enabled:hover,
+.back:hover,
+:host ::ng-deep .tag-actions .p-button:enabled:hover {
+    background-color: var(--glass-hover);
+}
+.more {
+    border: none;
+    background: none;
+    padding: 0.3rem 0;
+    color: inherit;
+    cursor: pointer;
+}
+.more:hover {
+    text-decoration: underline;
+}
+.category {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.8rem;
+    font-size: 0.85rem;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 9%);
+    border: 1px solid var(--glass-line);
+}
+.category::before {
+    content: "";
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 1px var(--glass-edge);
+}
+h1 {
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 0.2em 0.65em;
+    border-radius: 1em;
+    font-size: clamp(1.45rem, 2.6cqi, 2.1rem);
+    letter-spacing: -0.035em;
+    margin: 0;
+    line-height: 1.15;
     overflow-wrap: anywhere;
-    pointer-events: none;
-    text-align: center;
 }
-
-.tracklist-tag-detail-center-value {
-    font-size: 1.5rem;
+.hero p {
+    margin: 0.65rem 0 0;
+    max-width: 76ch;
+    line-height: 1.6;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+.dates,
+dt,
+.rating-toggle {
+    font-size: 0.85rem;
+}
+.dates {
+    margin-top: 0.55rem;
+    gap: 0.4rem 1.5rem;
+    opacity: 0.8;
+}
+.metrics,
+.tracklist-tag-detail-charts {
+    display: grid;
+    gap: 1rem;
+    margin: 1rem 0;
+}
+.metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-bottom: 1.5rem;
+}
+.metrics div,
+section {
+    padding: clamp(0.85rem, 2cqi, 1.5rem);
+    min-width: 0;
+}
+dt {
+    opacity: 0.85;
+    overflow-wrap: anywhere;
+}
+dd {
+    font-size: clamp(1.5rem, 3cqi, 2rem);
+    margin: 0.35rem 0 0;
     font-weight: 700;
-    line-height: 1.2;
 }
-
-.tracklist-tag-detail-center-label {
-    font-size: 0.9rem;
-    color: var(--tracklist-tag-detail-text-secondary);
-    margin-top: 0.25rem;
-    text-transform: capitalize;
+.tracklist-tag-detail-charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-
-.tracklist-tag-detail-rating-chart-toggle {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 0.6rem;
+h2 {
+    margin: 0 0 1rem;
+    font-size: 1.1rem;
+}
+.rating-toggle {
     margin-top: 1rem;
-    font-size: 0.9rem;
+    flex-wrap: nowrap;
 }
+@container (width > 45rem) {
+    .hero {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        column-gap: 0.75rem;
+    }
+    .tag-heading, .title, .dates {
+        display: contents;
+    }
+    h1 {
+        grid-area: 1 / 2;
+        justify-self: center;
+        text-align: center;
+    }
+    .tag-actions {
+        grid-area: 1 / 3;
+    }
+    .category, .created, .updated {
+        grid-row: 2;
+        margin-top: 0.4rem;
+    }
+    .category {
+        grid-column: 2;
+        justify-self: center;
+    }
+    .created, .updated {
+        opacity: 0.8;
+    }
+    .created {
+        grid-column: 1 / 3;
+        justify-self: start;
+    }
+    .updated {
+        grid-column: 3;
+        justify-self: end;
+    }
+    .hero p, .more {
+        grid-column: 1 / -1;
+        justify-self: start;
+    }
+}
+@container (max-width: 45rem) {
+    .tag-heading {
+        justify-content: space-between;
+    }
+    .tag-actions {
+        display: none;
+    }
+    .mobile-actions {
+        display: inline-flex;
+    }
+    .title {
+        flex-basis: 100%;
+        order: 1;
+    }
 
-@media (max-width: 768px) {
+    .metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.6rem;
+    }
+    .tracklist-tag-detail-charts {
+        grid-template-columns: minmax(0, 1fr);
+    }
     .tracklist-tag-detail-container {
         margin-bottom: 10rem;
     }

@@ -15,17 +15,17 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {CommonModule, NgOptimizedImage} from '@angular/common';
 import {TracklistTagDetailStateService} from '../../../services/tracklist-tag-detail-state.service';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {Card} from '@openng/optimus-ui/card';
-import {PrimeTemplate} from '@openng/optimus-ui/api';
+import {ConfirmationService, PrimeTemplate} from '@openng/optimus-ui/api';
+import {ConfirmDialog} from '@openng/optimus-ui/confirmdialog';
 
 import {Image} from '@openng/optimus-ui/image';
 import {DateFormattingPipe} from '../../../../../../../../pipes/date-formatting/date-formatting.pipe';
 import {MediaTypePipe} from '../../../../../../../shared/pipes/media-type/media-type.pipe';
-import {TracklistStatusPipe} from '../../../../../../../shared/pipes/tracklist-status/tracklist-status.pipe';
 import {TracklistTracklistTagResponseDto} from '../../../models/response/tracklist-tracklist-tag-response.dto';
 import {MediaType} from '../../../../../media/models/enums/media-type.enum';
 import {LanguageNamePipe} from '../../../../../../../shared/pipes/language-name/language-name.pipe';
@@ -33,9 +33,9 @@ import {
     DatetimeWithUnitFormattingPipe
 } from '../../../../../../../shared/pipes/datetime-with-unit-formatting/datetime-with-unit-formatting.pipe';
 import {TmdbImagePipe} from '../../../../../../../shared/pipes/tmdb-image/tmdb-image.pipe';
-import {Rating} from '@openng/optimus-ui/rating';
+import {formatSeasonLabel} from '../../../../../tracklists/tracklist/utils/tracklist-season-label';
 import {FormsModule} from '@angular/forms';
-import {TRACKLIST_STATUS_COLORS} from '../../../../../../../core/constants/color.constants';
+import { TracklistPosterSummaryComponent } from '../../../../../tracklists/tracklist/components/tracklist-poster-summary/tracklist-poster-summary.component';
 import {TracklistStatusEnum} from '../../../../../tracklists/tracklist/models/enums/tracklist-status.enum';
 import {
     TRACKLIST_STATUS_LABELS_DE
@@ -44,14 +44,16 @@ import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {Button} from '@openng/optimus-ui/button';
 import {SelectModule} from '@openng/optimus-ui/select';
 import {MultiSelect} from '@openng/optimus-ui/multiselect';
-import {InputText} from '@openng/optimus-ui/inputtext';
 import {MEDIA_DETAILS_URLS} from '../../../../../../../core/constants/urls.constants';
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-tracklist-tag-detail-tracklists-tab',
     standalone: true,
+    providers: [ConfirmationService],
     imports: [
+        ConfirmDialog,
+        TracklistPosterSummaryComponent,
         CommonModule,
         RouterLink,
         Card,
@@ -60,16 +62,13 @@ import {MEDIA_DETAILS_URLS} from '../../../../../../../core/constants/urls.const
         NgOptimizedImage,
         DateFormattingPipe,
         MediaTypePipe,
-        TracklistStatusPipe,
         LanguageNamePipe,
         DatetimeWithUnitFormattingPipe,
         TmdbImagePipe,
-        Rating,
         FormsModule,
         Button,
         SelectModule,
         MultiSelect,
-        InputText,
     ],
     templateUrl: './tracklist-tag-detail-tracklists-tab.component.html',
     styleUrl: './tracklist-tag-detail-tracklists-tab.component.css'
@@ -87,8 +86,11 @@ export class TracklistTagDetailTracklistsTabComponent {
     protected readonly MediaType = MediaType;
     protected readonly TracklistStatus = TracklistStatusEnum;
 
-    public star: number = 1;
+    readonly formatSeasonLabel = formatSeasonLabel;
 
+    private readonly confirmation = inject(ConfirmationService);
+    private readonly changes = inject(ChangeDetectorRef);
+    readonly searching = signal(false);
     public searchQuery = signal<string>('');
     public sortBy = signal<string>('tracklistName');
     public sortOrder = signal<'asc' | 'desc'>('asc');
@@ -196,6 +198,7 @@ export class TracklistTagDetailTracklistsTabComponent {
             const paramSearch = params['search'] || '';
             if (this.searchQuery() !== paramSearch) {
                 this.searchQuery.set(paramSearch);
+                this.searching.set(!!paramSearch);
             }
 
             const paramSortBy = params['sortBy'] || 'tracklistName';
@@ -298,9 +301,30 @@ export class TracklistTagDetailTracklistsTabComponent {
         return Math.ceil(diffInMs / (1000 * 60 * 60 * 24));
     }
 
-    public getTracklistStatusColor(tracklist: TracklistTracklistTagResponseDto): string {
-        if (!tracklist.tracklistStatus) return '';
+    confirmUnlink(tracklist: TracklistTracklistTagResponseDto): void {
+        const tag = this.state.tagData();
+        if (!tag || this.state.savingTracklists()) return;
+        this.confirmation.confirm({
+            header: 'Trackliste aus Tag entfernen?',
+            message: `„${tracklist.tracklistName}“ aus dem Tag „${tag.tagName}“ entfernen? Die Trackliste bleibt erhalten.`,
+            acceptLabel: 'Aus Tag entfernen',
+            rejectLabel: 'Abbrechen',
+            defaultFocus: 'reject',
+            accept: () => {
+                if (this.state.tagData() === tag) {
+                    this.state.cardAction.next({ type: 'unlink', id: tracklist.id });
+                }
+            },
+        });
+    }
 
-        return TRACKLIST_STATUS_COLORS[tracklist.tracklistStatus as keyof typeof TRACKLIST_STATUS_COLORS];
+    toggleSearch(open: boolean, focusTarget: HTMLElement): void {
+        if (!open && this.searchQuery()) {
+            this.searchQuery.set('');
+            this.updateQueryParams();
+        }
+        this.searching.set(open);
+        this.changes.detectChanges();
+        focusTarget.focus({ preventScroll: true });
     }
 }

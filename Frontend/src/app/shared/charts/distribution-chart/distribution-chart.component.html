@@ -1,0 +1,38 @@
+@if (entries().length) {
+    <div class="distribution">
+        <div class="ring">
+            @if (ready()) {
+                <div echarts class="plot" [options]="options()" aria-hidden="true"
+                    (chartMouseOver)="active.set(entries()[$event.dataIndex])"
+                    (chartClick)="active.set(entries()[$event.dataIndex])"
+                    (chartMouseOut)="active.set(null)" (chartGlobalOut)="active.set(null)"></div>
+            }
+            <div class="center">
+                @if (selected(); as entry) {
+                    <strong>{{ entry.value }}</strong>
+                    <span>{{ entry.name }}</span>
+                    <small>{{ percent.format(entry.value / total()) }}</small>
+                } @else {
+                    <strong>{{ value() }}</strong>
+                    <span>{{ label() }}</span>
+                }
+            </div>
+        </div>
+        <ul>
+            @for (item of entries(); track item.name) {
+                <li>
+                    <button type="button" [class.active]="item === selected()"
+                        (mouseenter)="active.set(item)" (mouseleave)="active.set(null)"
+                        (focus)="active.set(item)" (blur)="active.set(null)" (click)="active.set(item)">
+                        <i [style.background-color]="item.color"></i>
+                        <span>{{ item.name }}</span>
+                        <strong>{{ item.value }}</strong>
+                        <small>{{ percent.format(item.value / total()) }}</small>
+                    </button>
+                </li>
+            }
+        </ul>
+    </div>
+} @else {
+    <p>{{ emptyText() }}</p>
+}

@@ -18,8 +18,16 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import { TracklistSearchResponseDto } from '../models/response/tracklist-search-response.dto';
 
 export function seasonLabel(item: TracklistSearchResponseDto): string {
-    const season = item.customSeasonNumber ?? item.seasonNumber;
-    const part = item.customPartNumber;
+    return formatSeasonLabel(
+        item.customSeasonNumber ?? item.seasonNumber,
+        item.customPartNumber,
+    );
+}
+
+export function formatSeasonLabel(
+    season: number | null,
+    part: number | null,
+): string {
     return (
         (season == null ? '' : 'S' + season) + (part == null ? '' : 'P' + part)
     );

@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { page } from 'vitest/browser';
 import { IMAGE_LOADER } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -25,6 +26,29 @@ import { TracklistTagDetailStateService } from '../../../services/tracklist-tag-
 import { TracklistTagDetailTracklistsTabComponent } from './tracklist-tag-detail-tracklists-tab.component';
 
 describe('TracklistTagDetailTracklistsTabComponent', () => {
+    it('shows the custom season and part without overflowing narrow cards', async () => {
+        await page.viewport(320, 850);
+        const tracklists = [{
+            id: 1, mediaId: 7, mediaType: 'tv', tracklistName: 'Serienmarathon'.repeat(10),
+            tracklistSeasonCustomSeasonNumber: 1, mediaSeasonNumber: 5, tracklistSeasonCustomPartNumber: 2,
+            tracklistRating: 9, tracklistStatus: 'completed', tracklistStartDateTime: null,
+            tracklistSeasonFirstEpisodeNumber: 1, tracklistSeasonLastEpisodeNumber: 10, watchedEpisodes: 8,
+        }];
+        TestBed.configureTestingModule({
+            providers: [
+                provideRouter([{ path: 'tracklists', component: TracklistTagDetailTracklistsTabComponent }]),
+                provideNoopAnimations(),
+                { provide: TracklistTagDetailStateService, useValue: { tagData: () => ({ tracklists }), savingTracklists: () => false } },
+            ],
+        });
+        const harness = await RouterTestingHarness.create('/tracklists');
+        const card = harness.routeNativeElement!.querySelector('p-card')!;
+        expect(card.textContent).toContain('S1P2');
+        expect(card.textContent).toContain('8 / 10');
+        expect(card.querySelector('.poster-placeholder')).toBeTruthy();
+        expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth);
+    });
+
     it('sorts the cards by the selected criterion and keeps the sort order in the URL', async () => {
         const film = { mediaType: 'movie', mediaPosterPath: 'poster.jpg', tracklistStartDateTime: null };
         const tracklists = [
@@ -35,7 +59,7 @@ describe('TracklistTagDetailTracklistsTabComponent', () => {
             providers: [
                 provideRouter([{ path: 'tracklists', component: TracklistTagDetailTracklistsTabComponent }]),
                 provideNoopAnimations(),
-                { provide: TracklistTagDetailStateService, useValue: { tagData: () => ({ tracklists }) } },
+                { provide: TracklistTagDetailStateService, useValue: { tagData: () => ({ tracklists }), savingTracklists: () => false } },
                 { provide: IMAGE_LOADER, useValue: () => '/favicon.ico' },
             ],
         });

@@ -16,8 +16,15 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { HttpTestingController } from '@angular/common/http/testing';
+import { MessageService } from '@openng/optimus-ui/api';
 import { DialogService, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
 import { vi } from 'vitest';
+import { provideOptimus } from '@openng/optimus-ui/config';
+import { glassPreset } from '../../../../../../core/layout/glass-preset';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { TracklistTagDetailTracklistsTabComponent } from './tracklist-tag-detail-tracklists-tab/tracklist-tag-detail-tracklists-tab.component';
+import { TracklistFormDialogComponent } from '../../../../tracklists/tracklist/components/tracklist-form-dialog/tracklist-form-dialog.component';
 import { page } from 'vitest/browser';
 import { provideAppTesting } from '../../../../../../../testing/app-test-providers';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -25,12 +32,16 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TracklistTagDetailComponent } from './tracklist-tag-detail.component';
 
 describe('TracklistTagDetailComponent', () => {
+  const statistics = {
+    totalTracklists: 3, ratedTracklists: 2, unratedTracklists: 1, averageRating: 8.5,
+    statusDistribution: { completed: 2, watching: 1 }, ratingDistribution: { 8: 1, 9: 1 },
+  };
   let component: TracklistTagDetailComponent;
   let fixture: ComponentFixture<TracklistTagDetailComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      providers: provideAppTesting(),
+      providers: [...provideAppTesting(), provideOptimus({theme: {preset: glassPreset}})],
       imports: [TracklistTagDetailComponent]
     })
     .compileComponents();
@@ -52,11 +63,15 @@ describe('TracklistTagDetailComponent', () => {
     component.tagId = '7';
     component.ngOnChanges();
     TestBed.inject(HttpTestingController).expectOne('/api/tags/7/tracklists').flush({
-      id: 7, tagName: 'Serien', tracklists: [{ id: 1, tracklistRating: 8, tracklistStatus: 'completed' }],
+      id: 7, tagName: 'Serien'.repeat(12), color: '#34bd9a', createdAt: '2026-10-12 13:15:00', description: 'Beschreibung des Tags', tracklistTagType: 'genre', statistics, tracklists: [{ id: 1, tracklistRating: 8, tracklistStatus: 'completed' }],
     });
     fixture.detectChanges();
     await fixture.whenStable();
+    fixture.detectChanges();
+    expect(host.querySelectorAll(".plot")).toHaveLength(2);
     const area = host.querySelector('.tracklist-tag-detail-charts')!.getBoundingClientRect();
+    await vi.waitFor(() => expect(host.querySelectorAll('canvas')).toHaveLength(2), { timeout: 5000 });
+    expect(host.querySelector('header')!.scrollWidth).toBeLessThanOrEqual(host.clientWidth);
     const charts = Array.from(host.querySelectorAll('canvas'), chart => chart.getBoundingClientRect());
     expect(charts).toHaveLength(2);
     for (const chart of charts) {
@@ -67,8 +82,46 @@ describe('TracklistTagDetailComponent', () => {
       expect(chart.bottom).toBeLessThanOrEqual(area.bottom + 1);
     }
     expect(charts[1].left >= charts[0].right || charts[1].top >= charts[0].bottom).toBe(true);
+    expect(host.querySelector('.metrics')!.getBoundingClientRect().top).toBeGreaterThanOrEqual(area.bottom);
     const tabs = host.querySelector('p-tabs')!.getBoundingClientRect();
     expect(tabs.top).toBeGreaterThan(area.bottom);
+  });
+
+  it('uses the server summary independently of loaded rows and hides only unrated slices', () => {
+    component.tagId = '7';
+    component.ngOnChanges();
+    TestBed.inject(HttpTestingController).expectOne('/api/tags/7/tracklists').flush({
+      id: 7, tagName: 'Test', statistics, tracklists: [],
+    });
+    fixture.detectChanges();
+    expect(component.totalTracklists()).toBe(3);
+    expect(component.averageRating()).toBe('8,5');
+    expect(component.statusEntries().map(entry => entry.value)).toEqual([1, 2]);
+    expect(component.ratingEntries().map(entry => entry.name)).toEqual(['9 ★', '8 ★', 'Unbewertet']);
+    component.showUnratedTracklists.set(false);
+    fixture.detectChanges();
+    expect(component.ratingEntries().length).toBe(2);
+    const host: HTMLElement = fixture.nativeElement;
+    const legend = host.querySelector<HTMLButtonElement>('app-distribution-chart button')!;
+    legend.click();
+    fixture.detectChanges();
+    expect(host.querySelector('.center')?.textContent).toContain('Am glotzen');
+    expect(component.averageRating()).toBe('8,5');
+  });
+
+  it('renders empty states without a made-up rating or a chart', () => {
+    component.tagId = '7';
+    component.ngOnChanges();
+    TestBed.inject(HttpTestingController).expectOne('/api/tags/7/tracklists').flush({
+      id: 7, tagName: 'Test', tracklists: [], statistics: {
+        totalTracklists: 0, ratedTracklists: 0, unratedTracklists: 0, averageRating: null,
+        statusDistribution: { completed: 0 }, ratingDistribution: {},
+      },
+    });
+    fixture.detectChanges();
+    expect(component.averageRating()).toBe('–');
+    expect(fixture.nativeElement.textContent).toContain('Noch keine Tracklisten verknüpft.');
+    expect(fixture.nativeElement.querySelector('canvas')).toBeNull();
   });
 
   it('saves both sets of IDs and reloads the tag once', () => {
@@ -88,9 +141,192 @@ describe('TracklistTagDetailComponent', () => {
     const remove = http.expectOne({ method: 'DELETE', url });
     expect(remove.request.body).toEqual({ tracklist_ids: [1] });
     remove.flush(null);
-    http.expectOne({ method: 'GET', url }).flush({ id: 7, tracklists: [{ id: 2 }, { id: 3 }] });
+    http.expectOne({ method: 'GET', url }).flush({ id: 7, statistics: {...statistics, totalTracklists: 2}, tracklists: [{ id: 2 }, { id: 3 }] });
     expect(component.totalTracklists()).toBe(2);
     expect(component.savingTracklists()).toBe(false);
+    http.verify();
+  });
+});
+
+describe('Tag detail card actions', () => {
+  const url = '/api/tags/7/tracklists';
+  const tracklists = [
+    {id: 42, mediaId: 1, mediaType: 'tv', mediaName: 'Serientitel', tracklistName: 'Kurz', tracklistSeasonFirstEpisodeNumber: 1, tracklistSeasonLastEpisodeNumber: 10, watchedEpisodes: 6, tracklistStatus: 'completed', tracklistRating: 9},
+    {id: 43, mediaId: 2, mediaType: 'movie', mediaName: 'Film', tracklistName: 'Ein sehr langer Tracklistenname mit vielen Wörtern, der sicher in die nächste Zeile umbricht', tracklistStatus: 'watching', tracklistRating: null},
+  ];
+  const tag = {
+    id: 7, tagName: 'Marvel Cinematic Universe', color: '#34bd9a', tracklistTagType: 'franchise',
+    createdAt: '2026-10-12 13:15:00', updatedAt: '2026-10-14 15:10:00', description: 'Filme und Serien aus dem Marvel-Universum.',
+    tracklists, statistics: {
+      totalTracklists: 2, ratedTracklists: 1, unratedTracklists: 1, averageRating: 9,
+      statusDistribution: { completed: 1, watching: 1 }, ratingDistribution: { 9: 1 },
+    },
+  };
+
+  async function setup(width = 1130) {
+    await page.viewport(width, 1590);
+    TestBed.configureTestingModule({
+      providers: [
+        ...provideAppTesting(), provideOptimus({theme: {preset: glassPreset}}),
+        provideRouter([{path: 'tags/:tagId', component: TracklistTagDetailComponent, children: [
+          {path: 'tracklists', component: TracklistTagDetailTracklistsTabComponent},
+        ]}], withComponentInputBinding()),
+      ],
+    });
+    const harness = await RouterTestingHarness.create('/tags/7/tracklists');
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(url).flush(tag);
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const host = harness.routeNativeElement!;
+    return { harness, http, host };
+  }
+
+  it('aligns the posters and counts the search results, including when clearing with Escape', async () => {
+    const { harness, host } = await setup();
+    expect(host.querySelector('header')!.getBoundingClientRect().height).toBeLessThan(160);
+    const rect = (selector: string) => host.querySelector(selector)!.getBoundingClientRect();
+    const center = (rect('.back').right + rect('.tag-actions').left) / 2;
+    for (const selector of ['h1', '.category']) {
+      expect(Math.abs((rect(selector).left + rect(selector).right) / 2 - center)).toBeLessThan(1);
+    }
+    expect(rect('.category').top).toBeGreaterThan(rect('h1').bottom);
+    expect(rect('.created').right).toBeLessThan(rect('.category').left);
+    expect(rect('.updated').right).toBeCloseTo(rect('.tag-actions').right, 0);
+    expect(rect('.updated').top).toBe(rect('.created').top);
+    const posters = host.querySelectorAll('app-tracklist-poster-summary');
+    expect(posters).toHaveLength(2);
+    expect(posters[1].textContent).toContain('Abgeschlossen');
+    expect(posters[0].parentElement!.getBoundingClientRect().top)
+      .toBe(posters[1].parentElement!.getBoundingClientRect().top);
+    const count = host.querySelector('.tracklist-count')!;
+    expect(count.textContent).toContain('2 Tracklisten');
+    const opener = host.querySelector<HTMLButtonElement>('.search-toggle')!;
+    opener.click();
+    const input = host.querySelector<HTMLInputElement>('.tracklist-search')!;
+    expect(document.activeElement).toBe(input);
+    input.value = 'Serientitel';
+    input.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(count.textContent?.trim()).toMatch(/1 von\s+2 Tracklisten/);
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(document.activeElement).toBe(opener);
+    expect(host.querySelectorAll('p-card')).toHaveLength(2);
+  });
+
+  it('moves the sticky toolbar with the mobile header in both directions', async () => {
+    const { host } = await setup(375);
+    const toolbar = host.querySelector<HTMLElement>('.tracklist-tag-detail-tracklists-tab-toolbar')!;
+    host.style.cssText = 'height: 350px; overflow: auto; --padding--top-bottom: 12px; padding-top: 12px';
+    host.scrollTop = toolbar.getBoundingClientRect().top - host.getBoundingClientRect().top + 50;
+    for (const offset of [6, 60, 6]) {
+      host.style.setProperty('--mobile-sticky-top', offset + 'px');
+      await vi.waitFor(() => {
+        expect(toolbar.getBoundingClientRect().top - host.getBoundingClientRect().top).toBeCloseTo(offset, 0);
+      });
+    }
+  });
+
+  it('keeps both mobile actions on one line and opens the three-item menu', async () => {
+    const { harness, host } = await setup(320);
+    const button = host.querySelector<HTMLButtonElement>('.mobile-actions')!;
+    const back = host.querySelector('.back')!.getBoundingClientRect();
+    const menu = button.getBoundingClientRect();
+    expect(menu.left).toBeGreaterThan(back.right);
+    expect(Math.abs(menu.top + menu.height / 2 - back.top - back.height / 2)).toBeLessThan(1);
+    expect(host.querySelector('.tag-actions')!.getBoundingClientRect().width).toBe(0);
+    button.click();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    const items = Array.from(document.querySelectorAll('.p-menu [role="menuitem"]'));
+    expect(items.map(item => item.textContent?.trim())).toEqual([
+      'Tracklisten verwalten', 'Tag bearbeiten', 'Tag löschen',
+    ]);
+  });
+
+  it('opens the assignment dialog from the primary action and exposes tag actions in the menu', async () => {
+    const { harness, host } = await setup();
+    const ref = new DynamicDialogRef();
+    const open = vi.spyOn(harness.routeDebugElement!.injector.get(DialogService), 'open').mockReturnValue(ref);
+    host.querySelector<HTMLButtonElement>('.p-splitbutton-button')!.click();
+    expect(open).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      header: 'Tracklisten verwalten', data: { tracklists },
+    }));
+    ref.close();
+    host.querySelector<HTMLButtonElement>('.p-splitbutton-dropdown')!.click();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    expect(document.body.textContent).toContain('Tag bearbeiten');
+    expect(document.body.textContent).toContain('Tag löschen');
+  });
+
+  it('keeps the card available after cancelling an edit without reloading the tag', async () => {
+    const { harness, host, http } = await setup();
+    const ref = new DynamicDialogRef();
+    vi.spyOn(harness.routeDebugElement!.injector.get(DialogService), 'open').mockReturnValue(ref);
+    const button = host.querySelector<HTMLButtonElement>('button[aria-label="Trackliste bearbeiten: Kurz"]')!;
+    button.click();
+    http.expectOne('/api/tracklists/42').flush(tracklists[0]);
+    ref.close();
+    harness.detectChanges();
+    expect(button.disabled).toBe(false);
+    http.verify();
+  });
+
+  it('loads the full tracklist for editing and refreshes the tag after saving', async () => {
+    const { harness, host, http } = await setup();
+    const ref = new DynamicDialogRef();
+    const open = vi.spyOn(harness.routeDebugElement!.injector.get(DialogService), 'open').mockReturnValue(ref);
+    host.querySelector<HTMLButtonElement>('button[aria-label="Trackliste bearbeiten: Kurz"]')!.click();
+    const full = { ...tracklists[0], comment: 'Test' };
+    http.expectOne('/api/tracklists/42').flush(full);
+    expect(open).toHaveBeenCalledWith(TracklistFormDialogComponent,
+      expect.objectContaining({data: {mode: 'edit', tracklist: full}}));
+    ref.close({action: 'saved', tracklist: full});
+    http.expectOne(url).flush({...tag, tracklists: [{...tracklists[0], tracklistName: 'Neu'}]});
+    harness.detectChanges();
+    expect(host.querySelector('p-card a')!.textContent).toContain('Neu');
+    http.verify();
+  });
+
+  async function openConfirmation() {
+    const context = await setup(320);
+    const { host, harness, http } = context;
+    const notify = vi.spyOn(TestBed.inject(MessageService), 'add');
+    host.querySelector<HTMLButtonElement>('button[aria-label="Aus Tag entfernen: Kurz"]')!.click();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    http.expectNone({ method: 'DELETE', url: url + '/42' });
+    expect(document.querySelector('.unlink-message')?.textContent).toContain('Kurz');
+    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('.p-dialog-footer button'));
+    const action = (label: string) => buttons.find(button => button.textContent?.trim() === label)!;
+    return { ...context, notify, action };
+  }
+
+  it('leaves the link untouched when the confirmation is cancelled', async () => {
+    const { http, notify, action } = await openConfirmation();
+    action('Abbrechen').click();
+    expect(notify).not.toHaveBeenCalled();
+    http.verify();
+  });
+
+  it('removes only the confirmed link and reports success after the response', async () => {
+    const { harness, host, http, notify, action } = await openConfirmation();
+    action('Aus Tag entfernen').click();
+    expect(notify).not.toHaveBeenCalled();
+    http.expectOne({ method: 'DELETE', url: url + '/42' }).flush(null);
+    expect(notify).toHaveBeenCalledWith(expect.objectContaining({
+      severity: 'success', detail: expect.stringContaining('Kurz'),
+    }));
+    http.expectOne(url).flush({...tag, tracklists: tracklists.slice(1), statistics: {...tag.statistics, totalTracklists: 1}});
+    harness.detectChanges();
+    expect(host.querySelectorAll('p-card')).toHaveLength(1);
+    expect(host.querySelector('.metrics dd')!.textContent).toBe('1');
+    expect(host.querySelector('.tracklist-count')!.textContent).toContain('1 Trackliste');
     http.verify();
   });
 });

@@ -19,12 +19,17 @@ import { ChangeDetectionStrategy, Component, computed, inject, Input, OnChanges,
 import { CommonModule } from '@angular/common';
 import {RouterModule, Router, ActivatedRoute, NavigationEnd} from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { filter, finalize, map, startWith, Subscription, take } from 'rxjs';
+import { EMPTY, filter, finalize, map, startWith, Subscription, switchMap, take, tap } from 'rxjs';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { TabsModule } from '@openng/optimus-ui/tabs';
-import { Tooltip } from '@openng/optimus-ui/tooltip';
-import { ChartModule } from '@openng/optimus-ui/chart';
+import { MessageService } from '@openng/optimus-ui/api';
+import { Menu } from '@openng/optimus-ui/menu';
+import { SplitButton } from '@openng/optimus-ui/splitbutton';
+import { TracklistService } from '../../../../tracklists/tracklist/services/tracklist.service';
+import { TracklistFormDialogService } from '../../../../tracklists/tracklist/services/tracklist-form-dialog.service';
+import { DistributionChartComponent, DistributionEntry } from '../../../../../../shared/charts/distribution-chart/distribution-chart.component';
+import { TracklistStatusEnum } from '../../../../tracklists/tracklist/models/enums/tracklist-status.enum';
 import { ToggleSwitch } from '@openng/optimus-ui/toggleswitch';
 import { FormsModule } from '@angular/forms';
 
@@ -38,7 +43,7 @@ import {TRACKLIST_TAG_PATHS} from '../../../../../../core/constants/paths.consta
 import { convertTracklistStatusIntoGerman } from '../../../../../../shared/variables/tracklist';
 import { TracklistAssignmentDialogComponent } from '../../../../tracklists/tracklist/components/tracklist-assignment-dialog/tracklist-assignment-dialog.component';
 import { TagChanges, TracklistTagAssociationService } from '../../services/tracklist-tag-association.service';
-import { RATING_COLORS, STATUS_COLORS, FALLBACK_COLOR, getHoverColor } from '../../../../../../core/constants/color.constants';
+import { RATING_COLORS_PQ, TRACKLIST_STATUS_COLORS } from '../../../../../../core/constants/color.constants';
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
@@ -49,13 +54,15 @@ import { RATING_COLORS, STATUS_COLORS, FALLBACK_COLOR, getHoverColor } from '../
         ButtonModule,
         TabsModule,
         TracklistTagTypeLabelPipe,
-        Tooltip,
-        ChartModule,
+        SplitButton,
+        Menu,
+        DistributionChartComponent,
         ToggleSwitch,
         FormsModule
     ],
     providers: [
         DialogService,
+        TracklistFormDialogService,
         TracklistTagDetailStateService,
         ACTIVITY_TABLE_STATE_PROVIDERS,
     ],
@@ -67,6 +74,9 @@ export class TracklistTagDetailComponent implements OnChanges{
     private tracklistTagService = inject(TracklistTagService);
     private tracklistTagAssociationService = inject(TracklistTagAssociationService);
     private dialogService = inject(DialogService);
+    private readonly messages = inject(MessageService);
+    private readonly tracklists = inject(TracklistService);
+    private readonly forms = inject(TracklistFormDialogService);
     private router = inject(Router);
     private route = inject(ActivatedRoute);
 
@@ -85,188 +95,107 @@ export class TracklistTagDetailComponent implements OnChanges{
 
     showUnratedTracklists = signal<boolean>(true);
 
-    totalTracklists = computed(() => this.state.tagData()?.tracklists?.length || 0);
-
-    averageRating = computed(() => {
-        const tracklists = this.state.tagData()?.tracklists || [];
-        const ratedTracklists = tracklists.filter(t => t.tracklistRating !== null && t.tracklistRating !== undefined);
-        if (ratedTracklists.length === 0) return 'N/A';
-        const sum = ratedTracklists.reduce((acc, t) => acc + t.tracklistRating!, 0);
-        return (sum / ratedTracklists.length).toFixed(1);
+    readonly overviewUrl = '/' + TRACKLIST_TAG_URLS.overview;
+    readonly actions = [
+        {label: 'Tag bearbeiten', icon: 'pi pi-pencil', command: () => this.openEditDialog()},
+        {label: 'Tag löschen', icon: 'pi pi-trash', command: () => this.deleteTag()},
+    ];
+    readonly mobileActions = [
+        {label: 'Tracklisten verwalten', icon: 'pi pi-list', command: () => this.manageTracklists()},
+        ...this.actions,
+    ];
+    readonly expanded = signal(false);
+    readonly statistics = computed(() => this.state.tagData()?.statistics);
+    readonly totalTracklists = computed(() => this.statistics()?.totalTracklists ?? 0);
+    private readonly decimal = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+    readonly averageRating = computed(() => {
+        const average = this.statistics()?.averageRating;
+        return average == null ? '–' : this.decimal.format(average);
     });
 
-    hoveredStatus = signal<{ label: string, value: number } | null>(null);
-    hoveredRating = signal<{ label: string, value: number } | null>(null);
-
-    statusCenterValue = computed(() => {
-        const hover = this.hoveredStatus();
-        if (hover) return hover.value.toString();
-        if (this.totalTracklists() === 0) return '0';
-        return this.totalTracklists().toString();
+    readonly statusEntries = computed<DistributionEntry[]>(() => {
+        const counts = this.statistics()?.statusDistribution;
+        if (!counts) return [];
+        return Object.values(TracklistStatusEnum)
+            .filter(status => counts[status] > 0)
+            .map(status => ({
+                name: convertTracklistStatusIntoGerman(status),
+                value: counts[status],
+                color: TRACKLIST_STATUS_COLORS[status],
+            }));
     });
 
-    statusCenterLabel = computed(() => {
-        const hover = this.hoveredStatus();
-        if (hover) return hover.label;
-        return 'Tracklisten';
-    });
-
-    ratingCenterValue = computed(() => {
-        const hover = this.hoveredRating();
-        if (hover) return hover.label === 'Keine' ? 'Ohne Bewertung' : `${hover.label} / 10`;
-        return this.averageRating().toString();
-    });
-
-    ratingCenterLabel = computed(() => {
-        const hover = this.hoveredRating();
-        if (hover) return `${hover.value} Trackliste${hover.value !== 1 ? 'n' : ''}`;
-        if (this.totalTracklists() === 0) return '-';
-        return 'Ø Bewertung';
-    });
-
-    statusChartData = computed(() => {
-        const tracklists = this.state.tagData()?.tracklists || [];
-
-        if (tracklists.length === 0) {
-            return {
-                labels: ['Keine Daten'],
-                datasets: [{
-                    data: [1],
-                    backgroundColor: ['transparent'],
-                    hoverBackgroundColor: ['transparent'],
-                    borderColor: ['var(--tracklist-tag-detail-surface-border)'],
-                    borderWidth: 2
-                }]
-            };
+    readonly ratingEntries = computed<DistributionEntry[]>(() => {
+        const stats = this.statistics();
+        if (!stats) return [];
+        const entries = Object.entries(stats.ratingDistribution)
+            .filter(([, count]) => count > 0)
+            .sort(([a], [b]) => Number(b) - Number(a))
+            .map(([rating, value]) => ({
+                name: rating + ' ★',
+                value,
+                color: RATING_COLORS_PQ[rating],
+            }));
+        if (this.showUnratedTracklists() && stats.unratedTracklists) {
+            entries.push({name: 'Unbewertet', value: stats.unratedTracklists, color: RATING_COLORS_PQ['Keine']});
         }
-
-        const statusCounts: Record<string, number> = {};
-        tracklists.forEach(t => {
-            const rawStatus = t.tracklistStatus || 'Unbekannt';
-            const status = convertTracklistStatusIntoGerman(rawStatus) || rawStatus;
-            statusCounts[status] = (statusCounts[status] || 0) + 1;
-        });
-
-        const labels = Object.keys(statusCounts);
-        const data = Object.values(statusCounts);
-
-        const colors = labels.map(label => STATUS_COLORS[label] || FALLBACK_COLOR);
-        const hoverColors = colors.map(color => getHoverColor(color, 20)); // Macht die Farbe 20% heller
-
-        return {
-            labels: labels,
-            datasets: [
-                {
-                    data: data,
-                    backgroundColor: colors,
-                    hoverBackgroundColor: hoverColors,
-                    borderWidth: 0
-                }
-            ]
-        };
+        return entries;
     });
 
-    ratingChartData = computed(() => {
-        const tracklists = this.state.tagData()?.tracklists || [];
-        const showUnrated = this.showUnratedTracklists();
+    readonly savingTracklists = this.state.savingTracklists;
+    readonly cardError = signal('');
 
-        const filteredTracklists = tracklists.filter(t => {
-            return !(!showUnrated && (t.tracklistRating === null || t.tracklistRating === undefined));
+    constructor() {
+        this.state.cardAction.pipe(takeUntilDestroyed()).subscribe(({ type, id }) => {
+            const tag = this.state.tagData();
+            const row = tag?.tracklists.find(item => item.id === id);
+            if (!tag || !row || this.savingTracklists()) return;
+
+            this.savingTracklists.set(true);
+            this.cardError.set('');
+            this.assignmentError.set(false);
+            const action = type === 'unlink'
+                ? this.tracklistTagAssociationService.removeTracklistFromTag(tag.id, id).pipe(
+                    tap(() => this.messages.add({
+                        severity: 'success',
+                        summary: 'Verknüpfung entfernt',
+                        detail: `„${row.tracklistName}“ wurde aus dem Tag „${tag.tagName}“ entfernt.`,
+                    })),
+                )
+                : this.tracklists.getTracklist(id).pipe(
+                    switchMap(tracklist => this.state.tagData() === tag
+                        ? this.forms.open({ mode: 'edit', tracklist })
+                        : EMPTY),
+                    filter(result => !!result),
+                    map(() => undefined),
+                );
+            action.pipe(
+                switchMap(() => this.state.tagData() === tag
+                    ? this.tracklistTagService.getTagWithTracklists(tag.id)
+                    : EMPTY),
+                takeUntilDestroyed(this.destroyRef),
+                finalize(() => this.savingTracklists.set(false)),
+            ).subscribe({
+                next: updated => {
+                    if (this.state.tagData() === tag) this.state.tagData.set(updated);
+                },
+                error: () => {
+                    if (this.state.tagData() === tag) {
+                        this.cardError.set('Die Trackliste konnte nicht aktualisiert werden. Bitte lade den Tag erneut.');
+                    }
+                },
+            });
         });
-
-        if (filteredTracklists.length === 0) {
-            return {
-                labels: ['Keine Daten'],
-                datasets: [{
-                    data: [1],
-                    backgroundColor: ['transparent'],
-                    hoverBackgroundColor: ['transparent'],
-                    borderColor: ['var(--tracklist-tag-detail-surface-border)'],
-                    borderWidth: 2
-                }]
-            };
-        }
-
-        const ratingCounts: Record<string, number> = {};
-        filteredTracklists.forEach(t => {
-            const rating = t.tracklistRating !== null && t.tracklistRating !== undefined ? t.tracklistRating.toString() : 'Keine';
-            ratingCounts[rating] = (ratingCounts[rating] || 0) + 1;
-        });
-
-        const labels = Object.keys(ratingCounts).sort((a, b) => {
-            if (a === 'Keine') return 1;
-            if (b === 'Keine') return -1;
-            return Number(b) - Number(a);
-        });
-
-        const data = labels.map(label => ratingCounts[label]);
-
-        const colors = labels.map(label => RATING_COLORS[label] || FALLBACK_COLOR);
-        const hoverColors = colors.map(color => getHoverColor(color, 20));
-
-        return {
-            labels: labels,
-            datasets: [
-                {
-                    data: data,
-                    backgroundColor: colors,
-                    hoverBackgroundColor: hoverColors,
-                    borderWidth: 0
-                }
-            ]
-        };
-    });
-
-    statusChartOptions = computed(() => {
-        return {
-            cutout: '75%',
-            plugins: {
-                legend: { display: false },
-                tooltip: { enabled: false }
-            },
-            onHover: (event: any, elements: any[], chart: any) => {
-                if (this.totalTracklists() === 0) {
-                    this.hoveredStatus.set(null);
-                    return;
-                }
-                if (elements.length > 0) {
-                    const index = elements[0].index;
-                    this.hoveredStatus.set({ label: chart.data.labels[index], value: chart.data.datasets[0].data[index] });
-                } else {
-                    this.hoveredStatus.set(null);
-                }
-            }
-        };
-    });
-
-    ratingChartOptions = computed(() => {
-        return {
-            cutout: '75%',
-            plugins: {
-                legend: { display: false },
-                tooltip: { enabled: false }
-            },
-            onHover: (event: any, elements: any[], chart: any) => {
-            if (chart.data.labels[0] === 'Keine Daten') {
-                    this.hoveredRating.set(null);
-                    return;
-                }
-                if (elements.length > 0) {
-                    const index = elements[0].index;
-                    this.hoveredRating.set({ label: chart.data.labels[index], value: chart.data.datasets[0].data[index] });
-                } else {
-                    this.hoveredRating.set(null);
-                }
-            }
-        };
-    });
+    }
 
     ngOnChanges(): void {
+        this.cardError.set('');
+        this.expanded.set(false);
         this.assignmentError.set(false);
         this.loadTag();
     }
 
-    private loadTag(): void {
+    loadTag(): void {
         this.state.isLoading.set(true);
         this.tagSubscription?.unsubscribe();
         this.tagSubscription = this.tracklistTagService.getTagWithTracklists(Number(this.tagId))
@@ -317,7 +246,6 @@ export class TracklistTagDetailComponent implements OnChanges{
         });
     }
 
-    readonly savingTracklists = signal(false);
     readonly assignmentError = signal(false);
 
     manageTracklists(): void {
