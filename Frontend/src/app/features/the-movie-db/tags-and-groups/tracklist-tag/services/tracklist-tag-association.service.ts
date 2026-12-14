@@ -17,7 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import {inject, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
-import {Observable} from 'rxjs';
+import {concat, last, Observable} from 'rxjs';
 
 @Injectable({
   providedIn: 'root'
@@ -65,4 +65,16 @@ export class TracklistTagAssociationService {
             body: { tracklist_tag_ids: tagIds }
         });
     }
+}
+
+export interface TagChanges {
+    added: number[];
+    removed: number[];
+}
+
+export function applyTagChanges(service: TracklistTagAssociationService, id: number, changes: TagChanges): Observable<void> {
+    const requests: Observable<void>[] = [];
+    if (changes.added.length) requests.push(service.addTagsToTracklist(id, changes.added));
+    if (changes.removed.length) requests.push(service.removeTagsFromTracklist(id, changes.removed));
+    return concat(...requests).pipe(last());
 }

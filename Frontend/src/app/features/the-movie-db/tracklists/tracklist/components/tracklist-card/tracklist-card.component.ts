@@ -25,7 +25,6 @@ import {
     inject,
     Input,
     Output,
-    OnChanges,
     signal,
     Type,
 } from '@angular/core';
@@ -51,11 +50,10 @@ import {
 } from '../../../../../../shared/variables/tmdb-vars';
 import { MediaDetailDataResponseDto } from '../../../../media/models/response/media-detail-data-response.dto';
 import { TracklistTagFormDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-form-dialog/tracklist-tag-form-dialog.component';
-import { TracklistTagSelectionDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-selection-dialog/tracklist-tag-selection-dialog.component';
-import { TracklistTagUnlinkDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-unlink-dialog/tracklist-tag-unlink-dialog.component';
+import { TracklistTagAssignmentDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-assignment-dialog/tracklist-tag-assignment-dialog.component';
 import { TracklistTagTableDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-table-dialog/tracklist-tag-table-dialog.component';
 import { TracklistTagLightResponseDto } from '../../../../tags-and-groups/tracklist-tag/models/response/tracklist-tag-light-response.dto';
-import { TracklistTagAssociationService } from '../../../../tags-and-groups/tracklist-tag/services/tracklist-tag-association.service';
+import { applyTagChanges, TagChanges, TracklistTagAssociationService } from '../../../../tags-and-groups/tracklist-tag/services/tracklist-tag-association.service';
 import { getTagTextColor } from '../../../../tags-and-groups/tracklist-tag/utils/tracklist-tag.utils';
 import { TracklistResponseDto } from '../../models/response/tracklist-response.dto';
 import { TracklistStatusEnum } from '../../models/enums/tracklist-status.enum';
@@ -84,7 +82,7 @@ import { parseTracklistDate } from '../../utils/tracklist-form.utils';
     templateUrl: './tracklist-card.component.html',
     styleUrl: './tracklist-card.component.css',
 })
-export class TracklistCardComponent implements OnChanges {
+export class TracklistCardComponent {
     @Input({ required: true }) tracklist!: TracklistResponseDto;
     @Input({ required: true }) media!: MediaDetailDataResponseDto;
     @Output() edit = new EventEmitter<TracklistResponseDto>();
@@ -114,23 +112,13 @@ export class TracklistCardComponent implements OnChanges {
         });
     }
 
-    tagActions: MenuItem[] = [];
-
-    ngOnChanges(): void {
-        this.tagActions = [
-            {
-                label: 'Tag erstellen',
-                icon: 'pi pi-plus',
-                command: () => this.createTag(),
-            },
-            {
-                label: 'Tags entfernen',
-                icon: 'pi pi-trash',
-                disabled: !this.tracklist.tags.length,
-                command: () => this.unlinkTags(),
-            },
-        ];
-    }
+    readonly tagActions: MenuItem[] = [
+        {
+            label: 'Tag erstellen',
+            icon: 'pi pi-plus',
+            command: () => this.createTag(),
+        },
+    ];
 
     get posterPath(): string {
         return (
@@ -253,41 +241,16 @@ export class TracklistCardComponent implements OnChanges {
         });
     }
 
-    linkTags(): void {
+    manageTags(): void {
         if (this.busy()) return;
         const id = this.tracklist.id;
-        this.open<TracklistTagLightResponseDto[]>(
-            TracklistTagSelectionDialogComponent,
-            { existingTagIds: this.tracklist.tags.map((tag) => tag.id) },
-            'Tags zu Trackliste hinzufügen',
-        ).subscribe((tags) => {
-            if (!tags?.length || this.tracklist.id !== id || this.busy())
-                return;
-            this.updateTags(
-                this.associations.addTagsToTracklist(
-                    id,
-                    tags.map((tag) => tag.id),
-                ),
-            );
-        });
-    }
-
-    unlinkTags(): void {
-        if (this.busy() || !this.tracklist.tags.length) return;
-        const id = this.tracklist.id;
-        this.open<TracklistTagLightResponseDto[]>(
-            TracklistTagUnlinkDialogComponent,
+        this.open<TagChanges>(
+            TracklistTagAssignmentDialogComponent,
             { tags: this.tracklist.tags },
-            'Tags von Trackliste entfernen',
-        ).subscribe((tags) => {
-            if (!tags?.length || this.tracklist.id !== id || this.busy())
-                return;
-            this.updateTags(
-                this.associations.removeTagsFromTracklist(
-                    id,
-                    tags.map((tag) => tag.id),
-                ),
-            );
+            'Tags verwalten',
+        ).subscribe((changes) => {
+            if (!changes || this.tracklist.id !== id || this.busy()) return;
+            this.updateTags(applyTagChanges(this.associations, this.tracklist.id, changes));
         });
     }
 

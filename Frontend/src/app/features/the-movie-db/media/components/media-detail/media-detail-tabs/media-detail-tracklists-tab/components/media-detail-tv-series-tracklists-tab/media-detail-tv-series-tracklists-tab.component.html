@@ -269,7 +269,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                 />
                                 <p-splitbutton
                                     #tagActions
-                                    label="Tags verknüpfen"
+                                    label="Tags verwalten"
                                     icon="pi pi-tags"
                                     size="small"
                                     [outlined]="true"
@@ -279,7 +279,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                     menuStyleClass="season-action-menu"
                                     (onMenuShow)="anchorActionMenu(tagActions)"
                                     appendTo="body"
-                                    (onClick)="linkTags(tracklist)"
+                                    (onClick)="manageTags(tracklist)"
                                 />
                                 @if (tracklist.tracklistSeason) {
                                     <p-splitbutton

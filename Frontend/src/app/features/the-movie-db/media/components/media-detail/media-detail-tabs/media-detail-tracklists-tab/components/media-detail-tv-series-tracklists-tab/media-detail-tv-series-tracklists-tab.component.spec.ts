@@ -457,8 +457,8 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
         tracklists.getTracklist.mockReturnValue(of(saved));
 
         // Act
-        component.linkTags(original);
-        closed.next([tag(2), tag(3)]);
+        component.manageTags(original);
+        closed.next({ added: [2, 3], removed: [] });
         renderUpdatedInput();
 
         // Assert
@@ -481,8 +481,8 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
         );
 
         // Act
-        component.unlinkTags(original);
-        closed.next([tag(2)]);
+        component.manageTags(original);
+        closed.next({ added: [], removed: [2] });
 
         // Assert
         expect(associations.removeTagsFromTracklist).toHaveBeenCalledExactlyOnceWith(
@@ -523,8 +523,8 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
             .mockReturnValueOnce(of({ ...original, tags: [tag(2)] }));
 
         // Act
-        component.linkTags(original);
-        closed.next([tag(2)]);
+        component.manageTags(original);
+        closed.next({ added: [2], removed: [] });
         const error = component.tagError();
         component.refreshTracklist(42);
 

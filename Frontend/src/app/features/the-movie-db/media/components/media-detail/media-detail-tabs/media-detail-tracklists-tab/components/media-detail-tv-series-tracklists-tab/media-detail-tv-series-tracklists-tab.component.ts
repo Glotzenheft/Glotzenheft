@@ -62,11 +62,10 @@ import { TracklistSelectionService } from '../../../../../../../tracklists/track
 import { TracklistService } from '../../../../../../../tracklists/tracklist/services/tracklist.service';
 import { TracklistEpisodeFormDialogComponent } from '../../../../../../../tracklists/tracklist-episode/components/tracklist-episode-form-dialog/tracklist-episode-form-dialog.component';
 import { TracklistEpisodeDialogResult } from '../../../../../../../tracklists/tracklist-episode/models/tracklist-episode-dialog-data';
-import { TracklistTagSelectionDialogComponent } from '../../../../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-selection-dialog/tracklist-tag-selection-dialog.component';
-import { TracklistTagUnlinkDialogComponent } from '../../../../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-unlink-dialog/tracklist-tag-unlink-dialog.component';
+import { TracklistTagAssignmentDialogComponent } from '../../../../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-assignment-dialog/tracklist-tag-assignment-dialog.component';
 import { TracklistTagFormDialogComponent } from '../../../../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-form-dialog/tracklist-tag-form-dialog.component';
 import { TracklistTagTableDialogComponent } from '../../../../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-table-dialog/tracklist-tag-table-dialog.component';
-import { TracklistTagAssociationService } from '../../../../../../../tags-and-groups/tracklist-tag/services/tracklist-tag-association.service';
+import { applyTagChanges, TagChanges, TracklistTagAssociationService } from '../../../../../../../tags-and-groups/tracklist-tag/services/tracklist-tag-association.service';
 import { TracklistTagLightResponseDto } from '../../../../../../../tags-and-groups/tracklist-tag/models/response/tracklist-tag-light-response.dto';
 import { getTagTextColor } from '../../../../../../../tags-and-groups/tracklist-tag/utils/tracklist-tag.utils';
 import { TRACKLIST_STATUS_LABELS_DE } from '../../../../../../../tracklists/tracklist/models/constants/tracklist-status.constants';
@@ -335,13 +334,6 @@ export class MediaDetailTvSeriesTracklistsTabComponent {
                 command: () => this.createTag(tracklist),
             },
         ];
-        if (tracklist.tags.length) {
-            items.push({
-                label: 'Tags entfernen',
-                icon: 'pi pi-times',
-                command: () => this.unlinkTags(tracklist),
-            });
-        }
         return items;
     }
 
@@ -660,39 +652,15 @@ export class MediaDetailTvSeriesTracklistsTabComponent {
         });
     }
 
-    linkTags(tracklist: TracklistResponseDto): void {
+    manageTags(tracklist: TracklistResponseDto): void {
         if (!this.isCurrentTracklist(tracklist) || this.tagBusy()) return;
-        this.openAuxiliary<TracklistTagLightResponseDto[]>(
-            TracklistTagSelectionDialogComponent,
-            { existingTagIds: tracklist.tags.map((tag) => tag.id) },
-            'Tags zu Trackliste hinzufügen',
-        ).subscribe((tags) => {
-            if (!tags?.length || !this.isCurrentTracklist(tracklist) || this.tagBusy()) return;
-            this.updateTags(
-                tracklist.id,
-                this.associations.addTagsToTracklist(
-                    tracklist.id,
-                    tags.map((tag) => tag.id),
-                ),
-            );
-        });
-    }
-
-    unlinkTags(tracklist: TracklistResponseDto): void {
-        if (!this.isCurrentTracklist(tracklist) || this.tagBusy() || !tracklist.tags.length) return;
-        this.openAuxiliary<TracklistTagLightResponseDto[]>(
-            TracklistTagUnlinkDialogComponent,
+        this.openAuxiliary<TagChanges>(
+            TracklistTagAssignmentDialogComponent,
             { tags: tracklist.tags },
-            'Tags von Trackliste entfernen',
-        ).subscribe((tags) => {
-            if (!tags?.length || !this.isCurrentTracklist(tracklist) || this.tagBusy()) return;
-            this.updateTags(
-                tracklist.id,
-                this.associations.removeTagsFromTracklist(
-                    tracklist.id,
-                    tags.map((tag) => tag.id),
-                ),
-            );
+            'Tags verwalten',
+        ).subscribe((changes) => {
+            if (!changes || !this.isCurrentTracklist(tracklist) || this.tagBusy()) return;
+            this.updateTags(tracklist.id, applyTagChanges(this.associations, tracklist.id, changes));
         });
     }
 
