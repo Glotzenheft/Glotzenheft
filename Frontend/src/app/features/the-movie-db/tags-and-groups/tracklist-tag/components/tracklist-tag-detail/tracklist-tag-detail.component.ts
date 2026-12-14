@@ -19,7 +19,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, Input, OnChanges,
 import { CommonModule } from '@angular/common';
 import {RouterModule, Router, ActivatedRoute, NavigationEnd} from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { filter, map, startWith, Subscription } from 'rxjs';
+import { filter, finalize, map, startWith, Subscription, take } from 'rxjs';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { TabsModule } from '@openng/optimus-ui/tabs';
@@ -36,11 +36,8 @@ import { ACTIVITY_TABLE_STATE_PROVIDERS } from '../../../../activities/component
 import { TracklistTagDetailStateService } from '../../services/tracklist-tag-detail-state.service';
 import {TRACKLIST_TAG_PATHS} from '../../../../../../core/constants/paths.constants';
 import { convertTracklistStatusIntoGerman } from '../../../../../../shared/variables/tracklist';
-import { TracklistSelectionDialogComponent } from '../../../../tracklists/tracklist/components/tracklist-selection-dialog/tracklist-selection-dialog.component';
-import { TracklistTagAssociationService } from '../../services/tracklist-tag-association.service';
-import { TracklistUnlinkDialogComponent } from '../../../../tracklists/tracklist/components/tracklist-unlink-dialog/tracklist-unlink-dialog.component';
-import { TracklistTracklistTagResponseDto} from '../../models/response/tracklist-tracklist-tag-response.dto';
-import { TracklistSearchResponseDto } from '../../../../tracklists/tracklist/models/response/tracklist-search-response.dto';
+import { TracklistAssignmentDialogComponent } from '../../../../tracklists/tracklist/components/tracklist-assignment-dialog/tracklist-assignment-dialog.component';
+import { TagChanges, TracklistTagAssociationService } from '../../services/tracklist-tag-association.service';
 import { RATING_COLORS, STATUS_COLORS, FALLBACK_COLOR, getHoverColor } from '../../../../../../core/constants/color.constants';
 
 @Component({
@@ -265,6 +262,7 @@ export class TracklistTagDetailComponent implements OnChanges{
     });
 
     ngOnChanges(): void {
+        this.assignmentError.set(false);
         this.loadTag();
     }
 
@@ -319,80 +317,46 @@ export class TracklistTagDetailComponent implements OnChanges{
         });
     }
 
-    openTracklistSelectionDialog(): void {
-        const existingTracklistIds = this.state.tagData()?.tracklists?.map(t => t.id) || [];
+    readonly savingTracklists = signal(false);
+    readonly assignmentError = signal(false);
 
-        const ref = this.dialogService.open(TracklistSelectionDialogComponent, {
-            header: 'Tracklisten zum Tag hinzufügen',
+    manageTracklists(): void {
+        const tag = this.state.tagData();
+        if (!tag || this.savingTracklists()) return;
+
+        const ref = this.dialogService.open(TracklistAssignmentDialogComponent, {
+            header: 'Tracklisten verwalten',
+            styleClass: 'glass-dialog',
             modal: true,
-            width: '60vw',
             closable: true,
-            contentStyle: { overflow: 'hidden' },
-            breakpoints: {
-                '1200px': '75vw',
-                '960px': '90vw'
-            },
-            data: {
-                existingTracklistIds: existingTracklistIds
-            }
+            draggable: false,
+            closeOnEscape: true,
+            width: 'min(64rem, 85vw)',
+            style: { maxHeight: 'calc(100dvh - 1rem)' },
+            contentStyle: { overflow: 'auto' },
+            breakpoints: { '960px': '92vw', '640px': '96vw' },
+            data: { tracklists: tag.tracklists },
         });
-
-        ref?.onClose.subscribe((selectedTracklists: TracklistSearchResponseDto[] | null) => {
-            if (selectedTracklists && selectedTracklists.length > 0) {
-                if (selectedTracklists.length === 1) {
-                    this.tracklistTagAssociationService.addTracklistToTag(Number(this.tagId), selectedTracklists[0].id).subscribe({
-                        next: () => {
-                            this.loadTag();
-                        },
-                        error: (err) => console.error('Fehler beim Verknüpfen der Trackliste', err)
-                    });
-                } else {
-                    const tracklistIds = selectedTracklists.map(t => t.id);
-                    this.tracklistTagAssociationService.addTracklistsToTag(Number(this.tagId), tracklistIds).subscribe({
-                        next: () => {
-                            this.loadTag();
-                        },
-                        error: (err) => console.error('Fehler beim Verknüpfen der Tracklisten', err)
-                    });
-                }
-            }
-        });
-    }
-
-    openTracklistUnlinkDialog(): void {
-        const tracklists = this.state.tagData()?.tracklists;
-        if (!tracklists || tracklists.length === 0) return;
-
-        const ref = this.dialogService.open(TracklistUnlinkDialogComponent, {
-            header: 'Tracklisten vom Tag entfernen',
-            modal: true,
-            width: '60vw',
-            closable: true,
-            contentStyle: { overflow: 'hidden' },
-            breakpoints: {
-                '1200px': '75vw',
-                '960px': '90vw'
-            },
-            data: {
-                tracklists: tracklists
-            }
-        });
-
-        ref?.onClose.subscribe((selectedTracklists: TracklistTracklistTagResponseDto[] | null) => {
-            if (selectedTracklists && selectedTracklists.length > 0) {
-                const tracklistIds = selectedTracklists.map(t => t.id);
-                if (selectedTracklists.length === 1) {
-                    this.tracklistTagAssociationService.removeTracklistFromTag(Number(this.tagId), tracklistIds[0]).subscribe({
-                        next: () => this.loadTag(),
-                        error: (err) => console.error('Fehler beim Entfernen der Trackliste', err)
-                    });
-                } else {
-                    this.tracklistTagAssociationService.removeTracklistsFromTag(Number(this.tagId), tracklistIds).subscribe({
-                        next: () => this.loadTag(),
-                        error: (err) => console.error('Fehler beim Entfernen der Tracklisten', err)
-                    });
-                }
-            }
+        if (!ref) return;
+        const unregister = this.destroyRef.onDestroy(() => ref.destroy());
+        ref.onClose.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe((changes?: TagChanges) => {
+            unregister();
+            if (!changes || (!changes.added.length && !changes.removed.length) || this.state.tagData() !== tag) return;
+            this.savingTracklists.set(true);
+            this.assignmentError.set(false);
+            this.tracklistTagAssociationService.updateTracklistsForTag(tag.id, changes).pipe(
+                takeUntilDestroyed(this.destroyRef),
+                finalize(() => this.savingTracklists.set(false)),
+            ).subscribe({
+                complete: () => {
+                    if (!this.destroyRef.destroyed && this.state.tagData() === tag) this.loadTag();
+                },
+                error: () => {
+                    if (this.state.tagData() !== tag) return;
+                    this.assignmentError.set(true);
+                    this.loadTag();
+                },
+            });
         });
     }
 

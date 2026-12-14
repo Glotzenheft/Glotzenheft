@@ -77,17 +77,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                         pTooltip="Tag bearbeiten!">
                     </p-button>
                     <p-button
-                        icon="pi pi-plus"
+                        icon="pi pi-list"
                         severity="success"
-                        (onClick)="openTracklistSelectionDialog()"
-                        pTooltip="Tracklisten hinzufügen">
+                        ariaLabel="Tracklisten verwalten"
+                        [loading]="savingTracklists()"
+                        (onClick)="manageTracklists()"
+                        pTooltip="Tracklisten verwalten">
                     </p-button>
-                    <p-button
-                        icon="pi pi-minus"
-                        severity="warn"
-                        (onClick)="openTracklistUnlinkDialog()"
-                        pTooltip="Tracklisten entfernen"
-                        [disabled]="totalTracklists() === 0"></p-button>
                     <p-button
                         icon="pi pi-trash"
                         severity="danger"
@@ -98,6 +94,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             </div>
         </div>
 
+        @if (assignmentError()) {
+            <p role="alert">Die Verknüpfungen konnten nicht vollständig gespeichert werden. Bitte prüfe die aktuelle Auswahl.</p>
+        }
         <p-tabs [value]="activeTab()" (valueChange)="onTabChange($event)">
             <p-tablist>
                 <p-tab [value]="paths.tracklists">Tracklisten</p-tab>

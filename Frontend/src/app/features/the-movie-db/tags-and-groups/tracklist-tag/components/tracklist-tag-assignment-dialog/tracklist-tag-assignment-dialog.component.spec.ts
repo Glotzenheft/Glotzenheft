@@ -132,6 +132,33 @@ describe('TracklistTagAssignmentDialogComponent', () => {
         expect(close).toHaveBeenCalledWith({ added: [2], removed: [] });
     });
 
+    it('counts hidden changes and removes reverted edits from the preview', async () => {
+        const { fixture, component } = setup();
+        const host: HTMLElement = fixture.nativeElement;
+        const button = host.querySelector<HTMLButtonElement>(
+            'app-assignment-changes button',
+        )!;
+        expect(button.disabled).toBe(true);
+        const first = component.target()[0];
+        const second = component.source()[0];
+        component.move([first], false);
+        component.move([second], true);
+        component.filterCategories([TracklistTagType.YEAR]);
+        fixture.detectChanges();
+        expect(button.textContent).toContain('+1 / −1');
+        button.click();
+        fixture.detectChanges();
+        await vi.waitFor(() => {
+            const sections = document.querySelectorAll('.p-dialog section');
+            expect(sections[0].textContent).toContain(second.tagName);
+            expect(sections[1].textContent).toContain(first.tagName);
+        });
+        component.move([first], true);
+        component.move([second], false);
+        fixture.detectChanges();
+        expect(button.disabled).toBe(true);
+    });
+
     it('stacks both lists without horizontal overflow on mobile', async () => {
         await page.viewport(375, 812);
         const { fixture } = setup(40);

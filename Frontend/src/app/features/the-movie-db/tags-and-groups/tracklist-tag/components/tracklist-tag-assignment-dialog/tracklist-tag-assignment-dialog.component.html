@@ -43,6 +43,7 @@
                 [ariaLabel]="descending ? 'Aufsteigend sortieren' : 'Absteigend sortieren'"
                 severity="secondary" [outlined]="true" (onClick)="toggleSort()" />
         </div>
+        <app-assignment-changes [added]="added()" [removed]="removed()" />
     }
     <div class="actions">
         <p-button label="Abbrechen" severity="secondary" [text]="true" (onClick)="ref.close()" />

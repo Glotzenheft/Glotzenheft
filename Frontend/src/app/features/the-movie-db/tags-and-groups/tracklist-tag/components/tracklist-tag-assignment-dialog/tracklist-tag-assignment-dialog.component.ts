@@ -20,6 +20,7 @@ import { FormsModule } from '@angular/forms';
 import { MultiSelect } from '@openng/optimus-ui/multiselect';
 import { TRACKLIST_TAG_TYPE_OPTIONS } from '../../models/constants/tracklist-tag-type.constants';
 import { TracklistTagType } from '../../models/tracklist-tag-type.enum';
+import { AssignmentChangesComponent } from '../../../../tracklists/components/assignment-changes/assignment-changes.component';
 import { Button } from '@openng/optimus-ui/button';
 import {
     DynamicDialogConfig,
@@ -33,6 +34,7 @@ import { TracklistTagService } from '../../services/tracklist-tag.service';
 @Component({
     selector: 'app-tracklist-tag-assignment-dialog',
     imports: [
+        AssignmentChangesComponent,
         Button,
         FormsModule,
         MultiSelect,
@@ -52,7 +54,11 @@ export class TracklistTagAssignmentDialogComponent {
     readonly notice = signal('');
     readonly source = signal<Tag[]>([]);
     readonly target = signal<Tag[]>([]);
-    private readonly linked = new Set(this.original);
+    private readonly linked = new Map(
+        this.existing.map((tag) => [tag.id, tag]),
+    );
+    readonly added = signal<Tag[]>([]);
+    readonly removed = signal<Tag[]>([]);
     private readonly collator = new Intl.Collator('de', {
         sensitivity: 'base',
         numeric: true,
@@ -70,7 +76,7 @@ export class TracklistTagAssignmentDialogComponent {
             .pipe(takeUntilDestroyed())
             .subscribe({
                 next: (tags) => {
-                    const byId = new Map(this.existing.map((tag) => [tag.id, tag]));
+                    const byId = new Map(this.linked);
                     for (const tag of tags) byId.set(tag.id, tag);
                     this.tags = [...byId.values()];
                     this.tags.sort((a, b) =>
@@ -101,9 +107,17 @@ export class TracklistTagAssignmentDialogComponent {
 
     move(tags: Tag[], link: boolean): void {
         for (const tag of tags) {
-            if (link) this.linked.add(tag.id);
+            if (link) this.linked.set(tag.id, tag);
             else this.linked.delete(tag.id);
         }
+        this.added.set(
+            [...this.linked.values()].filter(
+                (tag) => !this.original.has(tag.id),
+            ),
+        );
+        this.removed.set(
+            this.existing.filter((tag) => !this.linked.has(tag.id)),
+        );
         this.refreshLists();
     }
 
@@ -157,8 +171,8 @@ export class TracklistTagAssignmentDialogComponent {
     }
 
     save(): void {
-        const added = [...this.linked].filter((id) => !this.original.has(id));
-        const removed = [...this.original].filter((id) => !this.linked.has(id));
+        const added = this.added().map((tag) => tag.id);
+        const removed = this.removed().map((tag) => tag.id);
         this.ref.close(
             added.length || removed.length ? { added, removed } : undefined,
         );

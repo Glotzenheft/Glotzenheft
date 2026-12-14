@@ -46,6 +46,13 @@ export class TracklistTagAssociationService {
         });
     }
 
+    updateTracklistsForTag(tagId: number, changes: TagChanges): Observable<void> {
+        const requests: Observable<void>[] = [];
+        if (changes.added.length) requests.push(this.addTracklistsToTag(tagId, changes.added));
+        if (changes.removed.length) requests.push(this.removeTracklistsFromTag(tagId, changes.removed));
+        return concat(...requests);
+    }
+
     removeTagFromTracklist(tracklistId: number, tagId: number): Observable<void> {
         return this.http.delete<void>(`${this.baseUrl}/tracklists/${tracklistId}/tags/${tagId}`);
     }

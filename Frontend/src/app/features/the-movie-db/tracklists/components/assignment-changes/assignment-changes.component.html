@@ -1,0 +1,33 @@
+<p-button icon="pi pi-list" severity="secondary" [outlined]="true"
+    [label]="'Änderungen  +' + added().length + ' / −' + removed().length"
+    [ariaLabel]="'Änderungen anzeigen, hinzugefügt ' + added().length + ', entfernt ' + removed().length"
+    [disabled]="!added().length && !removed().length" (onClick)="visible.set(true)" />
+<p-dialog header="Änderungen vor dem Speichern" [(visible)]="visible" appendTo="body"
+    styleClass="glass-dialog" [modal]="true" [draggable]="false" [resizable]="false"
+    [style]="{ width: 'min(42rem, 94vw)', maxHeight: '90dvh' }">
+    @if (visible()) {
+        @for (group of groups(); track group.title) {
+            <section>
+                <h3><i class="pi {{ group.icon }}" aria-hidden="true"></i> {{ group.title }} ({{ group.items.length }})</h3>
+                <ul>
+                    @for (item of group.items; track item.id) {
+                        <li>
+                            @if (isTag(item)) {
+                                <strong>{{ item.tagName }}</strong>
+                                <small>{{ item.tracklistTagType | tracklistTagTypeLabel }}</small>
+                            } @else {
+                                <strong>{{ item.tracklistName }}</strong>
+                                <small>{{ item.mediaName }} {{ seasonLabel(item) }}</small>
+                            }
+                        </li>
+                    } @empty {
+                        <li>Keine Einträge</li>
+                    }
+                </ul>
+            </section>
+        }
+    }
+    <ng-template #footer>
+        <p-button label="Zurück" severity="secondary" (onClick)="visible.set(false)" />
+    </ng-template>
+</p-dialog>

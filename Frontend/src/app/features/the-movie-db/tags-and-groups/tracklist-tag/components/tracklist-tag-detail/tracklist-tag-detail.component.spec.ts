@@ -15,6 +15,9 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { HttpTestingController } from '@angular/common/http/testing';
+import { DialogService, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
+import { vi } from 'vitest';
 import { provideAppTesting } from '../../../../../../../testing/app-test-providers';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
@@ -38,5 +41,28 @@ describe('TracklistTagDetailComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('saves both sets of IDs and reloads the tag once', () => {
+    const http = TestBed.inject(HttpTestingController);
+    component.tagId = '7';
+    component.ngOnChanges();
+    const url = '/api/tags/7/tracklists';
+    http.expectOne(url).flush({ id: 7, tracklists: [{ id: 1 }] });
+    const ref = new DynamicDialogRef();
+    const dialogs = fixture.debugElement.injector.get(DialogService);
+    vi.spyOn(dialogs, 'open').mockReturnValue(ref);
+    component.manageTracklists();
+    ref.close({ added: [2, 3], removed: [1] });
+    const add = http.expectOne({ method: 'POST', url });
+    expect(add.request.body).toEqual({ tracklist_ids: [2, 3] });
+    add.flush(null);
+    const remove = http.expectOne({ method: 'DELETE', url });
+    expect(remove.request.body).toEqual({ tracklist_ids: [1] });
+    remove.flush(null);
+    http.expectOne({ method: 'GET', url }).flush({ id: 7, tracklists: [{ id: 2 }, { id: 3 }] });
+    expect(component.totalTracklists()).toBe(2);
+    expect(component.savingTracklists()).toBe(false);
+    http.verify();
   });
 });

@@ -1,0 +1,32 @@
+section + section {
+    margin-top: 1.5rem;
+}
+h3 {
+    font-size: 1rem;
+    margin: 0 0 0.6rem;
+}
+.pi-plus {
+    color: var(--p-primary-color);
+}
+ul {
+    margin: 0;
+    padding: 0 1rem;
+    list-style: none;
+    border-radius: 1.2rem;
+    background: color-mix(in srgb, currentColor 5%, transparent);
+}
+li {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+    padding: 0.7rem 0;
+    overflow-wrap: anywhere;
+}
+li + li {
+    border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+}
+small {
+    opacity: 0.8;
+}
