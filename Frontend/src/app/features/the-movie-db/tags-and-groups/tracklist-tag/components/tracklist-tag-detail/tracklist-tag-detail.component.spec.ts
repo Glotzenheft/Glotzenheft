@@ -18,6 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import { HttpTestingController } from '@angular/common/http/testing';
 import { DialogService, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
 import { vi } from 'vitest';
+import { page } from 'vitest/browser';
 import { provideAppTesting } from '../../../../../../../testing/app-test-providers';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
@@ -41,6 +42,33 @@ describe('TracklistTagDetailComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it.each([320, 375, 480, 768, 1024, 1280])('keeps both donuts inside the chart area at %i px', async (width) => {
+    await page.viewport(width, 850);
+    const host: HTMLElement = fixture.nativeElement;
+    host.style.display = 'block';
+    host.style.width = width - (width >= 1024 ? 240 : 48) + 'px';
+    component.tagId = '7';
+    component.ngOnChanges();
+    TestBed.inject(HttpTestingController).expectOne('/api/tags/7/tracklists').flush({
+      id: 7, tagName: 'Serien', tracklists: [{ id: 1, tracklistRating: 8, tracklistStatus: 'completed' }],
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const area = host.querySelector('.tracklist-tag-detail-charts')!.getBoundingClientRect();
+    const charts = Array.from(host.querySelectorAll('canvas'), chart => chart.getBoundingClientRect());
+    expect(charts).toHaveLength(2);
+    for (const chart of charts) {
+      expect(chart.width).toBeGreaterThan(150);
+      expect(Math.abs(chart.height - chart.width)).toBeLessThan(2);
+      expect(chart.left).toBeGreaterThanOrEqual(area.left - 1);
+      expect(chart.right).toBeLessThanOrEqual(area.right + 1);
+      expect(chart.bottom).toBeLessThanOrEqual(area.bottom + 1);
+    }
+    expect(charts[1].left >= charts[0].right || charts[1].top >= charts[0].bottom).toBe(true);
+    const tabs = host.querySelector('p-tabs')!.getBoundingClientRect();
+    expect(tabs.top).toBeGreaterThan(area.bottom);
   });
 
   it('saves both sets of IDs and reloads the tag once', () => {

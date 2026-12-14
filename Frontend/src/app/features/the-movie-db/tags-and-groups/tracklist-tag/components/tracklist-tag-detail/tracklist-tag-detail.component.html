@@ -29,27 +29,27 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             <div class="tracklist-tag-detail-charts-section">
                 <div class="tracklist-tag-detail-charts">
                     <div class="tracklist-tag-detail-chart-wrapper">
-                        <p-chart type="doughnut" [data]="statusChartData()" [options]="statusChartOptions()"></p-chart>
+                        <p-chart width="100%" height="100%" type="doughnut" [data]="statusChartData()" [options]="statusChartOptions()"></p-chart>
                         <div class="tracklist-tag-detail-chart-center-text">
                             <span class="tracklist-tag-detail-center-value">{{ statusCenterValue() }}</span>
                             <span class="tracklist-tag-detail-center-label">{{ statusCenterLabel() }}</span>
                         </div>
                     </div>
                     <div class="tracklist-tag-detail-chart-wrapper">
-                        <p-chart type="doughnut" [data]="ratingChartData()" [options]="ratingChartOptions()"></p-chart>
+                        <p-chart width="100%" height="100%" type="doughnut" [data]="ratingChartData()" [options]="ratingChartOptions()"></p-chart>
                         <div class="tracklist-tag-detail-chart-center-text">
                             <span class="tracklist-tag-detail-center-value">{{ ratingCenterValue() }}</span>
                             <span class="tracklist-tag-detail-center-label">{{ ratingCenterLabel() }}</span>
                         </div>
-
-                        <div class="tracklist-tag-detail-rating-chart-toggle">
-                            <p-toggle-switch
-                                inputId="unratedToggle"
-                                [ngModel]="showUnratedTracklists()"
-                                (ngModelChange)="showUnratedTracklists.set($event)">
-                            </p-toggle-switch>
-                        </div>
                     </div>
+                </div>
+                <div class="tracklist-tag-detail-rating-chart-toggle">
+                    <p-toggle-switch
+                        inputId="unratedToggle"
+                        [ngModel]="showUnratedTracklists()"
+                        (ngModelChange)="showUnratedTracklists.set($event)">
+                    </p-toggle-switch>
+                    <label for="unratedToggle">Unbewertete Tracklisten einbeziehen</label>
                 </div>
             </div>
 
