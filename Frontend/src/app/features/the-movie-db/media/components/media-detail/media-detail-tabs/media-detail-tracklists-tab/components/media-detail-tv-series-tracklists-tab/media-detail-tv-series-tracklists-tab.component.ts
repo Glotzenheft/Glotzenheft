@@ -72,7 +72,7 @@ import { TRACKLIST_STATUS_LABELS_DE } from '../../../../../../../tracklists/trac
 import { parseTracklistDate } from '../../../../../../../tracklists/tracklist/utils/tracklist-form.utils';
 import { LanguageNamePipe } from '../../../../../../../../../shared/pipes/language-name/language-name.pipe';
 import { TRACKLIST_TAG_URLS } from '../../../../../../../../../core/constants/urls.constants';
-import { TRACKLIST_STATUS_COLORS } from '../../../../../../../../../core/constants/color.constants';
+import { TracklistPosterSummaryComponent } from '../../../../../../../tracklists/tracklist/components/tracklist-poster-summary/tracklist-poster-summary.component';
 import {
     TMDB_POSTER_PATH,
     TMDB_ORIGINAL_IMAGE_PATH,
@@ -95,6 +95,7 @@ interface EpisodeRow {
     selector: 'app-media-detail-tv-series-tracklists-tab',
     standalone: true,
     imports: [
+        TracklistPosterSummaryComponent,
         AccordionModule,
         Button,
         Carousel,
@@ -165,7 +166,6 @@ export class MediaDetailTvSeriesTracklistsTabComponent {
     readonly episodeImageError = signal(false);
     readonly tagUrls = TRACKLIST_TAG_URLS;
     readonly statusLabels = TRACKLIST_STATUS_LABELS_DE;
-    readonly statusColors = TRACKLIST_STATUS_COLORS;
     readonly metadataPages = ['info', 'ids'];
 
     @Input({ required: true }) set mediaData(value: MediaResponse) {
