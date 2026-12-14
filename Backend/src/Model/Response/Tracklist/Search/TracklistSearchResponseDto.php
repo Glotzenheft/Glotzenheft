@@ -35,6 +35,7 @@ readonly class TracklistSearchResponseDto
         public MediaType $mediaType,
         public ?int $seasonNumber,
         public ?int $customSeasonNumber,
+        public ?int $customPartNumber,
     ) {}
 
     /**
@@ -58,7 +59,8 @@ readonly class TracklistSearchResponseDto
             mediaOriginalName: $media->getOriginalName() ?? throw new UnexpectedValueException('Media original name cannot be null'),
             mediaType: $media->getType() ?? throw new UnexpectedValueException('Media type cannot be null'),
             seasonNumber: $tracklist->getTracklistSeason()?->getSeason()?->getSeasonNumber(),
-            customSeasonNumber: $tracklist->getTracklistSeason()?->getCustomSeasonNumber()
+            customSeasonNumber: $tracklist->getTracklistSeason()?->getCustomSeasonNumber(),
+            customPartNumber: $tracklist->getTracklistSeason()?->getCustomPartNumber(),
         );
     }
 }
