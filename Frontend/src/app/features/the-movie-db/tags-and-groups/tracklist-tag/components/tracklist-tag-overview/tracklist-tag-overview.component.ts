@@ -70,6 +70,19 @@ export class TracklistTagOverviewComponent implements OnInit {
     private readonly grid = viewChild<ElementRef<HTMLElement>>('grid');
     readonly previewLimit = signal(2);
     readonly expanded = signal(new Set<TracklistTagType>());
+    readonly sortBy = signal<'name' | 'count'>('name');
+    readonly sortOptions = [
+        { label: 'Tag-Name', value: 'name' },
+        { label: 'Anzahl der Tracklisten', value: 'count' }
+    ];
+    readonly minCount = signal<number | null>(null);
+    readonly maxCount = signal<number | null>(null);
+    readonly invalidRange = computed(() => {
+        const min = this.minCount();
+        const max = this.maxCount();
+        return [min, max].some(n => n !== null && (!Number.isSafeInteger(n) || n < 0))
+            || (min !== null && max !== null && min > max);
+    });
     readonly descending = signal(false);
     readonly searching = signal(false);
     readonly filtersOpen = signal(false);
@@ -77,7 +90,8 @@ export class TracklistTagOverviewComponent implements OnInit {
     readonly selectedCategories = signal<TracklistTagType[]>([]);
     readonly spoiler = signal<boolean | null>(null);
     readonly adult = signal<boolean | null>(null);
-    readonly hasFilters = computed(() => this.selectedCategories().length > 0 || this.spoiler() != null || this.adult() != null);
+    readonly hasFilters = computed(() => this.selectedCategories().length > 0 || this.spoiler() != null || this.adult() != null
+        || this.minCount() !== null || this.maxCount() !== null);
     readonly spoilerOptions = [
         { label: 'Nur Spoiler', value: true },
         { label: 'Ohne Spoiler', value: false }
@@ -117,13 +131,24 @@ export class TracklistTagOverviewComponent implements OnInit {
             }
             if (typeof saved?.spoiler === 'boolean') this.spoiler.set(saved.spoiler);
             if (typeof saved?.adult === 'boolean') this.adult.set(saved.adult);
+            if (saved?.sortBy === 'count') this.sortBy.set('count');
+            if (Number.isSafeInteger(saved?.minCount)) this.minCount.set(saved.minCount);
+            if (Number.isSafeInteger(saved?.maxCount)) this.maxCount.set(saved.maxCount);
+            if (this.invalidRange()) {
+                this.minCount.set(null);
+                this.maxCount.set(null);
+            }
             this.descending.set(saved?.descending === true);
         } catch {
             // Keep defaults if preferences are unavailable or invalid.
         }
 
         effect(() => {
+            if (this.invalidRange()) return;
             const preferences = {
+                minCount: this.minCount(),
+                maxCount: this.maxCount(),
+                sortBy: this.sortBy(),
                 categories: this.selectedCategories(),
                 spoiler: this.spoiler(),
                 adult: this.adult(),
@@ -163,21 +188,39 @@ export class TracklistTagOverviewComponent implements OnInit {
         }));
     });
 
-    private readonly sortedGroups = computed(() => this.descending()
-        ? this.groups().map(({ type, tags }) => ({ type, tags: [...tags].reverse() }))
-        : this.groups());
+    readonly sortLabel = computed(() => this.sortBy() === 'count'
+        ? (this.descending() ? 'Meiste Tracklisten zuerst' : 'Wenigste Tracklisten zuerst')
+        : (this.descending() ? 'Alphabetisch absteigend' : 'Alphabetisch aufsteigend'));
+
+    private readonly sortedGroups = computed(() => {
+        const descending = this.descending();
+        if (this.sortBy() === 'count') {
+            const direction = descending ? -1 : 1;
+            return this.groups().map(({ type, tags }) => ({
+                type,
+                tags: [...tags].sort((a, b) => direction * (a.tracklistCounter - b.tracklistCounter))
+            }));
+        }
+        return descending
+            ? this.groups().map(({ type, tags }) => ({ type, tags: [...tags].reverse() }))
+            : this.groups();
+    });
 
     readonly groupedTags = computed(() => {
         const query = normalizeTagName(this.search());
         const spoiler = this.spoiler();
         const adult = this.adult();
+        const min = this.minCount();
+        const max = this.maxCount();
         const categories = this.selectedCategories();
         const groups = this.sortedGroups().filter(group => !categories.length || categories.includes(group.type));
-        if (!query && spoiler == null && adult == null) return groups;
+        if (!query && spoiler == null && adult == null && min === null && max === null) return groups;
 
         return groups.map(({ type, tags }) => ({
             type,
             tags: tags.filter(tag => tag.searchName.includes(query)
+                && (min === null || tag.tracklistCounter >= min)
+                && (max === null || tag.tracklistCounter <= max)
                 && (spoiler == null || tag.isSpoiler === spoiler)
                 && (adult == null || tag.isAdult === adult))
         })).filter(group => group.tags.length > 0);
@@ -188,6 +231,8 @@ export class TracklistTagOverviewComponent implements OnInit {
         this.selectedCategories.set([]);
         this.spoiler.set(null);
         this.adult.set(null);
+        this.minCount.set(null);
+        this.maxCount.set(null);
     }
 
     ngOnInit(): void {

@@ -32,11 +32,11 @@ describe('TracklistTagOverviewComponent', () => {
         tagsByType: {
             ...tagsByType,
             [FRANCHISE]: [
-                { id: 1, tagName: 'Pokémon GO', isSpoiler: false, isAdult: false },
-                { id: 4, tagName: 'Star Wars', isSpoiler: false, isAdult: false },
-                { id: 2, tagName: 'Alien', isSpoiler: true, isAdult: true }
+                { id: 1, tracklistCounter: 20, tagName: 'Pokémon GO', isSpoiler: false, isAdult: false },
+                { id: 4, tracklistCounter: 61, tagName: 'Star Wars', isSpoiler: false, isAdult: false },
+                { id: 2, tracklistCounter: 60, tagName: 'Alien', isSpoiler: true, isAdult: true }
             ],
-            [GENRE]: [{ id: 3, tagName: 'Drama', isSpoiler: true, isAdult: false }]
+            [GENRE]: [{ id: 3, tracklistCounter: 0, tagName: 'Drama', isSpoiler: true, isAdult: false }]
         }
     }));
 
@@ -139,6 +139,22 @@ describe('TracklistTagOverviewComponent', () => {
         const other = TestBed.createComponent(TracklistTagOverviewComponent).componentInstance;
         expect(other.hasFilters()).toBe(false);
         expect(other.descending()).toBe(false);
+    });
+
+    it('filters inclusive count bounds, sorts numerically and includes unused tags', () => {
+        const ids = () => component.groupedTags().flatMap(group => group.tags.map(tag => tag.id));
+        component.sortBy.set('count');
+        component.minCount.set(20);
+        component.maxCount.set(60);
+        expect(ids()).toEqual([1, 2]);
+        component.descending.set(true);
+        expect(ids()).toEqual([2, 1]);
+        component.maxCount.set(0);
+        expect(component.invalidRange()).toBe(true);
+        component.minCount.set(null);
+        expect(ids()).toEqual([3]);
+        component.resetFilters();
+        expect(ids()).toEqual([3, 4, 2, 1]);
     });
 
     it('combines category and boolean filters and restores empty categories on reset', () => {
