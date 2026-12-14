@@ -29,6 +29,7 @@ class TracklistTagLightResponseDto
     public function __construct(
         public int $id,
         public string $tagName,
+        public int $tracklistCounter,
         public TracklistTagType $tracklistTagType,
         public ?string $color,
         public ?string $description,
@@ -48,6 +49,7 @@ class TracklistTagLightResponseDto
     {
         return new self(
             id: $tag->getId() ?? throw new UnexpectedValueException('TracklistTag Id cannot be null'),
+            tracklistCounter: $tag->getTracklistCounter(),
             tagName: $tag->getTagName()  ?? throw new UnexpectedValueException('TracklistTag name cannot be null'),
             tracklistTagType: $tag->getTracklistTagType() ?? throw new UnexpectedValueException('TracklistTag type cannot be null'),
             color: $tag->getColor(),

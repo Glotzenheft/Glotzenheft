@@ -76,6 +76,15 @@ class TracklistTag
     #[ORM\Column(options: ["default" => false])]
     private ?bool $isAdult = null;
 
+    // TracklistTagCounterService updates this column atomically outside the ORM change set.
+    #[ORM\Column(insertable: false, updatable: false, options: ['default' => 0])]
+    private int $tracklistCounter = 0;
+
+    public function getTracklistCounter(): int
+    {
+        return $this->tracklistCounter;
+    }
+
     public function __construct()
     {
         $this->tracklists = new ArrayCollection();

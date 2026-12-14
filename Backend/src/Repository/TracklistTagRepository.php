@@ -92,7 +92,7 @@ class TracklistTagRepository extends ServiceEntityRepository
     public function findLightTagByIdAndUser(User $user, int $id): ?TracklistTag
     {
         return $this->createQueryBuilder('tag')
-            ->select('partial tag.{id, tagName, tracklistTagType, color, description, icon, slug, isSpoiler, isAdult, createdAt, updatedAt}')
+            ->select('partial tag.{id, tagName, tracklistCounter, tracklistTagType, color, description, icon, slug, isSpoiler, isAdult, createdAt, updatedAt}')
             ->andWhere('tag.id = :id')
             ->andWhere('tag.user = :user')
             ->setParameter('id', $id)
@@ -108,10 +108,39 @@ class TracklistTagRepository extends ServiceEntityRepository
     public function findAllLightTagsByUser(User $user): array
     {
         return $this->createQueryBuilder('tag')
-            ->select('partial tag.{id, tagName, tracklistTagType, color, description, icon, slug, isSpoiler, isAdult, createdAt, updatedAt}')
+            ->select('partial tag.{id, tagName, tracklistCounter, tracklistTagType, color, description, icon, slug, isSpoiler, isAdult, createdAt, updatedAt}')
             ->andWhere('tag.user = :user')
             ->setParameter('user', $user)
             ->getQuery()
             ->getResult();
+    }
+
+    public function adjustTracklistCounter(int $tagId, int $delta): void
+    {
+        $this->getEntityManager()->getConnection()->executeStatement(
+            'UPDATE tracklist_tag
+             SET tracklist_counter = CASE WHEN tracklist_counter + :change < 0 THEN 0
+                                          ELSE tracklist_counter + :delta END
+             WHERE id = :id',
+            ['change' => $delta, 'delta' => $delta, 'id' => $tagId]
+        );
+    }
+
+    public function syncTracklistCounters(?int $userId, bool $dryRun): int
+    {
+        $db = $this->getEntityManager()->getConnection();
+        $actual = '(SELECT COUNT(*) FROM tracklist_tracklist_tag l WHERE l.tracklist_tag_id = t.id)';
+        $where = " WHERE t.tracklist_counter <> $actual";
+        $params = [];
+        if ($userId !== null) {
+            $where .= ' AND t.user_id = :userId';
+            $params['userId'] = $userId;
+        }
+
+        if ($dryRun) {
+            return (int) $db->fetchOne('SELECT COUNT(*) FROM tracklist_tag t' . $where, $params);
+        }
+
+        return (int) $db->executeStatement("UPDATE tracklist_tag t SET tracklist_counter = $actual" . $where, $params);
     }
 }

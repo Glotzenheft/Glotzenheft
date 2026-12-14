@@ -57,6 +57,7 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
     const tag = (id: number): TracklistTagLightResponseDto => ({
         id,
         tagName: `Tag ${id}`,
+        tracklistCounter: 0,
         slug: `tag-${id}`,
         tracklistTagType: TracklistTagType.GENRE,
         color: '#fff',

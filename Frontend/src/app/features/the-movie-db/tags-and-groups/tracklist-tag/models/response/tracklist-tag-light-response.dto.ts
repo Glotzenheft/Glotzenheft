@@ -20,6 +20,7 @@ import { TracklistTagType } from '../tracklist-tag-type.enum';
 export interface TracklistTagLightResponseDto {
     id: number;
     tagName: string;
+    tracklistCounter: number;
     tracklistTagType: TracklistTagType;
     color: string | null;
     description: string | null;

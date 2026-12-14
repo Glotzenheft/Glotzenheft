@@ -26,6 +26,7 @@ use App\Entity\User;
 use App\Model\Request\TracklistTag\CreateTracklistTagRequestDto;
 use App\Model\Request\TracklistTag\UpdateTracklistTagRequestDto;
 use App\Model\Response\TracklistTag\TracklistTagLightResponseDto;
+use App\Model\Response\TracklistTag\TracklistTagOverviewResponseDto;
 use App\Model\Response\TracklistTag\TracklistTagResponseDto;
 use App\Model\Response\TracklistTag\TracklistTracklistTagResponseDto;
 use App\Model\Request\User\UserActivitiesRequestDto;
@@ -50,6 +51,7 @@ readonly class TracklistTagService
         private EntityManagerInterface $entityManager,
         private TracklistRepository    $tracklistRepository,
         private UserActivityService    $activityService,
+        private TracklistTagCounterService $counters,
     ){}
 
     public function getActivities(User $user, int $tagId, UserActivitiesRequestDto $request): UserActivitiesResponseDto
@@ -77,6 +79,11 @@ readonly class TracklistTagService
         }
 
         return TracklistTagLightResponseDto::fromEntity($tag);
+    }
+
+    public function getTagOverview(User $user): TracklistTagOverviewResponseDto
+    {
+        return new TracklistTagOverviewResponseDto($this->getAllTracklistTags($user));
     }
 
     /**
@@ -189,7 +196,8 @@ readonly class TracklistTagService
 
             if ($tracklist instanceof Tracklist)
             {
-                $tracklistTag->addTracklist($tracklist);
+                $this->counters->createLinkedTag($tracklistTag, $tracklist);
+                return TracklistTagResponseDto::fromEntity($tracklistTag);
             }
         }
 

@@ -36,7 +36,9 @@ use App\Model\Request\Tracklist\CreateTracklistDto;
 use App\Model\Request\Tracklist\UpdateTracklistDto;
 use App\Repository\SeasonRepository;
 use App\Repository\TracklistRepository;
+use App\Repository\TracklistTagRepository;
 use App\Service\Tracklist\TracklistService;
+use App\Service\TracklistTag\TracklistTagCounterService;
 use App\Service\WatchActivity\WatchActivitySynchronizer;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
@@ -106,6 +108,7 @@ class TracklistControllerTest extends TestCase
             $this->seasonRepository,
             $entityManager,
             new WatchActivitySynchronizer($entityManager),
+            new TracklistTagCounterService($entityManager, $this->createMock(TracklistTagRepository::class)),
         );
         $this->controller = new TracklistController($service);
 

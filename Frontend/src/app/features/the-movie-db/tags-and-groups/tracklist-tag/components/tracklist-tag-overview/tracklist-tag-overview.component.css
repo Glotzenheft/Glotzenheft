@@ -36,47 +36,50 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 .tag-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
     gap: 1rem;
     margin-bottom: 0.5rem;
 }
 
 .tag-card {
-    display: flex;
-    background-color: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    transition: all 0.2s ease;
-    color: #1a202c;
+    --accent: var(--tag-color, #95c7d9);
+    min-width: 0;
+    border-radius: 1.15rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 32%, rgb(255 255 255 / 24%));
+    background:
+        linear-gradient(115deg, color-mix(in srgb, var(--accent) 22%, transparent), transparent 80%),
+        linear-gradient(155deg, rgb(255 255 255 / 8%), transparent 50%),
+        rgb(10 23 38 / 84%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 17%), 0 4px 12px rgb(0 0 0 / 12%);
+    backdrop-filter: blur(14px) saturate(145%);
+    transition: transform .18s ease, border-color .18s ease;
 
-    &:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    &:hover, &:focus-within {
+        border-color: color-mix(in srgb, var(--accent) 55%, white);
     }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .tag-card:hover { transform: translateY(-2px); }
 }
 
 .tag-link {
     display: flex;
     align-items: center;
-    width: 100%;
-    padding: 0.85rem 1rem;
+    gap: .65rem;
+    padding: .75rem .85rem;
+    border-radius: inherit;
     text-decoration: none;
-    color: var(--text-color);
+    color: white;
+
+    &:focus-visible { outline: 2px solid white; outline-offset: 2px; }
 
     .tag-name {
-        font-weight: 500;
+        font-weight: 550;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
     }
-}
-
-.color-indicator {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    margin-right: 0.75rem;
-    flex-shrink: 0;
 }
 
 .no-tags-hint {
@@ -94,4 +97,222 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 .overview-header h1{
     margin: 0.5rem 0 0;
+}
+
+.tag-toolbar {
+    position: sticky;
+    top: var(--toolbar-top, .5rem);
+    z-index: 100;
+    display: flex;
+    white-space: nowrap;
+    align-items: center;
+    gap: .5rem;
+    margin: var(--bubble-gap, .75rem) 0;
+    padding: .6rem .8rem;
+    font-size: .83rem;
+}
+
+.tag-total {
+    margin-inline-end: auto;
+}
+
+.glass-tile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    box-sizing: border-box;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    color: white;
+    cursor: pointer;
+    background: var(--glass-tile-background);
+    border: 1px solid rgba(255,255,255,.32);
+    box-shadow: var(--glass-tile-shadow);
+    -webkit-backdrop-filter: var(--glass-tile-filter);
+    backdrop-filter: var(--glass-tile-filter);
+
+    &:hover { background-color: rgba(255,255,255,.18); }
+    &:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+}
+
+.tag-toolbar .tag-search {
+    flex: 1 1 12rem;
+    min-width: 0;
+    max-width: 16rem;
+    padding-inline: .85rem;
+    border-radius: 2rem;
+    font: inherit;
+    font-size: 1rem;
+    cursor: text;
+
+    &::placeholder { color: inherit; opacity: .8; }
+    &::-webkit-search-cancel-button { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .tag-search:not([hidden]) { animation: reveal .18s ease-out; }
+}
+
+@keyframes reveal {
+    from { clip-path: inset(0 100% 0 0 round 2rem); }
+    to { clip-path: inset(0 round 2rem); }
+}
+
+.tag-toolbar .tag-sort {
+    width: auto;
+    border-radius: 2rem;
+    --p-select-color: white;
+    --p-select-dropdown-color: white;
+    --p-select-dropdown-width: 2rem;
+    --p-select-padding-x: .65rem;
+}
+
+.sort-choice {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+}
+
+.glass-tile[hidden] {
+    display: none;
+}
+
+.toggle-group {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    padding: .65rem;
+    border-radius: 1.5rem;
+
+    &:hover {
+        background: rgb(255 255 255 / 15%);
+    }
+}
+
+.toggle-group {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin: 0 auto .75rem;
+}
+
+.tag-filters {
+    display: grid;
+    gap: .5rem;
+
+    p-select, p-multiselect {
+        margin-bottom: .5rem;
+        min-width: 0;
+    }
+}
+
+@media (max-width: 640px) {
+    .tag-toolbar {
+        padding: .5rem;
+        gap: .25rem;
+    }
+
+    .tag-total span { display: none; }
+
+    .tag-toolbar .tag-sort {
+        --p-select-dropdown-width: 1.5rem;
+        --p-select-padding-x: .45rem;
+    }
+
+    .sort-choice { font-size: .85rem; gap: .3rem; }
+
+    .tag-toolbar:has(input:not([hidden])) .tag-total {
+        display: none;
+    }
+}
+
+.tracklist-count {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    margin-inline-start: auto;
+    min-width: 2.1rem;
+    aspect-ratio: 1;
+    padding: .25rem;
+    box-sizing: border-box;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--accent) 25%, #101d2b);
+    border: 1px solid color-mix(in srgb, var(--accent) 70%, white);
+    box-shadow: inset 0 1px 3px rgb(255 255 255 / 28%),
+                0 0 12px color-mix(in srgb, var(--accent) 55%, transparent);
+    font-size: .85rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.count-range {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    input {
+        width: 100%;
+        margin-top: .35rem;
+    }
+}
+
+.desktop-range {
+    flex: 1 1 16rem;
+    max-width: 23rem;
+    min-width: 10rem;
+    margin-inline: .5rem;
+}
+
+.count-slider {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    min-height: 2.75rem;
+    font-variant-numeric: tabular-nums;
+    color: white;
+
+    > span:not(.empty-scale) {
+        min-width: var(--digits);
+        text-align: center;
+    }
+
+    p-slider, .empty-scale {
+        flex: 1;
+        margin-inline: .65rem;
+        --p-slider-track-background: rgb(255 255 255 / 28%);
+        --p-slider-range-background: #89f0df;
+        --p-slider-handle-background: white;
+        --p-slider-handle-content-background: white;
+    }
+
+    .empty-scale {
+        height: .25rem;
+        border-radius: 1rem;
+        background: rgb(255 255 255 / 28%);
+    }
+}
+
+.mobile-range { display: none; }
+
+@media (max-width: 850px) {
+    .desktop-range { display: none; }
+    .mobile-range {
+        display: block;
+        grid-column: 1 / -1;
+    }
 }
