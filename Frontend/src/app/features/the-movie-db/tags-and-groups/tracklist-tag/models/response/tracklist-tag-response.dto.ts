@@ -15,9 +15,20 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { TracklistStatusEnum } from '../../../../tracklists/tracklist/models/enums/tracklist-status.enum';
 import {TracklistTracklistTagResponseDto} from './tracklist-tracklist-tag-response.dto';
 import {TracklistTagLightResponseDto} from './tracklist-tag-light-response.dto';
 
 export interface TracklistTagResponseDto extends TracklistTagLightResponseDto {
+    statistics: TracklistTagStatistics;
     tracklists: TracklistTracklistTagResponseDto[];
+}
+
+export interface TracklistTagStatistics {
+    totalTracklists: number;
+    ratedTracklists: number;
+    unratedTracklists: number;
+    averageRating: number | null;
+    statusDistribution: Record<TracklistStatusEnum, number>;
+    ratingDistribution: Record<number, number>;
 }

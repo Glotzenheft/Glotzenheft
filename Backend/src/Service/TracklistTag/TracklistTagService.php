@@ -52,7 +52,18 @@ readonly class TracklistTagService
         private TracklistRepository    $tracklistRepository,
         private UserActivityService    $activityService,
         private TracklistTagCounterService $counters,
+        private TracklistTagStatisticsService $statistics,
     ){}
+
+    /** @param TracklistTracklistTagResponseDto[]|null $tracklists */
+    private function tagResponse(TracklistTag $tag, ?array $tracklists = null): TracklistTagResponseDto
+    {
+        $tracklists ??= $tag->getTracklists()->map(
+            fn(Tracklist $tracklist) => TracklistTracklistTagResponseDto::fromEntity($tracklist)
+        )->toArray();
+
+        return TracklistTagResponseDto::fromEntity($tag, $tracklists, $this->statistics->summarize($tracklists));
+    }
 
     public function getActivities(User $user, int $tagId, UserActivitiesRequestDto $request): UserActivitiesResponseDto
     {
@@ -136,7 +147,7 @@ readonly class TracklistTagService
             }
         }
 
-        return TracklistTagResponseDto::fromEntity($tag, $tracklistDtos);
+        return $this->tagResponse($tag, $tracklistDtos);
     }
 
     /**
@@ -148,7 +159,7 @@ readonly class TracklistTagService
         $tags = $this->tracklistTagRepository->findAllTagsWithTracklistsByUser($user);
 
         return array_map(
-            fn(TracklistTag $tag) => TracklistTagResponseDto::fromEntity($tag),
+            fn(TracklistTag $tag) => $this->tagResponse($tag),
             $tags
         );
     }
@@ -196,14 +207,14 @@ readonly class TracklistTagService
             if ($tracklist instanceof Tracklist)
             {
                 $this->counters->createLinkedTag($tracklistTag, $tracklist);
-                return TracklistTagResponseDto::fromEntity($tracklistTag);
+                return $this->tagResponse($tracklistTag);
             }
         }
 
         $this->entityManager->persist($tracklistTag);
         $this->entityManager->flush();
 
-        return TracklistTagResponseDto::fromEntity($tracklistTag);
+        return $this->tagResponse($tracklistTag);
     }
 
     /**
@@ -287,7 +298,7 @@ readonly class TracklistTagService
 
         $tag->setUpdatedAt(new DateTimeImmutable());
         $this->entityManager->flush();
-        return TracklistTagResponseDto::fromEntity($tag);
+        return $this->tagResponse($tag);
     }
 
     /**

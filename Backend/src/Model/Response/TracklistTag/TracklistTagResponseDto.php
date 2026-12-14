@@ -20,7 +20,6 @@ declare(strict_types=1);
 
 namespace App\Model\Response\TracklistTag;
 
-use App\Entity\Tracklist;
 use App\Entity\TracklistTag;
 use App\Enum\TracklistTagType;
 use UnexpectedValueException;
@@ -42,23 +41,21 @@ readonly class TracklistTagResponseDto
         /**
          * @var array<TracklistTracklistTagResponseDto>
          */
-        public array $tracklists
+        public array $tracklists,
+        public TracklistTagStatisticsResponseDto $statistics,
     ){}
 
     /**
      * @param TracklistTag $tag
-     * @param array<TracklistTracklistTagResponseDto>|null $tracklistDtos
+     * @param array<TracklistTracklistTagResponseDto> $tracklistDtos
      * @return self
      */
     public static function fromEntity(
         TracklistTag $tag,
-        ?array $tracklistDtos = null,
+        array $tracklistDtos,
+        TracklistTagStatisticsResponseDto $statistics,
     ): self
     {
-        $tracklistDtos = $tracklistDtos ?? $tag->getTracklists()->map(
-            fn(Tracklist $tracklist) => TracklistTracklistTagResponseDto::fromEntity($tracklist)
-        )->toArray();
-
         return new self(
             id: $tag->getId() ?? throw new UnexpectedValueException('TracklistTag Id cannot be null'),
             tagName: $tag->getTagName() ?? throw new UnexpectedValueException('TracklistTag name cannot be null'),
@@ -72,6 +69,7 @@ readonly class TracklistTagResponseDto
             createdAt: $tag->getCreatedAt()?->format('Y-m-d H:i:s') ?? throw new UnexpectedValueException('TracklistTag creation date cannot be null'),
             updatedAt: $tag->getUpdatedAt()?->format('Y-m-d H:i:s'),
             tracklists: $tracklistDtos,
+            statistics: $statistics,
         );
     }
 }
