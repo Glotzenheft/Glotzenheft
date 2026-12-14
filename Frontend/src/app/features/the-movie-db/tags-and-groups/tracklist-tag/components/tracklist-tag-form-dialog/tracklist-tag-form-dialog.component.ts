@@ -76,7 +76,6 @@ export class TracklistTagFormDialogComponent implements OnInit{
         tracklist_id: new FormControl<number | null>(null),
         is_spoiler: new FormControl<boolean>(false, { nonNullable: true }),
         is_adult: new FormControl<boolean>(false, { nonNullable: true }),
-        icon: new FormControl<string | null>(null) // Erstmal im HTML ausgeblendet
     });
 
     ngOnInit(): void {
@@ -96,7 +95,6 @@ export class TracklistTagFormDialogComponent implements OnInit{
                     description: tag.description,
                     is_spoiler: tag.isSpoiler,
                     is_adult: tag.isAdult,
-                    icon: tag.icon,
                     color: tag.color ? tag.color : null
                 });
             }

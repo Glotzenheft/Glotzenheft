@@ -62,7 +62,6 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
         tracklistTagType: TracklistTagType.GENRE,
         color: '#fff',
         description: null,
-        icon: null,
         isSpoiler: false,
         isAdult: false,
         createdAt: '2026-10-01 19:00:00',

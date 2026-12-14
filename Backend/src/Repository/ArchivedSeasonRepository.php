@@ -100,7 +100,7 @@ final class ArchivedSeasonRepository extends ServiceEntityRepository
     {
         $tags = $db->fetchAllAssociative(
             'SELECT ts.tracklist_id AS tracklistId, tag.user_id AS ownerId, tag.id, tag.tag_name AS name,
-                    tag.tracklist_tag_type AS type, tag.color, tag.icon, tag.description, tag.slug,
+                    tag.tracklist_tag_type AS type, tag.color, tag.description, tag.slug,
                     tag.is_spoiler AS isSpoiler, tag.is_adult AS isAdult
              FROM tracklist_season ts JOIN tracklist_tracklist_tag link ON link.tracklist_id = ts.tracklist_id
              JOIN tracklist_tag tag ON tag.id = link.tracklist_tag_id

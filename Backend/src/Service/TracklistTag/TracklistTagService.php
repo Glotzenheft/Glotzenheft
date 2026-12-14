@@ -182,7 +182,6 @@ readonly class TracklistTagService
             ->setUser($user)
             ->setColor($dto->color)
             ->setDescription($dto->description)
-            ->setIcon($dto->icon)
             ->setIsSpoiler($dto->isSpoiler)
             ->setIsAdult($dto->isAdult)
             ->setSlug($slug);
@@ -265,11 +264,6 @@ readonly class TracklistTagService
         if (array_key_exists('color', $requestData))
         {
             $tag->setColor($dto->color);
-        }
-
-        if (array_key_exists('icon', $requestData))
-        {
-            $tag->setIcon($dto->icon);
         }
 
         if (array_key_exists('description', $requestData))

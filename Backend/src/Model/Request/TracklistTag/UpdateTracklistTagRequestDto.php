@@ -49,15 +49,6 @@ readonly class UpdateTracklistTagRequestDto
         #[Assert\Length(min: 1)]
         public ?string $description = null,
 
-        #[SerializedName('icon')]
-        #[Assert\Length(
-            min: 2,
-            max: 50,
-            minMessage: 'Your icon class name is too short.',
-            maxMessage: 'Your icon class name is too long.',
-        )]
-        public ?string $icon = null,
-
         #[SerializedName('is_spoiler')]
         #[Assert\Type('boolean')]
         public ?bool $isSpoiler = false,
