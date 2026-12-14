@@ -19,12 +19,27 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     @if (isLoading()) {
         <div class="loading-state">Lade Tags...</div>
     } @else if (overview(); as data) {
+        <ng-template #countSlider>
+            <div class="count-slider" [style.--digits]="highestCount().toString().length + 'ch'" role="group" aria-label="Anzahl der Tracklisten"
+                 [pTooltip]="'Höchste Anzahl an Tracklisten: ' + highestCount()" tooltipPosition="bottom">
+                <span>{{ countRange()[0] }}</span>
+                @if (highestCount() > 0) {
+                    <p-slider [range]="true" [min]="0" [max]="highestCount()" [step]="1"
+                              ariaLabel="Anzahl der Tracklisten" [ngModel]="countRange()"
+                              (ngModelChange)="setCountRange($event)" />
+                } @else {
+                    <span class="empty-scale" aria-hidden="true"></span>
+                }
+                <span>{{ countRange()[1] }}</span>
+            </div>
+        </ng-template>
+
         <section class="tag-toolbar glass-toolbar" aria-label="Tags durchsuchen und filtern">
             <button #opener type="button" class="search-toggle glass-tile" [hidden]="searching()" aria-label="Tags suchen"
                     (click)="toggleSearch(true, input)">
                 <i class="pi pi-search" aria-hidden="true"></i>
             </button>
-            <input #input pInputText type="search" aria-label="Tags suchen" placeholder="Tags suchen"
+            <input #input class="tag-search glass-tile" type="search" aria-label="Tags suchen" placeholder="Tags suchen"
                    [hidden]="!searching()" [(ngModel)]="search" (keydown.escape)="toggleSearch(false, opener)" />
             @if (searching()) {
                 <button type="button" class="glass-tile" aria-label="Suche schließen und leeren"
@@ -32,23 +47,35 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                     <i class="pi pi-times" aria-hidden="true"></i>
                 </button>
             }
-            <span class="tag-total">{{ data.total }} Tags insgesamt</span>
-            <button type="button" class="glass-tile" [attr.aria-label]="'Reihenfolge wechseln. Aktuell: ' + sortLabel()"
-                    [pTooltip]="sortLabel()" tooltipPosition="bottom" (click)="descending.set(!descending())">
-                <i [class]="descending() ? 'pi pi-sort-amount-down' : 'pi pi-sort-amount-up-alt'" aria-hidden="true"></i>
-            </button>
-            <button type="button" class="glass-tile" aria-label="Tags filtern und sortieren" pTooltip="Tags filtern und sortieren"
+            <span class="tag-total">{{ data.total }} Tags<span> insgesamt</span></span>
+            <div class="desktop-range">
+                <ng-container *ngTemplateOutlet="countSlider" />
+            </div>
+            <p-select class="tag-sort glass-tile" ariaLabel="Tags sortieren" appendTo="body"
+                      [options]="sortOptions" optionLabel="label" [ngModel]="selectedSort()"
+                      (ngModelChange)="selectSort($event)">
+                <ng-template #selectedItem let-option>
+                    <span class="sort-choice">
+                        <i [class]="option.descending ? 'pi pi-sort-amount-down' : 'pi pi-sort-amount-up-alt'" aria-hidden="true"></i>
+                        {{ option.field === 'count' ? 'Tracklisten' : 'Name' }}
+                    </span>
+                </ng-template>
+                <ng-template #item let-option>
+                    <span class="sort-choice">
+                        <i [class]="option.descending ? 'pi pi-sort-amount-down' : 'pi pi-sort-amount-up-alt'" aria-hidden="true"></i>
+                        {{ option.label }}
+                    </span>
+                </ng-template>
+            </p-select>
+            <button type="button" class="glass-tile" aria-label="Tags filtern" pTooltip="Tags filtern"
                     (click)="filtersOpen.set(true)">
                 <i [class]="hasFilters() ? 'pi pi-filter-fill' : 'pi pi-filter'" aria-hidden="true"></i>
             </button>
         </section>
 
-        <p-dialog header="Tags filtern und sortieren" [(visible)]="filtersOpen" [modal]="true" appendTo="body" [draggable]="false"
+        <p-dialog header="Tags filtern" [(visible)]="filtersOpen" [modal]="true" appendTo="body" [draggable]="false"
                   [style]="{ width: 'min(28rem, 94vw)' }">
             <div class="tag-filters">
-                <label for="tag-order">Sortieren nach</label>
-                <p-select inputId="tag-order" [options]="sortOptions" optionLabel="label" optionValue="value"
-                          [(ngModel)]="sortBy" appendTo="body" />
                 <label for="tag-category">Kategorien</label>
                 <p-multiSelect inputId="tag-category" placeholder="Alle Kategorien" [options]="categories()"
                                optionLabel="label" optionValue="value" [showClear]="true" [maxSelectedLabels]="2"
@@ -62,6 +89,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                           optionLabel="label" optionValue="value" [showClear]="true" [(ngModel)]="adult" appendTo="body" />
                 <fieldset class="count-range">
                     <legend>Anzahl der Tracklisten</legend>
+                    <div class="mobile-range">
+                        <ng-container *ngTemplateOutlet="countSlider" />
+                    </div>
                     <label>Von
                         <input pInputText type="number" min="0" step="1" placeholder="0" [(ngModel)]="minCount" />
                     </label>

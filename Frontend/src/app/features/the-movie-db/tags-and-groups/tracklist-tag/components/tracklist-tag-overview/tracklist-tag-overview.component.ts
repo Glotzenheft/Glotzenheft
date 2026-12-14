@@ -31,6 +31,7 @@ import { InputText } from '@openng/optimus-ui/inputtext';
 import { DialogModule } from '@openng/optimus-ui/dialog';
 import { accountStorageKey, TAG_OVERVIEW_PREFIX } from '../../../../../../core/constants/device-preferences';
 import { MultiSelect } from '@openng/optimus-ui/multiselect';
+import { Slider } from '@openng/optimus-ui/slider';
 import { Select } from '@openng/optimus-ui/select';
 import { TRACKLIST_TAG_TYPE_OPTIONS } from '../../models/constants/tracklist-tag-type.constants';
 import { TracklistTagOverviewResponseDto } from '../../models/response/tracklist-tag-overview-response.dto';
@@ -39,6 +40,12 @@ import { TracklistTagTypeLabelPipe } from '../../../../../../shared/pipes/trackl
 import { TracklistTagFormDialogComponent } from '../tracklist-tag-form-dialog/tracklist-tag-form-dialog.component';
 import { Tooltip } from '@openng/optimus-ui/tooltip';
 import { TRACKLIST_TAG_URLS } from '../../../../../../core/constants/urls.constants';
+
+interface SortOption {
+    field: 'name' | 'count';
+    descending: boolean;
+    label: string;
+}
 
 function normalizeTagName(name: string): string {
     return name.normalize('NFD').toLowerCase().replace(/[\p{M}\s]/gu, '').replaceAll('ß', 'ss');
@@ -49,7 +56,7 @@ function normalizeTagName(name: string): string {
     selector: 'app-tracklist-tag-overview',
     standalone: true,
     imports: [
-        CommonModule, FormsModule, InputText, Select, MultiSelect, DialogModule,
+        CommonModule, FormsModule, InputText, Select, MultiSelect, Slider, DialogModule,
         RouterModule,
         TracklistTagTypeLabelPipe,
         Button,
@@ -71,19 +78,37 @@ export class TracklistTagOverviewComponent implements OnInit {
     readonly previewLimit = signal(2);
     readonly expanded = signal(new Set<TracklistTagType>());
     readonly sortBy = signal<'name' | 'count'>('name');
-    readonly sortOptions = [
-        { label: 'Tag-Name', value: 'name' },
-        { label: 'Anzahl der Tracklisten', value: 'count' }
+    readonly descending = signal(false);
+    readonly sortOptions: SortOption[] = [
+        { field: 'name', descending: false, label: 'Name · A bis Z' },
+        { field: 'name', descending: true, label: 'Name · Z bis A' },
+        { field: 'count', descending: false, label: 'Wenigste Tracklisten zuerst' },
+        { field: 'count', descending: true, label: 'Meiste Tracklisten zuerst' }
     ];
+    readonly selectedSort = computed(() => this.sortOptions.find(option =>
+        option.field === this.sortBy() && option.descending === this.descending()
+    )!);
     readonly minCount = signal<number | null>(null);
     readonly maxCount = signal<number | null>(null);
+    readonly highestCount = computed(() => {
+        let highest = 0;
+        for (const tags of Object.values(this.overview()?.tagsByType ?? {})) {
+            for (const tag of tags) highest = Math.max(highest, tag.tracklistCounter);
+        }
+        return highest;
+    });
+    readonly countRange = computed(() => {
+        const highest = this.highestCount();
+        const lower = Math.min(highest, Math.max(0, Math.round(this.minCount() ?? 0)));
+        const upper = Math.min(highest, Math.max(lower, Math.round(this.maxCount() ?? highest)));
+        return [lower, upper];
+    });
     readonly invalidRange = computed(() => {
         const min = this.minCount();
         const max = this.maxCount();
         return [min, max].some(n => n !== null && (!Number.isSafeInteger(n) || n < 0))
             || (min !== null && max !== null && min > max);
     });
-    readonly descending = signal(false);
     readonly searching = signal(false);
     readonly filtersOpen = signal(false);
     readonly search = signal('');
@@ -188,9 +213,10 @@ export class TracklistTagOverviewComponent implements OnInit {
         }));
     });
 
-    readonly sortLabel = computed(() => this.sortBy() === 'count'
-        ? (this.descending() ? 'Meiste Tracklisten zuerst' : 'Wenigste Tracklisten zuerst')
-        : (this.descending() ? 'Alphabetisch absteigend' : 'Alphabetisch aufsteigend'));
+    selectSort(option: SortOption): void {
+        this.sortBy.set(option.field);
+        this.descending.set(option.descending);
+    }
 
     private readonly sortedGroups = computed(() => {
         const descending = this.descending();
@@ -226,6 +252,11 @@ export class TracklistTagOverviewComponent implements OnInit {
         })).filter(group => group.tags.length > 0);
     });
 
+    setCountRange([min, max]: number[]): void {
+        this.minCount.set(min === 0 ? null : min);
+        this.maxCount.set(max === this.highestCount() ? null : max);
+    }
+
     resetFilters(): void {
         this.search.set('');
         this.selectedCategories.set([]);
@@ -244,6 +275,10 @@ export class TracklistTagOverviewComponent implements OnInit {
         this.tracklistTagService.getTagOverview().subscribe({
             next: overview => {
                 this.overview.set(overview);
+                // A saved range can exceed the current maximum after links were removed.
+                if ((this.minCount() ?? 0) > this.highestCount() || (this.maxCount() ?? 0) > this.highestCount()) {
+                    this.setCountRange(this.countRange());
+                }
                 this.isLoading.set(false);
             },
             error: () => this.isLoading.set(false)

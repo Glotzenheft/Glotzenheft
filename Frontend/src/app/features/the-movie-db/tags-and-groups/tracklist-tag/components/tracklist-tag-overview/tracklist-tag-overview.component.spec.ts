@@ -18,6 +18,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { provideOptimus } from '@openng/optimus-ui/config';
+import { glassPreset } from '../../../../../../core/layout/glass-preset';
+import { page } from 'vitest/browser';
 import { vi } from 'vitest';
 import { TracklistTagOverviewComponent } from './tracklist-tag-overview.component';
 import { TracklistTagService } from '../../services/tracklist-tag.service';
@@ -32,9 +35,9 @@ describe('TracklistTagOverviewComponent', () => {
         tagsByType: {
             ...tagsByType,
             [FRANCHISE]: [
-                { id: 1, tracklistCounter: 20, tagName: 'Pokémon GO', isSpoiler: false, isAdult: false },
-                { id: 4, tracklistCounter: 61, tagName: 'Star Wars', isSpoiler: false, isAdult: false },
-                { id: 2, tracklistCounter: 60, tagName: 'Alien', isSpoiler: true, isAdult: true }
+                { id: 1, color: '#ffffff', tracklistCounter: 20, tagName: 'Pokémon GO', isSpoiler: false, isAdult: false },
+                { id: 4, color: '#ff00bb', tracklistCounter: 61, tagName: 'Star Wars', isSpoiler: false, isAdult: false },
+                { id: 2, color: '#000000', tracklistCounter: 60, tagName: 'Alien', isSpoiler: true, isAdult: true }
             ],
             [GENRE]: [{ id: 3, tracklistCounter: 0, tagName: 'Drama', isSpoiler: true, isAdult: false }]
         }
@@ -55,7 +58,7 @@ describe('TracklistTagOverviewComponent', () => {
         getTagOverview.mockClear();
         TestBed.configureTestingModule({
             imports: [TracklistTagOverviewComponent],
-            providers: [provideRouter([]), { provide: TracklistTagService, useValue: { getTagOverview } }]
+            providers: [provideOptimus({ theme: { preset: glassPreset } }), provideRouter([]), { provide: TracklistTagService, useValue: { getTagOverview } }]
         });
         fixture = TestBed.createComponent(TracklistTagOverviewComponent);
         component = fixture.componentInstance;
@@ -121,6 +124,8 @@ describe('TracklistTagOverviewComponent', () => {
         component.spoiler.set(true);
         component.descending.set(true);
         component.search.set('Drama');
+        component.setCountRange([0, 60]);
+        component.sortBy.set('count');
         fixture.detectChanges();
         fixture.destroy();
 
@@ -128,6 +133,8 @@ describe('TracklistTagOverviewComponent', () => {
         fixture.detectChanges();
         const restored = fixture.componentInstance;
         expect(restored.search()).toBe('');
+        expect(restored.countRange()).toEqual([0, 60]);
+        expect(restored.sortBy()).toBe('count');
         expect(restored.adult()).toBe(false);
         expect(restored.spoiler()).toBe(true);
         expect(restored.descending()).toBe(true);
@@ -155,6 +162,111 @@ describe('TracklistTagOverviewComponent', () => {
         expect(ids()).toEqual([3]);
         component.resetFilters();
         expect(ids()).toEqual([3, 4, 2, 1]);
+    });
+
+    it('keeps the full scale while filtering and moves the slider into the mobile dialog', async () => {
+        await page.viewport(1280, 800);
+        const root = fixture.nativeElement as HTMLElement;
+        const slider = root.querySelector<HTMLElement>('.desktop-range p-slider')!;
+        await fixture.whenStable();
+        expect(slider.getBoundingClientRect().width).toBeGreaterThan(60);
+        expect(component.countRange()).toEqual([0, 61]);
+        component.selectedCategories.set([FRANCHISE, GENRE]);
+        fixture.detectChanges();
+        expect(root.querySelector('.pi-list, .color-indicator')).toBeNull();
+        for (const badge of root.querySelectorAll('.tracklist-count')) {
+            const { width, height } = badge.getBoundingClientRect();
+            expect(width).toBeCloseTo(height, 0);
+            expect(getComputedStyle(badge).boxShadow).not.toBe('none');
+        }
+        for (const name of root.querySelectorAll('.tag-name')) {
+            expect(getComputedStyle(name).color).toBe('rgb(255, 255, 255)');
+        }
+        const handles = slider.querySelectorAll<HTMLElement>('[role="slider"]');
+        expect(handles).toHaveLength(2);
+        handles[1].dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowLeft' }));
+        fixture.detectChanges();
+        expect(component.maxCount()).toBe(60);
+        component.search.set('Drama');
+        expect(component.highestCount()).toBe(61);
+        expect(component.countRange()).toEqual([0, 60]);
+        component.resetFilters();
+        expect(component.countRange()).toEqual([0, 61]);
+
+        await page.viewport(375, 812);
+        expect(slider.getBoundingClientRect().width).toBe(0);
+        component.filtersOpen.set(true);
+        fixture.detectChanges();
+        await vi.waitFor(() => {
+            const mobile = document.querySelector<HTMLElement>('.mobile-range p-slider');
+            expect(mobile?.getBoundingClientRect().width).toBeGreaterThan(60);
+        });
+        await page.viewport(1280, 800);
+    });
+
+    it('keeps restored bounds within a shrinking maximum', () => {
+        component.minCount.set(65);
+        component.maxCount.set(100);
+        component.loadTags();
+        expect(component.countRange()).toEqual([61, 61]);
+        expect(component.groupedTags()[0].tags[0].tagName).toBe('Star Wars');
+    });
+
+    it('avoids a zero-width slider scale when all tags are unused', () => {
+        const data = structuredClone(component.overview()!);
+        for (const tags of Object.values(data.tagsByType)) {
+            for (const tag of tags) tag.tracklistCounter = 0;
+        }
+        component.overview.set(data);
+        fixture.detectChanges();
+        expect(component.countRange()).toEqual([0, 0]);
+        expect(fixture.nativeElement.querySelector('.desktop-range p-slider')).toBeNull();
+    });
+
+    it('offers four sort choices and fits the expanded search next to the mobile sort control', async () => {
+        await page.viewport(375, 812);
+        const toolbar = fixture.nativeElement.querySelector('.tag-toolbar') as HTMLElement;
+        const sort = toolbar.querySelector<HTMLElement>('.tag-sort')!;
+        await fixture.whenStable();
+        sort.click();
+        fixture.detectChanges();
+        await vi.waitFor(() => expect(document.querySelectorAll('.p-select-option')).toHaveLength(4));
+        document.querySelectorAll<HTMLElement>('.p-select-option')[3].click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(component.sortBy()).toBe('count');
+        expect(component.descending()).toBe(true);
+        expect(sort.textContent).toContain('Tracklisten');
+        expect(sort.querySelector('.pi-sort-amount-down')).toBeTruthy();
+        expect(toolbar.scrollWidth).toBeLessThanOrEqual(toolbar.clientWidth);
+        toolbar.querySelector<HTMLButtonElement>('.search-toggle')!.click();
+        const input = toolbar.querySelector<HTMLInputElement>('.tag-search')!;
+        const close = toolbar.querySelector<HTMLButtonElement>('button[aria-label^="Suche schließen"]')!;
+        expect(input.offsetHeight).toEqual(close.offsetHeight);
+        expect(input.offsetWidth).toBeGreaterThan(80);
+        expect(toolbar.scrollWidth).toBeLessThanOrEqual(toolbar.clientWidth);
+        await page.viewport(1280, 800);
+    });
+
+    it('keeps large counters round and the toolbar on one line on narrow phones', async () => {
+        await page.viewport(320, 720);
+        const data = structuredClone(component.overview()!);
+        data.tagsByType[GENRE][0].tracklistCounter = 1234;
+        component.overview.set(data);
+        component.sortBy.set('count');
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const root = fixture.nativeElement as HTMLElement;
+        const badge = root.querySelector<HTMLElement>('.tracklist-count')!;
+        expect(badge.textContent).toContain('1234');
+        expect(badge.offsetWidth).toBe(badge.offsetHeight);
+        expect(badge.scrollWidth).toBeLessThanOrEqual(badge.clientWidth);
+        const toolbar = root.querySelector<HTMLElement>('.tag-toolbar')!;
+        expect(toolbar.scrollWidth).toBeLessThanOrEqual(toolbar.clientWidth);
+        toolbar.querySelector<HTMLButtonElement>('.search-toggle')!.click();
+        expect(toolbar.scrollWidth).toBeLessThanOrEqual(toolbar.clientWidth);
+        expect(toolbar.querySelector<HTMLElement>('.tag-search')!.offsetWidth).toBeGreaterThan(60);
+        await page.viewport(1280, 800);
     });
 
     it('combines category and boolean filters and restores empty categories on reset', () => {
