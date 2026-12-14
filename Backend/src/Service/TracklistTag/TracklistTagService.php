@@ -51,6 +51,7 @@ readonly class TracklistTagService
         private EntityManagerInterface $entityManager,
         private TracklistRepository    $tracklistRepository,
         private UserActivityService    $activityService,
+        private TracklistTagCounterService $counters,
     ){}
 
     public function getActivities(User $user, int $tagId, UserActivitiesRequestDto $request): UserActivitiesResponseDto
@@ -195,7 +196,8 @@ readonly class TracklistTagService
 
             if ($tracklist instanceof Tracklist)
             {
-                $tracklistTag->addTracklist($tracklist);
+                $this->counters->createLinkedTag($tracklistTag, $tracklist);
+                return TracklistTagResponseDto::fromEntity($tracklistTag);
             }
         }
 

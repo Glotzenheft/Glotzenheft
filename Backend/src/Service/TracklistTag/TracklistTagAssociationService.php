@@ -20,14 +20,10 @@ declare(strict_types=1);
 
 namespace App\Service\TracklistTag;
 
-use App\Entity\Tracklist;
-use App\Entity\TracklistTag;
 use App\Entity\User;
 use App\Repository\TracklistRepository;
 use App\Repository\TracklistTagRepository;
 use App\Service\Traits\EntityValidationTrait;
-use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 readonly class TracklistTagAssociationService
 {
@@ -36,243 +32,68 @@ readonly class TracklistTagAssociationService
     public function __construct(
         private TracklistRepository $tracklistRepository,
         private TracklistTagRepository $tracklistTagRepository,
-        private EntityManagerInterface $entityManager
+        private TracklistTagCounterService $counters,
     ) {}
 
-    /**
-     * @param int $tracklistId
-     * @param int $tagId
-     * @param User $user
-     * @return void
-     */
-    public function addTagToTracklist(
-        int $tracklistId,
-        int $tagId,
-        User $user,
-    ): void
+    public function addTagToTracklist(int $tracklistId, int $tagId, User $user): void
     {
-        $tracklist = $this->findAndValidateTracklist(
-            tracklistId: $tracklistId,
-            user: $user,
-            tracklistRepository: $this->tracklistRepository
-        );
-
-        $tag = $this->findAndValidateTracklistTag(
-            user: $user,
-            id: $tagId,
-            tracklistTagRepository: $this->tracklistTagRepository
-        );
-
-        $tracklist->addTracklistTag($tag);
-        $this->entityManager->flush();
+        $this->addTagsToTracklists($tracklistId, $user, [$tagId]);
     }
 
-    /**
-     * @param int $tracklistId
-     * @param int $tagId
-     * @param User $user
-     * @return void
-     */
-    public function addTracklistToTag(
-        int $tracklistId,
-        int $tagId,
-        User $user,
-    ): void
+    public function addTracklistToTag(int $tracklistId, int $tagId, User $user): void
     {
-        $tag = $this->findAndValidateTracklistTag(
-            user: $user,
-            id: $tagId,
-            tracklistTagRepository: $this->tracklistTagRepository
-        );
-
-        $tracklist = $this->findAndValidateTracklist(
-            tracklistId: $tracklistId,
-            user: $user,
-            tracklistRepository: $this->tracklistRepository
-        );
-
-        $tag->addTracklist($tracklist);
-        $this->entityManager->flush();
+        $this->addTracklistsToTag($tagId, $user, [$tracklistId]);
     }
 
-    /**
-     * @param int $tracklistId
-     * @param User $user
-     * @param array $tagIds
-     * @return void
-     */
-    public function addTagsToTracklists(
-        int $tracklistId,
-        User $user,
-        array $tagIds,
-    ): void
+    public function addTagsToTracklists(int $tracklistId, User $user, array $tagIds): void
     {
-        $tracklist = $this->findAndValidateTracklist(
-            tracklistId: $tracklistId,
-            user: $user,
-            tracklistRepository: $this->tracklistRepository
-        );
+        $this->changeTags($tracklistId, $user, $tagIds, add: true);
+    }
 
-        foreach ($tagIds as $id)
-        {
-            $tag = $this->findAndValidateTracklistTag(
-                user: $user,
-                id: $id,
-                tracklistTagRepository: $this->tracklistTagRepository
-            );
+    public function addTracklistsToTag(int $tagId, User $user, array $tracklistIds): void
+    {
+        $this->changeTracklists($tagId, $user, $tracklistIds, add: true);
+    }
 
-            $tracklist->addTracklistTag($tag);
+    public function removeTagFromTracklist(int $tracklistId, int $tagId, User $user): void
+    {
+        $this->removeTagsFromTracklist($tracklistId, $user, [$tagId]);
+    }
+
+    public function removeTracklistFromTag(int $tagId, int $tracklistId, User $user): void
+    {
+        $this->removeTracklistsFromTag($tagId, $user, [$tracklistId]);
+    }
+
+    public function removeTracklistsFromTag(int $tagId, User $user, array $tracklistIds): void
+    {
+        $this->changeTracklists($tagId, $user, $tracklistIds, add: false);
+    }
+
+    public function removeTagsFromTracklist(int $tracklistId, User $user, array $tagIds): void
+    {
+        $this->changeTags($tracklistId, $user, $tagIds, add: false);
+    }
+
+    /** @param int[] $tagIds */
+    private function changeTags(int $tracklistId, User $user, array $tagIds, bool $add): void
+    {
+        $tracklist = $this->findAndValidateTracklist($tracklistId, $user, $this->tracklistRepository);
+        $tags = [];
+        foreach (array_unique($tagIds) as $id) {
+            $tags[$id] = $this->findAndValidateTracklistTag($user, $id, $this->tracklistTagRepository);
         }
-
-        $this->entityManager->flush();
+        $this->counters->changeAssociations([$tracklist], $tags, $add);
     }
 
-    /**
-     * @param int $tagId
-     * @param User $user
-     * @param Integer[] $tracklistIds
-     * @return void
-     */
-    public function addTracklistsToTag(
-        int $tagId,
-        User $user,
-        array $tracklistIds,
-    ): void
+    /** @param int[] $tracklistIds */
+    private function changeTracklists(int $tagId, User $user, array $tracklistIds, bool $add): void
     {
-        $tag = $this->findAndValidateTracklistTag(
-            user: $user,
-            id: $tagId,
-            tracklistTagRepository: $this->tracklistTagRepository
-        );
-
-        foreach ($tracklistIds as $id)
-        {
-            $tracklist = $this->findAndValidateTracklist(
-                tracklistId: $id,
-                user: $user,
-                tracklistRepository: $this->tracklistRepository
-            );
-            $tracklist->addTracklistTag($tag);
+        $tag = $this->findAndValidateTracklistTag($user, $tagId, $this->tracklistTagRepository);
+        $tracklists = [];
+        foreach (array_unique($tracklistIds) as $id) {
+            $tracklists[$id] = $this->findAndValidateTracklist($id, $user, $this->tracklistRepository);
         }
-
-        $this->entityManager->flush();
-    }
-
-    /**
-     * @param int $tracklistId
-     * @param int $tagId
-     * @param User $user
-     * @return void
-     */
-    public function removeTagFromTracklist(
-        int $tracklistId,
-        int $tagId,
-        User $user,
-    ): void
-    {
-        $tracklist = $this->findAndValidateTracklist(
-            tracklistId: $tracklistId,
-            user: $user,
-            tracklistRepository: $this->tracklistRepository
-        );
-
-        $tag = $this->findAndValidateTracklistTag(
-            user: $user,
-            id: $tagId,
-            tracklistTagRepository: $this->tracklistTagRepository
-        );
-
-        $tracklist->removeTracklistTag($tag);
-        $this->entityManager->flush();
-    }
-
-    /**
-     * @param int $tagId
-     * @param int $tracklistId
-     * @param User $user
-     * @return void
-     */
-    public function removeTracklistFromTag(
-        int $tagId,
-        int $tracklistId,
-        User $user,
-    ): void
-    {
-        $tag = $this->findAndValidateTracklistTag(
-            user: $user,
-            id: $tagId,
-            tracklistTagRepository: $this->tracklistTagRepository
-        );
-
-        $tracklist = $this->findAndValidateTracklist(
-            tracklistId: $tracklistId,
-            user: $user,
-            tracklistRepository: $this->tracklistRepository
-        );
-
-        $tag->removeTracklist($tracklist);
-        $this->entityManager->flush();
-    }
-
-    /**
-     * @param int $tagId
-     * @param User $user
-     * @param Integer[] $tracklistIds
-     * @return void
-     */
-    public function removeTracklistsFromTag(
-        int $tagId,
-        User $user,
-        array $tracklistIds,
-    ): void
-    {
-        $tag = $this->findAndValidateTracklistTag(
-            user: $user,
-            id: $tagId,
-            tracklistTagRepository: $this->tracklistTagRepository
-        );
-
-        foreach ($tracklistIds as $id)
-        {
-            $tracklist = $this->findAndValidateTracklist(
-                tracklistId: $id,
-                user: $user,
-                tracklistRepository: $this->tracklistRepository
-            );
-            $tag->removeTracklist($tracklist);
-        }
-
-        $this->entityManager->flush();
-    }
-
-    /**
-     * @param int $tracklistId
-     * @param User $user
-     * @param Integer[] $tagIds
-     * @return void
-     */
-    public function removeTagsFromTracklist(
-        int $tracklistId,
-        User $user,
-        array $tagIds,
-    ): void
-    {
-        $tracklist = $this->findAndValidateTracklist(
-            tracklistId: $tracklistId,
-            user: $user,
-            tracklistRepository: $this->tracklistRepository
-        );
-
-        foreach ($tagIds as $id)
-        {
-            $tag = $this->findAndValidateTracklistTag(
-                user: $user,
-                id: $id,
-                tracklistTagRepository: $this->tracklistTagRepository
-            );
-            $tracklist->removeTracklistTag($tag);
-        }
-
-        $this->entityManager->flush();
+        $this->counters->changeAssociations($tracklists, [$tag], $add);
     }
 }

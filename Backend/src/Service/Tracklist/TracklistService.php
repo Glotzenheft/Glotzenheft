@@ -33,6 +33,7 @@ use App\Model\Response\Tracklist\TracklistLightResponseDto;
 use App\Model\Response\Tracklist\TracklistResponseDto;
 use App\Repository\SeasonRepository;
 use App\Repository\TracklistRepository;
+use App\Service\TracklistTag\TracklistTagCounterService;
 use App\Service\Traits\EntityValidationTrait;
 use App\Service\WatchActivity\WatchActivitySynchronizer;
 use DateTimeImmutable;
@@ -50,6 +51,7 @@ readonly class TracklistService
         private SeasonRepository    $seasonRepository,
         private EntityManagerInterface $entityManager,
         private WatchActivitySynchronizer $watchActivitySynchronizer,
+        private TracklistTagCounterService $tagCounters,
     ){}
 
     /**
@@ -292,8 +294,10 @@ readonly class TracklistService
             tracklistRepository: $this->tracklistRepository
         );
 
-        $this->entityManager->remove($tracklist);
-        $this->entityManager->flush();
+        $this->entityManager->wrapInTransaction(function () use ($tracklist): void {
+            $this->tagCounters->decrementForTracklistDeletion($tracklist);
+            $this->entityManager->remove($tracklist);
+        });
     }
 
     /**

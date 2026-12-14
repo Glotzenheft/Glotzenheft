@@ -30,6 +30,7 @@ readonly class TracklistTagResponseDto
     public function __construct(
         public int $id,
         public string $tagName,
+        public int $tracklistCounter,
         public TracklistTagType $tracklistTagType,
         public ?string $color,
         public ?string $description,
@@ -61,6 +62,7 @@ readonly class TracklistTagResponseDto
 
         return new self(
             id: $tag->getId() ?? throw new UnexpectedValueException('TracklistTag Id cannot be null'),
+            tracklistCounter: $tag->getTracklistCounter(),
             tagName: $tag->getTagName() ?? throw new UnexpectedValueException('TracklistTag name cannot be null'),
             tracklistTagType: $tag->getTracklistTagType() ?? throw new UnexpectedValueException('TracklistTag type cannot be null'),
             color: $tag->getColor(),
