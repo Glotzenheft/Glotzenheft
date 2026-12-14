@@ -70,10 +70,9 @@ export class TracklistTagAssignmentDialogComponent {
             .pipe(takeUntilDestroyed())
             .subscribe({
                 next: (tags) => {
-                    this.tags = [
-                        ...this.existing,
-                        ...tags.filter((tag) => !this.original.has(tag.id)),
-                    ];
+                    const byId = new Map(this.existing.map((tag) => [tag.id, tag]));
+                    for (const tag of tags) byId.set(tag.id, tag);
+                    this.tags = [...byId.values()];
                     this.tags.sort((a, b) =>
                         this.collator.compare(a.tagName, b.tagName),
                     );

@@ -102,6 +102,11 @@ final class TracklistTagCounterTest extends KernelTestCase
 
             $userId = $user->getId();
             $em->clear();
+            $mediaTracklists = $em->getRepository(Tracklist::class)
+                ->findTracklistsByUserAndMediaWithSeasonsEpisodesAndTags($user, $media);
+            self::assertCount(1, $mediaTracklists);
+            self::assertSame(1, $mediaTracklists[0]->getTracklistTags()->first()->getTracklistCounter());
+            $em->clear();
             $overview = $service->getTagOverview($em->find(User::class, $userId));
             self::assertSame(1, $overview->tagsByType['other'][0]->tracklistCounter);
 

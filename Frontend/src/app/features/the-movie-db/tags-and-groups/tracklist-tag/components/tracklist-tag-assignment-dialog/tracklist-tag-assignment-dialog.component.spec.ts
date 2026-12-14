@@ -45,7 +45,7 @@ describe('TracklistTagAssignmentDialogComponent', () => {
                 tagName: 'Test'.repeat(20) + id,
             }),
         );
-        const existing = tags.slice(0, 1);
+        const existing = [{ ...tags[0], tracklistCounter: 0 }];
         const close = vi.fn();
         TestBed.configureTestingModule({
             providers: [
