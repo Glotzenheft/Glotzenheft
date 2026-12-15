@@ -1,0 +1,56 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+@if (entries().length) {
+    <div class="distribution">
+        <div class="ring">
+            @if (ready()) {
+                <div echarts class="plot" [options]="options()" aria-hidden="true"
+                    (chartMouseOver)="active.set(entries()[$event.dataIndex])"
+                    (chartClick)="activate(entries()[$event.dataIndex], 'segment')"
+                    (chartMouseOut)="active.set(null)" (chartGlobalOut)="active.set(null)"></div>
+            }
+            <div class="center">
+                @if (selected(); as entry) {
+                    <strong>{{ entry.value }}</strong>
+                    <span>{{ entry.name }}</span>
+                    <small>{{ percent.format(entry.value / total()) }}</small>
+                } @else {
+                    <strong>{{ value() }}</strong>
+                    <span>{{ label() }}</span>
+                }
+            </div>
+        </div>
+        <ul>
+            @for (item of entries(); track item.key) {
+                <li>
+                    <button type="button" [class.active]="item === selected()"
+                        [attr.aria-pressed]="pressedKeys().includes(item.key)"
+                        (mouseenter)="active.set(item)" (mouseleave)="active.set(null)"
+                        (focus)="active.set(item)" (blur)="active.set(null)" (click)="activate(item, 'legend')">
+                        <i [style.background-color]="item.color"></i>
+                        <span>{{ item.name }}</span>
+                        <strong>{{ item.value }}</strong>
+                        <small>{{ percent.format(item.value / total()) }}</small>
+                    </button>
+                </li>
+            }
+        </ul>
+    </div>
+} @else {
+    <p>{{ emptyText() }}</p>
+}

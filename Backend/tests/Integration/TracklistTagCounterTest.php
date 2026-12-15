@@ -83,6 +83,11 @@ final class TracklistTagCounterTest extends KernelTestCase
             ));
             self::assertSame(1, $created->tracklistCounter);
             self::assertCount(1, $created->tracklists);
+            $statistics = $service->getTracklistTagWithTracklists($user, $created->id)->statistics;
+            self::assertSame(1, $statistics->totalTracklists);
+            self::assertSame(1, $statistics->statusDistribution[TracklistStatus::PLAN_TO_WATCH->value]);
+            self::assertSame(1, $statistics->unratedTracklists);
+            self::assertNull($statistics->averageRating);
             $links->removeTagsFromTracklist($firstId, $user, [$tagId, $created->id, $tagId]);
             self::assertSame(1, $tag->getTracklistCounter());
             self::assertSame(0, $counters->synchronizeCounters($user->getId(), true));
@@ -101,6 +106,11 @@ final class TracklistTagCounterTest extends KernelTestCase
             self::assertSame(0, $counters->synchronizeCounters($user->getId(), false));
 
             $userId = $user->getId();
+            $em->clear();
+            $mediaTracklists = $em->getRepository(Tracklist::class)
+                ->findTracklistsByUserAndMediaWithSeasonsEpisodesAndTags($user, $media);
+            self::assertCount(1, $mediaTracklists);
+            self::assertSame(1, $mediaTracklists[0]->getTracklistTags()->first()->getTracklistCounter());
             $em->clear();
             $overview = $service->getTagOverview($em->find(User::class, $userId));
             self::assertSame(1, $overview->tagsByType['other'][0]->tracklistCounter);

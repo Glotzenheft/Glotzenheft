@@ -1,0 +1,172 @@
+/*
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+:host {
+    display: block;
+    --tag-height: 45dvh;
+    --pill-radius: 999px;
+}
+.paste,
+footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+}
+.paste {
+    margin-bottom: 1rem;
+}
+footer {
+    justify-content: flex-end;
+    margin-top: 1rem;
+}
+:host ::ng-deep .p-picklist-list-container,
+:host ::ng-deep .p-listbox,
+:host ::ng-deep .p-listbox-filter {
+    min-width: 0;
+}
+:host ::ng-deep .p-listbox-list-container {
+    height: var(--tag-height);
+}
+@media (max-width: 760px) {
+    :host {
+        --tag-height: clamp(7rem, 19dvh, 14rem);
+    }
+    footer {
+        gap: 0.25rem;
+        justify-content: space-between;
+    }
+}
+:host ::ng-deep .p-listbox-filter {
+    width: 100%;
+    box-sizing: border-box;
+}
+:host ::ng-deep .p-listbox-filter,
+.tools p-multiselect,
+.entry > span {
+    border-radius: var(--pill-radius);
+}
+:host ::ng-deep .p-listbox-list {
+    height: auto;
+    gap: 0;
+}
+:host ::ng-deep .p-listbox-option {
+    flex: none;
+    min-width: 0;
+    padding: 0 0.75rem;
+    border-radius: var(--pill-radius);
+}
+.entry {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+    box-sizing: border-box;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 9%, transparent);
+    white-space: nowrap;
+}
+.entry > span {
+    box-sizing: border-box;
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+    background: linear-gradient(
+        145deg,
+        rgb(255 255 255 / 16%),
+        rgb(255 255 255 / 4%)
+    );
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 15%),
+        0 1px 3px rgb(0 0 0 / 8%);
+}
+.name {
+    min-width: 0;
+    margin-right: auto;
+    padding: 0.25rem 0.7rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+}
+.type,
+.count {
+    flex: none;
+    padding: 0.2rem 0.55rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+.type {
+    opacity: 0.85;
+}
+.entry > .count {
+    min-width: 1.85rem;
+    padding-inline: 0.4rem;
+    text-align: center;
+    border-color: color-mix(in srgb, currentColor 22%, transparent);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+.tools,
+.actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 100%;
+}
+.tools {
+    margin-right: auto;
+    min-width: 0;
+}
+.tools p-multiselect {
+    width: 14rem;
+    min-width: 0;
+}
+.actions {
+    margin-left: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+@media (max-width: 760px) {
+    .entry {
+        gap: 0.375rem;
+    }
+    :host ::ng-deep .p-listbox-option {
+        padding-inline: 0.375rem;
+    }
+    .name,
+    .type {
+        padding-inline: 0.45rem;
+    }
+    .tools,
+    .actions {
+        width: 100%;
+        justify-content: space-between;
+    }
+    .tools p-multiselect {
+        flex: 1;
+    }
+    footer {
+        row-gap: 0.75rem;
+    }
+}

@@ -17,87 +17,138 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 <div class="tracklist-tag-detail-container">
     @if (state.isLoading()) {
-        <div class="loading-state">Lade Tag Details...</div>
+        <div class="loading-state" role="status" aria-label="Tag wird geladen">
+            <section class="glass-surface">
+                <p-skeleton width="46%" height="2.5rem" borderRadius="2rem" />
+                <p-skeleton width="75%" height="1rem" />
+                <p-skeleton width="35%" height=".8rem" />
+            </section>
+            <div class="tracklist-tag-detail-charts">
+                @for (chart of [1, 2]; track chart) {
+                    <section class="glass-surface">
+                        <p-skeleton width="40%" height="1.25rem" />
+                        <div class="chart-placeholder">
+                            <p-skeleton shape="circle" size="min(12rem, 65cqi)" />
+                            <div>
+                                @for (width of ['90%', '70%', '85%', '65%']; track width) {
+                                    <p-skeleton [width]="width" height="1rem" />
+                                }
+                            </div>
+                        </div>
+                    </section>
+                }
+            </div>
+            <div class="metrics">
+                @for (metric of [1, 2, 3, 4]; track metric) {
+                    <div class="glass-card">
+                        <p-skeleton width="75%" height=".85rem" />
+                        <p-skeleton width="40%" height="1.5rem" />
+                    </div>
+                }
+            </div>
+            <p-skeleton height="3.5rem" borderRadius="2rem" />
+            @if (activeTab() === paths.tracklists) {
+                <div class="card-placeholders">
+                    @for (card of [1, 2, 3]; track card) {
+                        <section class="glass-card">
+                            <p-skeleton width="75%" height="1.4rem" />
+                            <p-skeleton height="13rem" borderRadius="1rem" />
+                            <p-skeleton height="2.75rem" borderRadius="2rem" />
+                        </section>
+                    }
+                </div>
+            }
+        </div>
     } @else if (state.tagData()) {
-        <header class="tracklist-tag-detail-header">
-            <div class="tracklist-tag-detail-content">
-                <h1>{{ state.tagData()!.tagName }} ({{ state.tagData()!.tracklistTagType | tracklistTagTypeLabel }})</h1>
+        @let tag = state.tagData()!;
+        <header class="hero glass-surface" [style.--tag-color]="tag.color">
+            <div class="tag-heading">
+                <a class="action-tile back" [routerLink]="overviewUrl">
+                    <i class="pi pi-chevron-left" aria-hidden="true"></i> Alle Tags
+                </a>
+                <div class="title">
+                    <h1 class="action-tile">{{ tag.tagName }}</h1>
+                    <span class="category">{{ tag.tracklistTagType | tracklistTagTypeLabel }}</span>
+                </div>
+                <p-splitbutton class="action-tile tag-actions" label="Tracklisten verwalten"
+                    icon="pi pi-list" size="small" [model]="actions" [disabled]="savingTracklists()"
+                    [menuButtonProps]="{ ariaLabel: 'Weitere Tag-Aktionen' }"
+                    appendTo="body" (onClick)="manageTracklists()" />
+                <button type="button" class="action-tile mobile-actions" aria-label="Tag-Aktionen"
+                        aria-haspopup="menu" [disabled]="savingTracklists()" (click)="mobileMenu.toggle($event)">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <path d="M2 6.5h20 M5 12h14 M8 17.5h8" />
+                    </svg>
+                </button>
+            </div>
+            @if (tag.description; as description) {
+                <p id="tag-description">{{ expanded() || description.length <= 240 ? description : (description | slice:0:240) + '…' }}</p>
+                @if (description.length > 240) {
+                    <button class="more" aria-controls="tag-description" [attr.aria-expanded]="expanded()"
+                        (click)="expanded.set(!expanded())">{{ expanded() ? 'Weniger anzeigen' : 'Mehr anzeigen' }}</button>
+                }
+            }
+            <div class="dates">
+                <span class="created">Erstellt am {{ tag.createdAt | date:'dd.MM.yyyy HH:mm' }}</span>
+                @if (tag.updatedAt) {
+                    <span class="updated">Aktualisiert am {{ tag.updatedAt | date:'dd.MM.yyyy HH:mm' }}</span>
+                }
             </div>
         </header>
+        <p-menu #mobileMenu [model]="mobileActions" [popup]="true" appendTo="body" ariaLabel="Tag-Aktionen" />
 
-        <div class="tracklist-tag-detail-overview-grid">
-            <div class="tracklist-tag-detail-charts-section">
-                <div class="tracklist-tag-detail-charts">
-                    <div class="tracklist-tag-detail-chart-wrapper">
-                        <p-chart type="doughnut" [data]="statusChartData()" [options]="statusChartOptions()"></p-chart>
-                        <div class="tracklist-tag-detail-chart-center-text">
-                            <span class="tracklist-tag-detail-center-value">{{ statusCenterValue() }}</span>
-                            <span class="tracklist-tag-detail-center-label">{{ statusCenterLabel() }}</span>
+        @if (statistics(); as stats) {
+            <div class="tracklist-tag-detail-charts">
+                <section class="glass-surface">
+                    <h2>Status</h2>
+                    <app-distribution-chart [entries]="statusEntries()" [value]="totalTracklists().toString()"
+                        [pressedKeys]="statuses()" (entryClick)="toggleFilter('status', $event.key, $event.source)"
+                        label="Tracklisten" emptyText="Noch keine Tracklisten verknüpft." />
+                </section>
+                <section class="glass-surface">
+                    <h2>Bewertungen</h2>
+                    <app-distribution-chart [entries]="ratingEntries()" [value]="averageRating()"
+                        [pressedKeys]="ratings()" (entryClick)="toggleFilter('rating', $event.key, $event.source)"
+                        label="Ø Bewertung" emptyText="Noch keine Bewertungen." />
+                    @if (stats.unratedTracklists) {
+                        <div class="rating-toggle">
+                            <p-toggle-switch inputId="unratedToggle" [ngModel]="showUnratedTracklists()"
+                                (ngModelChange)="showUnratedTracklists.set($event)" />
+                            <label for="unratedToggle">Unbewertete einbeziehen ({{ stats.unratedTracklists }})</label>
                         </div>
-                    </div>
-                    <div class="tracklist-tag-detail-chart-wrapper">
-                        <p-chart type="doughnut" [data]="ratingChartData()" [options]="ratingChartOptions()"></p-chart>
-                        <div class="tracklist-tag-detail-chart-center-text">
-                            <span class="tracklist-tag-detail-center-value">{{ ratingCenterValue() }}</span>
-                            <span class="tracklist-tag-detail-center-label">{{ ratingCenterLabel() }}</span>
-                        </div>
-
-                        <div class="tracklist-tag-detail-rating-chart-toggle">
-                            <p-toggle-switch
-                                inputId="unratedToggle"
-                                [ngModel]="showUnratedTracklists()"
-                                (ngModelChange)="showUnratedTracklists.set($event)">
-                            </p-toggle-switch>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="tracklist-tag-detail-info-section">
-                <div class="tracklist-tag-detail-description">
-                    @if (state.tagData()!.description) {
-                        <p>{{ state.tagData()!.description }}</p>
-                    } @else {
-                        <p class="tracklist-tag-detail-no-description">Keine Beschreibung vorhanden.</p>
                     }
-                </div>
-
-                <div class="tracklist-tag-detail-meta-data">
-                    <div class="tracklist-tag-detail-meta-row"><strong>Erstellt am:</strong> {{ state.tagData()!.createdAt | date:'dd.MM.yyyy HH:mm' }}</div>
-                    @if (state.tagData()!.updatedAt) {
-                        <div class="tracklist-tag-detail-meta-row"><strong>Aktualisiert am:</strong> {{ state.tagData()!.updatedAt | date:'dd.MM.yyyy HH:mm' }}</div>
-                    }
-                </div>
-
-                <div class="tracklist-tag-detail-action-buttons">
-                    <p-button
-                        icon="pi pi-pencil"
-                        severity="primary"
-                        (onClick)="openEditDialog()"
-                        pTooltip="Tag bearbeiten!">
-                    </p-button>
-                    <p-button
-                        icon="pi pi-plus"
-                        severity="success"
-                        (onClick)="openTracklistSelectionDialog()"
-                        pTooltip="Tracklisten hinzufügen">
-                    </p-button>
-                    <p-button
-                        icon="pi pi-minus"
-                        severity="warn"
-                        (onClick)="openTracklistUnlinkDialog()"
-                        pTooltip="Tracklisten entfernen"
-                        [disabled]="totalTracklists() === 0"></p-button>
-                    <p-button
-                        icon="pi pi-trash"
-                        severity="danger"
-                        (onClick)="deleteTag()"
-                        pTooltip="Tag löschen!">
-                    </p-button>
-                </div>
+                </section>
             </div>
-        </div>
+            <dl class="metrics" aria-label="Kennzahlen">
+                <div class="glass-card">
+                    <dt><button type="button" aria-label="Alle Tracklisten anzeigen und Filter zurücksetzen"
+                                (click)="showAllTracklists()">Tracklisten</button></dt>
+                    <dd>{{ totalTracklists() }}</dd>
+                </div>
+                <div class="glass-card">
+                    <dt><button type="button" [attr.aria-pressed]="statuses().includes('completed')"
+                                (click)="toggleFilter('status', 'completed')">Abgeschlossen</button></dt>
+                    <dd>{{ stats.statusDistribution.completed }}</dd>
+                </div>
+                <div class="glass-card">
+                    <dt><button type="button" [attr.aria-pressed]="ratings().includes('rated')"
+                                (click)="toggleFilter('rating', 'rated')">Bewertet</button></dt>
+                    <dd>{{ stats.ratedTracklists }}</dd>
+                </div>
+                <div class="glass-card">
+                    <dt>Ø Bewertung</dt>
+                    <dd>{{ averageRating() }}</dd>
+                </div>
+            </dl>
+        }
 
+        @if (cardError()) {
+            <p role="alert">{{ cardError() }}</p>
+        }
+        @if (assignmentError()) {
+            <p role="alert">Die Verknüpfungen konnten nicht vollständig gespeichert werden. Bitte prüfe die aktuelle Auswahl.</p>
+        }
         <p-tabs [value]="activeTab()" (valueChange)="onTabChange($event)">
             <p-tablist>
                 <p-tab [value]="paths.tracklists">Tracklisten</p-tab>
@@ -107,5 +158,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         </p-tabs>
 
         <router-outlet></router-outlet>
+    } @else {
+        <p role="alert">Der Tag konnte nicht geladen werden.</p>
+        <p-button label="Erneut versuchen" (onClick)="loadTag()" />
     }
 </div>

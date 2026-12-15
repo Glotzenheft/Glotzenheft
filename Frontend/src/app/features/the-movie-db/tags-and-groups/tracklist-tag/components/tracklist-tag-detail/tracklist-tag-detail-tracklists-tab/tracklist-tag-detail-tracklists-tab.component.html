@@ -17,31 +17,34 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 <div class="tracklist-tag-detail-tracklists-tab-toolbar glass-surface">
     <div class="toolbar-left">
-        <div class="tracklist-tag-detail-tracklists-tab-toolbar-search-input-wrapper">
-            <i class="pi pi-search tracklist-tag-detail-tracklists-tab-search-icon"></i>
-            <input
-                type="text"
-                pInputText
-                [ngModel]="searchQuery()"
-                (ngModelChange)="searchQuery.set($event); updateQueryParams()"
-                placeholder="Suche nach Name..."
-                id="tracklist-tag-detail-tracklists-tab-toolbar-input"
-                class="tracklist-tag-detail-tracklists-tab-toolbar-input"
-            />
-            <p-button
-                icon="pi pi-times"
-                (onClick)="searchQuery.set(''); updateQueryParams()"
-                [disabled]="!searchQuery()"
-                [outlined]="true"
-                severity="secondary"
-                title="Suche leeren"
-            ></p-button>
-        </div>
+        <button #opener type="button" class="action-tile search-toggle" aria-label="Tracklisten suchen"
+                [hidden]="searching()" (click)="toggleSearch(true, input)">
+            <i class="pi pi-search" aria-hidden="true"></i>
+        </button>
+        <input #input type="search" class="action-tile tracklist-search" placeholder="Tracklisten suchen"
+               aria-label="Tracklisten suchen" [hidden]="!searching()" [ngModel]="searchQuery()"
+               (ngModelChange)="searchQuery.set($event); updateQueryParams()"
+               (keydown.escape)="toggleSearch(false, opener)" />
+        @if (searching()) {
+            <button type="button" class="action-tile search-toggle" aria-label="Suche schließen und leeren"
+                    (click)="toggleSearch(false, opener)">
+                <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
+        }
+        <span class="tracklist-count" role="status">
+            @if (searchQuery() || selectedFilters().length) {
+                {{ filteredAndSortedTracklists().length }} von
+            }
+            {{ tracklists().length }} {{ tracklists().length === 1 ? 'Trackliste' : 'Tracklisten' }}
+        </span>
     </div>
 
     <div class="toolbar-right">
         <p-multiSelect
             [options]="groupedFilters"
+            ariaLabel="Tracklisten filtern"
+            [pt]="filterPassThrough"
+            scrollHeight="min(75dvh, 36rem)"
             [ngModel]="selectedFilters()"
             (ngModelChange)="onFilterChange($event)"
             placeholder="Filtern..."
@@ -50,8 +53,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             optionGroupChildren="items"
             optionLabel="label"
             optionValue="value"
-            display="chip"
-            [maxSelectedLabels]="2"
+            selectedItemsLabel="{0} Filter"
+            [maxSelectedLabels]="0"
             [filter]="false"
             [showToggleAll]="false"
             panelStyleClass="tracklist-tag-detail-tracklists-tab-filter-panel"
@@ -78,17 +81,45 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     </div>
 </div>
 
+@if (selectedFilters().length || searchQuery()) {
+    <div class="active-filters" role="group" aria-label="Aktive Filter">
+        @for (filter of activeFilters(); track filter.value) {
+            <button type="button" class="glass-button filter-chip"
+                    [attr.aria-label]="'Filter entfernen: ' + filter.label" (click)="removeFilter(filter.value)">
+                {{ filter.label }} <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
+        }
+        <button type="button" class="reset-filters" (click)="resetFilters()">
+            <i class="pi pi-refresh" aria-hidden="true"></i>
+            {{ searchQuery() ? 'Suche und Filter zurücksetzen' : 'Alle Filter zurücksetzen' }}
+        </button>
+    </div>
+}
+
 <div class="tracklist-tag-detail-tracklists-tab-wrapper">
-    @if (filteredAndSortedTracklists().length === 0) {
-        <p>Keine Tracklisten vorhanden oder gefunden.</p>
+    @if (!tracklists().length) {
+        <div class="empty-state glass-card">
+            <i class="pi pi-list" aria-hidden="true"></i>
+            <h2>Noch keine Tracklisten verknüpft</h2>
+            <button type="button" class="action-tile" (click)="state.manageRequested.next()"
+                    [disabled]="state.savingTracklists()">
+                <i class="pi pi-plus" aria-hidden="true"></i> Tracklisten hinzufügen
+            </button>
+        </div>
+    } @else if (!filteredAndSortedTracklists().length) {
+        <div class="empty-state glass-card" role="status">
+            <i class="pi pi-search" aria-hidden="true"></i>
+            <h2>Keine Treffer</h2>
+            <p>Ändere die Suche oder entferne einzelne Filter.</p>
+        </div>
     } @else {
-        @for (tracklist of filteredAndSortedTracklists(); track tracklist.id) {
+        @for (tracklist of visibleTracklists(); track tracklist.id) {
             @let posterPath = getPosterPath(tracklist);
 
-            <p-card class="tracklist-tag-detail-tracklist-card">
+            <p-card class="glass-card tracklist-tag-detail-tracklist-card">
                 <ng-template pTemplate="title">
                     <div class="tracklist-tag-detail-tracklist-card-title">
-                        <a [routerLink]="['/' + mediaUrls.detail(tracklist.mediaType, tracklist.mediaId)]">
+                        <a [title]="tracklist.tracklistName" [routerLink]="['/' + mediaUrls.detail(tracklist.mediaType, tracklist.mediaId)]">
                             {{ tracklist.tracklistName }}
                         </a>
                     </div>
@@ -96,35 +127,33 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
                 <div class="tracklist-tag-detail-tracklist-card-content-wrapper">
                     <div class="tracklist-tag-detail-tracklist-card-poster-container">
-                        <p-image
-                            [src]="posterPath | tmdbImage:'w500PosterUrl'"
-                            [previewImageSrc]="posterPath | tmdbImage:'originalPosterUrl'"
-                            [alt]="'Poster für ' + tracklist.mediaName"
-                            [preview]="true"
-                            appendTo="body"
-                            loading="lazy"
-                        >
-                            <ng-template pTemplate="image">
-                                <img
-                                    [ngSrc]="posterPath | tmdbImage:'w500PosterUrl'"
-                                    [alt]="'Poster für ' + tracklist.mediaName"
-                                    width="176"
-                                    height="250"
-                                    class="episode-dialog-img"
-                                />
-                            </ng-template>
-                        </p-image>
+                        @if (posterPath) {
+                            <p-image
+                                [src]="posterPath | tmdbImage:'w500PosterUrl'"
+                                [previewImageSrc]="posterPath | tmdbImage:'originalPosterUrl'"
+                                [alt]="'Poster für ' + tracklist.mediaName"
+                                [preview]="true"
+                                appendTo="body"
+                                loading="lazy"
+                            >
+                                <ng-template pTemplate="image">
+                                    <img
+                                        [ngSrc]="posterPath | tmdbImage:'w500PosterUrl'"
+                                        [alt]="'Poster für ' + tracklist.mediaName"
+                                        width="176"
+                                        height="250"
+                                        class="episode-dialog-img"
+                                    />
+                                </ng-template>
+                            </p-image>
+                        } @else {
+                            <span class="poster-placeholder"><i class="pi pi-image" aria-label="Kein Poster"></i></span>
+                        }
 
-                        <div class="tracklist-tag-detail-tracklist-card-rating-wrapper">
-                            <div class="tracklist-tag-detail-tracklist-card-rating">
-                                <p-rating
-                                    [stars]="1"
-                                    [(ngModel)]="star"
-                                    [disabled]="true"
-                                ></p-rating>
-                                {{ tracklist.tracklistRating ? tracklist.tracklistRating : '-' }}
-                            </div>
-                        </div>
+                        <app-tracklist-poster-summary
+                            [rating]="tracklist.tracklistRating"
+                            [status]="tracklist.tracklistStatus"
+                        />
                     </div>
 
                     <div class="tracklist-tag-detail-tracklist-card-info-container">
@@ -132,12 +161,15 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                         <div class="tracklist-tag-detail-tracklist-info-item">
                             <span class="tracklist-tag-detail-tracklist-info-value tracklist-tag-detail-tracklist-info-half">
                                 {{ tracklist.mediaType | mediaType }}
+                                @if (tracklist.mediaType === MediaType.TV_SHOW) {
+                                    {{ formatSeasonLabel(tracklist.tracklistSeasonCustomSeasonNumber ?? tracklist.mediaSeasonNumber, tracklist.tracklistSeasonCustomPartNumber) }}
+                                }
                             </span>
                             <span class="tracklist-tag-detail-tracklist-info-half">
                                 @if (tracklist.mediaType === MediaType.TV_SHOW) {
                                     {{ tracklist.watchedEpisodes }} / {{ getTotalEpisodes(tracklist) }} Ep.
                                 } @else if (tracklist.mediaType === MediaType.MOVIE) {
-                                    {{ tracklist.mediaRunTime }} Minuten
+                                    {{ tracklist.mediaRunTime != null ? tracklist.mediaRunTime + ' Min.' : '–' }}
                                 }
                             </span>
                         </div>
@@ -201,15 +233,35 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                 <span>  {{ tracklist.tracklistSubtitle | languageName }}</span>
                             </span>
                         </div>
-
-                        <div class="tracklist-tag-detail-tracklist-info-item">
-                            <span class="tracklist-tag-detail-tracklist-status" [style.background]="getTracklistStatusColor(tracklist)">
-                                {{ tracklist.tracklistStatus | tracklistStatus }}
-                            </span>
-                        </div>
                     </div>
                 </div>
+                <ng-template #footer>
+                    <div class="card-actions">
+                        <button class="action-tile" type="button" [disabled]="state.savingTracklists()"
+                                [attr.aria-label]="'Trackliste bearbeiten: ' + tracklist.tracklistName"
+                                (click)="state.cardAction.next({ type: 'edit', id: tracklist.id })">
+                            <i class="pi pi-pencil" aria-hidden="true"></i> Bearbeiten
+                        </button>
+                        <button class="action-tile" type="button" [disabled]="state.savingTracklists()"
+                                [attr.aria-label]="'Aus Tag entfernen: ' + tracklist.tracklistName"
+                                (click)="confirmUnlink(tracklist)">
+                            <i class="pi pi-minus-circle" aria-hidden="true"></i> Aus Tag entfernen
+                        </button>
+                    </div>
+                </ng-template>
             </p-card>
         }
     }
 </div>
+
+@if (visibleTracklists().length < filteredAndSortedTracklists().length) {
+    <button #moreButton type="button" class="action-tile load-more" (click)="showMore()">
+        Weitere Tracklisten anzeigen ({{ visibleTracklists().length }} von {{ filteredAndSortedTracklists().length }})
+    </button>
+}
+
+<p-confirmdialog styleClass="glass-dialog" appendTo="body" [style]="{ width: 'min(30rem, 94vw)' }">
+    <ng-template #message let-confirmation>
+        <span class="unlink-message">{{ confirmation.message }}</span>
+    </ng-template>
+</p-confirmdialog>

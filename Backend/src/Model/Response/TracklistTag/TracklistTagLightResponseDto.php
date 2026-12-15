@@ -33,7 +33,6 @@ class TracklistTagLightResponseDto
         public TracklistTagType $tracklistTagType,
         public ?string $color,
         public ?string $description,
-        public ?string $icon,
         public string $slug,
         public bool $isSpoiler,
         public bool $isAdult,
@@ -49,12 +48,11 @@ class TracklistTagLightResponseDto
     {
         return new self(
             id: $tag->getId() ?? throw new UnexpectedValueException('TracklistTag Id cannot be null'),
-            tracklistCounter: $tag->getTracklistCounter(),
             tagName: $tag->getTagName()  ?? throw new UnexpectedValueException('TracklistTag name cannot be null'),
+            tracklistCounter: $tag->getTracklistCounter(),
             tracklistTagType: $tag->getTracklistTagType() ?? throw new UnexpectedValueException('TracklistTag type cannot be null'),
             color: $tag->getColor(),
             description: $tag->getDescription(),
-            icon: $tag->getIcon(),
             slug: $tag->getSlug() ?? throw new UnexpectedValueException('TracklistTag slug cannot be null'),
             isSpoiler: $tag->isSpoiler() ?? throw new UnexpectedValueException('TracklistTag spoiler value cannot be null'),
             isAdult: $tag->isAdult() ?? throw new UnexpectedValueException('TracklistTag adult value cannot be null'),

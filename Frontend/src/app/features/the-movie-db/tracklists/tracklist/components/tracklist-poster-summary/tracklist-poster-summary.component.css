@@ -1,0 +1,64 @@
+/*
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+:host {
+    position: absolute;
+    inset: auto 0.45rem 0.45rem;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.4rem 0.25rem;
+    border-radius: 1rem;
+    border: 1px solid var(--glass-line);
+    color: white;
+    background: var(--glass-sheen), rgb(0 0 0 / 1%);
+    backdrop-filter: blur(3px) saturate(160%);
+    box-shadow: var(--glass-highlight);
+    text-shadow: 0 1px 3px #000b;
+    pointer-events: none;
+}
+.rating,
+.status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-weight: 600;
+}
+.rating {
+    font-size: 0.95rem;
+}
+.pi-star-fill {
+    color: #facc15;
+}
+.status {
+    padding: 0.25em 0.6em;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--status-color) 75%, transparent);
+    font-size: 0.8rem;
+    line-height: 1.35;
+}
+@media (prefers-reduced-transparency: reduce) {
+    :host {
+        background: var(--glass-overlay);
+        backdrop-filter: none;
+    }
+    .status {
+        background: var(--status-color);
+    }
+}

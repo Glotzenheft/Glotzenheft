@@ -24,7 +24,6 @@ export interface TracklistTagLightResponseDto {
     tracklistTagType: TracklistTagType;
     color: string | null;
     description: string | null;
-    icon: string | null;
     slug: string;
     isSpoiler: boolean;
     isAdult: boolean;

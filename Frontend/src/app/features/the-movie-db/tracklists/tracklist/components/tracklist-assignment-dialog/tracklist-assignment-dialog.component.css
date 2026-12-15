@@ -1,0 +1,103 @@
+/*
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+:host {
+    display: block;
+    --list-height: 45dvh;
+}
+.search {
+    display: grid;
+    gap: 0.65rem;
+    width: 100%;
+    min-width: 0;
+}
+.search input {
+    width: 100%;
+    min-width: 0;
+    border-radius: 999px;
+}
+:host ::ng-deep .p-picklist-list-container,
+:host ::ng-deep .p-listbox {
+    min-width: 0;
+}
+:host ::ng-deep .p-listbox-list-container {
+    height: var(--list-height);
+}
+:host ::ng-deep .p-listbox-list {
+    height: auto;
+}
+:host ::ng-deep .p-listbox-option {
+    flex: none;
+    min-width: 0;
+    border-radius: 1rem;
+    padding: 0.5rem 0.75rem;
+}
+.row,
+footer,
+.actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.row {
+    width: 100%;
+    min-width: 0;
+}
+.titles {
+    min-width: 0;
+    margin-right: auto;
+}
+.titles > * {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+small {
+    opacity: 0.8;
+}
+.badge {
+    border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+    background: linear-gradient(145deg, #ffffff24, #ffffff08);
+    border-radius: 999px;
+    padding: 0.25rem 0.55rem;
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+footer,
+.actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+footer {
+    margin-top: 1rem;
+}
+.actions {
+    margin-left: auto;
+}
+@media (max-width: 760px) {
+    :host {
+        --list-height: clamp(7rem, 19dvh, 14rem);
+    }
+    footer,
+    .actions {
+        justify-content: space-between;
+    }
+    .actions {
+        width: 100%;
+    }
+}

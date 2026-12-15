@@ -31,7 +31,7 @@ import { TracklistTagAssociationService } from '../../../../tags-and-groups/trac
 import { TracklistTagLightResponseDto } from '../../../../tags-and-groups/tracklist-tag/models/response/tracklist-tag-light-response.dto';
 import { TracklistService } from '../../services/tracklist.service';
 import { TracklistTagFormDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-form-dialog/tracklist-tag-form-dialog.component';
-import { TracklistTagUnlinkDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-unlink-dialog/tracklist-tag-unlink-dialog.component';
+import { TracklistTagAssignmentDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-assignment-dialog/tracklist-tag-assignment-dialog.component';
 import { TracklistCardComponent } from './tracklist-card.component';
 
 describe('TracklistCardComponent', () => {
@@ -45,7 +45,7 @@ describe('TracklistCardComponent', () => {
     let dialogs: MockedObject<Pick<DialogService, 'open'>>;
     let api: MockedObject<Pick<TracklistService, 'getTracklist'>>;
     let associations: MockedObject<Pick<TracklistTagAssociationService, 'addTagsToTracklist' | 'removeTagsFromTracklist'>>;
-    let closed: Subject<TracklistTagLightResponseDto[]>;
+    let closed: Subject<unknown>;
     let ref: DynamicDialogRef;
 
     beforeEach(() => {
@@ -65,7 +65,7 @@ describe('TracklistCardComponent', () => {
                     'TracklistTagAssociationService.removeTagsFromTracklist',
                 ),
         };
-        closed = new Subject<TracklistTagLightResponseDto[]>();
+        closed = new Subject<unknown>();
         ref = new DynamicDialogRef();
         vi.spyOn(ref, 'destroy');
         ref.onClose = closed;
@@ -90,12 +90,10 @@ describe('TracklistCardComponent', () => {
     });
 
     it('keeps the menu model stable between change detection passes', () => {
-        component.ngOnChanges();
         expect(component.tagActions).toBe(component.tagActions);
     });
 
     it('opens the creation dialog from the split button menu', () => {
-        component.ngOnChanges();
         component.tagActions[0].command?.({});
         expect(dialogs.open).toHaveBeenCalledWith(
             TracklistTagFormDialogComponent,
@@ -105,17 +103,13 @@ describe('TracklistCardComponent', () => {
         );
     });
 
-    it('opens the unlink dialog and updates its disabled state', () => {
-        component.ngOnChanges();
-        expect(component.tagActions[1].disabled).toBe(true);
+    it('passes the current tags to the assignment dialog', () => {
         component.tracklist = createTracklistResponse({
             tags: [{ id: 8 } as TracklistTagLightResponseDto],
         });
-        component.ngOnChanges();
-        expect(component.tagActions[1].disabled).toBe(false);
-        component.tagActions[1].command?.({});
+        component.manageTags();
         expect(dialogs.open).toHaveBeenCalledWith(
-            TracklistTagUnlinkDialogComponent,
+            TracklistTagAssignmentDialogComponent,
             expect.objectContaining({
                 data: { tags: component.tracklist.tags },
             }),
@@ -242,8 +236,8 @@ describe('TracklistCardComponent', () => {
             .mockReturnValue(undefined);
         associations.addTagsToTracklist.mockReturnValue(of(undefined));
         api.getTracklist.mockReturnValue(of(updated));
-        component.linkTags();
-        closed.next([{ id: 8 } as TracklistTagLightResponseDto]);
+        component.manageTags();
+        closed.next({ added: [8], removed: [] });
         expect(associations.addTagsToTracklist).toHaveBeenCalledExactlyOnceWith(42, [8]);
         expect(api.getTracklist).toHaveBeenCalledExactlyOnceWith(42);
         expect(emitted).toHaveBeenCalledExactlyOnceWith(updated);
@@ -251,10 +245,21 @@ describe('TracklistCardComponent', () => {
     });
 
     it('does not mutate tags after cancellation', () => {
-        component.linkTags();
-        closed.next([]);
+        component.manageTags();
+        closed.next(undefined);
         expect(associations.addTagsToTracklist).not.toHaveBeenCalled();
         expect(api.getTracklist).not.toHaveBeenCalled();
+    });
+
+    it('refreshes once after both tag requests complete', () => {
+        associations.addTagsToTracklist.mockReturnValue(of(undefined));
+        associations.removeTagsFromTracklist.mockReturnValue(of(undefined));
+        api.getTracklist.mockReturnValue(of(createTracklistResponse()));
+        component.manageTags();
+        closed.next({ added: [9], removed: [8] });
+        expect(associations.addTagsToTracklist).toHaveBeenCalledExactlyOnceWith(42, [9]);
+        expect(associations.removeTagsFromTracklist).toHaveBeenCalledExactlyOnceWith(42, [8]);
+        expect(api.getTracklist).toHaveBeenCalledExactlyOnceWith(42);
     });
 
     it('only removes the selected associations', () => {
@@ -264,8 +269,8 @@ describe('TracklistCardComponent', () => {
         ] as TracklistTagLightResponseDto[];
         associations.removeTagsFromTracklist.mockReturnValue(of(undefined));
         api.getTracklist.mockReturnValue(of(createTracklistResponse()));
-        component.unlinkTags();
-        closed.next([{ id: 8 } as TracklistTagLightResponseDto]);
+        component.manageTags();
+        closed.next({ added: [], removed: [8] });
         expect(associations.removeTagsFromTracklist).toHaveBeenCalledExactlyOnceWith(
             42,
             [8],
@@ -276,8 +281,8 @@ describe('TracklistCardComponent', () => {
         associations.addTagsToTracklist.mockReturnValue(
             throwError(() => new Error('Failed')),
         );
-        component.linkTags();
-        closed.next([{ id: 8 } as TracklistTagLightResponseDto]);
+        component.manageTags();
+        closed.next({ added: [8], removed: [] });
         expect(component.error()).toBeTruthy();
         expect(component.busy()).toBe(false);
         api.getTracklist.mockReturnValue(of(createTracklistResponse()));
@@ -287,7 +292,7 @@ describe('TracklistCardComponent', () => {
     });
 
     it('destroys open dialogs and stops observing when the card is destroyed', () => {
-        component.linkTags();
+        component.manageTags();
         TestBed.resetTestingModule();
         expect(ref.destroy).toHaveBeenCalled();
         expect(closed.observed).toBe(false);

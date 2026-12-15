@@ -23,4 +23,5 @@ export interface TracklistSearchResponseDto {
     mediaType: string;
     seasonNumber: number | null;
     customSeasonNumber: number | null;
+    customPartNumber: number | null;
 }

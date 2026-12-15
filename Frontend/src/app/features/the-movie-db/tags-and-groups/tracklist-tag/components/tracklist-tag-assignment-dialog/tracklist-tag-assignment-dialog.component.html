@@ -1,0 +1,69 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+@if (state() === 'loading') {
+    <p role="status">Tags werden geladen …</p>
+} @else if (state() === 'error') {
+    <p role="alert">Tags konnten nicht geladen werden. Bitte öffne den Dialog erneut.</p>
+} @else {
+    <div class="paste">
+        <p-button label="Tag-IDs einfügen" icon="pi pi-clipboard" [outlined]="true"
+            [loading]="pasting()" (onClick)="pasteIds()" />
+        <span role="status">{{ notice() }}</span>
+    </div>
+    <p-picklist [source]="source()" [target]="target()" dataKey="id" filterBy="tagName,description,id"
+        (onMoveToTarget)="move($event.items, true)" (onMoveAllToTarget)="move($event.items, true)"
+        (onMoveToSource)="move($event.items, false)" (onMoveAllToSource)="move($event.items, false)"
+        [showSourceControls]="false" [showTargetControls]="false" [responsive]="true" breakpoint="760px"
+        scrollHeight="var(--tag-height)" [disabled]="pasting()"
+        sourceFilterPlaceholder="Verfügbare Tags suchen" targetFilterPlaceholder="Verknüpfte Tags suchen"
+        rightButtonAriaLabel="Auswahl verknüpfen" leftButtonAriaLabel="Auswahl entfernen"
+        allRightButtonAriaLabel="Alle verknüpfen" allLeftButtonAriaLabel="Alle entfernen">
+        <ng-template #sourceHeader><strong>Verfügbar ({{ source().length }})</strong></ng-template>
+        <ng-template #targetHeader><strong>Verknüpft ({{ target().length }})</strong></ng-template>
+        <ng-template #item let-tag>
+            <div class="entry">
+                <span class="name" [title]="tag.tagName">{{ tag.tagName }}</span>
+                <span class="type">{{ tag.tracklistTagType | tracklistTagTypeLabel }}</span>
+                <span class="count" [style.border-color]="tag.color"
+                    [title]="tag.tracklistCounter === 1 ? '1 verknüpfte Trackliste' : tag.tracklistCounter + ' verknüpfte Tracklisten'">
+                    {{ tag.tracklistCounter }}
+                    <span class="visually-hidden">{{ tag.tracklistCounter === 1 ? 'Trackliste' : 'Tracklisten' }}</span>
+                </span>
+            </div>
+        </ng-template>
+    </p-picklist>
+}
+<footer>
+    @if (state() === 'ready') {
+        <div class="tools">
+            <p-multiselect [options]="categories" optionLabel="label" optionValue="value"
+                [ngModel]="selectedCategories" (ngModelChange)="filterCategories($event)"
+                appendTo="body" placeholder="Alle Kategorien" ariaLabel="Tag-Kategorien filtern"
+                [filter]="false" [showClear]="true" [maxSelectedLabels]="1" selectedItemsLabel="{0} Kategorien" />
+            <p-button [label]="descending ? 'Z–A' : 'A–Z'"
+                [icon]="descending ? 'pi pi-sort-alpha-down-alt' : 'pi pi-sort-alpha-down'"
+                [ariaLabel]="descending ? 'Aufsteigend sortieren' : 'Absteigend sortieren'"
+                severity="secondary" [outlined]="true" (onClick)="toggleSort()" />
+        </div>
+        <app-assignment-changes [added]="added()" [removed]="removed()" />
+    }
+    <div class="actions">
+        <p-button label="Abbrechen" severity="secondary" [text]="true" (onClick)="ref.close()" />
+        <p-button label="Speichern" [disabled]="state() !== 'ready' || pasting()" (onClick)="save()" />
+    </div>
+</footer>

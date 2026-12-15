@@ -21,7 +21,6 @@ export interface TracklistTags {
     tracklistTagType: string;
     color: string | null;
     description: string | null;
-    icon: string | null;
     slug: string;
     isSpoiler: boolean;
     createdAt: string;

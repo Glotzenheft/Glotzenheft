@@ -1,0 +1,82 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+<p-picklist [source]="source()" [target]="target()" dataKey="id"
+    [responsive]="true" breakpoint="760px" scrollHeight="var(--list-height)"
+    [showSourceControls]="false" [showTargetControls]="false"
+    rightButtonAriaLabel="Auswahl verknüpfen" leftButtonAriaLabel="Auswahl entfernen"
+    allRightButtonAriaLabel="Alle sichtbaren Treffer verknüpfen" allLeftButtonAriaLabel="Alle sichtbaren Verknüpfungen entfernen"
+    (onMoveToTarget)="move($event.items, true)" (onMoveAllToTarget)="move($event.items, true)"
+    (onMoveToSource)="move($event.items, false)" (onMoveAllToSource)="move($event.items, false)">
+    <ng-template #sourceHeader>
+        <div class="search">
+            <strong>{{ !query() && source().length ? 'Entfernt' : 'Verfügbar' }} ({{ source().length }})</strong>
+            <input #searchBox pInputText type="search" [value]="searchText()" placeholder="Tracklisten suchen" aria-label="Tracklisten suchen"
+                (input)="search(searchBox.value)" />
+            @if (failed() || more()) {
+                <p-button size="small" [text]="true" [loading]="loading()" (onClick)="loadPage()"
+                    [label]="failed() ? 'Suche erneut versuchen' : 'Weitere Ergebnisse laden'" />
+            }
+        </div>
+    </ng-template>
+    <ng-template #targetHeader>
+        <div class="search">
+            <strong>Verknüpft ({{ linked().size }})</strong>
+            <input #filterBox pInputText type="search" placeholder="Verknüpfte durchsuchen" aria-label="Verknüpfte Tracklisten durchsuchen"
+                (input)="filterLinked(filterBox.value)" />
+        </div>
+    </ng-template>
+    <ng-template #emptymessagesource>
+        <span role="status">
+            @if (loading()) { Suche läuft … }
+            @else if (failed()) { Die Suche ist fehlgeschlagen. }
+            @else if (query().length < 2) { Gib mindestens zwei Zeichen ein. }
+            @else { Keine weiteren Treffer auf den geladenen Seiten. }
+        </span>
+    </ng-template>
+    <ng-template #emptymessagetarget>
+        {{ filter() ? 'Keine passenden Tracklisten.' : 'Noch keine Tracklisten verknüpft.' }}
+    </ng-template>
+    <ng-template #item let-item>
+        <div class="row">
+            <div class="titles">
+                <strong [title]="item.tracklistName">{{ item.tracklistName }}</strong>
+                @let title = showOriginal() && item.mediaOriginalName ? item.mediaOriginalName : item.mediaName;
+                <small [title]="title">{{ title }}</small>
+            </div>
+            @let season = seasonLabel(item);
+            <span class="badge">{{ item.mediaType | mediaType }}@if (season) { · {{ season }} }</span>
+        </div>
+    </ng-template>
+</p-picklist>
+<footer>
+    <p-button [label]="showOriginal() ? 'Lokale Titel' : 'Originaltitel'" severity="secondary" [outlined]="true"
+        (onClick)="showOriginal.set(!showOriginal())" />
+    <p-button [label]="descending() ? 'Z–A' : 'A–Z'"
+        [icon]="descending() ? 'pi pi-sort-alpha-down-alt' : 'pi pi-sort-alpha-down'"
+        [ariaLabel]="descending() ? 'Aufsteigend sortieren' : 'Absteigend sortieren'"
+        severity="secondary" [outlined]="true" (onClick)="toggleSort()" />
+    <app-assignment-changes [added]="added()" [removed]="removed()" />
+    @let delta = changes();
+    @if (query() && delta.removed.length) {
+        <p-button [text]="true" label="Entfernte anzeigen" (onClick)="search('')" />
+    }
+    <div class="actions">
+        <p-button label="Abbrechen" severity="secondary" [text]="true" (onClick)="ref.close()" />
+        <p-button label="Speichern" [disabled]="!delta.added.length && !delta.removed.length" (onClick)="ref.close(delta)" />
+    </div>
+</footer>

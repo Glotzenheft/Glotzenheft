@@ -222,7 +222,7 @@ describe('Bulk episode selection in the series tracklists tab', () => {
             ),
         ).toEqual([
             'Trackliste bearbeiten',
-            'Tags verknüpfen',
+            'Tags verwalten',
             'Episoden bearbeiten',
         ]);
         await click('Episoden bearbeiten');

@@ -18,6 +18,16 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 :host {
     display: block;
     container-type: inline-size;
+    scroll-margin-top: var(--mobile-header-space, var(--toolbar-top, 1rem));
+}
+
+.load-more {
+    display: flex;
+    margin: 1rem auto;
+    padding: 0.75rem 1rem;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
 }
 
 .tracklist-tag-detail-tracklists-tab-toolbar {
@@ -31,7 +41,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
     margin-top: 1rem;
     gap: 1rem;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     overflow-x: auto;
 }
 
@@ -49,45 +59,44 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     background: rgba(255, 255, 255, 0.3);
 }
 
-.tracklist-tag-detail-tracklists-tab-search-icon {
-    position: absolute;
-    left: 1rem;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #6b7280;
-}
-
-.tracklist-tag-detail-tracklists-tab-toolbar-input {
-    width: 100%;
-    padding-left: 2.75rem;
-}
-
 .toolbar-left, .toolbar-right {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    flex-wrap: nowrap;
+    gap: .5rem;
 }
-
-.tracklist-tag-detail-tracklists-tab-toolbar-search-input-wrapper {
-    position: relative;
-    flex-grow: 1;
-    align-items: stretch;
-    height: var(--input-height);
-    display: flex;
-    width: 100%;
+.toolbar-left {
+    flex: 1;
+    flex-wrap: wrap;
+    min-width: 0;
 }
-
-.tracklist-tag-detail-tracklists-tab-toolbar-search-input-wrapper input {
-    width: 100%;
-    max-width: 250px;
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
+.toolbar-left [hidden] { display: none; }
+.tracklist-count { font-size: .85rem; }
+.search-toggle, .tracklist-search, .card-actions button {
+    justify-content: center;
+    color: inherit;
+    min-height: 2.75rem;
+    cursor: pointer;
 }
-
-:host ::ng-deep .tracklist-tag-detail-tracklists-tab-toolbar-search-input-wrapper .p-button {
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
+.search-toggle { width: 2.75rem; }
+.search-toggle:hover, .card-actions button:enabled:hover {
+    background-color: var(--glass-hover);
+}
+.tracklist-search {
+    min-width: 0;
+    flex: 1 1 10rem;
+    max-width: 16rem;
+    padding-inline: .85rem;
+    cursor: text;
+    font: inherit;
+}
+.tracklist-search::placeholder { color: inherit; opacity: .8; }
+.tracklist-search::-webkit-search-cancel-button { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+    .tracklist-search:not([hidden]) { animation: reveal .18s ease-out; }
+}
+@keyframes reveal {
+    from { clip-path: inset(0 100% 0 0 round 2rem); }
+    to { clip-path: inset(0 round 2rem); }
 }
 
 :host ::ng-deep .p-button {
@@ -97,224 +106,212 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     justify-content: center;
 }
 
+.active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin-top: .75rem;
+}
+.active-filters button,
+.empty-state button {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 2.5rem;
+    padding: .5rem .85rem;
+    border-radius: 2rem;
+    font: inherit;
+    font-size: .9rem;
+    color: inherit;
+    cursor: pointer;
+}
+.filter-chip .pi {
+    font-size: .75rem;
+}
+.reset-filters {
+    background: transparent;
+    border: 0;
+    margin-inline-start: auto;
+}
+.reset-filters:hover,
+.empty-state button:enabled:hover {
+    background-color: var(--glass-hover);
+}
+.empty-state {
+    grid-column: 1 / -1;
+    display: grid;
+    justify-items: center;
+    gap: .85rem;
+    padding: 2rem 1rem;
+    text-align: center;
+}
+.empty-state > .pi {
+    font-size: 1.5rem;
+    opacity: .75;
+}
+.empty-state h2 {
+    font-size: 1.1rem;
+    margin: 0;
+}
+.empty-state p {
+    margin: 0;
+    opacity: .8;
+}
+
 .tracklist-tag-detail-tracklists-tab-wrapper {
     display: grid;
-    grid-template-columns: repeat(var(--columns, 6), minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
     gap: 1rem;
     margin: 1rem 0;
 }
 
 .tracklist-tag-detail-tracklist-card {
-    display: inline-block;
+    container-type: inline-size;
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 26.5rem;
+    min-width: 0;
     overflow: hidden;
-    position: relative;
-    vertical-align: top;
-    white-space: nowrap;
-    font-size: 14px;
-    text-align: center;
-}
-
-::ng-deep .tracklist-tag-detail-tracklist-card .p-card-body {
-    padding: 0;
-    gap: 0;
+    font-size: .875rem;
+    --p-card-body-padding: 1rem;
+    --p-card-body-gap: .85rem;
 }
 
 .tracklist-tag-detail-tracklist-card-content-wrapper {
-    display: flex;
-    flex-direction: row;
-    border-top: 1px solid rgba(253, 253, 253, 0.1);
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 1rem;
 }
 
 .tracklist-tag-detail-tracklist-card-info-container {
-    height: 250px;
-    max-height: 250px;
-    flex-grow: 1;
     display: grid;
-    grid-auto-rows: 1fr;
+    align-content: space-evenly;
     min-width: 0;
+    overflow-wrap: anywhere;
 }
 
-::ng-deep .tracklist-tag-detail-tracklist-card-poster-container button{
-    border-radius: 0 0 0 12px;
+.tracklist-tag-detail-tracklist-card-poster-container {
+    position: relative;
+    align-self: start;
+    overflow: hidden;
+    aspect-ratio: 2 / 3;
+    border-radius: .9rem;
 }
 
-::ng-deep .tracklist-tag-detail-tracklists-tab-filter-panel .p-multiselect-list-container {
-    max-height: none !important;
+:host ::ng-deep .tracklist-tag-detail-tracklist-card-poster-container :is(p-image, img, button) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
-::ng-deep .tracklist-tag-detail-tracklists-tab-filter-panel .p-multiselect-list {
+.poster-placeholder {
+    display: grid;
+    height: 100%;
+    place-items: center;
+    background: var(--glass-hover);
+}
+
+::ng-deep .tracklist-tag-detail-tracklists-tab-filter-panel .tag-tracklist-filters {
+    display: block;
+    box-sizing: border-box;
     column-count: 2;
-    column-gap: 1.5rem;
-    min-width: 400px;
-    display: block !important;
+    column-gap: 0.5rem;
+    width: min(25rem, 94vw);
 }
 
-::ng-deep .tracklist-tag-detail-tracklists-tab-filter-panel .p-multiselect-list > :nth-child(8) {
+::ng-deep .tag-tracklist-filters > li {
+    break-inside: avoid;
+}
+
+::ng-deep .tag-tracklist-filters > :nth-child(4 of .p-multiselect-option-group) {
     break-before: column;
     -webkit-column-break-before: always;
 }
 
-::ng-deep .tracklist-tag-detail-tracklists-tab-filter-panel p-multiselect-item-group,
-::ng-deep .tracklist-tag-detail-tracklists-tab-filter-panel .p-multiselect-option-group {
-    break-inside: avoid;
-    margin-top: 0;
-    display: block;
-}
-
-::ng-deep .tracklist-tag-detail-tracklists-tab-filter-panel p-multiselect-item {
-    break-inside: avoid;
-    display: block;
-}
-
-.tracklist-tag-detail-tracklist-card-poster-container img {
-    width: 176px;
-    height: 250px;
-    object-fit: cover;
-    cursor: pointer;
-    border-radius: 0 0 0 12px;
+@media (max-width: 430px) {
+    ::ng-deep .tag-tracklist-filters > li {
+        padding-inline: 0.35rem;
+        font-size: 0.85rem;
+        white-space: normal;
+    }
 }
 
 .tracklist-tag-detail-tracklist-card-title {
-    z-index: 1;
-    position: relative;
-    font-size: 1.2rem;
-    line-height: 1.1;
-    min-height: 1.2em;
-    margin: 0 0.5rem;
-    display: flex;
-    font-weight: bold;
-    align-items: center;
-    white-space: initial
+    display: grid;
+    place-items: center;
+    text-align: center;
+    height: 2lh;
+    font-size: 1.15rem;
+    line-height: 1.3;
 }
-
 .tracklist-tag-detail-tracklist-card-title a {
-    margin: 0 auto;
-    color: var(--link--color);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    color: inherit;
     text-decoration: none;
-    font-weight: bolder;
+    font-size: 1.15rem;
+    line-height: 1.3;
 }
-
-.tracklist-tag-detail-tracklist-card-title:hover {
-    text-overflow: initial;
-    white-space: normal;
-}
+.tracklist-tag-detail-tracklist-card-title a:hover { text-decoration: underline; }
 
 .tracklist-tag-detail-tracklist-info-item {
-    padding: 0 0.75rem;
-    border-top: 1px solid rgba(253, 253, 253, 0.1);
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
+    justify-content: space-between;
     align-items: center;
+    gap: .35rem;
+    padding-block: .4rem;
 }
 
-.tracklist-tag-detail-tracklist-info-label {
-    text-align: left;
-    opacity: 0.7;
-    flex: 1;
+.tracklist-tag-detail-tracklist-info-item + .tracklist-tag-detail-tracklist-info-item {
+    border-top: 1px solid var(--glass-line);
 }
 
-.tracklist-tag-detail-tracklist-info-value {
-    text-align: right;
-    font-weight: 500;
-    flex: 1;
-}
+.tracklist-tag-detail-tracklist-info-label { opacity: .8; }
+.tracklist-tag-detail-tracklist-info-value { font-weight: 500; }
 
-.tracklist-tag-detail-tracklist-info-half {
-    flex: 0 0 50%;
+:host ::ng-deep .tracklist-tag-detail-tracklist-card .p-card-body { height: 100%; }
+:host ::ng-deep .tracklist-tag-detail-tracklist-card .p-card-footer { margin-top: auto; }
+.card-actions {
     display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 0.35rem;
+    gap: .65rem;
+    padding-top: .75rem;
+    border-top: 1px solid var(--glass-line);
 }
-
-.tracklist-tag-detail-tracklist-card-rating-wrapper {
-    transition: opacity .15s linear;
-    left: 0;
-    position: absolute;
-    font-size: 0.95em;
-    color: #fff;
-    z-index: 5;
-    bottom: 0;
+.card-actions button {
+    gap: .45rem;
+    flex: 1 0 auto;
+    font: inherit;
+    padding-inline: .75rem;
 }
+.card-actions button:disabled { opacity: .55; cursor: wait; }
 
-.tracklist-tag-detail-tracklist-card-rating {
-    padding: 0.5em 1em;
-    background: rgba(0, 0, 0, 0.75);
-    border-radius: 20em;
-    margin-left: 0.75em;
-    cursor: pointer;
-    float: left;
-    clear: left;
-    margin-bottom: 1.75em;
-    display: flex;
-    gap: 0.25rem;
-    font-weight: 550;
-}
-
-.tracklist-tag-detail-tracklist-status {
-    border-radius: 20em;
-    padding: 0.25em 0.5em;
-    font-weight: 550;
-}
-
-@media print, screen and (min-width: 40em) {
-    .tracklist-tag-detail-tracklist-card-poster-container {
-        width: 176px;
-        height: 250px;
-        flex-shrink: 0;
-    }
-
-    .tracklist-tag-detail-tracklist-card-title {
-        min-height: 2.4em;
-    }
-
-    .tracklist-tag-detail-tracklist-card-title a {
-        text-overflow: ellipsis;
-        overflow: hidden;
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
-    }
-}
-
-@media print, screen and (max-width: 39.99875em) {
-    .tracklist-tag-detail-tracklist-card-title {
-        padding: 0.5em 2em;
-    }
-
-    .tracklist-tag-detail-tracklist-card-poster-container {
-        width: 136px;
-        height: auto;
-        margin: 0;
-        float: left;
-        overflow: hidden;
-    }
-
-    .tracklist-tag-detail-tracklist-info-value {
-        white-space: nowrap;
-    }
-}
-
-@container (max-width: 160em) {
-    .tracklist-tag-detail-tracklists-tab-wrapper { --columns: 5; }
-}
-
-@container (max-width: 120em) {
-    .tracklist-tag-detail-tracklists-tab-wrapper { --columns: 4; }
-}
-
-@container (max-width: 92em) {
-    .tracklist-tag-detail-tracklists-tab-wrapper { --columns: 3; }
-}
-
-@container (max-width: 74.99875em) {
-    .tracklist-tag-detail-tracklists-tab-wrapper { --columns: 2; }
-}
-
-@container (max-width: 63.99875em) {
+@container (max-width: 22rem) {
+    /* The stacked poster and actions need more space until the first render. */
     .tracklist-tag-detail-tracklist-card {
-        white-space: normal;
+        contain-intrinsic-block-size: auto 42rem;
+    }
+    .card-actions { flex-direction: column; }
+    .tracklist-tag-detail-tracklist-card-content-wrapper { grid-template-columns: minmax(0, 1fr); }
+    .tracklist-tag-detail-tracklist-card-poster-container {
+        width: min(100%, 10rem);
+        justify-self: center;
+    }
+}
+
+@media (max-width: 850px) {
+    .tracklist-tag-detail-tracklists-tab-toolbar {
+        top: calc(var(--mobile-sticky-top, .35rem) - var(--padding--top-bottom, 0px));
+    }
+}
+
+@media (max-width: 850px) and (prefers-reduced-motion: no-preference) {
+    .tracklist-tag-detail-tracklists-tab-toolbar {
+        transition: top 160ms ease-out;
     }
 }
 
@@ -324,11 +321,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         align-items: stretch;
         padding: 0.75rem;
         gap: 0.5rem;
-    }
-
-    .tracklist-tag-detail-tracklists-tab-toolbar-search-input-wrapper input {
-        min-width: 0;
-        max-width: none;
     }
 
     .toolbar-right {
@@ -342,6 +334,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
 }
 
-@container (max-width: 39.99875em) {
-    .tracklist-tag-detail-tracklists-tab-wrapper { --columns: 1; }
+.unlink-message {
+    overflow-wrap: anywhere;
 }

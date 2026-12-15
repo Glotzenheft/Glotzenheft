@@ -101,56 +101,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 .episode-image-fallback .pi {
     font-size: 2.5rem;
 }
-.season-poster-tracklist-wrapper {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 1;
-    pointer-events: none;
-}
-.season-poster-tracklist {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.5rem 0.75rem;
-    margin: 0 0.5rem 0.5rem;
-    --glass-fill: var(--glass-overlay);
-    color: #fff;
-}
-.season-poster-rating {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    font-size: 0.95rem;
-    font-weight: 550;
-}
-.season-poster-rating .pi {
-    color: #facc15;
-}
-.season-poster-status {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    box-sizing: border-box;
-    max-width: 100%;
-    min-width: 0;
-    padding: 0.25em 0.5em;
-    border-radius: 20em;
-    color: #fff;
-    font-size: 0.85rem;
-    font-weight: 600;
-    white-space: nowrap;
-}
-.season-poster-status-label {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.season-poster-status .pi {
-    flex-shrink: 0;
-}
 .season-page-season-meta {
     flex: 1;
     min-width: 0;
