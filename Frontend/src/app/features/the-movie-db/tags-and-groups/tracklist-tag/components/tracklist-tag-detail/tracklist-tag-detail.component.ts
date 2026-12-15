@@ -25,6 +25,7 @@ import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { TabsModule } from '@openng/optimus-ui/tabs';
 import { MessageService } from '@openng/optimus-ui/api';
 import { Menu } from '@openng/optimus-ui/menu';
+import { Skeleton } from '@openng/optimus-ui/skeleton';
 import { SplitButton } from '@openng/optimus-ui/splitbutton';
 import { TracklistService } from '../../../../tracklists/tracklist/services/tracklist.service';
 import { TracklistFormDialogService } from '../../../../tracklists/tracklist/services/tracklist-form-dialog.service';
@@ -54,6 +55,7 @@ import { RATING_COLORS_PQ, TRACKLIST_STATUS_COLORS } from '../../../../../../cor
         ButtonModule,
         TabsModule,
         TracklistTagTypeLabelPipe,
+        Skeleton,
         SplitButton,
         Menu,
         DistributionChartComponent,
@@ -183,6 +185,7 @@ export class TracklistTagDetailComponent implements OnChanges{
     readonly cardError = signal('');
 
     constructor() {
+        this.state.manageRequested.pipe(takeUntilDestroyed()).subscribe(() => this.manageTracklists());
         this.state.cardAction.pipe(takeUntilDestroyed()).subscribe(({ type, id }) => {
             const tag = this.state.tagData();
             const row = tag?.tracklists.find(item => item.id === id);

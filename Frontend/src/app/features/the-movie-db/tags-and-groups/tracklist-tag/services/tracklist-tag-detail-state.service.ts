@@ -22,6 +22,7 @@ import { TracklistTagResponseDto } from '../models/response/tracklist-tag-respon
 @Injectable()
 export class TracklistTagDetailStateService {
     tagData = signal<TracklistTagResponseDto | null>(null);
+    readonly manageRequested = new Subject<void>();
     readonly cardAction = new Subject<{ type: 'edit' | 'unlink'; id: number }>();
     readonly savingTracklists = signal(false);
     isLoading = signal<boolean>(true);

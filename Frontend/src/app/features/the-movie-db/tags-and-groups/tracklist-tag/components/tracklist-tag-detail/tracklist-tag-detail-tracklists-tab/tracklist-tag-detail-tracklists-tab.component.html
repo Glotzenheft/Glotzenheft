@@ -53,8 +53,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             optionGroupChildren="items"
             optionLabel="label"
             optionValue="value"
-            display="chip"
-            [maxSelectedLabels]="2"
+            selectedItemsLabel="{0} Filter"
+            [maxSelectedLabels]="0"
             [filter]="false"
             [showToggleAll]="false"
             panelStyleClass="tracklist-tag-detail-tracklists-tab-filter-panel"
@@ -81,9 +81,37 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     </div>
 </div>
 
+@if (selectedFilters().length || searchQuery()) {
+    <div class="active-filters" role="group" aria-label="Aktive Filter">
+        @for (filter of activeFilters(); track filter.value) {
+            <button type="button" class="glass-button filter-chip"
+                    [attr.aria-label]="'Filter entfernen: ' + filter.label" (click)="removeFilter(filter.value)">
+                {{ filter.label }} <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
+        }
+        <button type="button" class="reset-filters" (click)="resetFilters()">
+            <i class="pi pi-refresh" aria-hidden="true"></i>
+            {{ searchQuery() ? 'Suche und Filter zurücksetzen' : 'Alle Filter zurücksetzen' }}
+        </button>
+    </div>
+}
+
 <div class="tracklist-tag-detail-tracklists-tab-wrapper">
-    @if (filteredAndSortedTracklists().length === 0) {
-        <p>Keine Tracklisten vorhanden oder gefunden.</p>
+    @if (!tracklists().length) {
+        <div class="empty-state glass-card">
+            <i class="pi pi-list" aria-hidden="true"></i>
+            <h2>Noch keine Tracklisten verknüpft</h2>
+            <button type="button" class="action-tile" (click)="state.manageRequested.next()"
+                    [disabled]="state.savingTracklists()">
+                <i class="pi pi-plus" aria-hidden="true"></i> Tracklisten hinzufügen
+            </button>
+        </div>
+    } @else if (!filteredAndSortedTracklists().length) {
+        <div class="empty-state glass-card" role="status">
+            <i class="pi pi-search" aria-hidden="true"></i>
+            <h2>Keine Treffer</h2>
+            <p>Ändere die Suche oder entferne einzelne Filter.</p>
+        </div>
     } @else {
         @for (tracklist of visibleTracklists(); track tracklist.id) {
             @let posterPath = getPosterPath(tracklist);

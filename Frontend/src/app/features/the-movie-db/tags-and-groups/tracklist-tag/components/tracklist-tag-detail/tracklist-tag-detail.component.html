@@ -17,7 +17,48 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 <div class="tracklist-tag-detail-container">
     @if (state.isLoading()) {
-        <div class="loading-state">Tag wird geladen …</div>
+        <div class="loading-state" role="status" aria-label="Tag wird geladen">
+            <section class="glass-surface">
+                <p-skeleton width="46%" height="2.5rem" borderRadius="2rem" />
+                <p-skeleton width="75%" height="1rem" />
+                <p-skeleton width="35%" height=".8rem" />
+            </section>
+            <div class="tracklist-tag-detail-charts">
+                @for (chart of [1, 2]; track chart) {
+                    <section class="glass-surface">
+                        <p-skeleton width="40%" height="1.25rem" />
+                        <div class="chart-placeholder">
+                            <p-skeleton shape="circle" size="min(12rem, 65cqi)" />
+                            <div>
+                                @for (width of ['90%', '70%', '85%', '65%']; track width) {
+                                    <p-skeleton [width]="width" height="1rem" />
+                                }
+                            </div>
+                        </div>
+                    </section>
+                }
+            </div>
+            <div class="metrics">
+                @for (metric of [1, 2, 3, 4]; track metric) {
+                    <div class="glass-card">
+                        <p-skeleton width="75%" height=".85rem" />
+                        <p-skeleton width="40%" height="1.5rem" />
+                    </div>
+                }
+            </div>
+            <p-skeleton height="3.5rem" borderRadius="2rem" />
+            @if (activeTab() === paths.tracklists) {
+                <div class="card-placeholders">
+                    @for (card of [1, 2, 3]; track card) {
+                        <section class="glass-card">
+                            <p-skeleton width="75%" height="1.4rem" />
+                            <p-skeleton height="13rem" borderRadius="1rem" />
+                            <p-skeleton height="2.75rem" borderRadius="2rem" />
+                        </section>
+                    }
+                </div>
+            }
+        </div>
     } @else if (state.tagData()) {
         @let tag = state.tagData()!;
         <header class="hero glass-surface" [style.--tag-color]="tag.color">

@@ -61,6 +61,8 @@ describe('TracklistTagDetailComponent', () => {
     const host: HTMLElement = fixture.nativeElement;
     host.style.display = 'block';
     host.style.width = width - (width >= 1024 ? 240 : 48) + 'px';
+    expect(host.querySelector('.loading-state p-skeleton')).not.toBeNull();
+    expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth);
     component.tagId = '7';
     component.ngOnChanges();
     TestBed.inject(HttpTestingController).expectOne('/api/tags/7/tracklists').flush({
@@ -69,6 +71,7 @@ describe('TracklistTagDetailComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
+    expect(host.querySelector(".loading-state")).toBeNull();
     expect(host.querySelectorAll(".plot")).toHaveLength(2);
     const area = host.querySelector('.tracklist-tag-detail-charts')!.getBoundingClientRect();
     await vi.waitFor(() => expect(host.querySelectorAll('canvas')).toHaveLength(2), { timeout: 5000 });
@@ -164,7 +167,7 @@ describe('Tag detail card actions', () => {
     },
   };
 
-  async function setup(width = 1130) {
+  async function setup(width = 1130, response = tag) {
     await page.viewport(width, 1590);
     TestBed.configureTestingModule({
       providers: [
@@ -176,13 +179,55 @@ describe('Tag detail card actions', () => {
     });
     const harness = await RouterTestingHarness.create('/tags/7/tracklists');
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne(url).flush(tag);
+    http.expectOne(url).flush(response);
     harness.detectChanges();
     await harness.fixture.whenStable();
     harness.detectChanges();
     const host = harness.routeNativeElement!;
     return { harness, http, host };
   }
+
+  it('opens the assignment dialog from an empty tag', async () => {
+    const { harness, host } = await setup(375, { ...tag, tracklists: [], statistics: {
+      ...tag.statistics, totalTracklists: 0, ratedTracklists: 0, unratedTracklists: 0,
+      statusDistribution: { completed: 0, watching: 0 }, ratingDistribution: { 9: 0 },
+    } });
+    const ref = new DynamicDialogRef();
+    const open = vi.spyOn(harness.routeDebugElement!.injector.get(DialogService), 'open').mockReturnValue(ref);
+    expect(host.querySelector('.empty-state')?.textContent).toContain('Noch keine Tracklisten verknüpft');
+    host.querySelector<HTMLButtonElement>('.empty-state button')!.click();
+    expect(open).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({data: { tracklists: [] }}));
+    ref.close();
+  });
+
+  it('removes one chip and resets search and filters while preserving sorting', async () => {
+    const { harness, host, http } = await setup(320);
+    await harness.navigateByUrl('/tags/7/tracklists?search=Kurz&status=completed&rating=8,9&mediaType=tv&sortOrder=desc');
+    harness.detectChanges();
+    const router = TestBed.inject(Router);
+    const chips = () => Array.from(host.querySelectorAll<HTMLButtonElement>('.filter-chip'));
+    expect(chips().map(chip => chip.textContent?.trim())).toEqual(['Abgeschlossen', 'Serie', '9 ★', '8 ★']);
+    expect(host.querySelector('p-multiselect')?.textContent).toContain('4 Filter');
+    const row = host.querySelector<HTMLElement>('.active-filters')!;
+    expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth);
+    chips()[2].click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(chips()).toHaveLength(3);
+    expect(router.parseUrl(router.url).queryParams).toEqual({
+      search: 'Kurz', status: 'completed', rating: '8', mediaType: 'tv', sortOrder: 'desc',
+    });
+    expect(host.querySelector('.empty-state')?.textContent).toContain('Keine Treffer');
+    expect(host.querySelector('section:nth-child(2) button[aria-pressed="true"]')).toBeNull();
+    host.querySelector<HTMLButtonElement>('.reset-filters')!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(router.parseUrl(router.url).queryParams).toEqual({sortOrder: 'desc'});
+    expect(host.querySelector('.active-filters')).toBeNull();
+    expect(host.querySelector('.empty-state')).toBeNull();
+    expect(host.querySelectorAll('p-card')).toHaveLength(2);
+    http.verify();
+  });
 
   it('combines chart and metric filters in the URL and clears them without reloading', async () => {
     const { harness, host, http } = await setup();
@@ -267,7 +312,11 @@ describe('Tag detail card actions', () => {
     const input = filter.querySelector<HTMLInputElement>('input[role="combobox"]')!;
     expect(input.readOnly).toBe(true);
     expect(input.inputMode).toBe('none');
-    const list = document.querySelector<HTMLElement>('.tag-tracklist-filters')!;
+    const list = await vi.waitFor(() => {
+      const panel = document.getElementById(input.getAttribute('aria-controls')!)?.querySelector<HTMLElement>('.tag-tracklist-filters');
+      if (!panel?.offsetWidth) throw new Error('Filtermenü noch nicht sichtbar');
+      return panel;
+    });
     const items = Array.from(list.children);
     const x = (label: string) => items.find(el => el.textContent?.trim() === label)!.getBoundingClientRect().left;
     expect(x('Medientyp')).toBe(x('Status'));

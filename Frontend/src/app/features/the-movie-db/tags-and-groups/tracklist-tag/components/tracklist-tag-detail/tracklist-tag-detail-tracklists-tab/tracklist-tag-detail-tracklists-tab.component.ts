@@ -149,6 +149,21 @@ export class TracklistTagDetailTracklistsTabComponent {
         return [...this.selectedMediaTypes(), ...this.selectedStatuses(), ...this.selectedRatings()];
     });
 
+    readonly activeFilters = computed(() => {
+        const selected = this.selectedFilters();
+        return this.groupedFilters.flatMap(group => group.items.filter(item => selected.includes(item.value)));
+    });
+
+    removeFilter(value: string): void {
+        this.onFilterChange(this.selectedFilters().filter(item => item !== value));
+    }
+
+    resetFilters(): void {
+        this.searchQuery.set('');
+        this.searching.set(false);
+        this.onFilterChange([]);
+    }
+
     public filteredAndSortedTracklists = computed(() => {
         let list = this.tracklists();
 

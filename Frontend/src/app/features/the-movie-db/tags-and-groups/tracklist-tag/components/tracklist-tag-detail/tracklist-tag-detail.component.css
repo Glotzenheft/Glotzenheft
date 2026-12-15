@@ -24,6 +24,34 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     --glass-fill: var(--glass-tint);
     margin-bottom: 3rem;
 }
+.loading-state section,
+.loading-state .glass-card,
+.chart-placeholder,
+.chart-placeholder > div {
+    display: grid;
+    gap: 1rem;
+}
+.loading-state section {
+    container-type: inline-size;
+}
+.chart-placeholder {
+    align-items: center;
+    justify-items: center;
+}
+.chart-placeholder > div {
+    width: 100%;
+}
+@container (min-width: 28rem) {
+    .chart-placeholder {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+.card-placeholders {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+}
 .hero {
     --accent: var(--tag-color, #95c7d9);
     --glass-fill:

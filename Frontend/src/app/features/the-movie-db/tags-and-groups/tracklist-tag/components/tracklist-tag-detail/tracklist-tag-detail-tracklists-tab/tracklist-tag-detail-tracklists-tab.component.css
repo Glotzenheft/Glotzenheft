@@ -106,6 +106,59 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     justify-content: center;
 }
 
+.active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin-top: .75rem;
+}
+.active-filters button,
+.empty-state button {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 2.5rem;
+    padding: .5rem .85rem;
+    border-radius: 2rem;
+    font: inherit;
+    font-size: .9rem;
+    color: inherit;
+    cursor: pointer;
+}
+.filter-chip .pi {
+    font-size: .75rem;
+}
+.reset-filters {
+    background: transparent;
+    border: 0;
+    margin-inline-start: auto;
+}
+.reset-filters:hover,
+.empty-state button:enabled:hover {
+    background-color: var(--glass-hover);
+}
+.empty-state {
+    grid-column: 1 / -1;
+    display: grid;
+    justify-items: center;
+    gap: .85rem;
+    padding: 2rem 1rem;
+    text-align: center;
+}
+.empty-state > .pi {
+    font-size: 1.5rem;
+    opacity: .75;
+}
+.empty-state h2 {
+    font-size: 1.1rem;
+    margin: 0;
+}
+.empty-state p {
+    margin: 0;
+    opacity: .8;
+}
+
 .tracklist-tag-detail-tracklists-tab-wrapper {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
