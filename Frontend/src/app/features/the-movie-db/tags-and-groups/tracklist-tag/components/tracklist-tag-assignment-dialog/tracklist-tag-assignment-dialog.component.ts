@@ -14,7 +14,7 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
-import { Component, inject, signal, viewChild } from '@angular/core';
+import { afterNextRender, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MultiSelect } from '@openng/optimus-ui/multiselect';
@@ -24,12 +24,14 @@ import { AssignmentChangesComponent } from '../../../../tracklists/components/as
 import { Button } from '@openng/optimus-ui/button';
 import {
     DynamicDialogConfig,
-    DynamicDialogRef,
 } from '@openng/optimus-ui/dynamicdialog';
+import { Skeleton } from '@openng/optimus-ui/skeleton';
 import { PickList } from '@openng/optimus-ui/picklist';
 import { TracklistTagTypeLabelPipe } from '../../../../../../shared/pipes/tracklist-tags/tracklist-tag-type-label.pipe';
 import { TracklistTagLightResponseDto as Tag } from '../../models/response/tracklist-tag-light-response.dto';
 import { TracklistTagService } from '../../services/tracklist-tag.service';
+
+import { AssignmentSave } from '../../services/assignment-save';
 
 @Component({
     selector: 'app-tracklist-tag-assignment-dialog',
@@ -39,13 +41,14 @@ import { TracklistTagService } from '../../services/tracklist-tag.service';
         FormsModule,
         MultiSelect,
         PickList,
+        Skeleton,
         TracklistTagTypeLabelPipe,
     ],
     templateUrl: './tracklist-tag-assignment-dialog.component.html',
     styleUrl: './tracklist-tag-assignment-dialog.component.css',
 })
 export class TracklistTagAssignmentDialogComponent {
-    readonly ref = inject(DynamicDialogRef);
+    readonly assignment = new AssignmentSave();
     private readonly picker = viewChild(PickList);
     private readonly existing: Tag[] = inject(DynamicDialogConfig).data.tags;
     private readonly original = new Set(this.existing.map((tag) => tag.id));
@@ -63,7 +66,7 @@ export class TracklistTagAssignmentDialogComponent {
         sensitivity: 'base',
         numeric: true,
     });
-    private tags: Tag[] = [];
+    private tags: Tag[] = [...this.existing];
     readonly categories = [...TRACKLIST_TAG_TYPE_OPTIONS].sort((a, b) =>
         a.label.localeCompare(b.label, 'de'),
     );
@@ -71,18 +74,25 @@ export class TracklistTagAssignmentDialogComponent {
     descending = false;
 
     constructor() {
+        const host = inject<ElementRef<HTMLElement>>(ElementRef);
+        afterNextRender(() => host.nativeElement.querySelector<HTMLInputElement>('p-picklist input')?.focus());
+        this.refreshLists();
         inject(TracklistTagService)
             .getAllTags()
             .pipe(takeUntilDestroyed())
             .subscribe({
                 next: (tags) => {
-                    const byId = new Map(this.linked);
+                    const byId = new Map(this.existing.map(tag => [tag.id, tag]));
                     for (const tag of tags) byId.set(tag.id, tag);
                     this.tags = [...byId.values()];
                     this.tags.sort((a, b) =>
                         this.collator.compare(a.tagName, b.tagName),
                     );
                     this.refreshLists();
+                    // PickList caches filtered rows separately for bulk actions.
+                    const picker = this.picker();
+                    if (picker && this.queries.source) picker.filter(this.source(), picker.SOURCE_LIST);
+                    if (picker && this.queries.target) picker.filter(this.target(), picker.TARGET_LIST);
                     this.state.set('ready');
                 },
                 error: () => this.state.set('error'),
@@ -121,6 +131,25 @@ export class TracklistTagAssignmentDialogComponent {
         this.refreshLists();
     }
 
+    private readonly queries = { source: '', target: '' };
+
+    prioritize(side: 'source' | 'target', query = ''): void {
+        if (this.queries[side] === query) return;
+        this.queries[side] = query;
+        this.refreshLists();
+    }
+
+    private ranked(tags: Tag[], query: string): Tag[] {
+        if (!query) return tags;
+        const rank = (tag: Tag) => {
+            const name = tag.tagName.toLocaleLowerCase();
+            if (name === query) return 0;
+            if (name.startsWith(query)) return 1;
+            return name.includes(query) ? 2 : 3;
+        };
+        return tags.sort((a, b) => rank(a) - rank(b));
+    }
+
     private refreshLists(): void {
         const categories = new Set(this.selectedCategories);
         const source: Tag[] = [];
@@ -130,8 +159,8 @@ export class TracklistTagAssignmentDialogComponent {
                 continue;
             (this.linked.has(tag.id) ? target : source).push(tag);
         }
-        this.source.set(source);
-        this.target.set(target);
+        this.source.set(this.ranked(source, this.queries.source));
+        this.target.set(this.ranked(target, this.queries.target));
     }
 
     async pasteIds(): Promise<void> {
@@ -173,8 +202,6 @@ export class TracklistTagAssignmentDialogComponent {
     save(): void {
         const added = this.added().map((tag) => tag.id);
         const removed = this.removed().map((tag) => tag.id);
-        this.ref.close(
-            added.length || removed.length ? { added, removed } : undefined,
-        );
+        this.assignment.submit({ added, removed }, 'Tags');
     }
 }

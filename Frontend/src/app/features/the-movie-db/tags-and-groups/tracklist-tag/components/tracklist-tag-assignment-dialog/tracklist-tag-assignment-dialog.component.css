@@ -20,6 +20,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     --tag-height: 45dvh;
     --pill-radius: 999px;
 }
+.tag-skeletons {
+    display: grid;
+    gap: 1rem;
+    width: 100%;
+}
 .paste,
 footer {
     display: flex;

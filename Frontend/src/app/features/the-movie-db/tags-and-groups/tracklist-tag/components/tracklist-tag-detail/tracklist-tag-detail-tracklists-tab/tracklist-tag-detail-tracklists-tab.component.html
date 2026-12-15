@@ -244,7 +244,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                         </button>
                         <button class="action-tile" type="button" [disabled]="state.savingTracklists()"
                                 [attr.aria-label]="'Aus Tag entfernen: ' + tracklist.tracklistName"
-                                (click)="confirmUnlink(tracklist)">
+                                (click)="state.pendingUnlink.set(tracklist)">
                             <i class="pi pi-minus-circle" aria-hidden="true"></i> Aus Tag entfernen
                         </button>
                     </div>
@@ -260,8 +260,16 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     </button>
 }
 
-<p-confirmdialog styleClass="glass-dialog" appendTo="body" [style]="{ width: 'min(30rem, 94vw)' }">
-    <ng-template #message let-confirmation>
-        <span class="unlink-message">{{ confirmation.message }}</span>
+<p-dialog header="Trackliste aus Tag entfernen?" styleClass="glass-dialog" appendTo="body"
+    [style]="{ width: 'min(30rem, 94vw)' }" [modal]="true" [visible]="!!state.pendingUnlink()"
+    [closable]="!state.savingTracklists()" [closeOnEscape]="!state.savingTracklists()"
+    (visibleChange)="state.pendingUnlink.set(null)">
+    <span class="unlink-message">„{{ state.pendingUnlink()?.tracklistName }}“ aus dem Tag „{{ state.tagData()?.tagName }}“ entfernen? Die Trackliste bleibt erhalten.</span>
+    <ng-template #footer>
+        <p-button label="Abbrechen" severity="secondary" [disabled]="state.savingTracklists()" (onClick)="state.pendingUnlink.set(null)" />
+        @if (state.pendingUnlink(); as row) {
+            <p-button label="Aus Tag entfernen" severity="danger" [loading]="state.savingTracklists()"
+                (onClick)="state.cardAction.next({ type: 'unlink', id: row.id })" />
+        }
     </ng-template>
-</p-confirmdialog>
+</p-dialog>

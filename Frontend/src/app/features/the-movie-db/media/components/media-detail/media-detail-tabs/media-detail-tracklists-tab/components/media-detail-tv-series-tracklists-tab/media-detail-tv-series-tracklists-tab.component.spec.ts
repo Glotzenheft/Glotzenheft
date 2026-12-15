@@ -14,6 +14,7 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
+import { AssignmentData } from '../../../../../../../tags-and-groups/tracklist-tag/services/assignment-save';
 
 import type { MockedObject } from 'vitest';
 import { TestBed } from '@angular/core/testing';
@@ -457,7 +458,7 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
 
         // Act
         component.manageTags(original);
-        closed.next({ added: [2, 3], removed: [] });
+        (dialogs.open.mock.calls[0][1]!.data as AssignmentData).save({ added: [2, 3], removed: [] }).subscribe({ complete: () => closed.next(true) });
         renderUpdatedInput();
 
         // Assert
@@ -481,7 +482,7 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
 
         // Act
         component.manageTags(original);
-        closed.next({ added: [], removed: [2] });
+        (dialogs.open.mock.calls[0][1]!.data as AssignmentData).save({ added: [], removed: [2] }).subscribe({ complete: () => closed.next(true) });
 
         // Assert
         expect(associations.removeTagsFromTracklist).toHaveBeenCalledExactlyOnceWith(
@@ -523,7 +524,7 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
 
         // Act
         component.manageTags(original);
-        closed.next({ added: [2], removed: [] });
+        (dialogs.open.mock.calls[0][1]!.data as AssignmentData).save({ added: [2], removed: [] }).subscribe({ complete: () => closed.next(true) });
         const error = component.tagError();
         component.refreshTracklist(42);
 

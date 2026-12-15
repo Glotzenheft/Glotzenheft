@@ -23,8 +23,8 @@ import {CommonModule, NgOptimizedImage} from '@angular/common';
 import {TracklistTagDetailStateService} from '../../../services/tracklist-tag-detail-state.service';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {Card} from '@openng/optimus-ui/card';
-import {ConfirmationService, PrimeTemplate} from '@openng/optimus-ui/api';
-import {ConfirmDialog} from '@openng/optimus-ui/confirmdialog';
+import {PrimeTemplate} from '@openng/optimus-ui/api';
+import {Dialog} from '@openng/optimus-ui/dialog';
 
 import {Image} from '@openng/optimus-ui/image';
 import {DateFormattingPipe} from '../../../../../../../../pipes/date-formatting/date-formatting.pipe';
@@ -53,9 +53,8 @@ import {MEDIA_DETAILS_URLS} from '../../../../../../../core/constants/urls.const
     changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'app-tracklist-tag-detail-tracklists-tab',
     standalone: true,
-    providers: [ConfirmationService],
     imports: [
-        ConfirmDialog,
+        Dialog,
         TracklistPosterSummaryComponent,
         CommonModule,
         RouterLink,
@@ -91,7 +90,6 @@ export class TracklistTagDetailTracklistsTabComponent {
 
     readonly formatSeasonLabel = formatSeasonLabel;
 
-    private readonly confirmation = inject(ConfirmationService);
     private readonly changes = inject(ChangeDetectorRef);
     readonly searching = signal(false);
     public searchQuery = signal<string>('');
@@ -375,23 +373,6 @@ export class TracklistTagDetailTracklistsTabComponent {
         const diffInMs = now.getTime() - parsedFinishDate.getTime();
 
         return Math.ceil(diffInMs / (1000 * 60 * 60 * 24));
-    }
-
-    confirmUnlink(tracklist: TracklistTracklistTagResponseDto): void {
-        const tag = this.state.tagData();
-        if (!tag || this.state.savingTracklists()) return;
-        this.confirmation.confirm({
-            header: 'Trackliste aus Tag entfernen?',
-            message: `„${tracklist.tracklistName}“ aus dem Tag „${tag.tagName}“ entfernen? Die Trackliste bleibt erhalten.`,
-            acceptLabel: 'Aus Tag entfernen',
-            rejectLabel: 'Abbrechen',
-            defaultFocus: 'reject',
-            accept: () => {
-                if (this.state.tagData() === tag) {
-                    this.state.cardAction.next({ type: 'unlink', id: tracklist.id });
-                }
-            },
-        });
     }
 
     toggleSearch(open: boolean, focusTarget: HTMLElement): void {

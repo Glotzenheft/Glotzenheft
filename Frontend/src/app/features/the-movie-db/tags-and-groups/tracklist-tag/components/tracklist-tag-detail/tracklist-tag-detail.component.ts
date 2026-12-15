@@ -23,6 +23,7 @@ import { EMPTY, filter, finalize, map, startWith, Subscription, switchMap, take,
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { TabsModule } from '@openng/optimus-ui/tabs';
+import { getMessageObject } from '../../../../../../shared/variables/message-vars';
 import { MessageService } from '@openng/optimus-ui/api';
 import { Menu } from '@openng/optimus-ui/menu';
 import { Skeleton } from '@openng/optimus-ui/skeleton';
@@ -193,14 +194,17 @@ export class TracklistTagDetailComponent implements OnChanges{
 
             this.savingTracklists.set(true);
             this.cardError.set('');
-            this.assignmentError.set(false);
             const action = type === 'unlink'
                 ? this.tracklistTagAssociationService.removeTracklistFromTag(tag.id, id).pipe(
-                    tap(() => this.messages.add({
-                        severity: 'success',
-                        summary: 'Verknüpfung entfernt',
-                        detail: `„${row.tracklistName}“ wurde aus dem Tag „${tag.tagName}“ entfernt.`,
-                    })),
+                    tap({
+                        next: () => {
+                            this.state.pendingUnlink.set(null);
+                            this.messages.add(getMessageObject('success', 'Verknüpfung entfernt',
+                                `„${row.tracklistName}“ wurde aus dem Tag „${tag.tagName}“ entfernt.`));
+                        },
+                        error: () => this.messages.add(getMessageObject('error', 'Entfernen fehlgeschlagen',
+                            'Die Trackliste konnte nicht aus dem Tag entfernt werden. Bitte versuche es erneut.')),
+                    }),
                 )
                 : this.tracklists.getTracklist(id).pipe(
                     switchMap(tracklist => this.state.tagData() === tag
@@ -220,7 +224,7 @@ export class TracklistTagDetailComponent implements OnChanges{
                     if (this.state.tagData() === tag) this.state.tagData.set(updated);
                 },
                 error: () => {
-                    if (this.state.tagData() === tag) {
+                    if (this.state.tagData() === tag && !this.state.pendingUnlink()) {
                         this.cardError.set('Die Trackliste konnte nicht aktualisiert werden. Bitte lade den Tag erneut.');
                     }
                 },
@@ -231,7 +235,6 @@ export class TracklistTagDetailComponent implements OnChanges{
     ngOnChanges(): void {
         this.cardError.set('');
         this.expanded.set(false);
-        this.assignmentError.set(false);
         this.loadTag();
     }
 
@@ -286,7 +289,6 @@ export class TracklistTagDetailComponent implements OnChanges{
         });
     }
 
-    readonly assignmentError = signal(false);
 
     manageTracklists(): void {
         const tag = this.state.tagData();
@@ -296,35 +298,24 @@ export class TracklistTagDetailComponent implements OnChanges{
             header: 'Tracklisten verwalten',
             styleClass: 'glass-dialog',
             modal: true,
-            closable: true,
+            closable: false,
+            focusOnShow: false,
             draggable: false,
-            closeOnEscape: true,
+            closeOnEscape: false,
             width: 'min(64rem, 85vw)',
             style: { maxHeight: 'calc(100dvh - 1rem)' },
             contentStyle: { overflow: 'auto' },
             breakpoints: { '960px': '92vw', '640px': '96vw' },
-            data: { tracklists: tag.tracklists },
+            data: {
+                tracklists: tag.tracklists,
+                save: (changes: TagChanges) => this.tracklistTagAssociationService.updateTracklistsForTag(tag.id, changes),
+            },
         });
         if (!ref) return;
         const unregister = this.destroyRef.onDestroy(() => ref.destroy());
-        ref.onClose.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe((changes?: TagChanges) => {
+        ref.onClose.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe((saved?: boolean) => {
             unregister();
-            if (!changes || (!changes.added.length && !changes.removed.length) || this.state.tagData() !== tag) return;
-            this.savingTracklists.set(true);
-            this.assignmentError.set(false);
-            this.tracklistTagAssociationService.updateTracklistsForTag(tag.id, changes).pipe(
-                takeUntilDestroyed(this.destroyRef),
-                finalize(() => this.savingTracklists.set(false)),
-            ).subscribe({
-                complete: () => {
-                    if (!this.destroyRef.destroyed && this.state.tagData() === tag) this.loadTag();
-                },
-                error: () => {
-                    if (this.state.tagData() !== tag) return;
-                    this.assignmentError.set(true);
-                    this.loadTag();
-                },
-            });
+            if (saved && this.state.tagData() === tag) this.loadTag();
         });
     }
 

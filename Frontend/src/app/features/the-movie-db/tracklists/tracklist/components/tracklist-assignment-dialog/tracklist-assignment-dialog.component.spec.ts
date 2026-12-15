@@ -17,13 +17,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { MessageService } from '@openng/optimus-ui/api';
 import { provideOptimus } from '@openng/optimus-ui/config';
 import {
     DynamicDialogConfig,
     DynamicDialogRef,
 } from '@openng/optimus-ui/dynamicdialog';
 import { PickList } from '@openng/optimus-ui/picklist';
-import { of, Subject, throwError } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { glassPreset } from '../../../../../../core/layout/glass-preset';
@@ -43,16 +44,17 @@ function item(id: number) {
     };
 }
 
-function setup() {
+function setup(save: () => Observable<void> = () => of(undefined as void)) {
     const search = vi.fn();
     const close = vi.fn();
     TestBed.configureTestingModule({
         providers: [
+            MessageService,
             provideOptimus({ theme: { preset: glassPreset } }),
             { provide: TracklistService, useValue: { search } },
             {
                 provide: DynamicDialogConfig,
-                useValue: { data: { tracklists: [item(1), item(2)] } },
+                useValue: { data: { save, tracklists: [item(1), item(2)] } },
             },
             { provide: DynamicDialogRef, useValue: { close } },
         ],
@@ -72,6 +74,35 @@ function setup() {
 }
 
 describe('TracklistAssignmentDialogComponent', () => {
+    it('focuses the available tracklists search when opened', async () => {
+        const { fixture } = setup();
+        await fixture.whenStable();
+        expect(document.activeElement).toBe(fixture.nativeElement.querySelector('input[type="search"]'));
+    });
+
+    it('keeps the dialog open on failure and closes after a successful retry', () => {
+        const first = new Subject<void>();
+        const retry = new Subject<void>();
+        const { component, fixture, close } = setup(vi.fn().mockReturnValueOnce(first).mockReturnValue(retry));
+        const notify = vi.spyOn(TestBed.inject(MessageService), 'add');
+        component.move([component.target()[0]], false);
+        fixture.detectChanges();
+        const button = fixture.nativeElement.querySelector('.actions p-button:last-child button');
+        button.click();
+        first.error(new Error('500'));
+        fixture.detectChanges();
+        expect(notify).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }));
+        expect(close).not.toHaveBeenCalled();
+        button.click();
+        expect(close).not.toHaveBeenCalled();
+        retry.next();
+        retry.complete();
+        expect(close).toHaveBeenCalledWith(true);
+        expect(notify).toHaveBeenCalledWith(expect.objectContaining({
+            severity: 'success', life: 7000, detail: '1 Trackliste entfernt.',
+        }));
+    });
+
     it('keeps links across searches and limits bulk removal to visible rows', async () => {
         const { component, fixture, picker, search } = setup();
         search

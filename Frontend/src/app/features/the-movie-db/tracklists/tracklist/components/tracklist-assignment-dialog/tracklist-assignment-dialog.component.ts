@@ -15,13 +15,12 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { afterNextRender, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AssignmentChangesComponent } from '../../../components/assignment-changes/assignment-changes.component';
 import { Button } from '@openng/optimus-ui/button';
 import {
     DynamicDialogConfig,
-    DynamicDialogRef,
 } from '@openng/optimus-ui/dynamicdialog';
 import { InputText } from '@openng/optimus-ui/inputtext';
 import { PickList } from '@openng/optimus-ui/picklist';
@@ -31,6 +30,8 @@ import { TracklistTracklistTagResponseDto } from '../../../../tags-and-groups/tr
 import { TracklistSearchResponseDto as Tracklist } from '../../models/response/tracklist-search-response.dto';
 import { seasonLabel } from '../../utils/tracklist-season-label';
 import { TracklistService } from '../../services/tracklist.service';
+
+import { AssignmentSave } from '../../../../tags-and-groups/tracklist-tag/services/assignment-save';
 
 @Component({
     selector: 'app-tracklist-assignment-dialog',
@@ -45,7 +46,7 @@ import { TracklistService } from '../../services/tracklist.service';
     styleUrl: './tracklist-assignment-dialog.component.css',
 })
 export class TracklistAssignmentDialogComponent {
-    readonly ref = inject(DynamicDialogRef);
+    readonly assignment = new AssignmentSave();
     private readonly api = inject(TracklistService);
     private readonly picker = viewChild(PickList);
     private readonly existing: TracklistTracklistTagResponseDto[] =
@@ -137,7 +138,10 @@ export class TracklistAssignmentDialogComponent {
         removed: this.removed().map((item) => item.id),
     }));
 
+    private readonly searchBox = viewChild<ElementRef<HTMLInputElement>>('searchBox');
+
     constructor() {
+        afterNextRender(() => this.searchBox()?.nativeElement.focus());
         this.requests
             .pipe(
                 switchMap(({ query, page, delay }) => {

@@ -14,6 +14,7 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
+import { MessageService } from '@openng/optimus-ui/api';
 import { provideOptimus } from '@openng/optimus-ui/config';
 import { glassPreset } from '../../../../../../core/layout/glass-preset';
 
@@ -25,14 +26,14 @@ import {
     DynamicDialogRef,
 } from '@openng/optimus-ui/dynamicdialog';
 import { PickList } from '@openng/optimus-ui/picklist';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { TracklistTagService } from '../../services/tracklist-tag.service';
 import { TracklistTagAssignmentDialogComponent } from './tracklist-tag-assignment-dialog.component';
 
 describe('TracklistTagAssignmentDialogComponent', () => {
-    function setup(count = 3) {
+    function setup(count = 3, delayed = false) {
         const tags = Array.from({ length: count }, (_, i) => i + 1).map(
             (id) => ({
                 tracklistTagType:
@@ -45,19 +46,22 @@ describe('TracklistTagAssignmentDialogComponent', () => {
                 tagName: 'Test'.repeat(20) + id,
             }),
         );
+        const response = new Subject<typeof tags>();
         const existing = [{ ...tags[0], tracklistCounter: 0 }];
         const close = vi.fn();
+        const save = vi.fn(() => of(undefined as void));
         TestBed.configureTestingModule({
             providers: [
+                MessageService,
                 provideOptimus({ theme: { preset: glassPreset } }),
                 {
                     provide: DynamicDialogConfig,
-                    useValue: { data: { tags: existing } },
+                    useValue: { data: { tags: existing, save } },
                 },
                 { provide: DynamicDialogRef, useValue: { close } },
                 {
                     provide: TracklistTagService,
-                    useValue: { getAllTags: () => of(tags) },
+                    useValue: { getAllTags: () => delayed ? response : of(tags) },
                 },
             ],
         });
@@ -67,11 +71,90 @@ describe('TracklistTagAssignmentDialogComponent', () => {
         fixture.detectChanges();
         return {
             fixture,
+            response,
             existing,
+            save,
+            tags,
             close,
             component: fixture.componentInstance,
         };
     }
+
+    it('focuses and filters the available tags before the request completes', async () => {
+        const { fixture, response, tags } = setup(4, true);
+        await fixture.whenStable();
+        const host: HTMLElement = fixture.nativeElement;
+        const [source, target] = host.querySelectorAll('.p-listbox');
+        const input = source.querySelector('input')!;
+        expect(document.activeElement).toBe(input);
+        expect(source.querySelector('p-skeleton')).not.toBeNull();
+        expect(target.querySelector('.name')?.textContent).toBe(tags[0].tagName);
+        input.value = 'anime';
+        input.dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+        expect(source.querySelector('p-skeleton')).not.toBeNull();
+        Object.assign(tags[1], { tagName: '9Lana', description: 'Anime' });
+        tags[2].tagName = 'Anime';
+        response.next(tags);
+        fixture.detectChanges();
+        expect(source.querySelector('p-skeleton')).toBeNull();
+        expect(document.activeElement).toBe(input);
+        expect(input.value).toBe('anime');
+        expect(Array.from(source.querySelectorAll('.name'), node => node.textContent)).toEqual(['Anime', '9Lana']);
+        const picker: PickList = fixture.debugElement.query(By.directive(PickList)).componentInstance;
+        picker.moveAllRight();
+        expect(fixture.componentInstance.added().map(tag => tag.id)).toEqual([3, 2]);
+    });
+
+    it('prioritizes exact names over partial names and descriptions on both sides', () => {
+        const { component, tags, fixture } = setup(4);
+        Object.assign(tags[1], { tagName: '9Lana', description: 'Anime' });
+        tags[2].tagName = 'Anime Club';
+        tags[3].tagName = 'Anime';
+        for (const side of ['source', 'target'] as const) {
+            fixture.detectChanges();
+            const inputs = fixture.nativeElement.querySelectorAll('input');
+            const input = inputs[side === 'source' ? 0 : 1];
+            input.value = 'Anime';
+            input.dispatchEvent(new Event('input'));
+            fixture.detectChanges();
+            const list = input.closest('.p-listbox');
+            const names = Array.from(list.querySelectorAll('.name'), (node: HTMLElement) => node.textContent);
+            expect(names).toEqual(['Anime', 'Anime Club', '9Lana']);
+            component.move(component.source(), true);
+        }
+    });
+
+    it('reports the number of added tags', () => {
+        const { component } = setup(6);
+        const notify = vi.spyOn(TestBed.inject(MessageService), 'add');
+        component.move(component.source(), true);
+        component.save();
+        expect(notify).toHaveBeenCalledWith(expect.objectContaining({ detail: '5 Tags hinzugefügt.' }));
+    });
+
+    it('keeps edits on failure and retries only outstanding changes', () => {
+        const { component, close, save } = setup();
+        const request = new Subject<void>();
+        save.mockReturnValueOnce(request);
+        const notify = vi.spyOn(TestBed.inject(MessageService), 'add');
+        component.move([component.source()[0]], true);
+        component.move(component.target().slice(0, 1), false);
+        component.save();
+        component.save();
+        request.next();
+        expect(save).toHaveBeenCalledTimes(1);
+        expect(close).not.toHaveBeenCalled();
+        request.error(new Error('500'));
+        expect(close).not.toHaveBeenCalled();
+        expect(notify).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }));
+        component.save();
+        expect(save).toHaveBeenLastCalledWith({ added: [], removed: [1] });
+        expect(notify).toHaveBeenLastCalledWith(expect.objectContaining({
+            detail: '1 Tag hinzugefügt und 1 Tag entfernt.',
+        }));
+        expect(close).toHaveBeenCalledWith(true);
+    });
 
     it('shows the saved count with a colored or neutral border in both lists', () => {
         const { fixture } = setup();
@@ -87,7 +170,7 @@ describe('TracklistTagAssignmentDialogComponent', () => {
     });
 
     it('merges clipboard IDs once and returns only the changed associations', async () => {
-        const { fixture, existing, close, component } = setup();
+        const { fixture, existing, save, close, component } = setup();
         const picker: PickList = fixture.debugElement.query(
             By.directive(PickList),
         ).componentInstance;
@@ -107,12 +190,13 @@ describe('TracklistTagAssignmentDialogComponent', () => {
         picker.selectedItemsTarget = [component.target()[0]];
         picker.moveLeft();
         component.save();
-        expect(close).toHaveBeenCalledWith({ added: [2], removed: [1] });
+        expect(close).toHaveBeenCalledWith(true);
+        expect(save).toHaveBeenCalledWith({ added: [2], removed: [1] });
         expect(existing.map((tag) => tag.id)).toEqual([1]);
     });
 
     it('sorts both lists and keeps hidden associations during bulk moves', () => {
-        const { fixture, component, close } = setup(5);
+        const { fixture, component, save, close } = setup(5);
         component.toggleSort();
         expect(component.source().map((tag) => tag.id)).toEqual([5, 4, 3, 2]);
         component.filterCategories([TracklistTagType.YEAR]);
@@ -129,7 +213,8 @@ describe('TracklistTagAssignmentDialogComponent', () => {
         expect(component.target().map((tag) => tag.id)).toEqual([1, 2]);
         component.filterCategories([TracklistTagType.PRODUCTION_COMPANY]);
         component.save();
-        expect(close).toHaveBeenCalledWith({ added: [2], removed: [] });
+        expect(close).toHaveBeenCalledWith(true);
+        expect(save).toHaveBeenCalledWith({ added: [2], removed: [] });
     });
 
     it('counts hidden changes and removes reverted edits from the preview', async () => {

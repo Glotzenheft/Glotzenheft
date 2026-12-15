@@ -38,7 +38,7 @@ import { Image } from '@openng/optimus-ui/image';
 import { SplitButton } from '@openng/optimus-ui/splitbutton';
 import { Tag } from '@openng/optimus-ui/tag';
 import { Tooltip } from '@openng/optimus-ui/tooltip';
-import { EMPTY, finalize, Observable, switchMap, take } from 'rxjs';
+import { EMPTY, finalize, Observable, take } from 'rxjs';
 import { TRACKLIST_TAG_URLS } from '../../../../../../core/constants/urls.constants';
 import { TRACKLIST_STATUS_COLORS } from '../../../../../../core/constants/color.constants';
 import { LanguageNamePipe } from '../../../../../../shared/pipes/language-name/language-name.pipe';
@@ -244,26 +244,21 @@ export class TracklistCardComponent {
     manageTags(): void {
         if (this.busy()) return;
         const id = this.tracklist.id;
-        this.open<TagChanges>(
+        this.open<boolean>(
             TracklistTagAssignmentDialogComponent,
-            { tags: this.tracklist.tags },
+            {
+                tags: this.tracklist.tags,
+                save: (changes: TagChanges) => applyTagChanges(this.associations, id, changes),
+            },
             'Tags verwalten',
-        ).subscribe((changes) => {
-            if (!changes || this.tracklist.id !== id || this.busy()) return;
-            this.updateTags(applyTagChanges(this.associations, this.tracklist.id, changes));
+        ).subscribe((saved) => {
+            if (saved && this.tracklist.id === id) this.refresh();
         });
     }
 
     refresh(): void {
         if (!this.busy())
             this.runRequest(this.tracklists.getTracklist(this.tracklist.id));
-    }
-
-    private updateTags(request: Observable<void>): void {
-        const id = this.tracklist.id;
-        this.runRequest(
-            request.pipe(switchMap(() => this.tracklists.getTracklist(id))),
-        );
     }
 
     private runRequest(request: Observable<TracklistResponseDto>): void {
@@ -324,8 +319,9 @@ export class TracklistCardComponent {
             data,
             header,
             modal: true,
-            closable: true,
-            closeOnEscape: true,
+            closable: component !== TracklistTagAssignmentDialogComponent,
+            focusOnShow: component !== TracklistTagAssignmentDialogComponent,
+            closeOnEscape: component !== TracklistTagAssignmentDialogComponent,
             dismissableMask: false,
             draggable: false,
             width: '60vw',

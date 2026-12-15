@@ -16,13 +16,17 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { Subject } from 'rxjs';
-import { Injectable, signal } from '@angular/core';
+import { Injectable, linkedSignal, signal } from '@angular/core';
 import { TracklistTagResponseDto } from '../models/response/tracklist-tag-response.dto';
 
 @Injectable()
 export class TracklistTagDetailStateService {
     tagData = signal<TracklistTagResponseDto | null>(null);
     readonly manageRequested = new Subject<void>();
+    readonly pendingUnlink = linkedSignal(() => {
+        this.tagData();
+        return null as { id: number; tracklistName: string } | null;
+    });
     readonly cardAction = new Subject<{ type: 'edit' | 'unlink'; id: number }>();
     readonly savingTracklists = signal(false);
     isLoading = signal<boolean>(true);
