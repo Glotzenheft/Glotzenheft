@@ -85,7 +85,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     @if (filteredAndSortedTracklists().length === 0) {
         <p>Keine Tracklisten vorhanden oder gefunden.</p>
     } @else {
-        @for (tracklist of filteredAndSortedTracklists(); track tracklist.id) {
+        @for (tracklist of visibleTracklists(); track tracklist.id) {
             @let posterPath = getPosterPath(tracklist);
 
             <p-card class="glass-card tracklist-tag-detail-tracklist-card">
@@ -225,6 +225,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         }
     }
 </div>
+
+@if (visibleTracklists().length < filteredAndSortedTracklists().length) {
+    <button #moreButton type="button" class="action-tile load-more" (click)="showMore()">
+        Weitere Tracklisten anzeigen ({{ visibleTracklists().length }} von {{ filteredAndSortedTracklists().length }})
+    </button>
+}
 
 <p-confirmdialog styleClass="glass-dialog" appendTo="body" [style]="{ width: 'min(30rem, 94vw)' }">
     <ng-template #message let-confirmation>

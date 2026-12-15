@@ -18,6 +18,16 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 :host {
     display: block;
     container-type: inline-size;
+    scroll-margin-top: var(--mobile-header-space, var(--toolbar-top, 1rem));
+}
+
+.load-more {
+    display: flex;
+    margin: 1rem auto;
+    padding: 0.75rem 1rem;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
 }
 
 .tracklist-tag-detail-tracklists-tab-toolbar {
@@ -105,6 +115,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 .tracklist-tag-detail-tracklist-card {
     container-type: inline-size;
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 26.5rem;
     min-width: 0;
     overflow: hidden;
     font-size: .875rem;
@@ -226,6 +238,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 .card-actions button:disabled { opacity: .55; cursor: wait; }
 
 @container (max-width: 22rem) {
+    /* The stacked poster and actions need more space until the first render. */
+    .tracklist-tag-detail-tracklist-card {
+        contain-intrinsic-block-size: auto 42rem;
+    }
     .card-actions { flex-direction: column; }
     .tracklist-tag-detail-tracklist-card-content-wrapper { grid-template-columns: minmax(0, 1fr); }
     .tracklist-tag-detail-tracklist-card-poster-container {

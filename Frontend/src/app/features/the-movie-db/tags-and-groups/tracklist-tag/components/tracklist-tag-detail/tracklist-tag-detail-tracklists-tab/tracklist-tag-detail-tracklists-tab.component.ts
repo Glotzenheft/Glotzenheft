@@ -15,7 +15,10 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { ChangeDetectorRef, ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+    afterRenderEffect, ChangeDetectorRef, ChangeDetectionStrategy, Component, computed,
+    ElementRef, inject, linkedSignal, signal, viewChild,
+} from '@angular/core';
 import {CommonModule, NgOptimizedImage} from '@angular/common';
 import {TracklistTagDetailStateService} from '../../../services/tracklist-tag-detail-state.service';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
@@ -204,7 +207,47 @@ export class TracklistTagDetailTracklistsTabComponent {
         return list;
     });
 
+    private readonly batchSize = 24;
+    private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+    private readonly moreButton = viewChild<ElementRef<HTMLButtonElement>>('moreButton');
+    private readonly criteria = computed(() => ({
+        search: this.searchQuery(),
+        filters: this.selectedFilters(),
+        sort: this.sortBy(),
+        order: this.sortOrder(),
+    }));
+    private readonly limit = linkedSignal({ source: this.criteria, computation: () => this.batchSize });
+    readonly visibleTracklists = computed(() => this.filteredAndSortedTracklists().slice(0, this.limit()));
+
+    showMore(): void {
+        this.limit.update(limit => limit + this.batchSize);
+    }
+
     constructor() {
+        let initialRender = true;
+        afterRenderEffect(() => {
+            this.criteria();
+            const host = this.host.nativeElement;
+            if (!initialRender && host.getBoundingClientRect().top < 0) {
+                host.scrollIntoView({ block: 'start', behavior: 'instant' });
+            }
+            initialRender = false;
+        });
+
+        afterRenderEffect(onCleanup => {
+            const button = this.moreButton()?.nativeElement;
+            if (!button || typeof IntersectionObserver === 'undefined') return;
+
+            const observer = new IntersectionObserver(entries => {
+                if (entries.at(-1)?.isIntersecting) this.showMore();
+            }, { root: button.closest('.content'), rootMargin: '0px 0px 600px' });
+            observer.observe(button);
+            onCleanup(() => {
+                observer.takeRecords();
+                observer.disconnect();
+            });
+        });
+
         this.route.queryParams.pipe(takeUntilDestroyed()).subscribe(params => {
             const paramSearch = params['search'] || '';
             if (this.searchQuery() !== paramSearch) {
