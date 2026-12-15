@@ -232,8 +232,14 @@ export class TracklistTagOverviewComponent implements OnInit {
             : this.groups();
     });
 
+    private readonly searchQuery = computed(() => normalizeTagName(this.search()));
+    readonly matchingCount = computed(() => {
+        if (!this.searchQuery() && !this.hasFilters()) return null;
+        return this.groupedTags().reduce((total, group) => total + group.tags.length, 0);
+    });
+
     readonly groupedTags = computed(() => {
-        const query = normalizeTagName(this.search());
+        const query = this.searchQuery();
         const spoiler = this.spoiler();
         const adult = this.adult();
         const min = this.minCount();

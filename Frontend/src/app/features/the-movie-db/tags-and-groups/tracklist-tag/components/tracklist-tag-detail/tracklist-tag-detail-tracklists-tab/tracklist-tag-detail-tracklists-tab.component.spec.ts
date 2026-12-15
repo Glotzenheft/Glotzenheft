@@ -42,7 +42,7 @@ describe('TracklistTagDetailTracklistsTabComponent', () => {
                 provideRouter([{ path: 'tracklists', component: TracklistTagDetailTracklistsTabComponent }]),
                 provideNoopAnimations(),
                 { provide: TracklistTagDetailStateService, useValue: {
-                    tagData, savingTracklists: () => false,
+                    tagData, pendingUnlink: signal(null), savingTracklists: () => false,
                 } },
             ],
         });
@@ -108,7 +108,7 @@ describe('TracklistTagDetailTracklistsTabComponent', () => {
             providers: [
                 provideRouter([{ path: 'tracklists', component: TracklistTagDetailTracklistsTabComponent }]),
                 provideNoopAnimations(),
-                { provide: TracklistTagDetailStateService, useValue: { tagData: () => ({ tracklists }), savingTracklists: () => false } },
+                { provide: TracklistTagDetailStateService, useValue: { tagData: () => ({ tracklists }), pendingUnlink: signal(null), savingTracklists: () => false } },
             ],
         });
         const harness = await RouterTestingHarness.create('/tracklists');
@@ -129,7 +129,7 @@ describe('TracklistTagDetailTracklistsTabComponent', () => {
             providers: [
                 provideRouter([{ path: 'tracklists', component: TracklistTagDetailTracklistsTabComponent }]),
                 provideNoopAnimations(),
-                { provide: TracklistTagDetailStateService, useValue: { tagData: () => ({ tracklists }), savingTracklists: () => false } },
+                { provide: TracklistTagDetailStateService, useValue: { tagData: () => ({ tracklists }), pendingUnlink: signal(null), savingTracklists: () => false } },
                 { provide: IMAGE_LOADER, useValue: () => '/favicon.ico' },
             ],
         });

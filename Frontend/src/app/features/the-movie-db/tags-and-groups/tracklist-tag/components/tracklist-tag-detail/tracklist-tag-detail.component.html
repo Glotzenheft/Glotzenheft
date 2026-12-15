@@ -146,9 +146,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         @if (cardError()) {
             <p role="alert">{{ cardError() }}</p>
         }
-        @if (assignmentError()) {
-            <p role="alert">Die Verknüpfungen konnten nicht vollständig gespeichert werden. Bitte prüfe die aktuelle Auswahl.</p>
-        }
         <p-tabs [value]="activeTab()" (valueChange)="onTabChange($event)">
             <p-tablist>
                 <p-tab [value]="paths.tracklists">Tracklisten</p-tab>

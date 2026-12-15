@@ -15,39 +15,49 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 -->
 
-@if (state() === 'loading') {
-    <p role="status">Tags werden geladen …</p>
-} @else if (state() === 'error') {
-    <p role="alert">Tags konnten nicht geladen werden. Bitte öffne den Dialog erneut.</p>
-} @else {
-    <div class="paste">
-        <p-button label="Tag-IDs einfügen" icon="pi pi-clipboard" [outlined]="true"
-            [loading]="pasting()" (onClick)="pasteIds()" />
+<div class="paste">
+    <p-button label="Tag-IDs einfügen" icon="pi pi-clipboard" [outlined]="true"
+        [disabled]="state() !== 'ready' || assignment.saving()" [loading]="pasting()" (onClick)="pasteIds()" />
+    @if (state() === 'error') {
+        <span role="alert">Tags konnten nicht geladen werden. Bitte öffne den Dialog erneut.</span>
+    } @else {
         <span role="status">{{ notice() }}</span>
-    </div>
-    <p-picklist [source]="source()" [target]="target()" dataKey="id" filterBy="tagName,description,id"
-        (onMoveToTarget)="move($event.items, true)" (onMoveAllToTarget)="move($event.items, true)"
-        (onMoveToSource)="move($event.items, false)" (onMoveAllToSource)="move($event.items, false)"
-        [showSourceControls]="false" [showTargetControls]="false" [responsive]="true" breakpoint="760px"
-        scrollHeight="var(--tag-height)" [disabled]="pasting()"
-        sourceFilterPlaceholder="Verfügbare Tags suchen" targetFilterPlaceholder="Verknüpfte Tags suchen"
-        rightButtonAriaLabel="Auswahl verknüpfen" leftButtonAriaLabel="Auswahl entfernen"
-        allRightButtonAriaLabel="Alle verknüpfen" allLeftButtonAriaLabel="Alle entfernen">
-        <ng-template #sourceHeader><strong>Verfügbar ({{ source().length }})</strong></ng-template>
-        <ng-template #targetHeader><strong>Verknüpft ({{ target().length }})</strong></ng-template>
-        <ng-template #item let-tag>
-            <div class="entry">
-                <span class="name" [title]="tag.tagName">{{ tag.tagName }}</span>
-                <span class="type">{{ tag.tracklistTagType | tracklistTagTypeLabel }}</span>
-                <span class="count" [style.border-color]="tag.color"
-                    [title]="tag.tracklistCounter === 1 ? '1 verknüpfte Trackliste' : tag.tracklistCounter + ' verknüpfte Tracklisten'">
-                    {{ tag.tracklistCounter }}
-                    <span class="visually-hidden">{{ tag.tracklistCounter === 1 ? 'Trackliste' : 'Tracklisten' }}</span>
-                </span>
+    }
+</div>
+<p-picklist [source]="source()" [target]="target()" dataKey="id" filterBy="tagName,description,id"
+    (onMoveToTarget)="move($event.items, true)" (onMoveAllToTarget)="move($event.items, true)"
+    (onMoveToSource)="move($event.items, false)" (onMoveAllToSource)="move($event.items, false)"
+    [showSourceControls]="false" [showTargetControls]="false" [responsive]="true" breakpoint="760px"
+    scrollHeight="var(--tag-height)" [disabled]="pasting() || assignment.saving()"
+    (onSourceFilter)="prioritize('source', $event.query ?? '')" (onTargetFilter)="prioritize('target', $event.query ?? '')"
+    sourceFilterPlaceholder="Verfügbare Tags suchen" targetFilterPlaceholder="Verknüpfte Tags suchen"
+    rightButtonAriaLabel="Auswahl verknüpfen" leftButtonAriaLabel="Auswahl entfernen"
+    allRightButtonAriaLabel="Alle verknüpfen" allLeftButtonAriaLabel="Alle entfernen">
+    <ng-template #sourceHeader><strong>Verfügbar ({{ source().length }})</strong></ng-template>
+    <ng-template #targetHeader><strong>Verknüpft ({{ target().length }})</strong></ng-template>
+    <ng-template #emptymessagesource #emptyfiltermessagesource>
+        @if (state() === 'loading') {
+            <div class="tag-skeletons" role="status" aria-label="Tags werden geladen">
+                @for (width of ['65%', '85%', '50%', '75%', '60%']; track width) {
+                    <p-skeleton [width]="width" height="1.75rem" borderRadius="999px" />
+                }
             </div>
-        </ng-template>
-    </p-picklist>
-}
+        } @else if (state() === 'ready') {
+            Keine passenden Tags verfügbar.
+        }
+    </ng-template>
+    <ng-template #item let-tag>
+        <div class="entry">
+            <span class="name" [title]="tag.tagName">{{ tag.tagName }}</span>
+            <span class="type">{{ tag.tracklistTagType | tracklistTagTypeLabel }}</span>
+            <span class="count" [style.border-color]="tag.color"
+                [title]="tag.tracklistCounter === 1 ? '1 verknüpfte Trackliste' : tag.tracklistCounter + ' verknüpfte Tracklisten'">
+                {{ tag.tracklistCounter }}
+                <span class="visually-hidden">{{ tag.tracklistCounter === 1 ? 'Trackliste' : 'Tracklisten' }}</span>
+            </span>
+        </div>
+    </ng-template>
+</p-picklist>
 <footer>
     @if (state() === 'ready') {
         <div class="tools">
@@ -63,7 +73,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         <app-assignment-changes [added]="added()" [removed]="removed()" />
     }
     <div class="actions">
-        <p-button label="Abbrechen" severity="secondary" [text]="true" (onClick)="ref.close()" />
-        <p-button label="Speichern" [disabled]="state() !== 'ready' || pasting()" (onClick)="save()" />
+        <p-button label="Abbrechen" severity="secondary" [text]="true" [disabled]="assignment.saving()" (onClick)="assignment.cancel()" />
+        <p-button label="Speichern" [loading]="assignment.saving()" [disabled]="state() !== 'ready' || pasting() || (!assignment.partiallySaved && !added().length && !removed().length)" (onClick)="save()" />
     </div>
 </footer>

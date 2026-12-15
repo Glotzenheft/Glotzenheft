@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 -->
 
-<p-picklist [source]="source()" [target]="target()" dataKey="id"
+<p-picklist [disabled]="assignment.saving()" [source]="source()" [target]="target()" dataKey="id"
     [responsive]="true" breakpoint="760px" scrollHeight="var(--list-height)"
     [showSourceControls]="false" [showTargetControls]="false"
     rightButtonAriaLabel="Auswahl verknüpfen" leftButtonAriaLabel="Auswahl entfernen"
@@ -76,7 +76,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         <p-button [text]="true" label="Entfernte anzeigen" (onClick)="search('')" />
     }
     <div class="actions">
-        <p-button label="Abbrechen" severity="secondary" [text]="true" (onClick)="ref.close()" />
-        <p-button label="Speichern" [disabled]="!delta.added.length && !delta.removed.length" (onClick)="ref.close(delta)" />
+        <p-button label="Abbrechen" severity="secondary" [text]="true" [disabled]="assignment.saving()" (onClick)="assignment.cancel()" />
+        <p-button label="Speichern" [loading]="assignment.saving()" [disabled]="!assignment.partiallySaved && !delta.added.length && !delta.removed.length" (onClick)="assignment.submit(delta, 'Tracklisten')" />
     </div>
 </footer>

@@ -71,6 +71,32 @@ describe('TracklistTagOverviewComponent', () => {
         expect(getTagOverview).toHaveBeenCalledTimes(1);
     });
 
+    it('counts matches across categories and restores the total when search and filters clear', () => {
+        const toolbar: HTMLElement = fixture.nativeElement.querySelector('.tag-toolbar');
+        const count = () => toolbar.querySelector('.tag-total')!.textContent.trim();
+        expect(count()).toBe('4 Tags insgesamt');
+        toolbar.querySelector<HTMLButtonElement>('.search-toggle')!.click();
+        const input = toolbar.querySelector<HTMLInputElement>('.tag-search')!;
+        input.value = 'a';
+        input.dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+        expect(count()).toBe('3 von 4 Tags');
+        component.selectedCategories.set([FRANCHISE]);
+        fixture.detectChanges();
+        expect(count()).toBe('2 von 4 Tags');
+        input.value = 'Drama';
+        input.dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+        expect(count()).toBe('0 von 4 Tags');
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        fixture.detectChanges();
+        expect(count()).toBe('3 von 4 Tags');
+        component.resetFilters();
+        fixture.detectChanges();
+        expect(count()).toBe('4 Tags insgesamt');
+        expect(getTagOverview).toHaveBeenCalledTimes(1);
+    });
+
     it('counts all matches in the heading and expands only the preview', () => {
         component.selectedCategories.set([FRANCHISE]);
         component.previewLimit.set(2);
@@ -244,6 +270,11 @@ describe('TracklistTagOverviewComponent', () => {
         const close = toolbar.querySelector<HTMLButtonElement>('button[aria-label^="Suche schließen"]')!;
         expect(input.offsetHeight).toEqual(close.offsetHeight);
         expect(input.offsetWidth).toBeGreaterThan(80);
+        component.search.set('Alien');
+        fixture.detectChanges();
+        const count = toolbar.querySelector<HTMLElement>('.tag-total')!;
+        expect(count.offsetWidth).toBeGreaterThan(0);
+        expect(count.textContent).toContain('1 von 4 Tags');
         expect(toolbar.scrollWidth).toBeLessThanOrEqual(toolbar.clientWidth);
         await page.viewport(1280, 800);
     });

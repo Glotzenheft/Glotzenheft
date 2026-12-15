@@ -14,6 +14,7 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
+import { AssignmentData } from '../../services/assignment-save';
 
 import { HttpTestingController } from '@angular/common/http/testing';
 import { MessageService } from '@openng/optimus-ui/api';
@@ -136,9 +137,9 @@ describe('TracklistTagDetailComponent', () => {
     http.expectOne(url).flush({ id: 7, tracklists: [{ id: 1 }] });
     const ref = new DynamicDialogRef();
     const dialogs = fixture.debugElement.injector.get(DialogService);
-    vi.spyOn(dialogs, 'open').mockReturnValue(ref);
+    const open = vi.spyOn(dialogs, 'open').mockReturnValue(ref);
     component.manageTracklists();
-    ref.close({ added: [2, 3], removed: [1] });
+    (open.mock.calls[0][1]!.data as AssignmentData).save({ added: [2, 3], removed: [1] }).subscribe({ complete: () => ref.close(true) });
     const add = http.expectOne({ method: 'POST', url });
     expect(add.request.body).toEqual({ tracklist_ids: [2, 3] });
     add.flush(null);
@@ -196,7 +197,7 @@ describe('Tag detail card actions', () => {
     const open = vi.spyOn(harness.routeDebugElement!.injector.get(DialogService), 'open').mockReturnValue(ref);
     expect(host.querySelector('.empty-state')?.textContent).toContain('Noch keine Tracklisten verknüpft');
     host.querySelector<HTMLButtonElement>('.empty-state button')!.click();
-    expect(open).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({data: { tracklists: [] }}));
+    expect(open).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({data: { tracklists: [], save: expect.any(Function) }}));
     ref.close();
   });
 
@@ -418,7 +419,7 @@ describe('Tag detail card actions', () => {
     const open = vi.spyOn(harness.routeDebugElement!.injector.get(DialogService), 'open').mockReturnValue(ref);
     host.querySelector<HTMLButtonElement>('.p-splitbutton-button')!.click();
     expect(open).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-      header: 'Tracklisten verwalten', data: { tracklists },
+      header: 'Tracklisten verwalten', data: { tracklists, save: expect.any(Function) },
     }));
     ref.close();
     host.querySelector<HTMLButtonElement>('.p-splitbutton-dropdown')!.click();
@@ -475,6 +476,18 @@ describe('Tag detail card actions', () => {
     const { http, notify, action } = await openConfirmation();
     action('Abbrechen').click();
     expect(notify).not.toHaveBeenCalled();
+    http.verify();
+  });
+
+  it('keeps the confirmation open after a failed removal', async () => {
+    const { harness, http, notify, action } = await openConfirmation();
+    action('Aus Tag entfernen').click();
+    http.expectOne({ method: 'DELETE', url: url + '/42' }).flush(null, {status: 500, statusText: 'Error'});
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    expect(document.querySelector('.unlink-message')?.textContent).toContain('Kurz');
+    expect(notify).toHaveBeenCalledWith(expect.objectContaining({severity: 'error'}));
+    action('Abbrechen').click();
     http.verify();
   });
 

@@ -47,7 +47,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                     <i class="pi pi-times" aria-hidden="true"></i>
                 </button>
             }
-            <span class="tag-total">{{ data.total }} Tags<span> insgesamt</span></span>
+            <span class="tag-total" role="status">
+                @if (matchingCount() !== null) {
+                    {{ matchingCount() }} von {{ data.total }} {{ data.total === 1 ? 'Tag' : 'Tags' }}
+                } @else {
+                    {{ data.total }} {{ data.total === 1 ? 'Tag' : 'Tags' }}<span> insgesamt</span>
+                }
+            </span>
             <div class="desktop-range">
                 <ng-container *ngTemplateOutlet="countSlider" />
             </div>

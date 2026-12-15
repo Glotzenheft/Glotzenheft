@@ -49,7 +49,7 @@ import { Panel } from '@openng/optimus-ui/panel';
 import { Select } from '@openng/optimus-ui/select';
 import { Tag } from '@openng/optimus-ui/tag';
 import { Tooltip } from '@openng/optimus-ui/tooltip';
-import { EMPTY, finalize, Observable, switchMap, take, timeout } from 'rxjs';
+import { EMPTY, finalize, Observable, take, timeout } from 'rxjs';
 import { TracklistEpisodeDetailDataDto } from '../../../../../../../tracklists/tracklist/models/response/tracklist-season/tracklist-episode/tracklist-episode-detail-data.dto';
 import { MediaResponse } from '../../../../../../models/response/media-response.dto';
 import { MediaType } from '../../../../../../models/enums/media-type.enum';
@@ -654,26 +654,21 @@ export class MediaDetailTvSeriesTracklistsTabComponent {
 
     manageTags(tracklist: TracklistResponseDto): void {
         if (!this.isCurrentTracklist(tracklist) || this.tagBusy()) return;
-        this.openAuxiliary<TagChanges>(
+        this.openAuxiliary<boolean>(
             TracklistTagAssignmentDialogComponent,
-            { tags: tracklist.tags },
+            {
+                tags: tracklist.tags,
+                save: (changes: TagChanges) => applyTagChanges(this.associations, tracklist.id, changes),
+            },
             'Tags verwalten',
-        ).subscribe((changes) => {
-            if (!changes || !this.isCurrentTracklist(tracklist) || this.tagBusy()) return;
-            this.updateTags(tracklist.id, applyTagChanges(this.associations, tracklist.id, changes));
+        ).subscribe((saved) => {
+            if (saved && this.isCurrentTracklist(tracklist)) this.refreshTracklist(tracklist.id);
         });
     }
 
     refreshTracklist(tracklistId: number): void {
         if (this.tagBusy() || !this.media()?.tracklists.some((item) => item.id === tracklistId)) return;
         this.runTagRequest(tracklistId, this.tracklists.getTracklist(tracklistId));
-    }
-
-    private updateTags(tracklistId: number, request: Observable<void>): void {
-        this.runTagRequest(
-            tracklistId,
-            request.pipe(switchMap(() => this.tracklists.getTracklist(tracklistId))),
-        );
     }
 
     private runTagRequest(id: number, request: Observable<TracklistResponseDto>): void {
@@ -776,8 +771,9 @@ export class MediaDetailTvSeriesTracklistsTabComponent {
             header,
             modal: true,
             showHeader: useDefaultHeader,
-            closable: useDefaultHeader,
-            closeOnEscape: useDefaultHeader,
+            closable: useDefaultHeader && component !== TracklistTagAssignmentDialogComponent,
+            focusOnShow: component !== TracklistTagAssignmentDialogComponent,
+            closeOnEscape: useDefaultHeader && component !== TracklistTagAssignmentDialogComponent,
             dismissableMask: false,
             draggable: false,
             width: '60vw',

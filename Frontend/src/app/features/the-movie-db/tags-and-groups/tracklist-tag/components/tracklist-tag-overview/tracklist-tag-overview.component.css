@@ -224,8 +224,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
     .sort-choice { font-size: .85rem; gap: .3rem; }
 
-    .tag-toolbar:has(input:not([hidden])) .tag-total {
-        display: none;
+    .tag-toolbar:has(.tag-search:not([hidden])) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+
+        .tag-search { width: 100%; }
+        .tag-total { grid-column: 1 / -1; grid-row: 2; }
     }
 }
 

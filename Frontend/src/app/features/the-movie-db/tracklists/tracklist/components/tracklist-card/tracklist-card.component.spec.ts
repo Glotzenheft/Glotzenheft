@@ -17,6 +17,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { AssignmentData } from '../../../../tags-and-groups/tracklist-tag/services/assignment-save';
 import { TestBed } from '@angular/core/testing';
 import {
     DialogService,
@@ -111,7 +112,7 @@ describe('TracklistCardComponent', () => {
         expect(dialogs.open).toHaveBeenCalledWith(
             TracklistTagAssignmentDialogComponent,
             expect.objectContaining({
-                data: { tags: component.tracklist.tags },
+                data: { tags: component.tracklist.tags, save: expect.any(Function) },
             }),
         );
     });
@@ -237,7 +238,7 @@ describe('TracklistCardComponent', () => {
         associations.addTagsToTracklist.mockReturnValue(of(undefined));
         api.getTracklist.mockReturnValue(of(updated));
         component.manageTags();
-        closed.next({ added: [8], removed: [] });
+        (dialogs.open.mock.calls[0][1]!.data as AssignmentData).save({ added: [8], removed: [] }).subscribe({ complete: () => closed.next(true) });
         expect(associations.addTagsToTracklist).toHaveBeenCalledExactlyOnceWith(42, [8]);
         expect(api.getTracklist).toHaveBeenCalledExactlyOnceWith(42);
         expect(emitted).toHaveBeenCalledExactlyOnceWith(updated);
@@ -256,7 +257,7 @@ describe('TracklistCardComponent', () => {
         associations.removeTagsFromTracklist.mockReturnValue(of(undefined));
         api.getTracklist.mockReturnValue(of(createTracklistResponse()));
         component.manageTags();
-        closed.next({ added: [9], removed: [8] });
+        (dialogs.open.mock.calls[0][1]!.data as AssignmentData).save({ added: [9], removed: [8] }).subscribe({ complete: () => closed.next(true) });
         expect(associations.addTagsToTracklist).toHaveBeenCalledExactlyOnceWith(42, [9]);
         expect(associations.removeTagsFromTracklist).toHaveBeenCalledExactlyOnceWith(42, [8]);
         expect(api.getTracklist).toHaveBeenCalledExactlyOnceWith(42);
@@ -270,7 +271,7 @@ describe('TracklistCardComponent', () => {
         associations.removeTagsFromTracklist.mockReturnValue(of(undefined));
         api.getTracklist.mockReturnValue(of(createTracklistResponse()));
         component.manageTags();
-        closed.next({ added: [], removed: [8] });
+        (dialogs.open.mock.calls[0][1]!.data as AssignmentData).save({ added: [], removed: [8] }).subscribe({ complete: () => closed.next(true) });
         expect(associations.removeTagsFromTracklist).toHaveBeenCalledExactlyOnceWith(
             42,
             [8],
@@ -278,17 +279,16 @@ describe('TracklistCardComponent', () => {
     });
 
     it('allows reloading after a tag request fails', () => {
-        associations.addTagsToTracklist.mockReturnValue(
-            throwError(() => new Error('Failed')),
-        );
+        associations.addTagsToTracklist.mockReturnValue(of(undefined));
+        api.getTracklist.mockReturnValueOnce(throwError(() => new Error('Failed')));
         component.manageTags();
-        closed.next({ added: [8], removed: [] });
+        (dialogs.open.mock.calls[0][1]!.data as AssignmentData).save({ added: [8], removed: [] }).subscribe({ complete: () => closed.next(true) });
         expect(component.error()).toBeTruthy();
         expect(component.busy()).toBe(false);
         api.getTracklist.mockReturnValue(of(createTracklistResponse()));
         component.refresh();
         expect(component.error()).toBeNull();
-        expect(api.getTracklist).toHaveBeenCalledExactlyOnceWith(42);
+        expect(api.getTracklist).toHaveBeenCalledTimes(2);
     });
 
     it('destroys open dialogs and stops observing when the card is destroyed', () => {
