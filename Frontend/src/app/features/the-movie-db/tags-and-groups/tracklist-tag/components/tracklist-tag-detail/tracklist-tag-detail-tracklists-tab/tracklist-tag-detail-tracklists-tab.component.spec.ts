@@ -17,6 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import { vi } from 'vitest';
 import { page } from 'vitest/browser';
+import { provideHttpClient } from '@angular/common/http';
 import { IMAGE_LOADER } from '@angular/common';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -39,6 +40,7 @@ describe('TracklistTagDetailTracklistsTabComponent', () => {
         const tagData = signal({ tracklists });
         TestBed.configureTestingModule({
             providers: [
+                provideHttpClient(),
                 provideRouter([{ path: 'tracklists', component: TracklistTagDetailTracklistsTabComponent }]),
                 provideNoopAnimations(),
                 { provide: TracklistTagDetailStateService, useValue: {
@@ -106,6 +108,7 @@ describe('TracklistTagDetailTracklistsTabComponent', () => {
         }];
         TestBed.configureTestingModule({
             providers: [
+                provideHttpClient(),
                 provideRouter([{ path: 'tracklists', component: TracklistTagDetailTracklistsTabComponent }]),
                 provideNoopAnimations(),
                 { provide: TracklistTagDetailStateService, useValue: { tagData: () => ({ tracklists }), pendingUnlink: signal(null), savingTracklists: () => false } },
@@ -127,6 +130,7 @@ describe('TracklistTagDetailTracklistsTabComponent', () => {
         ];
         TestBed.configureTestingModule({
             providers: [
+                provideHttpClient(),
                 provideRouter([{ path: 'tracklists', component: TracklistTagDetailTracklistsTabComponent }]),
                 provideNoopAnimations(),
                 { provide: TracklistTagDetailStateService, useValue: { tagData: () => ({ tracklists }), pendingUnlink: signal(null), savingTracklists: () => false } },

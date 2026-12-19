@@ -15,7 +15,10 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { FitSingleLineTextDirective } from './fit-single-line-text.directive';
+import { TracklistPosterSummaryComponent } from '../tracklist-poster-summary/tracklist-poster-summary.component';
+import { formatSeasonLabel } from '../../utils/tracklist-season-label';
+import { MediaType } from '../../../../media/models/enums/media-type.enum';
+import { TracklistCardResponseDto } from '../../models/response/tracklist-card-response.dto';
 import { DatePipe } from '@angular/common';
 import {
     ChangeDetectionStrategy,
@@ -39,16 +42,13 @@ import { SplitButton } from '@openng/optimus-ui/splitbutton';
 import { Tag } from '@openng/optimus-ui/tag';
 import { Tooltip } from '@openng/optimus-ui/tooltip';
 import { EMPTY, finalize, Observable, take } from 'rxjs';
-import { TRACKLIST_TAG_URLS } from '../../../../../../core/constants/urls.constants';
-import { TRACKLIST_STATUS_COLORS } from '../../../../../../core/constants/color.constants';
+import { MEDIA_DETAILS_URLS, TRACKLIST_TAG_URLS } from '../../../../../../core/constants/urls.constants';
 import { LanguageNamePipe } from '../../../../../../shared/pipes/language-name/language-name.pipe';
 import { MediaTypePipe } from '../../../../../../shared/pipes/media-type/media-type.pipe';
-import { TracklistStatusPipe } from '../../../../../../shared/pipes/tracklist-status/tracklist-status.pipe';
 import {
     TMDB_POSTER_PATH,
     TMDB_ORIGINAL_IMAGE_PATH,
 } from '../../../../../../shared/variables/tmdb-vars';
-import { MediaDetailDataResponseDto } from '../../../../media/models/response/media-detail-data-response.dto';
 import { TracklistTagFormDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-form-dialog/tracklist-tag-form-dialog.component';
 import { TracklistTagAssignmentDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-assignment-dialog/tracklist-tag-assignment-dialog.component';
 import { TracklistTagTableDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-table-dialog/tracklist-tag-table-dialog.component';
@@ -60,15 +60,21 @@ import { TracklistStatusEnum } from '../../models/enums/tracklist-status.enum';
 import { TracklistService } from '../../services/tracklist.service';
 import { parseTracklistDate } from '../../utils/tracklist-form.utils';
 
+export function totalEpisodes(row: TracklistCardResponseDto): number | null {
+    const first = row.tracklistSeasonFirstEpisodeNumber;
+    const last = row.tracklistSeasonLastEpisodeNumber;
+    return first != null && last != null ? last - first + 1 : row.mediaSeasonEpisodeCount;
+}
+
 @Component({
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'app-tracklist-card',
     standalone: true,
     imports: [
         Button,
         Card,
         DatePipe,
-        FitSingleLineTextDirective,
+        TracklistPosterSummaryComponent,
         Image,
         LanguageNamePipe,
         MediaTypePipe,
@@ -76,16 +82,17 @@ import { parseTracklistDate } from '../../utils/tracklist-form.utils';
         SplitButton,
         Tag,
         Tooltip,
-        TracklistStatusPipe,
     ],
     providers: [DialogService],
     templateUrl: './tracklist-card.component.html',
     styleUrl: './tracklist-card.component.css',
 })
 export class TracklistCardComponent {
-    @Input({ required: true }) tracklist!: TracklistResponseDto;
-    @Input({ required: true }) media!: MediaDetailDataResponseDto;
-    @Output() edit = new EventEmitter<TracklistResponseDto>();
+    @Input({ required: true }) tracklist!: TracklistCardResponseDto;
+    @Input() allowUnlink = false;
+    @Input() disabled = false;
+    @Output() unlink = new EventEmitter<void>();
+    @Output() edit = new EventEmitter<void>();
     @Output() updated = new EventEmitter<TracklistResponseDto>();
 
     private readonly dialogs = inject(DialogService);
@@ -97,10 +104,13 @@ export class TracklistCardComponent {
     readonly busy = signal(false);
     readonly error = signal<string | null>(null);
     readonly failedPoster = signal<string | null>(null);
+    readonly mediaUrls = MEDIA_DETAILS_URLS;
+    readonly MediaType = MediaType;
+    readonly formatSeasonLabel = formatSeasonLabel;
+    readonly totalEpisodes = totalEpisodes;
     readonly parseDate = parseTracklistDate;
     readonly tagTextColor = getTagTextColor;
     readonly tagUrls = TRACKLIST_TAG_URLS;
-    readonly statusColors = TRACKLIST_STATUS_COLORS;
     readonly tagToolbarButtonTokens = {
         outlined: { primary: { borderColor: '{button.text.primary.color}' } },
     };
@@ -122,9 +132,9 @@ export class TracklistCardComponent {
 
     get posterPath(): string {
         return (
-            this.tracklist.customPosterPath ||
-            this.tracklist.media.posterPath ||
-            this.media.posterPath ||
+            this.tracklist.tracklistCustomPosterPath ||
+            this.tracklist.mediaSeasonPosterPath ||
+            this.tracklist.mediaPosterPath ||
             ''
         );
     }
@@ -142,12 +152,12 @@ export class TracklistCardComponent {
 
     get elapsedText(): string {
         const date = parseTracklistDate(
-            this.tracklist.finishDate || this.tracklist.startDate,
+            this.tracklist.tracklistFinishDateTime || this.tracklist.tracklistStartDateTime,
         );
         if (!date) return '–';
         const days = Math.ceil((Date.now() - date.getTime()) / 86400000);
-        if (!this.tracklist.finishDate) return `Vor ${days} Tagen gestartet.`;
-        return `Seit ${days} Tagen ${this.tracklist.status === TracklistStatusEnum.DROPPED ? 'abgebrochen' : 'abgeschlossen'}.`;
+        if (!this.tracklist.tracklistFinishDateTime) return `Vor ${days} Tagen gestartet.`;
+        return `Seit ${days} Tagen ${this.tracklist.tracklistStatus === TracklistStatusEnum.DROPPED ? 'abgebrochen' : 'abgeschlossen'}.`;
     }
 
     positionTagMenu(button: SplitButton): void {

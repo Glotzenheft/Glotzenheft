@@ -1,0 +1,223 @@
+/*
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+:host {
+    display: block;
+    container-type: inline-size;
+    scroll-margin-top: var(--mobile-header-space, var(--toolbar-top, 1rem));
+}
+
+.load-more {
+    display: flex;
+    margin: 1rem auto;
+    padding: 0.75rem 1rem;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.tracklist-tag-detail-tracklists-tab-toolbar {
+    position: sticky;
+    top: var(--toolbar-top, 1rem);
+    z-index: 100;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1.25rem;
+
+    margin-top: 1rem;
+    gap: 1rem;
+    flex-wrap: wrap;
+    overflow-x: auto;
+}
+
+.tracklist-tag-detail-tracklists-tab-toolbar::-webkit-scrollbar {
+    height: 6px;
+}
+.tracklist-tag-detail-tracklists-tab-toolbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+.tracklist-tag-detail-tracklists-tab-toolbar::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+}
+.tracklist-tag-detail-tracklists-tab-toolbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+.toolbar-left, .toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+.toolbar-left {
+    flex: 1;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+.toolbar-left [hidden] { display: none; }
+.tracklist-count { font-size: .85rem; }
+.search-toggle, .tracklist-search {
+    justify-content: center;
+    color: inherit;
+    min-height: 2.75rem;
+    cursor: pointer;
+}
+.search-toggle { width: 2.75rem; }
+.search-toggle:hover {
+    background-color: var(--glass-hover);
+}
+.tracklist-search {
+    min-width: 0;
+    flex: 1 1 10rem;
+    max-width: 16rem;
+    padding-inline: .85rem;
+    cursor: text;
+    font: inherit;
+}
+.tracklist-search::placeholder { color: inherit; opacity: .8; }
+.tracklist-search::-webkit-search-cancel-button { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+    .tracklist-search:not([hidden]) { animation: reveal .18s ease-out; }
+}
+@keyframes reveal {
+    from { clip-path: inset(0 100% 0 0 round 2rem); }
+    to { clip-path: inset(0 round 2rem); }
+}
+
+.toolbar-right ::ng-deep .p-button {
+    height: 100% !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+}
+
+.active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin-top: .75rem;
+}
+.active-filters button,
+:host ::ng-deep .empty-state button {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 2.5rem;
+    padding: .5rem .85rem;
+    border-radius: 2rem;
+    font: inherit;
+    font-size: .9rem;
+    color: inherit;
+    cursor: pointer;
+}
+.filter-chip .pi {
+    font-size: .75rem;
+}
+.reset-filters {
+    background: transparent;
+    border: 0;
+    margin-inline-start: auto;
+}
+.reset-filters:hover,
+:host ::ng-deep .empty-state button:enabled:hover {
+    background-color: var(--glass-hover);
+}
+:host ::ng-deep .empty-state {
+    grid-column: 1 / -1;
+    display: grid;
+    justify-items: center;
+    gap: .85rem;
+    padding: 2rem 1rem;
+    text-align: center;
+}
+:host ::ng-deep .empty-state > .pi {
+    font-size: 1.5rem;
+    opacity: .75;
+}
+:host ::ng-deep .empty-state h2 {
+    font-size: 1.1rem;
+    margin: 0;
+}
+.empty-state p {
+    margin: 0;
+    opacity: .8;
+}
+
+.tracklist-tag-detail-tracklists-tab-wrapper {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+    gap: 1rem;
+    margin: 1rem 0;
+}
+
+::ng-deep .tracklist-tag-detail-tracklists-tab-filter-panel .tag-tracklist-filters {
+    display: block;
+    box-sizing: border-box;
+    column-count: 2;
+    column-gap: 0.5rem;
+    width: min(25rem, 94vw);
+}
+
+::ng-deep .tag-tracklist-filters > li {
+    break-inside: avoid;
+}
+
+::ng-deep .tag-tracklist-filters > :nth-child(4 of .p-multiselect-option-group) {
+    break-before: column;
+    -webkit-column-break-before: always;
+}
+
+@media (max-width: 430px) {
+    ::ng-deep .tag-tracklist-filters > li {
+        padding-inline: 0.35rem;
+        font-size: 0.85rem;
+        white-space: normal;
+    }
+}
+
+@media (max-width: 850px) {
+    .tracklist-tag-detail-tracklists-tab-toolbar {
+        top: calc(var(--mobile-sticky-top, .35rem) - var(--padding--top-bottom, 0px));
+    }
+}
+
+@media (max-width: 850px) and (prefers-reduced-motion: no-preference) {
+    .tracklist-tag-detail-tracklists-tab-toolbar {
+        transition: top 160ms ease-out;
+    }
+}
+
+@container (max-width: 48em) {
+    .tracklist-tag-detail-tracklists-tab-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 0.75rem;
+        gap: 0.5rem;
+    }
+
+    .toolbar-right {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+        gap: 0.35rem;
+    }
+
+    .toolbar-right > :is(p-multiselect, p-select) {
+        min-width: 0;
+    }
+}

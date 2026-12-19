@@ -16,20 +16,23 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { MediaType } from '../../../../media/models/enums/media-type.enum';
-import {TracklistStatusEnum} from '../../../../tracklists/tracklist/models/enums/tracklist-status.enum';
+import {TracklistStatusEnum} from '../enums/tracklist-status.enum';
+import {TracklistTagLightResponseDto} from '../../../../tags-and-groups/tracklist-tag/models/response/tracklist-tag-light-response.dto';
 
-export interface TracklistTracklistTagResponseDto {
+export interface TracklistCardResponseDto {
+    tags: TracklistTagLightResponseDto[];
+    isRewatching: boolean;
     id: number;
     tracklistName: string;
     mediaId: number;
     mediaName: string;
     mediaOriginalName: string;
-    mediaPosterPath: string;
+    mediaPosterPath: string | null;
     mediaFirstAirDate: string | null;
     mediaType: MediaType;
     mediaSeasonNumber: number | null;
     mediaSeasonAirDate: string | null;
-    mediaSeasonEpisodeCount: string | null;
+    mediaSeasonEpisodeCount: number | null;
     mediaSeasonPosterPath: string | null;
     mediaRunTime: number | null;
     tracklistStatus: TracklistStatusEnum;

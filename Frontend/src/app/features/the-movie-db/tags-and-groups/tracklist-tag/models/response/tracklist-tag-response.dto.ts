@@ -16,12 +16,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { TracklistStatusEnum } from '../../../../tracklists/tracklist/models/enums/tracklist-status.enum';
-import {TracklistTracklistTagResponseDto} from './tracklist-tracklist-tag-response.dto';
+import {TracklistCardResponseDto} from '../../../../tracklists/tracklist/models/response/tracklist-card-response.dto';
 import {TracklistTagLightResponseDto} from './tracklist-tag-light-response.dto';
 
 export interface TracklistTagResponseDto extends TracklistTagLightResponseDto {
     statistics: TracklistTagStatistics;
-    tracklists: TracklistTracklistTagResponseDto[];
+    tracklists: TracklistCardResponseDto[];
 }
 
 export interface TracklistTagStatistics {

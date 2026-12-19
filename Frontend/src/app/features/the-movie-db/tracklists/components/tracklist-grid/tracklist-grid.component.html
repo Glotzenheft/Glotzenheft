@@ -1,0 +1,116 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+<div class="tracklist-tag-detail-tracklists-tab-toolbar glass-surface">
+    <div class="toolbar-left">
+        <button #opener type="button" class="action-tile search-toggle" aria-label="Tracklisten suchen"
+                [hidden]="searching()" (click)="toggleSearch(true, input)">
+            <i class="pi pi-search" aria-hidden="true"></i>
+        </button>
+        <input #input type="search" enterkeyhint="search" maxlength="255" class="action-tile tracklist-search" placeholder="Tracklisten suchen"
+               aria-label="Tracklisten suchen" [hidden]="!searching()" [ngModel]="searchQuery()"
+               (ngModelChange)="update({search: $event || null})"
+               (keydown.enter)="$event.preventDefault(); input.blur()"
+               (keydown.escape)="toggleSearch(false, opener)" />
+        @if (searching()) {
+            <button type="button" class="action-tile search-toggle" aria-label="Suche schließen und leeren"
+                    (click)="toggleSearch(false, opener)">
+                <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
+        }
+        <span class="tracklist-count" role="status" [hidden]="!visible() && (loading() || failed())">
+            @if (searchQuery() || selectedFilters().length) {
+                {{ filtered() }} von
+            }
+            {{ total() }} {{ total() === 1 ? 'Trackliste' : 'Tracklisten' }}
+        </span>
+    </div>
+
+    <div class="toolbar-right">
+        <p-multiSelect
+            [options]="groupedFilters"
+            ariaLabel="Tracklisten filtern"
+            [pt]="filterPassThrough"
+            scrollHeight="min(75dvh, 36rem)"
+            [ngModel]="selectedFilters()"
+            (ngModelChange)="onFilterChange($event)"
+            placeholder="Filtern..."
+            [group]="true"
+            optionGroupLabel="label"
+            optionGroupChildren="items"
+            optionLabel="label"
+            optionValue="value"
+            selectedItemsLabel="{0} Filter"
+            [maxSelectedLabels]="0"
+            [filter]="false"
+            [showToggleAll]="false"
+            panelStyleClass="tracklist-tag-detail-tracklists-tab-filter-panel"
+            appendTo="body"
+        ></p-multiSelect>
+
+        <p-select
+            ariaLabel="Sortieren nach"
+            [options]="sortOptions"
+            [ngModel]="criteria().sortBy"
+            (ngModelChange)="update({sortBy: $event === 'tracklistName' ? null : $event})"
+            optionLabel="label"
+            optionValue="value"
+            appendTo="body"
+        ></p-select>
+
+        <p-button
+            [icon]="criteria().sortOrder === 'asc' ? 'pi pi-sort-amount-up-alt' : 'pi pi-sort-amount-down'"
+            (onClick)="update({sortOrder: criteria().sortOrder === 'asc' ? 'desc' : null})"
+            [outlined]="true"
+            severity="secondary"
+            ariaLabel="Sortierreihenfolge ändern"
+            title="Sortierreihenfolge ändern"
+        ></p-button>
+    </div>
+</div>
+
+@if (selectedFilters().length || searchQuery()) {
+    <div class="active-filters" role="group" aria-label="Aktive Filter">
+        @for (filter of activeFilters(); track filter.value) {
+            <button type="button" class="glass-button filter-chip"
+                    [attr.aria-label]="'Filter entfernen: ' + filter.label" (click)="removeFilter(filter.value)">
+                {{ filter.label }} <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
+        }
+        <button type="button" class="reset-filters" (click)="resetFilters()">
+            <i class="pi pi-refresh" aria-hidden="true"></i>
+            {{ searchQuery() ? 'Suche und Filter zurücksetzen' : 'Alle Filter zurücksetzen' }}
+        </button>
+    </div>
+}
+
+<div class="tracklist-tag-detail-tracklists-tab-wrapper">
+    <ng-content />
+    @if (!loading() && !failed() && total() && !filtered()) {
+        <div class="empty-state glass-card" role="status">
+            <i class="pi pi-search" aria-hidden="true"></i>
+            <h2>Keine Treffer</h2>
+            <p>Ändere die Suche oder entferne einzelne Filter.</p>
+        </div>
+    }
+</div>
+
+@if (!loading() && !failed() && visible() < filtered()) {
+    <button #moreButton type="button" class="action-tile load-more" (click)="showMore.emit()">
+        Weitere Tracklisten anzeigen ({{ visible() }} von {{ filtered() }})
+    </button>
+}
