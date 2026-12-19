@@ -22,6 +22,7 @@ namespace App\Repository;
 use App\Entity\Media;
 use App\Entity\Tracklist;
 use App\Entity\User;
+use App\Model\Request\Tracklist\TracklistOverviewRequestDto;
 use App\Enum\MediaType;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Tools\Pagination\Paginator;
@@ -36,6 +37,92 @@ class TracklistRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Tracklist::class);
+    }
+
+    /** @return array{items: list<Tracklist>, total: int, filtered: int} */
+    public function findOverviewPage(User $user, TracklistOverviewRequestDto $query): array
+    {
+        $qb = $this->createQueryBuilder('t')
+            ->where('t.user = :user')->setParameter('user', $user);
+
+        if ($query->search !== '' || $query->mediaType || in_array($query->sortBy, ['releaseDate', 'episodeCount'], true)) {
+            $qb->join('t.media', 'm');
+        }
+
+        if ($query->search !== '') {
+            $literal = strtr($query->search, ['!' => '!!', '%' => '!%', '_' => '!_']);
+            $qb->andWhere("t.tracklistName LIKE :search ESCAPE '!' OR m.name LIKE :search ESCAPE '!' OR m.originalName LIKE :search ESCAPE '!'")
+                ->setParameter('search', "%$literal%");
+        }
+        if ($query->status) {
+            $qb->andWhere('t.status IN (:statuses)')->setParameter('statuses', $query->status);
+        }
+        if ($query->mediaType) {
+            $qb->andWhere('m.type IN (:types)')->setParameter('types', $query->mediaType);
+        }
+        if ($query->rating) {
+            $ratings = $qb->expr()->orX();
+            if (in_array('unrated', $query->rating, true)) {
+                $ratings->add('t.rating IS NULL');
+            }
+            if (in_array('rated', $query->rating, true)) {
+                $ratings->add('t.rating IS NOT NULL');
+            } elseif ($scores = array_diff($query->rating, ['unrated'])) {
+                $ratings->add('t.rating IN (:scores)');
+                $qb->setParameter('scores', array_values($scores));
+            }
+            $qb->andWhere($ratings);
+        }
+
+        $filtered = (int) (clone $qb)->select('COUNT(t.id)')->getQuery()->getSingleScalarResult();
+        $total = $query->search !== '' || $query->status || $query->mediaType || $query->rating
+            ? $this->count(['user' => $user]) : $filtered;
+        $result = ['items' => [], 'total' => $total, 'filtered' => $filtered];
+        if ($query->page > ceil($filtered / $query::PAGE_SIZE)) {
+            return $result;
+        }
+
+        $sort = match ($query->sortBy) {
+            'releaseDate' => 'COALESCE(t.customAirDate, s.airDate, m.firstAirDate)',
+            'episodeCount' => "CASE WHEN m.type = 'movie' THEN 1
+                WHEN ts.startEpisodeNumber IS NOT NULL AND ts.endEpisodeNumber IS NOT NULL
+                THEN ts.endEpisodeNumber - ts.startEpisodeNumber + 1 ELSE COALESCE(s.episodeCount, 0) END",
+            'tracklistRating' => 't.rating',
+            'tracklistStartDateTime' => 't.startDate',
+            'tracklistFinishDateTime' => 't.finishDate',
+            default => 't.tracklistName',
+        };
+        // Apply the limit before joining the to-many tags so a page contains complete cards.
+        $qb->select('t.id')->addSelect("$sort AS HIDDEN sortValue");
+        if (in_array($query->sortBy, ['releaseDate', 'episodeCount'], true)) {
+            $qb->leftJoin('t.tracklistSeason', 'ts')->leftJoin('ts.season', 's');
+        }
+        if (!in_array($query->sortBy, ['tracklistName', 'episodeCount'], true)) {
+            $qb->addSelect("CASE WHEN $sort IS NULL THEN 1 ELSE 0 END AS HIDDEN missing")
+                ->orderBy('missing', SortDirection::Ascending);
+        }
+        $ids = $qb->addOrderBy('sortValue', $query->sortOrder === 'desc' ? SortDirection::Descending : SortDirection::Ascending)
+            ->addOrderBy('t.id', SortDirection::Ascending)
+            ->setFirstResult(($query->page - 1) * $query::PAGE_SIZE)
+            ->setMaxResults($query::PAGE_SIZE)
+            ->getQuery()->getSingleColumnResult();
+
+        $rows = $this->createQueryBuilder('t', 't.id')
+            ->addSelect('m', 'ts', 's', 'tags')
+            ->join('t.media', 'm')
+            ->leftJoin('t.tracklistSeason', 'ts')
+            ->leftJoin('ts.season', 's')
+            ->leftJoin('t.tracklistTags', 'tags')
+            ->where('t.user = :user AND t.id IN (:ids)')
+            ->setParameter('user', $user)->setParameter('ids', $ids)
+            ->getQuery()->getResult();
+        foreach ($ids as $id) {
+            if (isset($rows[$id])) {
+                $result['items'][] = $rows[$id];
+            }
+        }
+
+        return $result;
     }
 
     /**

@@ -54,16 +54,21 @@ readonly class TracklistTracklistTagResponseDto
         public ?string $mediaSeasonPosterPath,
         public ?int $mediaRunTime,
         public ?int $watchedEpisodes,
+        public bool $isRewatching = false,
+        /** @var list<TracklistTagLightResponseDto> */
+        public array $tags = [],
     ) {}
 
-    /**#
+    /**
      * @param Tracklist $tracklist
      * @param int|null $watchedEpisodes
+     * @param bool $includeTags Load tags only for queries that fetched the collection.
      * @return self
      */
     public static function fromEntity(
         Tracklist $tracklist,
-        ?int $watchedEpisodes = null
+        ?int $watchedEpisodes = null,
+        bool $includeTags = false,
     ): self
     {
         $media = $tracklist->getMedia() ?? throw new UnexpectedValueException('Tracklist media cannot be null');
@@ -97,6 +102,11 @@ readonly class TracklistTracklistTagResponseDto
             mediaSeasonPosterPath: $mediaSeason?->getPosterPath(),
             mediaRunTime: $media->getRuntime(),
             watchedEpisodes: $watchedEpisodes,
+            isRewatching: (bool) $tracklist->isRewatching(),
+            tags: $includeTags ? array_map(
+                TracklistTagLightResponseDto::fromEntity(...),
+                $tracklist->getTracklistTags()->getValues()
+            ) : [],
         );
     }
 }

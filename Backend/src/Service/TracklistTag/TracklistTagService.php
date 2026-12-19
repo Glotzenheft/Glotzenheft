@@ -143,7 +143,7 @@ readonly class TracklistTagService
             foreach ($tracklists as $tracklist)
             {
                 $count = $watchedEpisodesCountMap[$tracklist->getId()] ?? 0;
-                $tracklistDtos[] = TracklistTracklistTagResponseDto::fromEntity($tracklist, $count);
+                $tracklistDtos[] = TracklistTracklistTagResponseDto::fromEntity($tracklist, $count, includeTags: true);
             }
         }
 

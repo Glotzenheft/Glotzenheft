@@ -25,12 +25,14 @@ use App\Entity\Season;
 use App\Entity\Tracklist;
 use App\Entity\TracklistSeason;
 use App\Entity\User;
+use App\Model\Request\Tracklist\TracklistOverviewRequestDto;
 use App\Model\Request\Tracklist\CreateTracklistDto;
 use App\Model\Request\Tracklist\UpdateTracklistDto;
 use App\Model\Response\Tracklist\Search\TracklistSearchResponseDto;
 use App\Model\Response\Tracklist\Search\TracklistSearchPaginatedResponseDto;
 use App\Model\Response\Tracklist\TracklistLightResponseDto;
 use App\Model\Response\Tracklist\TracklistResponseDto;
+use App\Model\Response\TracklistTag\TracklistTracklistTagResponseDto;
 use App\Repository\SeasonRepository;
 use App\Repository\TracklistRepository;
 use App\Service\TracklistTag\TracklistTagCounterService;
@@ -53,6 +55,22 @@ readonly class TracklistService
         private WatchActivitySynchronizer $watchActivitySynchronizer,
         private TracklistTagCounterService $tagCounters,
     ){}
+
+    public function getOverview(User $user, TracklistOverviewRequestDto $query): array
+    {
+        $page = $this->tracklistRepository->findOverviewPage($user, $query);
+        $counts = $this->tracklistRepository->findWatchedEpisodesCountForTracklists(
+            array_map(static fn(Tracklist $row) => $row->getId(), $page['items'])
+        );
+        $page['items'] = array_map(
+            static fn(Tracklist $row) => TracklistTracklistTagResponseDto::fromEntity(
+                $row, $counts[$row->getId()] ?? 0, includeTags: true
+            ),
+            $page['items']
+        );
+
+        return $page;
+    }
 
     /**
      * Get all tracklists of the user.
