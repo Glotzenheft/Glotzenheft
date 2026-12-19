@@ -144,7 +144,7 @@ describe('TracklistOverviewComponent', () => {
         expect(harness.routeNativeElement!.querySelectorAll('p-card')).toHaveLength(1);
     });
 
-    it('restores filters and sorting per account before loading and respects reset and explicit links', async () => {
+    function stubAccountStorage() {
         const values: Record<string, string> = {};
         vi.stubGlobal(
             'localStorage',
@@ -154,8 +154,43 @@ describe('TracklistOverviewComponent', () => {
                 removeItem: { value: (key: string) => delete values[key] },
             }),
         );
-        const login = (sub: number) =>
+        return (sub: number) =>
             localStorage.setItem('token', 'header.' + btoa(JSON.stringify({ sub })) + '.signature');
+    }
+
+    it('remembers card view settings separately per account without reloading the results', async () => {
+        const login = stubAccountStorage();
+        login(17);
+        const harness = await RouterTestingHarness.create('/tracklists');
+        const result = { items: [{ ...row, mediaName: 'Serie' }], filtered: 1, total: 1 };
+        const buttons = () => harness.routeNativeElement!.querySelectorAll<HTMLElement>('.desktop-view p-togglebutton');
+        const selected = () => Array.from(buttons()).filter(b => b.ariaPressed === 'true').map(b => b.textContent?.trim());
+        const settle = async () => {
+            harness.detectChanges();
+            await harness.fixture.whenStable();
+            harness.detectChanges();
+        };
+        request(1).flush(result);
+        await settle();
+        buttons()[1].click();
+        buttons()[3].click();
+        await settle();
+        expect(selected()).toEqual(['Medium', 'Staffel']);
+        expect(harness.routeNativeElement!.querySelector('.tracklist-title')?.textContent).toContain('Serie');
+        expect(TestBed.inject(Router).url).toBe('/tracklists');
+        for (const account of [18, 17]) {
+            await harness.navigateByUrl('/away');
+            clearAccountData();
+            login(account);
+            await harness.navigateByUrl('/tracklists');
+            request(1).flush(result);
+            await settle();
+            expect(selected()).toEqual(account === 18 ? ['Trackliste', 'Eigenes'] : ['Medium', 'Staffel']);
+        }
+    });
+
+    it('restores filters and sorting per account before loading and respects reset and explicit links', async () => {
+        const login = stubAccountStorage();
         const empty = { items: [], filtered: 0, total: 5 };
         login(17);
         const harness = await RouterTestingHarness.create(

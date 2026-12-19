@@ -30,6 +30,10 @@ import {
     viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { NgTemplateOutlet } from '@angular/common';
+import { Dialog } from '@openng/optimus-ui/dialog';
+import { SelectButton } from '@openng/optimus-ui/selectbutton';
+import { TracklistViewPreferences } from '../tracklist-view-preferences';
 import { FormsModule } from '@angular/forms';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { TracklistFilterDialogComponent } from '../tracklist-filter-dialog/tracklist-filter-dialog.component';
@@ -40,7 +44,8 @@ import { TracklistQuery } from '../../tracklist/models/request/tracklist-overvie
 @Component({
     changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'app-tracklist-grid',
-    imports: [FormsModule, SelectModule, TracklistFilterDialogComponent],
+    imports: [FormsModule, SelectModule, SelectButton, Dialog, NgTemplateOutlet, TracklistFilterDialogComponent],
+    providers: [TracklistViewPreferences],
     templateUrl: './tracklist-grid.component.html',
     styleUrl: './tracklist-grid.component.css',
 })
@@ -62,6 +67,8 @@ export class TracklistGridComponent {
         computation: (search, previous) => !!search || !!previous?.value,
     });
     readonly sortOptions = sortOptions;
+    readonly preferences = inject(TracklistViewPreferences);
+    readonly viewOpen = signal(false);
     readonly filterOpen = signal(false);
     readonly selection = computed(() => selectionFromQuery(this.criteria()));
     readonly activeFilters = computed(() => {

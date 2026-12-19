@@ -304,6 +304,54 @@ describe('Tag detail card actions', () => {
     expect(params()).toEqual({status: 'completed'});
   });
 
+  it.each([320, 390, 1440])('switches card titles without changing the query at %i px', async width => {
+    const rows = [{ ...tracklists[0], mediaOriginalName: 'Original title' }, tracklists[1]];
+    const { host, harness, http } = await setup(width, {...tag, tracklists: rows});
+    const toolbar = host.querySelector<HTMLElement>('.tracklist-tag-detail-tracklists-tab-toolbar')!;
+    const compact = toolbar.querySelector<HTMLButtonElement>('.view-toggle')!;
+    expect(toolbar.scrollWidth).toBeLessThanOrEqual(toolbar.clientWidth);
+    const mobile = width < 500;
+    expect(compact.offsetWidth > 0).toBe(mobile);
+    if (mobile) {
+      toolbar.querySelector<HTMLButtonElement>('.search-toggle')!.click();
+      const close = toolbar.querySelector<HTMLButtonElement>('[aria-label="Suche schließen und leeren"]')!;
+      const sort = toolbar.querySelector('.sort-toggle')!;
+      expect(close.getBoundingClientRect().right).toBeCloseTo(sort.getBoundingClientRect().right, 0);
+      close.click();
+      compact.click();
+      harness.detectChanges();
+      await harness.fixture.whenStable();
+    }
+    const panel = document.querySelector<HTMLElement>(mobile ? '.mobile-view' : '.desktop-view')!;
+    expect(panel.getBoundingClientRect().right).toBeLessThanOrEqual(width);
+    const buttons = panel.querySelectorAll<HTMLElement>('p-togglebutton');
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(buttons).toHaveLength(6);
+    expect(buttons[0].ariaPressed).toBe('true');
+    expect(buttons[5].ariaPressed).toBe('true');
+    const active = getComputedStyle(buttons[5]);
+    expect(active.color).toBe(active.borderTopColor);
+    expect(active.color).not.toBe(getComputedStyle(buttons[4]).color);
+    for (const button of buttons) {
+      expect(button.offsetWidth).toBeGreaterThan(0);
+      expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
+    }
+    const titles = () => Array.from(host.querySelectorAll('.tracklist-title a'), link => link.textContent?.trim());
+    for (const [index, title] of ['Kurz', 'Serientitel', 'Original title'].entries()) {
+      buttons[index].click();
+      harness.detectChanges();
+      await harness.fixture.whenStable();
+      expect(buttons[index].getAttribute('aria-pressed')).toBe('true');
+      expect(getComputedStyle(buttons[index]).fontWeight).toBe('700');
+      expect(titles()).toContain(title);
+    }
+    expect(titles()).toContain('Film');
+    expect(TestBed.inject(Router).url).toBe('/tags/7/tracklists');
+    http.verify();
+  });
+
   it.each([320, 1130])('applies the dialog draft only on confirmation at %i px', async width => {
     const { host, harness, http } = await setup(width);
     await page.viewport(width, 640);
@@ -313,7 +361,7 @@ describe('Tag detail card actions', () => {
       await harness.fixture.whenStable();
       harness.detectChanges();
     };
-    const controls = Array.from(host.querySelectorAll<HTMLElement>('.toolbar-right .action-tile'));
+    const controls = Array.from(host.querySelectorAll<HTMLElement>('.toolbar-right > .action-tile:not(.view-toggle)'));
     expect(controls).toHaveLength(3);
     const search = host.querySelector<HTMLElement>('.search-toggle')!;
     for (const control of controls) {

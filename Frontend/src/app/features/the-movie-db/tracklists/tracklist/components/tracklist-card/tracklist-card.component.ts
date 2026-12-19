@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { TracklistViewPreferences } from '../../../components/tracklist-view-preferences';
 import { TracklistPosterSummaryComponent } from '../tracklist-poster-summary/tracklist-poster-summary.component';
 import { formatSeasonLabel } from '../../utils/tracklist-season-label';
 import { MediaType } from '../../../../media/models/enums/media-type.enum';
@@ -103,7 +104,8 @@ export class TracklistCardComponent {
     private readonly openRefs = new Set<DynamicDialogRef>();
     readonly busy = signal(false);
     readonly error = signal<string | null>(null);
-    readonly failedPoster = signal<string | null>(null);
+    private readonly preferences = inject(TracklistViewPreferences, { optional: true });
+    private readonly failedPosters = signal<string[]>([]);
     readonly mediaUrls = MEDIA_DETAILS_URLS;
     readonly MediaType = MediaType;
     readonly formatSeasonLabel = formatSeasonLabel;
@@ -130,23 +132,34 @@ export class TracklistCardComponent {
         },
     ];
 
-    get posterPath(): string {
-        return (
-            this.tracklist.tracklistCustomPosterPath ||
-            this.tracklist.mediaSeasonPosterPath ||
-            this.tracklist.mediaPosterPath ||
-            ''
-        );
+    get displayTitle(): string {
+        const field = this.preferences?.view().title ?? 'tracklistName';
+        return this.tracklist[field]?.trim() || this.tracklist.mediaName?.trim()
+            || this.tracklist.tracklistName || this.tracklist.mediaOriginalName || '–';
     }
 
-    imageUrl(original = false): string {
+    get posterPath(): string {
+        const season = this.tracklist.mediaSeasonPosterPath?.trim();
+        const media = this.tracklist.mediaPosterPath?.trim();
+        const custom = this.tracklist.tracklistCustomPosterPath?.trim();
+        const preferred = this.preferences?.view().poster;
+        const paths = preferred === 'media' ? [media, season, custom]
+            : preferred === 'season' ? [season, media, custom] : [custom, season, media];
+        return paths.find(path => path && !this.failedPosters().includes(path)) ?? '';
+    }
+
+    posterFailed(path: string): void {
+        this.failedPosters.update(paths => [...paths, path]);
+    }
+
+    imageUrl(path: string, original = false): string {
         return (
             (original ? TMDB_ORIGINAL_IMAGE_PATH : TMDB_POSTER_PATH).replace(
                 /\/+$/,
                 '',
             ) +
             '/' +
-            this.posterPath.replace(/^\/+/, '')
+            path.replace(/^\/+/, '')
         );
     }
 

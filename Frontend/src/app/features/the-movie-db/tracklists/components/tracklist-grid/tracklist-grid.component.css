@@ -211,6 +211,59 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
 }
 
+.desktop-view {
+    display: flex;
+    gap: .5rem;
+}
+.desktop-view .view-label, .compact-count,
+.toolbar-right .view-toggle { display: none; }
+.view-tile {
+    box-sizing: border-box;
+    height: 2.75rem;
+    color: inherit;
+    font-size: .85rem;
+}
+.view-tile > i { margin-inline: .5rem .2rem; }
+.view-tile p-selectbutton {
+    display: flex;
+    align-items: stretch;
+    height: 100%;
+    flex: 1;
+    gap: .125rem;
+}
+.view-tile ::ng-deep p-togglebutton {
+    display: grid;
+    place-items: center;
+    flex: auto;
+    border-radius: 2rem;
+    border: 1px solid transparent;
+    padding-inline: .55rem;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+}
+.view-tile ::ng-deep p-togglebutton:hover { background-color: var(--glass-hover); }
+.view-tile ::ng-deep p-togglebutton:focus-visible { outline: 2px solid currentColor; }
+.view-tile ::ng-deep p-togglebutton[aria-pressed="true"] {
+    background: var(--glass-sheen), var(--glass-tint);
+    color: var(--p-emerald-300, #6ee7b7);
+    border-color: currentColor;
+    font-weight: 700;
+    box-shadow: var(--glass-highlight);
+}
+.mobile-view, .mobile-view .view-group { display: grid; gap: .5rem; }
+.mobile-view { gap: 1.25rem; }
+.mobile-view .view-label { font-weight: 600; }
+.mobile-view .view-tile > i { display: none; }
+.mobile-view .view-tile { height: 3.25rem; }
+.mobile-view .view-tile ::ng-deep p-togglebutton { flex: 1; padding-inline: .125rem; }
+
+@container (max-width: 68em) {
+    .desktop-view { display: none; }
+    .toolbar-right .view-toggle { display: inline-flex; width: 2.75rem; }
+    .view-toggle:hover { background-color: var(--glass-hover); }
+}
+
 @container (max-width: 48em) {
     .tracklist-tag-detail-tracklists-tab-toolbar {
         flex-direction: column;
@@ -221,11 +274,22 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
     .toolbar-right {
         display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-columns: auto auto minmax(0, 1fr) auto;
         gap: 0.35rem;
+    }
+
+    .toolbar-left .tracklist-search {
+        flex-basis: calc(100% - 3.25rem);
+        max-width: none;
     }
 
     .toolbar-right .sort-select {
         width: 100%;
     }
+}
+
+@container (max-width: 25em) {
+    .filter-toggle { padding-inline: .625rem; min-width: 2.75rem; gap: .25rem; }
+    .filter-label { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
+    .compact-count { display: inline; }
 }

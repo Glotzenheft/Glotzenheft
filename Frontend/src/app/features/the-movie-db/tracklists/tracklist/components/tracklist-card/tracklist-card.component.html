@@ -17,20 +17,22 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 <p-card class="glass-card tracklist-card">
     <ng-template #title>
+        @let title = displayTitle;
         <div class="tracklist-title">
-            <a [title]="tracklist.tracklistName" [routerLink]="['/' + mediaUrls.detail(tracklist.mediaType, tracklist.mediaId)]">
-                {{ tracklist.tracklistName }}
+            <a [title]="title" [routerLink]="['/' + mediaUrls.detail(tracklist.mediaType, tracklist.mediaId)]">
+                {{ title }}
             </a>
         </div>
     </ng-template>
     <div class="tracklist-content">
         <div class="poster-container">
-            @if (posterPath && failedPoster() !== posterPath) {
-                <p-image [src]="imageUrl()" [previewImageSrc]="imageUrl(true)"
+            @if (posterPath; as path) {
+                @let src = imageUrl(path);
+                <p-image [src]="src" [previewImageSrc]="imageUrl(path, true)"
                     [alt]="'Poster für ' + tracklist.mediaName" [preview]="true" appendTo="body">
                     <ng-template #image>
-                        <img [src]="imageUrl()" [alt]="'Poster für ' + tracklist.mediaName" width="176" height="250"
-                            loading="lazy" (error)="failedPoster.set(posterPath)" />
+                        <img [src]="src" [alt]="'Poster für ' + tracklist.mediaName" width="176" height="250"
+                            loading="lazy" (error)="posterFailed(path)" />
                     </ng-template>
                 </p-image>
             } @else {
