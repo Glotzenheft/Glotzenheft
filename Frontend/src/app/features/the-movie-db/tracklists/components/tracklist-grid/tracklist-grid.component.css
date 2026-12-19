@@ -71,17 +71,19 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 }
 .toolbar-left [hidden] { display: none; }
 .tracklist-count { font-size: .85rem; }
-.search-toggle, .tracklist-search {
+.tracklist-tag-detail-tracklists-tab-toolbar .action-tile {
+    box-sizing: border-box;
+    height: 2.75rem;
+    flex-shrink: 0;
     justify-content: center;
     color: inherit;
-    min-height: 2.75rem;
     cursor: pointer;
 }
-.search-toggle { width: 2.75rem; }
-.search-toggle:hover {
+.search-toggle, .sort-toggle { width: 2.75rem; }
+.search-toggle:hover, .sort-toggle:hover, .toolbar-right .sort-select:hover {
     background-color: var(--glass-hover);
 }
-.tracklist-search {
+.toolbar-left .tracklist-search {
     min-width: 0;
     flex: 1 1 10rem;
     max-width: 16rem;
@@ -99,12 +101,26 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     to { clip-path: inset(0 round 2rem); }
 }
 
-.toolbar-right ::ng-deep .p-button {
-    height: 100% !important;
-    display: flex !important;
-    align-items: center;
-    justify-content: center;
+.toolbar-right .sort-select {
+    background: var(--glass-tile-background);
+    border: 1px solid rgba(255, 255, 255, .32);
+    border-radius: 2rem;
+    box-shadow: var(--glass-tile-shadow);
+    width: 14rem;
+    min-width: 0;
+    --p-select-color: currentColor;
+    --p-select-dropdown-color: currentColor;
 }
+:host ::ng-deep .sort-select :is(.p-select-label, .p-select-dropdown) {
+    color: inherit;
+}
+:host ::ng-deep .sort-select .p-select-label {
+    padding-block: 0;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+}
+.sort-select:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
 
 .active-filters {
     display: flex;
@@ -166,30 +182,22 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     margin: 1rem 0;
 }
 
-::ng-deep .tracklist-tag-detail-tracklists-tab-filter-panel .tag-tracklist-filters {
-    display: block;
-    box-sizing: border-box;
-    column-count: 2;
-    column-gap: 0.5rem;
-    width: min(25rem, 94vw);
+.filter-toggle {
+    white-space: nowrap;
+    width: max-content;
+    font: inherit;
+    justify-content: center;
+    gap: .5rem;
+    padding-inline: .9rem;
+    cursor: pointer;
 }
-
-::ng-deep .tag-tracklist-filters > li {
-    break-inside: avoid;
+.filter-toggle:hover { background-color: var(--glass-hover); }
+.active-filters .filter-chip.excluded {
+    border-color: var(--p-red-300, #fca5a5);
+    background: var(--glass-sheen), rgb(145 36 49 / 35%);
 }
-
-::ng-deep .tag-tracklist-filters > :nth-child(4 of .p-multiselect-option-group) {
-    break-before: column;
-    -webkit-column-break-before: always;
-}
-
-@media (max-width: 430px) {
-    ::ng-deep .tag-tracklist-filters > li {
-        padding-inline: 0.35rem;
-        font-size: 0.85rem;
-        white-space: normal;
-    }
-}
+.filter-chip.excluded .pi-minus-circle { color: var(--p-red-300, #fca5a5); }
+.filter-chip { max-width: 100%; overflow-wrap: anywhere; }
 
 @media (max-width: 850px) {
     .tracklist-tag-detail-tracklists-tab-toolbar {
@@ -213,11 +221,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
     .toolbar-right {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+        grid-template-columns: auto minmax(0, 1fr) auto;
         gap: 0.35rem;
     }
 
-    .toolbar-right > :is(p-multiselect, p-select) {
-        min-width: 0;
+    .toolbar-right .sort-select {
+        width: 100%;
     }
 }

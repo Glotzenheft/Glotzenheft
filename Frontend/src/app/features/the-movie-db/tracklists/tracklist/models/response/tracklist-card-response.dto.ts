@@ -22,9 +22,13 @@ import {TracklistTagLightResponseDto} from '../../../../tags-and-groups/tracklis
 export interface TracklistCardResponseDto {
     tags: TracklistTagLightResponseDto[];
     isRewatching: boolean;
+    hasComment: boolean;
+    createdAt: string | null;
+    updatedAt: string | null;
     id: number;
     tracklistName: string;
     mediaId: number;
+    mediaAdult: boolean;
     mediaName: string;
     mediaOriginalName: string;
     mediaPosterPath: string | null;

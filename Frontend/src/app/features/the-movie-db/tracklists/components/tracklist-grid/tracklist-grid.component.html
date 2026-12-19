@@ -33,7 +33,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             </button>
         }
         <span class="tracklist-count" role="status" [hidden]="!visible() && (loading() || failed())">
-            @if (searchQuery() || selectedFilters().length) {
+            @if (searchQuery() || activeFilters().length) {
                 {{ filtered() }} von
             }
             {{ total() }} {{ total() === 1 ? 'Trackliste' : 'Tracklisten' }}
@@ -41,28 +41,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     </div>
 
     <div class="toolbar-right">
-        <p-multiSelect
-            [options]="groupedFilters"
-            ariaLabel="Tracklisten filtern"
-            [pt]="filterPassThrough"
-            scrollHeight="min(75dvh, 36rem)"
-            [ngModel]="selectedFilters()"
-            (ngModelChange)="onFilterChange($event)"
-            placeholder="Filtern..."
-            [group]="true"
-            optionGroupLabel="label"
-            optionGroupChildren="items"
-            optionLabel="label"
-            optionValue="value"
-            selectedItemsLabel="{0} Filter"
-            [maxSelectedLabels]="0"
-            [filter]="false"
-            [showToggleAll]="false"
-            panelStyleClass="tracklist-tag-detail-tracklists-tab-filter-panel"
-            appendTo="body"
-        ></p-multiSelect>
+        <button type="button" class="action-tile filter-toggle" aria-haspopup="dialog"
+                [attr.aria-expanded]="filterOpen()" (click)="filterOpen.set(true)">
+            <i class="pi pi-filter" aria-hidden="true"></i>
+            {{ activeFilters().length ? activeFilters().length + ' Filter' : 'Filtern' }}
+        </button>
 
-        <p-select
+        <p-select class="action-tile sort-select"
             ariaLabel="Sortieren nach"
             [options]="sortOptions"
             [ngModel]="criteria().sortBy"
@@ -72,22 +57,20 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             appendTo="body"
         ></p-select>
 
-        <p-button
-            [icon]="criteria().sortOrder === 'asc' ? 'pi pi-sort-amount-up-alt' : 'pi pi-sort-amount-down'"
-            (onClick)="update({sortOrder: criteria().sortOrder === 'asc' ? 'desc' : null})"
-            [outlined]="true"
-            severity="secondary"
-            ariaLabel="Sortierreihenfolge ändern"
-            title="Sortierreihenfolge ändern"
-        ></p-button>
+        <button type="button" class="action-tile sort-toggle"
+            (click)="update({sortOrder: criteria().sortOrder === 'asc' ? 'desc' : null})"
+            aria-label="Sortierreihenfolge ändern" title="Sortierreihenfolge ändern">
+            <i aria-hidden="true" [class]="criteria().sortOrder === 'asc' ? 'pi pi-sort-amount-up-alt' : 'pi pi-sort-amount-down'"></i>
+        </button>
     </div>
 </div>
 
-@if (selectedFilters().length || searchQuery()) {
+@if (activeFilters().length || searchQuery()) {
     <div class="active-filters" role="group" aria-label="Aktive Filter">
         @for (filter of activeFilters(); track filter.value) {
-            <button type="button" class="glass-button filter-chip"
-                    [attr.aria-label]="'Filter entfernen: ' + filter.label" (click)="removeFilter(filter.value)">
+            <button type="button" class="glass-button filter-chip" [class.excluded]="filter.excluded"
+                    [attr.aria-label]="'Filter entfernen: ' + filter.label + (filter.excluded ? ' (ausgeschlossen)' : '')" (click)="removeFilter(filter.value)">
+                @if (filter.excluded) { <i class="pi pi-minus-circle" aria-hidden="true"></i> }
                 {{ filter.label }} <i class="pi pi-times" aria-hidden="true"></i>
             </button>
         }
@@ -96,6 +79,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             {{ searchQuery() ? 'Suche und Filter zurücksetzen' : 'Alle Filter zurücksetzen' }}
         </button>
     </div>
+}
+
+@if (filterOpen()) {
+    <app-tracklist-filter-dialog [selection]="selection()" (apply)="apply($event)" (cancel)="filterOpen.set(false)" />
 }
 
 <div class="tracklist-tag-detail-tracklists-tab-wrapper">

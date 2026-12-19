@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { TRACKLIST_DIALOG_BREAKPOINTS, TRACKLIST_DIALOG_SIZE } from '../models/constants/tracklist-dialog.constants';
 import { DestroyRef, inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DialogService, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
@@ -37,6 +38,7 @@ export class TracklistFormDialogService {
     }
 
     open(data: TracklistFormDialogData): Observable<TracklistFormDialogResult | undefined> {
+        const { width, ...style } = TRACKLIST_DIALOG_SIZE;
         const ref = this.dialogs.open(TracklistFormDialogComponent, {
             header: data.mode === 'edit' ? 'Trackliste bearbeiten' : 'Neue Trackliste anlegen',
             data,
@@ -47,10 +49,10 @@ export class TracklistFormDialogService {
             focusTrap: true,
             draggable: false,
             resizable: false,
-            width: '60vw',
-            style: { maxWidth: '64rem', maxHeight: 'calc(100dvh - 1rem)' },
+            width,
+            style,
             contentStyle: { overflow: 'auto', minWidth: '0', paddingBottom: '0' },
-            breakpoints: { '1200px': '75vw', '960px': '90vw', '640px': '96vw' },
+            breakpoints: TRACKLIST_DIALOG_BREAKPOINTS,
             styleClass: 'tracklist-form-dialog glass-dialog',
             closeAriaLabel: 'Dialog schließen',
         });

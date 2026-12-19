@@ -23,6 +23,7 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { page } from 'vitest/browser';
 import { vi } from 'vitest';
+import { createTracklistResponse } from '../../../media/testing/media-detail.fixtures';
 import { restoreTracklistPreferences } from '../tracklist-query';
 import { clearAccountData } from '../../../../../core/constants/device-preferences';
 import { TracklistOverviewComponent } from './tracklist-overview.component';
@@ -158,7 +159,7 @@ describe('TracklistOverviewComponent', () => {
         const empty = { items: [], filtered: 0, total: 5 };
         login(17);
         const harness = await RouterTestingHarness.create(
-            '/tracklists?status=watching&mediaType=tv&rating=9,unrated&sortBy=releaseDate&sortOrder=desc&search=Serie',
+            '/tracklists?status=watching&mediaType=tv&rating=9,unrated&features=tags,language&exclude=subtitle,completed&sortBy=releaseDate&sortOrder=desc&search=Serie',
         );
         (await vi.waitFor(() => request(1))).flush(empty);
         await harness.navigateByUrl('/away');
@@ -176,6 +177,8 @@ describe('TracklistOverviewComponent', () => {
         expect(params.get('status[]')).toBe('watching');
         expect(params.get('mediaType[]')).toBe('tv');
         expect(params.getAll('rating[]')).toEqual(['9', 'unrated']);
+        expect(params.getAll('features[]')).toEqual(['tags', 'language']);
+        expect(params.getAll('exclude[]')).toEqual(['subtitle', 'completed']);
         expect(params.get('sortBy')).toBe('releaseDate');
         expect(params.get('sortOrder')).toBe('desc');
         expect(params.get('search')).toBe('');
@@ -196,5 +199,61 @@ describe('TracklistOverviewComponent', () => {
         const reset = request(1);
         expect(reset.request.params.get('status[]')).toBeNull();
         reset.flush(empty);
+    });
+
+    it('sends one request for a filter draft and discards unconfirmed changes', async () => {
+        const harness = await RouterTestingHarness.create('/tracklists?sortBy=tagCount');
+        const host = harness.routeNativeElement!;
+        const empty = { items: [], total: 5, filtered: 0 };
+        request(1).flush(empty);
+        const settle = async () => {
+            harness.detectChanges();
+            await harness.fixture.whenStable();
+            harness.detectChanges();
+        };
+        const open = async () => {
+            host.querySelector<HTMLButtonElement>('.filter-toggle')!.click();
+            await settle();
+            return document.querySelector<HTMLElement>('.tracklist-filter-dialog')!;
+        };
+        const dialog = await open();
+        const click = (key: string) =>
+            dialog.querySelector<HTMLButtonElement>(`[data-value="${key}"]`)!.click();
+        click('watching');
+        click('watching');
+        click('subtitle');
+        click('customPoster');
+        click('customPoster');
+        click('customPoster');
+        click('episodeRange');
+        click('tags');
+        await settle();
+        http.expectNone((req) => req.url === '/api/tracklists/overview');
+        dialog.querySelector<HTMLButtonElement>('.filter-actions .apply')!.click();
+        await settle();
+        const filtered = request(1);
+        expect(filtered.request.params.getAll('features[]')).toEqual(['subtitle', 'tags', 'episodeRange']);
+        expect(filtered.request.params.getAll('exclude[]')).toEqual(['watching']);
+        expect(filtered.request.params.get('sortBy')).toBe('tagCount');
+        filtered.flush(empty);
+        const reopened = await open();
+        reopened.querySelector<HTMLButtonElement>('.filter-actions button')!.click();
+        await settle();
+        reopened.querySelector<HTMLButtonElement>('button[aria-label="Filter schließen"]')!.click();
+        await settle();
+        expect(host.querySelectorAll('.filter-chip')).toHaveLength(4);
+        expect(document.querySelector('.tracklist-filter-dialog')).toBeNull();
+    });
+
+    it('rechecks the server result when a card loses its last tag under an active tag filter', async () => {
+        const harness = await RouterTestingHarness.create();
+        const overview = await harness.navigateByUrl('/tracklists?features=tags', TracklistOverviewComponent);
+        request(1).flush({ items: [row], total: 2, filtered: 1 });
+        overview.updateTags(createTracklistResponse({ id: 1, tags: [] }));
+        const refreshed = request(1);
+        expect(refreshed.request.params.getAll('features[]')).toEqual(['tags']);
+        refreshed.flush({ items: [], total: 2, filtered: 0 });
+        harness.detectChanges();
+        expect(harness.routeNativeElement!.textContent).toContain('Keine Treffer');
     });
 });

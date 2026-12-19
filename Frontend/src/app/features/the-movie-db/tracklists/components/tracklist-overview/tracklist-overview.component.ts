@@ -106,6 +106,14 @@ export class TracklistOverviewComponent {
     }
 
     updateTags(updated: TracklistResponseDto): void {
+        const query = this.criteria();
+        const tagFilters = [...query.features, ...query.exclude].some(
+            (value) => value === 'tags' || value === 'multipleTags',
+        );
+        if (tagFilters || query.sortBy === 'tagCount' || query.sortBy === 'updatedAt') {
+            this.reload(query);
+            return;
+        }
         this.results.update((page) => ({
             ...page,
             items: page.items.map((row) => (row.id === updated.id ? { ...row, tags: updated.tags } : row)),

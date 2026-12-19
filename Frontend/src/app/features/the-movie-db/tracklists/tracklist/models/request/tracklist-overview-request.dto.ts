@@ -21,9 +21,13 @@ import {TracklistStatusEnum} from '../enums/tracklist-status.enum';
 export interface TracklistQuery {
     search: string;
     sortBy: 'tracklistName' | 'releaseDate' | 'episodeCount' | 'tracklistRating'
-        | 'tracklistStartDateTime' | 'tracklistFinishDateTime';
+        | 'tracklistStartDateTime' | 'tracklistFinishDateTime'
+        | 'mediaName' | 'mediaOriginalName' | 'createdAt' | 'updatedAt' | 'tagCount'
+        | 'watchedEpisodes' | 'mediaRunTime';
     sortOrder: 'asc' | 'desc';
     status: TracklistStatusEnum[];
     mediaType: MediaType[];
     rating: string[];
+    features: string[];
+    exclude: string[];
 }

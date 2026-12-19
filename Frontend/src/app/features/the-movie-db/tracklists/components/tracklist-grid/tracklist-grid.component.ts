@@ -26,23 +26,21 @@ import {
     input,
     linkedSignal,
     output,
+    signal,
     viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { Button } from '@openng/optimus-ui/button';
 import { SelectModule } from '@openng/optimus-ui/select';
-import { MultiSelect } from '@openng/optimus-ui/multiselect';
-import { MediaType } from '../../../media/models/enums/media-type.enum';
-import { TracklistStatusEnum } from '../../tracklist/models/enums/tracklist-status.enum';
-import { TRACKLIST_STATUS_LABELS_DE } from '../../tracklist/models/constants/tracklist-status.constants';
-import { scores, sortOptions } from '../tracklist-query';
+import { TracklistFilterDialogComponent } from '../tracklist-filter-dialog/tracklist-filter-dialog.component';
+import { filterOptions, filterParams, FilterSelection, selectionFromQuery } from '../tracklist-filters';
+import { sortOptions } from '../tracklist-query';
 import { TracklistQuery } from '../../tracklist/models/request/tracklist-overview-request.dto';
 
 @Component({
     changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'app-tracklist-grid',
-    imports: [FormsModule, Button, SelectModule, MultiSelect],
+    imports: [FormsModule, SelectModule, TracklistFilterDialogComponent],
     templateUrl: './tracklist-grid.component.html',
     styleUrl: './tracklist-grid.component.css',
 })
@@ -64,59 +62,29 @@ export class TracklistGridComponent {
         computation: (search, previous) => !!search || !!previous?.value,
     });
     readonly sortOptions = sortOptions;
-    readonly scores = scores;
-    readonly selectedFilters = computed(() => {
-        const { mediaType, status, rating } = this.criteria();
-        return [...mediaType, ...status, ...rating];
-    });
-
-    readonly filterPassThrough = {
-        hiddenInput: { readonly: true, inputmode: 'none' },
-        list: { class: 'tag-tracklist-filters' },
-    };
-
-    public groupedFilters = [
-        {
-            label: 'Status',
-            items: Object.values(TracklistStatusEnum).map((status) => ({
-                label: TRACKLIST_STATUS_LABELS_DE[status],
-                value: status,
-            })),
-        },
-        {
-            label: 'Medientyp',
-            items: [
-                { label: 'Film', value: MediaType.MOVIE },
-                { label: 'Serie', value: MediaType.TV_SHOW },
-            ],
-        },
-        {
-            label: 'Bewertung',
-            items: [
-                { label: 'Bewertet', value: 'rated' },
-                { label: 'Nicht bewertet', value: 'unrated' },
-            ],
-        },
-        {
-            label: 'Sterne',
-            items: this.scores.map((value) => ({ label: value + ' ★', value })),
-        },
-    ];
-
+    readonly filterOpen = signal(false);
+    readonly selection = computed(() => selectionFromQuery(this.criteria()));
     readonly activeFilters = computed(() => {
-        const selected = this.selectedFilters();
-        return this.groupedFilters.flatMap((group) =>
-            group.items.filter((item) => selected.includes(item.value)),
-        );
+        const selected = this.selection();
+        return filterOptions
+            .filter((option) => selected.has(option.value))
+            .map((option) => ({ ...option, excluded: selected.get(option.value) === 'exclude' }));
     });
+
+    apply(selection: FilterSelection): void {
+        this.filterOpen.set(false);
+        this.update(filterParams(selection));
+    }
 
     removeFilter(value: string): void {
-        this.onFilterChange(this.selectedFilters().filter((item) => item !== value));
+        const next = new Map(this.selection());
+        next.delete(value);
+        this.apply(next);
     }
 
     resetFilters(): void {
         this.searching.set(false);
-        this.update({ search: null, status: null, mediaType: null, rating: null });
+        this.update({ search: null, ...filterParams(new Map()) });
     }
 
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -148,27 +116,6 @@ export class TracklistGridComponent {
                 observer.takeRecords();
                 observer.disconnect();
             });
-        });
-    }
-
-    public onFilterChange(values: string[]): void {
-        const types = values.filter((v) => Object.values(MediaType).includes(v as MediaType)) as MediaType[];
-        const statuses = values.filter((v) =>
-            Object.values(TracklistStatusEnum).includes(v as TracklistStatusEnum),
-        ) as TracklistStatusEnum[];
-        const ratings: string[] = values.filter((v) => v === 'unrated');
-        const scores = values.filter((v) => this.scores.includes(v));
-        // A newly selected score replaces "Bewertet" and vice versa.
-        if (values.includes('rated') && (!scores.length || !this.criteria().rating.includes('rated'))) {
-            ratings.push('rated');
-        } else {
-            ratings.push(...scores);
-        }
-
-        this.update({
-            mediaType: types.join(',') || null,
-            status: statuses.join(',') || null,
-            rating: ratings.join(',') || null,
         });
     }
 

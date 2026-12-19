@@ -27,7 +27,7 @@ import { Router, provideRouter, withComponentInputBinding } from '@angular/route
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TracklistTagDetailTracklistsTabComponent } from './tracklist-tag-detail-tracklists-tab/tracklist-tag-detail-tracklists-tab.component';
 import { TracklistFormDialogComponent } from '../../../../tracklists/tracklist/components/tracklist-form-dialog/tracklist-form-dialog.component';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { provideAppTesting } from '../../../../../../../testing/app-test-providers';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
@@ -156,7 +156,7 @@ describe('TracklistTagDetailComponent', () => {
 describe('Tag detail card actions', () => {
   const url = '/api/tags/7/tracklists';
   const tracklists = [
-    {id: 42, mediaId: 1, mediaType: 'tv', mediaName: 'Serientitel', tracklistName: 'Kurz', tracklistSeasonFirstEpisodeNumber: 1, tracklistSeasonLastEpisodeNumber: 10, watchedEpisodes: 6, tracklistStatus: 'completed', tracklistRating: 9},
+    {id: 42, mediaId: 1, mediaType: 'tv', mediaName: 'Serientitel', mediaAdult: true, tracklistName: 'Kurz', tracklistSeasonFirstEpisodeNumber: 1, tracklistSeasonLastEpisodeNumber: 10, watchedEpisodes: 6, tracklistStatus: 'completed', tracklistRating: 9},
     {id: 43, mediaId: 2, mediaType: 'movie', mediaName: 'Film', tracklistName: 'Ein sehr langer Tracklistenname mit vielen Wörtern, der sicher in die nächste Zeile umbricht', tracklistStatus: 'watching', tracklistRating: null},
   ];
   const tag = {
@@ -208,7 +208,7 @@ describe('Tag detail card actions', () => {
     const router = TestBed.inject(Router);
     const chips = () => Array.from(host.querySelectorAll<HTMLButtonElement>('.filter-chip'));
     expect(chips().map(chip => chip.textContent?.trim())).toEqual(['Abgeschlossen', 'Serie', '9 ★', '8 ★']);
-    expect(host.querySelector('p-multiselect')?.textContent).toContain('4 Filter');
+    expect(host.querySelector('.filter-toggle')?.textContent).toContain('4 Filter');
     const row = host.querySelector<HTMLElement>('.active-filters')!;
     expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth);
     chips()[2].click();
@@ -304,35 +304,134 @@ describe('Tag detail card actions', () => {
     expect(params()).toEqual({status: 'completed'});
   });
 
-  it.each([320, 1130])('keeps only scores on the right and focuses a read-only input at %i px', async width => {
-    const { host, harness } = await setup(width);
-    const filter = host.querySelector<HTMLElement>('p-multiselect')!;
-    filter.click();
-    harness.detectChanges();
-    await harness.fixture.whenStable();
-    const input = filter.querySelector<HTMLInputElement>('input[role="combobox"]')!;
-    expect(input.readOnly).toBe(true);
-    expect(input.inputMode).toBe('none');
-    const list = await vi.waitFor(() => {
-      const panel = document.getElementById(input.getAttribute('aria-controls')!)?.querySelector<HTMLElement>('.tag-tracklist-filters');
-      if (!panel?.offsetWidth) throw new Error('Filtermenü noch nicht sichtbar');
-      return panel;
-    });
-    const items = Array.from(list.children);
-    const x = (label: string) => items.find(el => el.textContent?.trim() === label)!.getBoundingClientRect().left;
-    expect(x('Medientyp')).toBe(x('Status'));
-    expect(x('Bewertet')).toBe(x('Film'));
-    expect(x('Nicht bewertet')).toBe(x('Film'));
-    expect(x('10 ★')).toBeGreaterThan(x('Film'));
-    expect(x('1 ★')).toBe(x('10 ★'));
-    expect(list.getBoundingClientRect().left).toBeGreaterThanOrEqual(0);
-    expect(list.getBoundingClientRect().right).toBeLessThanOrEqual(width);
-    const score = items.find(el => el.textContent?.trim() === '9 ★') as HTMLElement;
-    score.click();
-    await harness.fixture.whenStable();
-    harness.detectChanges();
+  it.each([320, 1130])('applies the dialog draft only on confirmation at %i px', async width => {
+    const { host, harness, http } = await setup(width);
+    await page.viewport(width, 640);
+    const router = TestBed.inject(Router);
+    const settle = async () => {
+      harness.detectChanges();
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+    };
+    const controls = Array.from(host.querySelectorAll<HTMLElement>('.toolbar-right .action-tile'));
+    expect(controls).toHaveLength(3);
+    const search = host.querySelector<HTMLElement>('.search-toggle')!;
+    for (const control of controls) {
+      expect(control.offsetHeight).toBe(search.offsetHeight);
+      expect(getComputedStyle(control).backgroundImage).toBe(getComputedStyle(search).backgroundImage);
+    }
+    host.querySelector<HTMLButtonElement>('.filter-toggle')!.click();
+    await settle();
+    const dialog = document.querySelector<HTMLElement>('.tracklist-filter-dialog')!;
+    const option = (value: string) => dialog.querySelector<HTMLButtonElement>(`[data-value="${value}"]`)!;
+    const actions = dialog.querySelectorAll<HTMLButtonElement>('.filter-actions button');
+    const header = dialog.querySelector<HTMLElement>('.p-dialog-header .action-tile')!;
+    const help = header.querySelector<HTMLButtonElement>('.help-button')!;
+    const close = header.querySelector<HTMLButtonElement>('[aria-label="Filter schließen"]')!;
+    expect(help.getBoundingClientRect().right).toBeLessThanOrEqual(close.getBoundingClientRect().left);
+    expect(help.offsetTop).toBe(close.offsetTop);
+    for (const [active, inactive] of [[help, close], [close, help]]) {
+      await userEvent.hover(active);
+      expect(getComputedStyle(active).backgroundColor).not.toBe(getComputedStyle(inactive).backgroundColor);
+    }
+    for (const tile of [header, option('watching'), ...actions]) {
+      expect(getComputedStyle(tile).backgroundImage).toBe(getComputedStyle(search).backgroundImage);
+    }
+    const applyStyle = getComputedStyle(actions[1]);
+    expect(applyStyle.fontWeight).toBe('700');
+    expect(applyStyle.color).toBe(getComputedStyle(dialog.querySelector('.pi-check-circle')!).color);
+    expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth);
+    const content = dialog.querySelector<HTMLElement>('.p-dialog-content')!;
+    expect(content.scrollWidth).toBeLessThanOrEqual(content.clientWidth);
+    const footer = dialog.querySelector<HTMLElement>('.filter-footer')!;
+    expect(footer.getBoundingClientRect().bottom).toBeLessThan(dialog.getBoundingClientRect().bottom);
+    expect(dialog.querySelector('.guide')).toBeNull();
+    expect(actions[1].getBoundingClientRect().bottom).toBeLessThanOrEqual(640);
+    expect(actions[1].getBoundingClientRect().right).toBeLessThanOrEqual(width);
+    option('watching').click();
+    await settle();
+    expect(option('watching').dataset['mode']).toBe('include');
+    option('watching').click();
+    option('9').click();
+    await settle();
+    expect(option('watching').dataset['mode']).toBe('exclude');
+    expect(host.querySelectorAll('p-card')).toHaveLength(2);
+    expect(router.parseUrl(router.url).queryParams).toEqual({});
+    actions[0].click();
+    await settle();
+    expect(option('watching').dataset['mode']).toBe('neutral');
+    option('watching').click();
+    option('watching').click();
+    option('9').click();
+    option('watched').click();
+    await settle();
+    const counts = dialog.querySelector<HTMLElement>('.filter-counts')!;
+    expect(counts.textContent).toMatch(/2\s+eingeschlossen\s*1\s+ausgeschlossen/);
+    const center = (node: HTMLElement) => node.getBoundingClientRect().left + node.getBoundingClientRect().width / 2;
+    expect(Math.abs(center(counts) - center(footer))).toBeLessThan(1);
+    expect(option('adult').textContent?.trim()).toBe('18+');
+    help.click();
+    await settle();
+    expect(document.querySelector('.filter-help .guide')).toBeTruthy();
+    const escape = () => document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
+    escape();
+    await settle();
+    expect(document.querySelector('.filter-help .guide')).toBeNull();
+    expect(dialog.isConnected).toBe(true);
+    expect(option('watching').dataset['mode']).toBe('exclude');
+    actions[1].click();
+    await settle();
+    expect(router.parseUrl(router.url).queryParams).toEqual({rating: '9', exclude: 'watching', features: 'watched'});
     expect(host.querySelectorAll('p-card')).toHaveLength(1);
+    expect(host.querySelector('.filter-chip.excluded')?.textContent).toContain('Am glotzen');
+    host.querySelector<HTMLButtonElement>('.filter-toggle')!.click();
+    await settle();
+    expect(document.querySelector('.tracklist-filter-dialog')).toBeTruthy();
+    escape();
+    await settle();
+    expect(document.querySelector('.tracklist-filter-dialog')).toBeNull();
     expect(host.querySelector('section:nth-child(2) button[aria-pressed="true"]')?.textContent).toContain('9 ★');
+    host.querySelector<HTMLButtonElement>('.metrics button')!.click();
+    await settle();
+    expect(router.parseUrl(router.url).queryParams).toEqual({});
+    http.verify();
+  });
+
+  it('keeps unrated rows when excluding a score and honours negative feature filters', async () => {
+    const { harness, host } = await setup();
+    await harness.navigateByUrl('/tags/7/tracklists?features=adult');
+    expect(host.querySelectorAll('p-card')).toHaveLength(1);
+    expect(host.querySelector('p-card a')!.textContent).toContain('Kurz');
+    const filter = host.querySelector<HTMLElement>('.filter-toggle')!;
+    expect(getComputedStyle(filter).whiteSpace).toBe('nowrap');
+    expect(filter.scrollWidth).toBeLessThanOrEqual(filter.clientWidth);
+    await harness.navigateByUrl('/tags/7/tracklists?exclude=adult');
+    expect(host.querySelectorAll('p-card')).toHaveLength(1);
+    expect(host.querySelector('p-card a')!.textContent).toContain('Ein sehr langer');
+    await harness.navigateByUrl('/tags/7/tracklists?exclude=9,watched');
+    expect(host.querySelectorAll('p-card')).toHaveLength(1);
+    expect(host.querySelector('p-card a')!.textContent).toContain('Ein sehr langer');
+    await harness.navigateByUrl('/tags/7/tracklists?exclude=watching');
+    expect(host.querySelectorAll('p-card')).toHaveLength(1);
+    expect(host.querySelector('p-card a')!.textContent).toContain('Kurz');
+  });
+
+  it('sorts locally by progress, tag count and timestamps while combining features', async () => {
+    const rows = [
+      {...tracklists[0], tags: [{id: 1, tagName: 'Drama'}], createdAt: '2025-01-01', tracklistLanguage: 'de', tracklistSubtitle: 'en'},
+      {...tracklists[1], tags: [], createdAt: '2026-01-01', tracklistLanguage: 'de'},
+    ];
+    const { harness, host, http } = await setup(900, {...tag, tracklists: rows});
+    for (const sort of ['watchedEpisodes', 'tagCount']) {
+      await harness.navigateByUrl('/tags/7/tracklists?sortBy=' + sort);
+      expect(host.querySelector('p-card a')!.textContent).toContain('Ein sehr langer');
+    }
+    await harness.navigateByUrl('/tags/7/tracklists?sortBy=createdAt');
+    expect(host.querySelector('p-card a')!.textContent).toContain('Kurz');
+    await harness.navigateByUrl('/tags/7/tracklists?features=language,subtitle,tags&exclude=rewatching');
+    expect(host.querySelectorAll('p-card')).toHaveLength(1);
+    expect(host.querySelector('p-card a')!.textContent).toContain('Kurz');
+    http.verify();
   });
 
   it('restores a specific score from the URL and preserves search and sorting', async () => {

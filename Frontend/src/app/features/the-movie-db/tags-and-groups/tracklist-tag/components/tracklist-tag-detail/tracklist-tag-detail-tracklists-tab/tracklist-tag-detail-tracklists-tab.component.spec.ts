@@ -153,7 +153,7 @@ describe('TracklistTagDetailTracklistsTabComponent', () => {
         expect(titles()).toEqual(['Beta', 'Alpha']);
         expect(router.parseUrl(router.url).queryParams).toEqual({ sortBy: 'tracklistRating' });
 
-        tab.querySelector<HTMLButtonElement>('p-button[title="Sortierreihenfolge ändern"] button')!.click();
+        tab.querySelector<HTMLButtonElement>('button[title="Sortierreihenfolge ändern"]')!.click();
         await harness.fixture.whenStable();
         harness.detectChanges();
         expect(titles()).toEqual(['Alpha', 'Beta']);

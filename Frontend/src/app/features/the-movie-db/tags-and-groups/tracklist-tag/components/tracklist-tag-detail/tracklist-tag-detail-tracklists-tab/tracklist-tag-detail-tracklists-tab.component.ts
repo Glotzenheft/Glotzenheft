@@ -23,6 +23,7 @@ import {TracklistCardResponseDto} from '../../../../../tracklists/tracklist/mode
 import {MediaType} from '../../../../../media/models/enums/media-type.enum';
 import {TracklistCardComponent, totalEpisodes} from '../../../../../tracklists/tracklist/components/tracklist-card/tracklist-card.component';
 import {TracklistGridComponent} from '../../../../../tracklists/components/tracklist-grid/tracklist-grid.component';
+import {matchesTracklist} from '../../../../../tracklists/components/tracklist-filters';
 import {injectTracklistQuery} from '../../../../../tracklists/components/tracklist-query';
 
 @Component({
@@ -38,32 +39,7 @@ export class TracklistTagDetailTracklistsTabComponent {
     readonly criteria = injectTracklistQuery();
 
     public filteredAndSortedTracklists = computed(() => {
-        let list = this.tracklists();
-
-        const search = this.criteria().search.toLowerCase();
-        const statuses = this.criteria().status;
-        const mediaTypes = this.criteria().mediaType;
-        const ratings = this.criteria().rating;
-
-        // 1. Filtern
-        if (search || statuses.length || mediaTypes.length || ratings.length) {
-            list = list.filter(t => {
-                const matchSearch = !search ||
-                    (t.tracklistName?.toLowerCase().includes(search) ||
-                        t.mediaName?.toLowerCase().includes(search) ||
-                        t.mediaOriginalName?.toLowerCase().includes(search));
-
-                const matchStatus = !statuses.length || (t.tracklistStatus && statuses.includes(t.tracklistStatus));
-                const matchMediaType = !mediaTypes.length || (t.mediaType && mediaTypes.includes(t.mediaType));
-                const matchRating = !ratings.length ||
-                    (t.tracklistRating !== null && (ratings.includes('rated') || ratings.includes(String(t.tracklistRating)))) ||
-                    (ratings.includes('unrated') && t.tracklistRating === null);
-
-                return matchSearch && matchStatus && matchMediaType && matchRating;
-            });
-        }
-
-        // 2. Sortieren
+        const list = this.tracklists().filter(matchesTracklist(this.criteria()));
         const sortBy = this.criteria().sortBy;
         const sortOrder = this.criteria().sortOrder === 'asc' ? 1 : -1;
 
@@ -74,13 +50,16 @@ export class TracklistTagDetailTracklistsTabComponent {
             if (sortBy === 'episodeCount') {
                 return row.mediaType === MediaType.MOVIE ? 1 : totalEpisodes(row) ?? 0;
             }
+            if (sortBy === 'tagCount') return row.tags?.length ?? 0;
+            if (sortBy === 'watchedEpisodes') return row.watchedEpisodes ?? 0;
+            if (sortBy === 'updatedAt') return row.updatedAt ?? row.createdAt;
             return row[sortBy];
         };
 
-        list = [...list].sort((a, b) => {
+        return list.sort((a, b) => {
             const valA = value(a);
             const valB = value(b);
-            if (valA === valB) return 0;
+            if (valA === valB) return a.id - b.id;
             if (valA === null || valA === undefined || valA === '') return 1; // Leere/Null Werte immer ans Ende packen
             if (valB === null || valB === undefined || valB === '') return -1;
 
@@ -90,8 +69,6 @@ export class TracklistTagDetailTracklistsTabComponent {
 
             return (valA < valB ? -1 : 1) * sortOrder;
         });
-
-        return list;
     });
 
     private readonly batchSize = 24;
@@ -101,5 +78,4 @@ export class TracklistTagDetailTracklistsTabComponent {
     showMore(): void {
         this.limit.update(limit => limit + this.batchSize);
     }
-
 }

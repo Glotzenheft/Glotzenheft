@@ -1,0 +1,80 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+<p-dialog ariaLabelledBy="tracklist-filter-title" styleClass="glass-dialog tracklist-filter-dialog"
+    appendTo="body" [visible]="true" [modal]="true" [draggable]="false" [resizable]="false"
+    [style]="size" [breakpoints]="breakpoints" [closable]="false"
+    [pt]="{headerActions: {style: {display: 'none'}}}"
+    [contentStyle]="{overflow: 'auto', minHeight: '0', paddingBottom: '.5rem'}">
+    <ng-template #header>
+        <span class="p-dialog-title" id="tracklist-filter-title">Tracklisten filtern</span>
+        <div class="action-tile header-actions" role="group" aria-label="Dialogaktionen">
+            <button type="button" class="help-button" aria-label="Filterhilfe öffnen"
+                    aria-haspopup="dialog" (click)="helpVisible.set(true)">?</button>
+            <button type="button" aria-label="Filter schließen" (click)="cancel.emit()">
+                <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
+        </div>
+    </ng-template>
+    @for (group of groups; track group.title) {
+        <section [attr.aria-label]="group.title">
+            <h3>{{ group.title }}</h3>
+            <div class="options" [class.rating]="group.key === 'rating'">
+                @for (option of group.options; track option.value) {
+                    @let mode = draft().get(option.value);
+                    <button class="option action-tile" type="button" [attr.data-value]="option.value"
+                        [attr.data-mode]="mode ?? 'neutral'" (click)="cycle(option.value)"
+                        [attr.aria-label]="option.label + ', ' + (mode === 'include' ? 'eingeschlossen' : mode === 'exclude' ? 'ausgeschlossen' : 'neutral')">
+                        <i class="pi" aria-hidden="true" [class.pi-check-circle]="mode === 'include'"
+                            [class.pi-minus-circle]="mode === 'exclude'" [class.pi-circle]="!mode"></i>
+                        {{ option.label }}
+                    </button>
+                }
+            </div>
+        </section>
+    }
+    <footer class="glass-form-footer filter-footer">
+        <div class="filter-actions">
+            <button type="button" class="action-tile" [disabled]="!draft().size" (click)="reset()">Zurücksetzen</button>
+            <div class="filter-counts" role="status" aria-atomic="true">
+                <span title="Eingeschlossen"><i class="pi pi-check-circle" aria-hidden="true"></i>
+                    {{ included() }} <span>eingeschlossen</span></span>
+                <span title="Ausgeschlossen"><i class="pi pi-minus-circle" aria-hidden="true"></i>
+                    {{ excluded() }} <span>ausgeschlossen</span></span>
+            </div>
+            <button type="button" class="action-tile apply" (click)="apply.emit(draft())">Anwenden</button>
+        </div>
+    </footer>
+</p-dialog>
+
+@if (helpVisible()) {
+    <p-dialog header="So funktionieren die Filter" styleClass="glass-dialog filter-help" appendTo="body"
+        [visible]="true" (visibleChange)="helpVisible.set($event)" [closeOnEscape]="false" [modal]="true" [draggable]="false" [resizable]="false"
+        [style]="{width: 'min(30rem, 96vw)'}" closeAriaLabel="Filterhilfe schließen">
+        <div class="guide">
+            <p>Jedes Antippen wechselt den Zustand.</p>
+            <div class="legend">
+                <span><i class="pi pi-check-circle"></i> 1× Einschließen</span>
+                <span><i class="pi pi-minus-circle"></i> 2× Ausschließen</span>
+                <span><i class="pi pi-circle"></i> 3× Neutral</span>
+            </div>
+        </div>
+        <p>Bei Status, Medientyp und Bewertung genügt pro Gruppe ein Treffer. Alle weiteren ausgewählten Merkmale müssen gemeinsam zutreffen.</p>
+        <p>Tippe zum Beispiel zweimal auf „Am glotzen“, um laufende Tracklisten auszuschließen.</p>
+        <p>„Zurücksetzen“ leert die Auswahl. Erst „Anwenden“ aktualisiert die Treffer. Schließt du den Filterdialog vorher, bleibt die bisherige Auswahl erhalten.</p>
+    </p-dialog>
+}

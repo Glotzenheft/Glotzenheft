@@ -23,9 +23,17 @@ import { accountStorageKey, TRACKLIST_OVERVIEW_PREFIX } from '../../../../core/c
 import { MediaType } from '../../media/models/enums/media-type.enum';
 import { TracklistStatusEnum } from '../tracklist/models/enums/tracklist-status.enum';
 import { TracklistQuery } from '../tracklist/models/request/tracklist-overview-request.dto';
+import { featureValues, filterValues, scores } from './tracklist-filters';
 
 export const sortOptions: { label: string; value: TracklistQuery['sortBy'] }[] = [
-    { label: 'Name', value: 'tracklistName' },
+    { label: 'Tracklistenname', value: 'tracklistName' },
+    { label: 'Medientitel', value: 'mediaName' },
+    { label: 'Originaltitel', value: 'mediaOriginalName' },
+    { label: 'Erstellt am', value: 'createdAt' },
+    { label: 'Zuletzt geändert', value: 'updatedAt' },
+    { label: 'Anzahl Tags', value: 'tagCount' },
+    { label: 'Gesehene Episoden', value: 'watchedEpisodes' },
+    { label: 'Laufzeit', value: 'mediaRunTime' },
     { label: 'Erscheinungsdatum', value: 'releaseDate' },
     { label: 'Anzahl Episoden', value: 'episodeCount' },
     { label: 'Bewertung', value: 'tracklistRating' },
@@ -33,20 +41,23 @@ export const sortOptions: { label: string; value: TracklistQuery['sortBy'] }[] =
     { label: 'Enddatum', value: 'tracklistFinishDateTime' },
 ];
 
-export const scores = Array.from({ length: 10 }, (_, index) => String(10 - index));
-
 function selected<T extends string>(value: string | null, options: T[]): T[] {
-    return value?.split(',').filter((item): item is T => options.includes(item as T)) ?? [];
+    return [...new Set(value?.split(',').filter((item): item is T => options.includes(item as T)))];
 }
 
 function readQuery(params: Pick<ParamMap, 'get'>): TracklistQuery {
+    const exclude = selected(params.get('exclude'), filterValues);
+    const included = <T extends string>(key: string, values: T[]) =>
+        selected(params.get(key), values).filter((value) => !exclude.includes(value));
     return {
         search: params.get('search')?.slice(0, 255) ?? '',
         sortBy: sortOptions.find((option) => option.value === params.get('sortBy'))?.value ?? 'tracklistName',
         sortOrder: params.get('sortOrder') === 'desc' ? 'desc' : 'asc',
-        status: selected(params.get('status'), Object.values(TracklistStatusEnum)),
-        mediaType: selected(params.get('mediaType'), Object.values(MediaType)),
-        rating: selected(params.get('rating'), ['rated', 'unrated', ...scores]),
+        status: included('status', Object.values(TracklistStatusEnum)),
+        mediaType: included('mediaType', Object.values(MediaType)),
+        features: included('features', featureValues),
+        exclude,
+        rating: included('rating', ['rated', 'unrated', ...scores]),
     };
 }
 
@@ -59,6 +70,8 @@ function preferences(query: TracklistQuery): Record<string, string> {
     if (query.status.length) params['status'] = query.status.join(',');
     if (query.mediaType.length) params['mediaType'] = query.mediaType.join(',');
     if (query.rating.length) params['rating'] = query.rating.join(',');
+    if (query.features.length) params['features'] = query.features.join(',');
+    if (query.exclude.length) params['exclude'] = query.exclude.join(',');
     if (query.sortBy !== 'tracklistName') params['sortBy'] = query.sortBy;
     if (query.sortOrder === 'desc') params['sortOrder'] = 'desc';
     return params;
@@ -66,7 +79,7 @@ function preferences(query: TracklistQuery): Record<string, string> {
 
 // Restore before the first API call. Query-only changes (including reset) stay on the active route.
 export const restoreTracklistPreferences: CanActivateFn = (route, state) => {
-    const fields = ['search', 'status', 'mediaType', 'rating', 'sortBy', 'sortOrder'];
+    const fields = ['search', 'status', 'mediaType', 'rating', 'features', 'exclude', 'sortBy', 'sortOrder'];
     if (fields.some((field) => route.queryParamMap.has(field))) return true;
     const key = accountStorageKey(TRACKLIST_OVERVIEW_PREFIX);
     if (!key) return true;

@@ -40,9 +40,10 @@ export class TracklistService {
     private readonly baseUrl = '/api/tracklists';
 
     getOverview(query: TracklistQuery, page: number): Observable<TracklistOverviewPage> {
-        const {status, mediaType, rating, ...criteria} = query;
+        const {status, mediaType, rating, features, exclude, ...criteria} = query;
         const params = new HttpParams({fromObject: {
             ...criteria, page, 'status[]': status, 'mediaType[]': mediaType, 'rating[]': rating,
+            'features[]': features, 'exclude[]': exclude,
         }});
         return this.http.get<TracklistOverviewPage>(`${this.baseUrl}/overview`, {params});
     }
