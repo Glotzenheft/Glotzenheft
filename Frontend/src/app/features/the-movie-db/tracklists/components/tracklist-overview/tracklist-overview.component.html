@@ -1,0 +1,43 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+<h1>Tracklisten</h1>
+@if (editFailed()) {
+    <p role="alert">Die Trackliste konnte nicht zum Bearbeiten geladen werden.</p>
+}
+<app-tracklist-grid [criteria]="criteria()" [total]="results().total" [filtered]="results().filtered"
+    [visible]="results().items.length" [loading]="loading()" [failed]="failed()" (showMore)="showMore()">
+    @for (row of results().items; track row.id) {
+        <app-tracklist-card [tracklist]="row" [disabled]="editing()"
+            (edit)="edit(row.id)" (updated)="updateTags($event)" />
+    }
+    @if (!loading() && !failed() && !results().total) {
+        <div class="empty-state glass-card" role="status">
+            <i class="pi pi-list" aria-hidden="true"></i>
+            <h2>Noch keine Tracklisten</h2>
+            <p>Lege auf der Detailseite eines Films oder einer Serie deine erste Trackliste an.</p>
+        </div>
+    }
+</app-tracklist-grid>
+@if (loading()) {
+    <div class="feedback" role="status"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Tracklisten werden geladen …</div>
+} @else if (failed()) {
+    <div class="feedback" role="alert">
+        <p>Die Tracklisten konnten nicht geladen werden.</p>
+        <p-button label="Erneut versuchen" (onClick)="showMore()" />
+    </div>
+}
