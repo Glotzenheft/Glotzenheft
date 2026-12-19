@@ -60,33 +60,54 @@ Die genauen Versionen stehen in package.json und composer.json.
 - Erkläre zum Abschluss kurz, was geändert und geprüft wurde.
 - Weise auf verbleibende Fehler oder offene Punkte hin.
 
-## Arbeitsbranch anlegen und Änderungen committen
+## Arbeitsbranch anlegen und erste Änderungen committen
 
-Führe den folgenden Ablauf aus, wenn der Nutzer einen dieser Befehle erteilt.
+Diese Startbefehle gelten auf `main` oder `master`.
 
 - „Starte die Klonkriege“
 - „Starte die Avengers-Initiative“
 - „Öffne das Multiversum“
 
+1. Prüfe den aktuellen Branch, den Working Tree, den Staging-Bereich
+   und die relevante Commit-Historie.
+2. Falls bereits ein Arbeitsbranch aktiv ist, beende den Ablauf ohne
+   Änderungen und verweise auf die Befehle für Zwischencommits.
+   Falls kein Branch aktiv ist, melde das und beende den Ablauf.
+3. Ordne die offenen Änderungen gemäß Schritt 1 des gemeinsamen Commit-Ablaufs zu.
+4. Erstelle von `main` oder `master` am aktuellen `HEAD` einen neuen Branch
+   und wechsle darauf. Wähle einen kurzen englischen Namen in kebab-case
+   mit einem Präfix wie `feat/`, `fix/`, `refactor/` oder `docs/`.
+5. Führe die Schritte 2 bis 4 des gemeinsamen Commit-Ablaufs aus.
+
+## Weitere Änderungen auf dem Arbeitsbranch committen
+
+Diese Befehle für Zwischencommits gelten auf einem bestehenden Arbeitsbranch.
+
+- „Löse die Inkursion aus“
+- „Stabilisiere die Zeitlinie“
+- „Entsende die Verstärkung“
+
+1. Prüfe den aktuellen Branch, den Working Tree, den Staging-Bereich
+   und die relevante Commit-Historie.
+2. Falls `main` oder `master` aktiv ist, beende den Ablauf ohne Änderungen
+   und verweise auf die Startbefehle. Falls kein Branch aktiv ist, melde
+   das und beende den Ablauf.
+3. Bleibe auf dem aktuellen Arbeitsbranch. Erstelle keinen neuen Branch
+   und führe alle Schritte des gemeinsamen Commit-Ablaufs aus.
+
+## Gemeinsamer Commit-Ablauf
+
 ### 1. Änderungen zuordnen
-- Prüfe den aktuellen Branch, den Working Tree, den Staging-Bereich
-  und die relevante Commit-Historie.
 - Berücksichtige ausschließlich offene Änderungen aus dem aktuellen Chat.
   Kläre bei Bedarf gezielt, welche Änderungen dazugehören.
 - Falls keine Änderungen aus diesem Chat offen sind, melde das und
   beende den Ablauf ohne neuen Branch oder Commit.
 
-### 2. Arbeitsbranch wählen
-- Erstelle auf `main` oder `master` vom aktuellen `HEAD` aus einen
-  neuen Branch und wechsle darauf. Wähle einen kurzen englischen Namen
-  in kebab-case mit einem Präfix wie `feat/`, `fix/`, `refactor/` oder `docs/`.
-- Verwende einen bereits aktiven Arbeitsbranch weiter.
-
-### 3. Änderungen validieren
+### 2. Änderungen validieren
 - Führe die passenden Tests und Builds gemäß dem Abschnitt „Validierung“
   aus. Berichte über Fehler und nicht ausführbare Prüfungen.
 
-### 4. Lokale Commits erstellen
+### 3. Lokale Commits erstellen
 - Teile die Änderungen bei Bedarf in logisch zusammengehörige Commits auf.
   Verwende englische Commit Messages im Conventional-Commit-Format
   `<type>(<optional-scope>): <description>`.
@@ -96,7 +117,7 @@ Führe den folgenden Ablauf aus, wenn der Nutzer einen dieser Befehle erteilt.
 - Erstelle die Commits lokal. Pushe nur auf ausdrücklichen zusätzlichen
   Auftrag und öffne einen PR ebenfalls nur auf ausdrücklichen Auftrag.
 
-### 5. Ergebnis prüfen und melden
+### 4. Ergebnis prüfen und melden
 - Prüfe die erstellten Commits und den abschließenden Git-Status.
 - Nenne den aktiven Branch, die Commit-Hashes und Commit Messages,
   die Prüfergebnisse und die verbleibenden Änderungen.
