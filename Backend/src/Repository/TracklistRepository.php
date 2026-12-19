@@ -25,6 +25,7 @@ use App\Entity\User;
 use App\Model\Request\Tracklist\TracklistOverviewRequestDto;
 use App\Enum\MediaType;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use SortDirection;
@@ -45,8 +46,15 @@ class TracklistRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder('t')
             ->where('t.user = :user')->setParameter('user', $user);
 
-        if ($query->search !== '' || $query->mediaType || in_array($query->sortBy, ['releaseDate', 'episodeCount'], true)) {
+        $features = array_unique([...$query->features, ...array_intersect($query->exclude, $query::FEATURES)]);
+        $usesSeason = array_intersect($features, ['watched', 'customSeason', 'customPart', 'episodeRange', 'poster', 'releaseDate']);
+        $usesMedia = $query->search !== '' || $query->mediaType || array_intersect($query->exclude, $query::TYPES)
+            || array_intersect($features, ['poster', 'releaseDate', 'runtime', 'adult']);
+        if ($usesMedia || in_array($query->sortBy, ['releaseDate', 'episodeCount', 'mediaName', 'mediaOriginalName', 'mediaRunTime'], true)) {
             $qb->join('t.media', 'm');
+        }
+        if ($usesSeason || in_array($query->sortBy, ['releaseDate', 'episodeCount', 'watchedEpisodes'], true)) {
+            $qb->leftJoin('t.tracklistSeason', 'ts')->leftJoin('ts.season', 's');
         }
 
         if ($query->search !== '') {
@@ -60,22 +68,21 @@ class TracklistRepository extends ServiceEntityRepository
         if ($query->mediaType) {
             $qb->andWhere('m.type IN (:types)')->setParameter('types', $query->mediaType);
         }
-        if ($query->rating) {
-            $ratings = $qb->expr()->orX();
-            if (in_array('unrated', $query->rating, true)) {
-                $ratings->add('t.rating IS NULL');
-            }
-            if (in_array('rated', $query->rating, true)) {
-                $ratings->add('t.rating IS NOT NULL');
-            } elseif ($scores = array_diff($query->rating, ['unrated'])) {
-                $ratings->add('t.rating IN (:scores)');
-                $qb->setParameter('scores', array_values($scores));
-            }
-            $qb->andWhere($ratings);
+        if ($statuses = array_intersect($query->exclude, $query::STATUSES)) {
+            $qb->andWhere('t.status NOT IN (:excludedStatuses)')->setParameter('excludedStatuses', array_values($statuses));
+        }
+        if ($types = array_intersect($query->exclude, $query::TYPES)) {
+            $qb->andWhere('m.type NOT IN (:excludedTypes)')->setParameter('excludedTypes', array_values($types));
+        }
+        $this->filterRatings($qb, $query->rating, false);
+        $this->filterRatings($qb, array_intersect($query->exclude, $query::RATINGS), true);
+        foreach ($features as $feature) {
+            $condition = $this->featureCondition($feature);
+            $qb->andWhere(in_array($feature, $query->exclude, true) ? "NOT ($condition)" : "($condition)");
         }
 
         $filtered = (int) (clone $qb)->select('COUNT(t.id)')->getQuery()->getSingleScalarResult();
-        $total = $query->search !== '' || $query->status || $query->mediaType || $query->rating
+        $total = $query->search !== '' || $query->status || $query->mediaType || $query->rating || $query->features || $query->exclude
             ? $this->count(['user' => $user]) : $filtered;
         $result = ['items' => [], 'total' => $total, 'filtered' => $filtered];
         if ($query->page > ceil($filtered / $query::PAGE_SIZE)) {
@@ -87,6 +94,13 @@ class TracklistRepository extends ServiceEntityRepository
             'episodeCount' => "CASE WHEN m.type = 'movie' THEN 1
                 WHEN ts.startEpisodeNumber IS NOT NULL AND ts.endEpisodeNumber IS NOT NULL
                 THEN ts.endEpisodeNumber - ts.startEpisodeNumber + 1 ELSE COALESCE(s.episodeCount, 0) END",
+            'mediaName' => 'm.name',
+            'mediaOriginalName' => 'm.originalName',
+            'mediaRunTime' => 'm.runtime',
+            'createdAt' => 't.createdAt',
+            'updatedAt' => 'COALESCE(t.updatedAt, t.createdAt)',
+            'tagCount' => 'SIZE(t.tracklistTags)',
+            'watchedEpisodes' => 'SIZE(ts.tracklistEpisodes)',
             'tracklistRating' => 't.rating',
             'tracklistStartDateTime' => 't.startDate',
             'tracklistFinishDateTime' => 't.finishDate',
@@ -94,10 +108,7 @@ class TracklistRepository extends ServiceEntityRepository
         };
         // Apply the limit before joining the to-many tags so a page contains complete cards.
         $qb->select('t.id')->addSelect("$sort AS HIDDEN sortValue");
-        if (in_array($query->sortBy, ['releaseDate', 'episodeCount'], true)) {
-            $qb->leftJoin('t.tracklistSeason', 'ts')->leftJoin('ts.season', 's');
-        }
-        if (!in_array($query->sortBy, ['tracklistName', 'episodeCount'], true)) {
+        if (in_array($query->sortBy, ['releaseDate', 'tracklistRating', 'tracklistStartDateTime', 'tracklistFinishDateTime', 'mediaRunTime'], true)) {
             $qb->addSelect("CASE WHEN $sort IS NULL THEN 1 ELSE 0 END AS HIDDEN missing")
                 ->orderBy('missing', SortDirection::Ascending);
         }
@@ -123,6 +134,53 @@ class TracklistRepository extends ServiceEntityRepository
         }
 
         return $result;
+    }
+
+    /** @param array<int, string> $values */
+    private function filterRatings(QueryBuilder $qb, array $values, bool $exclude): void
+    {
+        if (!$values) {
+            return;
+        }
+
+        $ratings = $qb->expr()->orX();
+        if (in_array('unrated', $values, true)) {
+            $ratings->add('t.rating IS NULL');
+        }
+        if (in_array('rated', $values, true)) {
+            $ratings->add('t.rating IS NOT NULL');
+        } elseif ($scores = array_diff($values, ['unrated'])) {
+            // Negating an exact score must keep unrated rows (SQL NULL).
+            $key = $exclude ? 'excludedScores' : 'scores';
+            $ratings->add("(t.rating IS NOT NULL AND t.rating IN (:$key))");
+            $qb->setParameter($key, array_values($scores));
+        }
+        $qb->andWhere($exclude ? "NOT ($ratings)" : $ratings);
+    }
+
+    private function featureCondition(string $feature): string
+    {
+        $present = static fn(string $column) => "$column IS NOT NULL AND TRIM($column) <> ''";
+        return match ($feature) {
+            'language' => $present('t.language') . " AND t.language <> '-'",
+            'subtitle' => $present('t.subtitle') . " AND t.subtitle <> '-'",
+            'rewatching' => 't.isRewatching = true',
+            'tags' => 'SIZE(t.tracklistTags) > 0',
+            'multipleTags' => 'SIZE(t.tracklistTags) > 1',
+            'comment' => $present('t.comment'),
+            'customPoster' => $present('t.customPosterPath'),
+            'customAirDate' => 't.customAirDate IS NOT NULL',
+            'startDate' => 't.startDate IS NOT NULL',
+            'finishDate' => 't.finishDate IS NOT NULL',
+            'watched' => 'SIZE(ts.tracklistEpisodes) > 0',
+            'customSeason' => 'ts.customSeasonNumber IS NOT NULL',
+            'customPart' => 'ts.customPartNumber IS NOT NULL',
+            'episodeRange' => 'ts.startEpisodeNumber IS NOT NULL AND ts.endEpisodeNumber IS NOT NULL',
+            'poster' => implode(' OR ', array_map($present, ['t.customPosterPath', 's.posterPath', 'm.posterPath'])),
+            'releaseDate' => 'COALESCE(t.customAirDate, s.airDate, m.firstAirDate) IS NOT NULL',
+            'adult' => 'm.adult = true',
+            'runtime' => 'm.runtime IS NOT NULL AND m.runtime > 0',
+        };
     }
 
     /**

@@ -55,6 +55,9 @@ final class TracklistOverviewTest extends KernelTestCase
             $other = $this->newUser();
             $media = (new Media())->setType(MediaType::Movie)->setTmdbID(random_int(1000000000, 2000000000))
                 ->setName('Test')->setOriginalName('100% Film')->setDescription('');
+            $adult = (new Media())->setType(MediaType::Movie)->setTmdbID($media->getTmdbID() + 1)
+                ->setName('Adult')->setOriginalName('100% Film')->setDescription('')->setAdult(true);
+            $em->persist($adult);
             $em->persist($user);
             $em->persist($other);
             $em->persist($media);
@@ -62,7 +65,9 @@ final class TracklistOverviewTest extends KernelTestCase
                 $row = (new Tracklist())->setUser($i === 0 ? $other : $user)->setMedia($media)
                     ->setTracklistName('Same')->setStatus(TracklistStatus::PLAN_TO_WATCH)->setIsRewatching(false);
                 if ($i === 1) {
-                    $row->setRating(9);
+                    $row->setMedia($adult)->setRating(9)->setLanguage('de')->setSubtitle('en')->setIsRewatching(true)
+                        ->setComment('Test')->setCustomPosterPath('/test.jpg')->setCustomAirDate(new DateTimeImmutable('2020-02-01'))
+                        ->setStartDate(new DateTimeImmutable('2020-02-02'))->setFinishDate(new DateTimeImmutable('2020-02-03'));
                     foreach (['one', 'two'] as $name) {
                         $tag = (new TracklistTag())->setUser($user)->setTracklistTagType(TracklistTagType::OTHER)
                             ->setTagName($name)->setSlug($name)->setIsSpoiler(false)->setIsAdult(false);
@@ -98,6 +103,34 @@ final class TracklistOverviewTest extends KernelTestCase
                 ));
                 self::assertSame(9, $page['items'][0]->tracklistRating);
             }
+            $adultPage = $service->getOverview($user, new TracklistOverviewRequestDto(features: ['adult']));
+            self::assertSame(1, $adultPage['filtered']);
+            self::assertTrue($adultPage['items'][0]->mediaAdult);
+            $regular = $service->getOverview($user, new TracklistOverviewRequestDto(exclude: ['adult']));
+            self::assertSame(24, $regular['filtered']);
+            self::assertFalse($regular['items'][0]->mediaAdult);
+            $present = ['adult', 'language', 'subtitle', 'rewatching', 'tags', 'multipleTags', 'comment', 'customPoster',
+                'customAirDate', 'startDate', 'finishDate', 'poster', 'releaseDate'];
+            $absent = array_values(array_diff(TracklistOverviewRequestDto::FEATURES, $present));
+            $withDetails = $service->getOverview($user, new TracklistOverviewRequestDto(
+                features: $present, exclude: [...$absent, 'unrated', 'watching', 'tv']
+            ));
+            self::assertSame(1, $withDetails['filtered']);
+            self::assertTrue($withDetails['items'][0]->hasComment);
+            self::assertSame(24, $service->getOverview($user, new TracklistOverviewRequestDto(
+                exclude: [...$present, '9']
+            ))['filtered']);
+            self::assertSame(24, $service->getOverview($user, new TracklistOverviewRequestDto(exclude: ['9']))['filtered']);
+            self::assertSame(0, $service->getOverview($user, new TracklistOverviewRequestDto(exclude: ['movie']))['filtered']);
+            self::assertSame(0, $service->getOverview($user, new TracklistOverviewRequestDto(exclude: ['plan to watch']))['filtered']);
+            foreach (['tagCount', 'watchedEpisodes', 'mediaName', 'mediaOriginalName', 'createdAt', 'updatedAt', 'mediaRunTime'] as $sort) {
+                $sorted = $service->getOverview($user, new TracklistOverviewRequestDto(sortBy: $sort, sortOrder: 'desc'));
+                self::assertCount(24, $sorted['items']);
+                if ($sort === 'tagCount') {
+                    self::assertCount(2, $sorted['items'][0]->tags);
+                }
+            }
+
             $kernel = self::getContainer()->get('http_kernel');
             $login = $kernel->handle(Request::create('/api/login', 'POST', content: json_encode([
                 'username' => $user->getUsername(), 'password' => 'test-password',
@@ -112,6 +145,10 @@ final class TracklistOverviewTest extends KernelTestCase
             $body = json_decode($response->getContent(), true, flags: JSON_THROW_ON_ERROR);
             self::assertSame(1, $body['filtered']);
             self::assertCount(2, $body['items'][0]['tags']);
+            $response = $get('features[]=language&features[]=subtitle&exclude[]=watching&exclude[]=unrated&sortBy=tagCount');
+            self::assertSame(200, $response->getStatusCode());
+            self::assertSame(1, json_decode($response->getContent(), true, flags: JSON_THROW_ON_ERROR)['filtered']);
+            self::assertSame(422, $get('exclude[]=unknown')->getStatusCode());
             self::assertSame(422, $get('page=0&sortBy=unknown')->getStatusCode());
         } finally {
             $em->rollback();
@@ -150,6 +187,11 @@ final class TracklistOverviewTest extends KernelTestCase
             );
             self::assertSame(['Part', 'Full'], array_column($page['items'], 'tracklistName'));
             self::assertSame([1, 0], array_column($page['items'], 'watchedEpisodes'));
+            $service = self::getContainer()->get(TracklistService::class);
+            $byProgress = $service->getOverview($user, new TracklistOverviewRequestDto(sortBy: 'watchedEpisodes', sortOrder: 'desc'));
+            self::assertSame(['Part', 'Full'], array_column($byProgress['items'], 'tracklistName'));
+            $unseen = $service->getOverview($user, new TracklistOverviewRequestDto(exclude: ['watched', 'episodeRange']));
+            self::assertSame(['Full'], array_column($unseen['items'], 'tracklistName'));
         } finally {
             $em->rollback();
         }
