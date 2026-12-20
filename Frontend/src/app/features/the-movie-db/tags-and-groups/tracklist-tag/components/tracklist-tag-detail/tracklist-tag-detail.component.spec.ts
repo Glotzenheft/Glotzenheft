@@ -418,12 +418,14 @@ describe('Tag detail card actions', () => {
     const close = header.querySelector<HTMLButtonElement>('[aria-label="Filter schließen"]')!;
     expect(help.getBoundingClientRect().right).toBeLessThanOrEqual(close.getBoundingClientRect().left);
     expect(help.offsetTop).toBe(close.offsetTop);
+    expect(help.querySelector('.pi-info-circle')).toBeTruthy();
     for (const [active, inactive] of [[help, close], [close, help]]) {
       await userEvent.hover(active);
       expect(getComputedStyle(active).backgroundColor).not.toBe(getComputedStyle(inactive).backgroundColor);
     }
     for (const tile of [header, option('watching'), ...actions]) {
-      expect(getComputedStyle(tile).backgroundImage).toBe(getComputedStyle(search).backgroundImage);
+      expect(getComputedStyle(tile).backgroundImage).toBe(getComputedStyle(header).backgroundImage);
+      expect(getComputedStyle(tile).boxShadow).toBe(getComputedStyle(search).boxShadow);
     }
     const applyStyle = getComputedStyle(actions[1]);
     expect(applyStyle.fontWeight).toBe('700');

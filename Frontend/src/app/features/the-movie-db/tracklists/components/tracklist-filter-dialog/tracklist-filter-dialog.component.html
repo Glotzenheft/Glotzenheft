@@ -24,7 +24,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         <span class="p-dialog-title" id="tracklist-filter-title">Tracklisten filtern</span>
         <div class="action-tile header-actions" role="group" aria-label="Dialogaktionen">
             <button type="button" class="help-button" aria-label="Filterhilfe öffnen"
-                    aria-haspopup="dialog" (click)="helpVisible.set(true)">?</button>
+                    aria-haspopup="dialog" (click)="helpVisible.set(true)">
+                <i class="pi pi-info-circle" aria-hidden="true"></i>
+            </button>
             <button type="button" aria-label="Filter schließen" (click)="cancel.emit()">
                 <i class="pi pi-times" aria-hidden="true"></i>
             </button>
