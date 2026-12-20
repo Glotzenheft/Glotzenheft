@@ -18,7 +18,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { ConfirmationService } from '@openng/optimus-ui/api';
+import { Confirmation, ConfirmationService } from '@openng/optimus-ui/api';
+import { Tooltip } from '@openng/optimus-ui/tooltip';
 import { Button } from '@openng/optimus-ui/button';
 import { ConfirmDialog } from '@openng/optimus-ui/confirmdialog';
 import { DatePicker } from '@openng/optimus-ui/datepicker';
@@ -56,7 +57,7 @@ interface EpisodeDraft {
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-tracklist-season-episodes-dialog',
-    imports: [Button, ConfirmDialog, DatePicker, FormsModule, PickList, ReactiveFormsModule, SelectButton],
+    imports: [Button, ConfirmDialog, DatePicker, FormsModule, PickList, ReactiveFormsModule, SelectButton, Tooltip],
     providers: [ConfirmationService],
     templateUrl: './tracklist-season-episodes-dialog.component.html',
     styleUrl: './tracklist-season-episodes-dialog.component.css',
@@ -83,6 +84,7 @@ export class TracklistSeasonEpisodesDialogComponent {
     rows = this.makeDrafts();
     visible = new Set(this.initialIds);
     picking = false;
+    showActions = false;
     source: MediaSeasonEpisodeDetailResponseDto[] = [];
     target: MediaSeasonEpisodeDetailResponseDto[] = [];
     pending = false;
@@ -208,6 +210,7 @@ export class TracklistSeasonEpisodesDialogComponent {
     pick(ids = this.visible): void {
         this.source = this.episodes.filter((e) => !ids.has(e.id));
         this.target = this.episodes.filter((e) => ids.has(e.id));
+        this.showActions = false;
         this.picking = true;
     }
 
@@ -237,6 +240,10 @@ export class TracklistSeasonEpisodesDialogComponent {
                 this.rows.forEach((row) => this.updateDateControl(row));
                 this.visible = new Set(this.initialIds);
                 this.error = '';
+            },
+            {
+                rejectButtonStyleClass: 'glass-button',
+                acceptButtonStyleClass: 'glass-button glass-reset',
             },
         );
     }
@@ -333,7 +340,13 @@ export class TracklistSeasonEpisodesDialogComponent {
         this.rows.forEach((row) => this.updateDateControl(row));
     }
 
-    private confirm(header: string, message: string, acceptLabel: string, accept: () => void): void {
+    private confirm(
+        header: string,
+        message: string,
+        acceptLabel: string,
+        accept: () => void,
+        buttonStyles: Pick<Confirmation, 'acceptButtonStyleClass' | 'rejectButtonStyleClass'> = {},
+    ): void {
         this.confirmations.confirm({
             key: 'season-episode-editor',
             header,
@@ -342,6 +355,7 @@ export class TracklistSeasonEpisodesDialogComponent {
             accept,
             rejectLabel: 'Zurück',
             defaultFocus: 'reject',
+            ...buttonStyles,
         });
     }
 }

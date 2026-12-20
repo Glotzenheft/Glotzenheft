@@ -15,10 +15,18 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 -->
 
-<p-button icon="pi pi-list" severity="secondary" [outlined]="true"
-    [label]="'Änderungen  +' + added().length + ' / −' + removed().length"
-    [ariaLabel]="'Änderungen anzeigen, hinzugefügt ' + added().length + ', entfernt ' + removed().length"
-    [disabled]="!added().length && !removed().length" (onClick)="visible.set(true)" />
+@let description = 'Änderungen anzeigen, hinzugefügt ' + added().length + ', entfernt ' + removed().length;
+@let counts = '+' + added().length + ' / −' + removed().length;
+@if (compact()) {
+    <button type="button" class="action-tile" [attr.aria-label]="description" title="Änderungen anzeigen"
+            [disabled]="!added().length && !removed().length" (click)="visible.set(true)">
+        <span class="changes-label">Änderungen</span> {{ counts }}
+    </button>
+} @else {
+    <p-button icon="pi pi-list" severity="secondary" [outlined]="true"
+        [label]="'Änderungen  ' + counts" [ariaLabel]="description"
+        [disabled]="!added().length && !removed().length" (onClick)="visible.set(true)" />
+}
 <p-dialog header="Änderungen vor dem Speichern" [(visible)]="visible" appendTo="body"
     styleClass="glass-dialog" [modal]="true" [draggable]="false" [resizable]="false"
     [style]="{ width: 'min(42rem, 94vw)', maxHeight: '90dvh' }">

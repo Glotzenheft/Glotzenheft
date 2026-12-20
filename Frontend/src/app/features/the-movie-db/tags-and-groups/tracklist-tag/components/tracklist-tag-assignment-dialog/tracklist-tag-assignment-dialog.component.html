@@ -15,65 +15,81 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 -->
 
-<div class="paste">
-    <p-button label="Tag-IDs einfügen" icon="pi pi-clipboard" [outlined]="true"
-        [disabled]="state() !== 'ready' || assignment.saving()" [loading]="pasting()" (onClick)="pasteIds()" />
+<header>
+    <h2 class="p-dialog-title" id="tag-editor-title">Tags verwalten</h2>
+    <div class="action-tile glass-header-actions">
+        <button type="button" aria-label="Tag-IDs einfügen" pTooltip="Tag-IDs einfügen" tooltipPosition="bottom" appendTo="body"
+                [disabled]="state() !== 'ready' || assignment.saving() || pasting()" (click)="pasteIds()">
+            <i [class]="pasting() ? 'pi pi-spin pi-spinner' : 'pi pi-clipboard'" aria-hidden="true"></i>
+        </button>
+        <button type="button" aria-label="Tags verwalten schließen" [disabled]="assignment.saving()" (click)="assignment.cancel()">
+            <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+    </div>
+</header>
+<div class="tag-content">
+    <div class="tools">
+        <p-multiselect [options]="categories" optionLabel="label" optionValue="value"
+            [ngModel]="selectedCategories" (ngModelChange)="filterCategories($event)"
+            appendTo="body" placeholder="Alle Kategorien" ariaLabel="Tag-Kategorien filtern"
+            [filter]="false" [showClear]="true" [maxSelectedLabels]="1" selectedItemsLabel="{0} Kategorien" />
+        <button type="button" class="action-tile sort-tags"
+                [attr.aria-label]="descending ? 'Aufsteigend sortieren' : 'Absteigend sortieren'"
+                (click)="toggleSort()">
+            <i class="pi" [class.pi-sort-alpha-down-alt]="descending" [class.pi-sort-alpha-down]="!descending" aria-hidden="true"></i>
+            {{ descending ? 'Z–A' : 'A–Z' }}
+        </button>
+    </div>
     @if (state() === 'error') {
-        <span role="alert">Tags konnten nicht geladen werden. Bitte öffne den Dialog erneut.</span>
-    } @else {
-        <span role="status">{{ notice() }}</span>
+        <p role="alert">Tags konnten nicht geladen werden. Bitte öffne den Dialog erneut.</p>
+    } @else if (notice()) {
+        <p role="status">{{ notice() }}</p>
     }
-</div>
-<p-picklist [source]="source()" [target]="target()" dataKey="id" filterBy="tagName,description,id"
-    (onMoveToTarget)="move($event.items, true)" (onMoveAllToTarget)="move($event.items, true)"
-    (onMoveToSource)="move($event.items, false)" (onMoveAllToSource)="move($event.items, false)"
-    [showSourceControls]="false" [showTargetControls]="false" [responsive]="true" breakpoint="760px"
-    scrollHeight="var(--tag-height)" [disabled]="pasting() || assignment.saving()"
-    (onSourceFilter)="prioritize('source', $event.query ?? '')" (onTargetFilter)="prioritize('target', $event.query ?? '')"
-    sourceFilterPlaceholder="Verfügbare Tags suchen" targetFilterPlaceholder="Verknüpfte Tags suchen"
-    rightButtonAriaLabel="Auswahl verknüpfen" leftButtonAriaLabel="Auswahl entfernen"
-    allRightButtonAriaLabel="Alle verknüpfen" allLeftButtonAriaLabel="Alle entfernen">
-    <ng-template #sourceHeader><strong>Verfügbar ({{ source().length }})</strong></ng-template>
-    <ng-template #targetHeader><strong>Verknüpft ({{ target().length }})</strong></ng-template>
-    <ng-template #emptymessagesource #emptyfiltermessagesource>
-        @if (state() === 'loading') {
-            <div class="tag-skeletons" role="status" aria-label="Tags werden geladen">
-                @for (width of ['65%', '85%', '50%', '75%', '60%']; track width) {
-                    <p-skeleton [width]="width" height="1.75rem" borderRadius="999px" />
-                }
+    <p-picklist [source]="source()" [target]="target()" dataKey="id" filterBy="tagName,description,id"
+        (onMoveToTarget)="move($event.items, true)" (onMoveAllToTarget)="move($event.items, true)"
+        (onMoveToSource)="move($event.items, false)" (onMoveAllToSource)="move($event.items, false)"
+        [showSourceControls]="false" [showTargetControls]="false" [responsive]="true" breakpoint="760px"
+        scrollHeight="var(--tag-height)" [disabled]="pasting() || assignment.saving()"
+        (onSourceFilter)="prioritize('source', $event.query ?? '')" (onTargetFilter)="prioritize('target', $event.query ?? '')"
+        sourceFilterPlaceholder="Verfügbare Tags suchen" targetFilterPlaceholder="Verknüpfte Tags suchen"
+        rightButtonAriaLabel="Auswahl verknüpfen" leftButtonAriaLabel="Auswahl entfernen"
+        allRightButtonAriaLabel="Alle verknüpfen" allLeftButtonAriaLabel="Alle entfernen">
+        <ng-template #sourceHeader><strong>Verfügbar ({{ source().length }})</strong></ng-template>
+        <ng-template #targetHeader><strong>Verknüpft ({{ target().length }})</strong></ng-template>
+        <ng-template #emptymessagesource #emptyfiltermessagesource>
+            @if (state() === 'loading') {
+                <div class="tag-skeletons" role="status" aria-label="Tags werden geladen">
+                    @for (width of ['65%', '85%', '50%', '75%', '60%']; track width) {
+                        <p-skeleton [width]="width" height="1.75rem" borderRadius="999px" />
+                    }
+                </div>
+            } @else if (state() === 'ready') {
+                Keine passenden Tags verfügbar.
+            }
+        </ng-template>
+        <ng-template #item let-tag>
+            <div class="entry">
+                <span class="name" [title]="tag.tagName">{{ tag.tagName }}</span>
+                <span class="type">{{ tag.tracklistTagType | tracklistTagTypeLabel }}</span>
+                <span class="count" [style.border-color]="tag.color"
+                    [title]="tag.tracklistCounter === 1 ? '1 verknüpfte Trackliste' : tag.tracklistCounter + ' verknüpfte Tracklisten'">
+                    {{ tag.tracklistCounter }}
+                    <span class="visually-hidden">{{ tag.tracklistCounter === 1 ? 'Trackliste' : 'Tracklisten' }}</span>
+                </span>
             </div>
-        } @else if (state() === 'ready') {
-            Keine passenden Tags verfügbar.
+        </ng-template>
+    </p-picklist>
+</div>
+<footer class="glass-form-footer tracklist-footer">
+    <div class="footer-row">
+        <button type="button" class="action-tile" [disabled]="assignment.saving()" (click)="assignment.cancel()">Abbrechen</button>
+        @if (state() === 'ready') {
+            <app-assignment-changes [compact]="true" [added]="added()" [removed]="removed()" />
         }
-    </ng-template>
-    <ng-template #item let-tag>
-        <div class="entry">
-            <span class="name" [title]="tag.tagName">{{ tag.tagName }}</span>
-            <span class="type">{{ tag.tracklistTagType | tracklistTagTypeLabel }}</span>
-            <span class="count" [style.border-color]="tag.color"
-                [title]="tag.tracklistCounter === 1 ? '1 verknüpfte Trackliste' : tag.tracklistCounter + ' verknüpfte Tracklisten'">
-                {{ tag.tracklistCounter }}
-                <span class="visually-hidden">{{ tag.tracklistCounter === 1 ? 'Trackliste' : 'Tracklisten' }}</span>
-            </span>
-        </div>
-    </ng-template>
-</p-picklist>
-<footer>
-    @if (state() === 'ready') {
-        <div class="tools">
-            <p-multiselect [options]="categories" optionLabel="label" optionValue="value"
-                [ngModel]="selectedCategories" (ngModelChange)="filterCategories($event)"
-                appendTo="body" placeholder="Alle Kategorien" ariaLabel="Tag-Kategorien filtern"
-                [filter]="false" [showClear]="true" [maxSelectedLabels]="1" selectedItemsLabel="{0} Kategorien" />
-            <p-button [label]="descending ? 'Z–A' : 'A–Z'"
-                [icon]="descending ? 'pi pi-sort-alpha-down-alt' : 'pi pi-sort-alpha-down'"
-                [ariaLabel]="descending ? 'Aufsteigend sortieren' : 'Absteigend sortieren'"
-                severity="secondary" [outlined]="true" (onClick)="toggleSort()" />
-        </div>
-        <app-assignment-changes [added]="added()" [removed]="removed()" />
-    }
-    <div class="actions">
-        <p-button label="Abbrechen" severity="secondary" [text]="true" [disabled]="assignment.saving()" (onClick)="assignment.cancel()" />
-        <p-button label="Speichern" [loading]="assignment.saving()" [disabled]="state() !== 'ready' || pasting() || (!assignment.partiallySaved && !added().length && !removed().length)" (onClick)="save()" />
+        <button type="button" class="action-tile footer-primary" (click)="save()"
+                [disabled]="state() !== 'ready' || assignment.saving() || pasting() || (!assignment.partiallySaved && !added().length && !removed().length)">
+            @if (assignment.saving()) { <i class="pi pi-spin pi-spinner" aria-hidden="true"></i> }
+            Speichern
+        </button>
     </div>
 </footer>

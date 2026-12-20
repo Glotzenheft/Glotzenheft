@@ -22,7 +22,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     [contentStyle]="{overflow: 'auto', minHeight: '0', paddingBottom: '.5rem'}">
     <ng-template #header>
         <span class="p-dialog-title" id="tracklist-filter-title">Tracklisten filtern</span>
-        <div class="action-tile header-actions" role="group" aria-label="Dialogaktionen">
+        <div class="action-tile glass-header-actions" role="group" aria-label="Dialogaktionen">
             <button type="button" class="help-button" aria-label="Filterhilfe öffnen"
                     aria-haspopup="dialog" (click)="helpVisible.set(true)">
                 <i class="pi pi-info-circle" aria-hidden="true"></i>
@@ -49,7 +49,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             </div>
         </section>
     }
-    <footer class="glass-form-footer filter-footer">
+    <footer class="glass-form-footer tracklist-footer filter-footer">
         <div class="filter-actions">
             <button type="button" class="action-tile" [disabled]="!draft().size" (click)="reset()">Zurücksetzen</button>
             <div class="filter-counts" role="status" aria-atomic="true">
@@ -58,7 +58,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 <span title="Ausgeschlossen"><i class="pi pi-minus-circle" aria-hidden="true"></i>
                     {{ excluded() }} <span>ausgeschlossen</span></span>
             </div>
-            <button type="button" class="action-tile apply" (click)="apply.emit(draft())">Anwenden</button>
+            <button type="button" class="action-tile footer-primary apply" (click)="apply.emit(draft())">Anwenden</button>
         </div>
     </footer>
 </p-dialog>

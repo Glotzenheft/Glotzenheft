@@ -51,6 +51,7 @@ import {
     TMDB_ORIGINAL_IMAGE_PATH,
 } from '../../../../../../shared/variables/tmdb-vars';
 import { TracklistTagFormDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-form-dialog/tracklist-tag-form-dialog.component';
+import { TAG_ASSIGNMENT_DIALOG_OPTIONS } from '../../models/constants/tracklist-dialog.constants';
 import { TracklistTagAssignmentDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-assignment-dialog/tracklist-tag-assignment-dialog.component';
 import { TracklistTagTableDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-table-dialog/tracklist-tag-table-dialog.component';
 import { TracklistTagLightResponseDto } from '../../../../tags-and-groups/tracklist-tag/models/response/tracklist-tag-light-response.dto';
@@ -342,14 +343,14 @@ export class TracklistCardComponent {
             data,
             header,
             modal: true,
-            closable: component !== TracklistTagAssignmentDialogComponent,
-            focusOnShow: component !== TracklistTagAssignmentDialogComponent,
-            closeOnEscape: component !== TracklistTagAssignmentDialogComponent,
+            closable: true,
+            closeOnEscape: true,
             dismissableMask: false,
             draggable: false,
             width: '60vw',
             style: { maxWidth: '64rem', maxHeight: 'calc(100dvh - 1rem)' },
             contentStyle: { overflow: 'auto' },
+            ...(component === TracklistTagAssignmentDialogComponent ? TAG_ASSIGNMENT_DIALOG_OPTIONS : {}),
             breakpoints: { '1200px': '75vw', '960px': '90vw', '640px': '96vw' },
         });
         if (!ref) return EMPTY;

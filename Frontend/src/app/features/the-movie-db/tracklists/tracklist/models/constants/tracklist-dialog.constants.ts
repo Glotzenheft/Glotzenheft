@@ -21,3 +21,13 @@ export const TRACKLIST_DIALOG_SIZE = {
     maxHeight: 'calc(100dvh - 1rem)',
 };
 export const TRACKLIST_DIALOG_BREAKPOINTS = { '1200px': '75vw', '960px': '90vw', '640px': '96vw' };
+
+export const TRACKLIST_EDITOR_CONTENT_STYLE = { overflow: 'auto', minWidth: '0', paddingBottom: '.5rem' };
+export const TAG_ASSIGNMENT_DIALOG_OPTIONS = {
+    showHeader: false,
+    ariaLabelledBy: 'tag-editor-title',
+    closable: false,
+    closeOnEscape: false,
+    focusOnShow: false,
+    contentStyle: TRACKLIST_EDITOR_CONTENT_STYLE,
+};

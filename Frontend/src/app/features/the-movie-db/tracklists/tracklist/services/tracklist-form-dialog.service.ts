@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { TRACKLIST_DIALOG_BREAKPOINTS, TRACKLIST_DIALOG_SIZE } from '../models/constants/tracklist-dialog.constants';
+import { TRACKLIST_DIALOG_BREAKPOINTS, TRACKLIST_DIALOG_SIZE, TRACKLIST_EDITOR_CONTENT_STYLE } from '../models/constants/tracklist-dialog.constants';
 import { DestroyRef, inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DialogService, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
@@ -51,7 +51,7 @@ export class TracklistFormDialogService {
             resizable: false,
             width,
             style,
-            contentStyle: { overflow: 'auto', minWidth: '0', paddingBottom: '0' },
+            contentStyle: TRACKLIST_EDITOR_CONTENT_STYLE,
             breakpoints: TRACKLIST_DIALOG_BREAKPOINTS,
             styleClass: 'tracklist-form-dialog glass-dialog',
             closeAriaLabel: 'Dialog schließen',

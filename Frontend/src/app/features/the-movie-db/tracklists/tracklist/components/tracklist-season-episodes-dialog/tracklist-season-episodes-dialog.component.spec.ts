@@ -281,6 +281,17 @@ describe('TracklistSeasonEpisodesDialogComponent', () => {
                     const dialogs =
                         document.querySelectorAll('.p-confirmdialog');
                     expect(dialogs.length).toBe(1);
+                    if (action === 'Änderungen zurücksetzen' && decision === 'Zurück') {
+                        const buttons = dialogs[0].querySelectorAll('button.glass-button');
+                        expect(buttons.length).toBe(2);
+                        const back = getComputedStyle(buttons[0]);
+                        const reset = getComputedStyle(buttons[1]);
+                        expect(back.backgroundImage).toContain('gradient');
+                        expect(back.color).toBe('rgb(255, 255, 255)');
+                        expect(reset.backgroundImage).toContain('gradient');
+                        expect(reset.color).not.toBe(back.color);
+                        expect(reset.borderTopColor).toBe(reset.color);
+                    }
                     if (decision === 'close') {
                         dialogs[0]
                             .querySelector<HTMLButtonElement>(

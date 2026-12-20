@@ -27,7 +27,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    height: min(48rem, calc(100dvh - 4rem));
+    height: min(48rem, calc(100dvh - 2rem));
 }
 header {
     display: flex;
@@ -35,6 +35,19 @@ header {
     justify-content: space-between;
     gap: 0.75rem;
     padding-top: 1rem;
+}
+.close-editor {
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    justify-content: center;
+    color: inherit;
+    cursor: pointer;
+}
+.close-editor:enabled:hover { background-color: var(--glass-hover); }
+.close-editor:disabled { opacity: .55; cursor: default; }
+@media (max-width: 480px) {
+    .close-editor { width: 2.75rem; height: 2.75rem; }
 }
 h2 small {
     display: block;
@@ -92,7 +105,6 @@ h2 {
     overflow-wrap: anywhere;
 }
 .date,
-footer,
 .summary {
     display: flex;
     align-items: center;
@@ -112,10 +124,45 @@ footer,
 .unwatched {
     color: var(--p-red-600);
 }
-footer {
-    border-top: 1px solid var(--p-content-border-color);
-    padding-top: 0.75rem;
-    justify-content: flex-end;
+.summary { font-size: .875rem; }
+[role="alert"] { margin: 0; }
+.footer-row .more { display: none; }
+@container (width > 34rem) {
+    .bulk-actions span { display: none; }
+    .bulk-actions button.action-tile {
+        width: 2.75rem;
+        padding: 0;
+    }
+    .editor-actions button.action-tile { padding-inline: .65rem; }
+}
+@container (max-width: 34rem) {
+    .editor-actions { flex-wrap: wrap; }
+    .tracklist-footer .bulk-actions {
+        order: -1;
+        flex-basis: 100%;
+        align-items: stretch;
+    }
+    .bulk-actions button { flex: 1; }
+    .footer-row .cancel, .restore span, .bulk-actions:not(.expanded) { display: none; }
+    .footer-row .more { display: inline-flex; }
+    .footer-row .more, .footer-row .restore { width: 2.75rem; flex: none; }
+    .bulk-actions button.action-tile {
+        flex-direction: column;
+        gap: .15rem;
+        padding: .3rem .1rem;
+        font-size: .8rem;
+        border-radius: 1.25rem;
+    }
+}
+@container (max-width: 21rem) {
+    .footer-row .pick i, .footer-primary .pi-save { display: none; }
+    .footer-row button.action-tile { padding-inline: .35rem; }
+    .bulk-actions button.action-tile { padding-inline: .1rem; }
+}
+@container (max-width: 16rem) {
+    .footer-row { gap: .25rem; }
+    .bulk-actions button:first-child { flex-grow: 1.2; }
+    .bulk-actions button:last-child { flex-grow: 1.4; }
 }
 @media (max-width: 700px) {
     .episode-picker > p-picklist {
@@ -129,7 +176,6 @@ footer {
     .episode strong {
         flex: 0 0 auto;
     }
-    footer {
-        justify-content: flex-start;
-    }
+    :host { gap: .5rem; }
+    h2 { font-size: 1.05rem; }
 }

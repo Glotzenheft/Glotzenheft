@@ -80,6 +80,42 @@ describe('TracklistTagAssignmentDialogComponent', () => {
         };
     }
 
+    it('keeps the picklist position and applies category and sort choices made during loading', async () => {
+        const { fixture, response, tags, component } = setup(6, true);
+        await fixture.whenStable();
+        const host: HTMLElement = fixture.nativeElement;
+        const list = host.querySelector('p-picklist')!;
+        const top = list.getBoundingClientRect().top;
+        expect(host.querySelector('p-multiselect')!.getBoundingClientRect().height).toBeGreaterThan(0);
+        host.querySelector<HTMLButtonElement>('.sort-tags')!.click();
+        component.filterCategories([TracklistTagType.PRODUCTION_COMPANY]);
+        fixture.detectChanges();
+        response.next(tags);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(component.source().map(tag => tag.id)).toEqual([6, 5, 4, 3]);
+        expect(list.getBoundingClientRect().top).toBeCloseTo(top, 0);
+    });
+
+    it('keeps both scrollbars above the rounded bottom corners', async () => {
+        await page.viewport(1440, 850);
+        const { fixture, component } = setup(80);
+        component.move(component.source().slice(0, 39), true);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const host: HTMLElement = fixture.nativeElement;
+        const lists = host.querySelectorAll<HTMLElement>('.p-listbox');
+        expect(lists).toHaveLength(2);
+        for (const list of lists) {
+            const scroll = list.querySelector<HTMLElement>('.p-listbox-list-container')!;
+            scroll.scrollTop = scroll.scrollHeight;
+            expect(scroll.scrollTop).toBeGreaterThan(0);
+            const radius = parseFloat(getComputedStyle(list).borderBottomRightRadius);
+            expect(list.getBoundingClientRect().bottom - scroll.getBoundingClientRect().bottom)
+                .toBeGreaterThanOrEqual(radius);
+        }
+    });
+
     it('focuses and filters the available tags before the request completes', async () => {
         const { fixture, response, tags } = setup(4, true);
         await fixture.whenStable();
@@ -113,7 +149,7 @@ describe('TracklistTagAssignmentDialogComponent', () => {
         tags[3].tagName = 'Anime';
         for (const side of ['source', 'target'] as const) {
             fixture.detectChanges();
-            const inputs = fixture.nativeElement.querySelectorAll('input');
+            const inputs = fixture.nativeElement.querySelectorAll('p-picklist input');
             const input = inputs[side === 'source' ? 0 : 1];
             input.value = 'Anime';
             input.dispatchEvent(new Event('input'));
@@ -131,6 +167,23 @@ describe('TracklistTagAssignmentDialogComponent', () => {
         component.move(component.source(), true);
         component.save();
         expect(notify).toHaveBeenCalledWith(expect.objectContaining({ detail: '5 Tags hinzugefügt.' }));
+    });
+
+    it('guards the header close button during saves and returns partial changes on close', () => {
+        const {component, fixture, close, save} = setup();
+        const request = new Subject<void>();
+        save.mockReturnValueOnce(request);
+        component.move([component.source()[0]], true);
+        component.move([component.target().find(tag => tag.id === 1)!], false);
+        component.save();
+        fixture.detectChanges();
+        const button: HTMLButtonElement = fixture.nativeElement.querySelector('[aria-label="Tags verwalten schließen"]');
+        expect(button.disabled).toBe(true);
+        request.next();
+        request.error(new Error('500'));
+        fixture.detectChanges();
+        button.click();
+        expect(close).toHaveBeenCalledExactlyOnceWith(true);
     });
 
     it('keeps edits on failure and retries only outstanding changes', () => {
@@ -272,5 +325,12 @@ describe('TracklistTagAssignmentDialogComponent', () => {
         );
         expect(entries[1].textContent).not.toContain('#');
         expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth);
+        host.style.width = '265px';
+        fixture.componentInstance.move(fixture.componentInstance.source(), true);
+        fixture.detectChanges();
+        const bar = host.querySelector('footer')!;
+        expect(bar.textContent).toContain('+39 / −0');
+        expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth);
+        expect(bar.offsetHeight).toBeLessThan(80);
     });
 });

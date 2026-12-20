@@ -306,38 +306,23 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         }
     </div>
 
-    <footer class="form-footer glass-form-footer">
+    <footer class="form-footer glass-form-footer tracklist-footer">
         @if (errorMessage(); as error) {
             <p-message severity="error" role="alert">{{ error }}</p-message>
         }
-        <div class="form-actions">
-            <p-button
-                type="submit"
-                icon="pi pi-save"
-                [label]="isEditing ? 'Speichern' : 'Anlegen'"
-                [loading]="pendingAction() === 'save'"
-                [disabled]="isBusy()"
-            />
+        <div class="form-actions footer-row">
+            <button type="button" class="action-tile" [class.edit-cancel]="isEditing"
+                    [disabled]="isBusy()" (click)="cancel()">Abbrechen</button>
             @if (isEditing) {
-                <p-button
-                    type="button"
-                    icon="pi pi-trash"
-                    label="Löschen"
-                    severity="danger"
-                    [loading]="pendingAction() === 'delete'"
-                    [disabled]="isBusy()"
-                    (onClick)="confirmDelete()"
-                />
+                <button type="button" class="action-tile footer-danger" [disabled]="isBusy()" (click)="confirmDelete()">
+                    <i [class]="pendingAction() === 'delete' ? 'pi pi-spin pi-spinner' : 'pi pi-trash'" aria-hidden="true"></i>
+                    Löschen
+                </button>
             }
-            <p-button
-                type="button"
-                icon="pi pi-times"
-                label="Abbrechen"
-                severity="secondary"
-                [outlined]="true"
-                [disabled]="isBusy()"
-                (onClick)="cancel()"
-            />
+            <button type="submit" class="action-tile footer-primary" [disabled]="isBusy()">
+                <i [class]="pendingAction() === 'save' ? 'pi pi-spin pi-spinner' : 'pi pi-save'" aria-hidden="true"></i>
+                {{ isEditing ? 'Speichern' : 'Anlegen' }}
+            </button>
         </div>
     </footer>
 </form>

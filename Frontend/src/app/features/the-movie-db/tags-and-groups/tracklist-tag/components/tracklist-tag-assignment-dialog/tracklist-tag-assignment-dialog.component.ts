@@ -21,7 +21,7 @@ import { MultiSelect } from '@openng/optimus-ui/multiselect';
 import { TRACKLIST_TAG_TYPE_OPTIONS } from '../../models/constants/tracklist-tag-type.constants';
 import { TracklistTagType } from '../../models/tracklist-tag-type.enum';
 import { AssignmentChangesComponent } from '../../../../tracklists/components/assignment-changes/assignment-changes.component';
-import { Button } from '@openng/optimus-ui/button';
+import { Tooltip } from '@openng/optimus-ui/tooltip';
 import {
     DynamicDialogConfig,
 } from '@openng/optimus-ui/dynamicdialog';
@@ -37,7 +37,7 @@ import { AssignmentSave } from '../../services/assignment-save';
     selector: 'app-tracklist-tag-assignment-dialog',
     imports: [
         AssignmentChangesComponent,
-        Button,
+        Tooltip,
         FormsModule,
         MultiSelect,
         PickList,
@@ -88,6 +88,7 @@ export class TracklistTagAssignmentDialogComponent {
                     this.tags.sort((a, b) =>
                         this.collator.compare(a.tagName, b.tagName),
                     );
+                    if (this.descending) this.tags.reverse();
                     this.refreshLists();
                     // PickList caches filtered rows separately for bulk actions.
                     const picker = this.picker();

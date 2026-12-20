@@ -62,6 +62,7 @@ import { TracklistSelectionService } from '../../../../../../../tracklists/track
 import { TracklistService } from '../../../../../../../tracklists/tracklist/services/tracklist.service';
 import { TracklistEpisodeFormDialogComponent } from '../../../../../../../tracklists/tracklist-episode/components/tracklist-episode-form-dialog/tracklist-episode-form-dialog.component';
 import { TracklistEpisodeDialogResult } from '../../../../../../../tracklists/tracklist-episode/models/tracklist-episode-dialog-data';
+import { TAG_ASSIGNMENT_DIALOG_OPTIONS, TRACKLIST_EDITOR_CONTENT_STYLE } from '../../../../../../../tracklists/tracklist/models/constants/tracklist-dialog.constants';
 import { TracklistTagAssignmentDialogComponent } from '../../../../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-assignment-dialog/tracklist-tag-assignment-dialog.component';
 import { TracklistTagFormDialogComponent } from '../../../../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-form-dialog/tracklist-tag-form-dialog.component';
 import { TracklistTagTableDialogComponent } from '../../../../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-table-dialog/tracklist-tag-table-dialog.component';
@@ -771,14 +772,15 @@ export class MediaDetailTvSeriesTracklistsTabComponent {
             header,
             modal: true,
             showHeader: useDefaultHeader,
-            closable: useDefaultHeader && component !== TracklistTagAssignmentDialogComponent,
-            focusOnShow: component !== TracklistTagAssignmentDialogComponent,
-            closeOnEscape: useDefaultHeader && component !== TracklistTagAssignmentDialogComponent,
+            closable: useDefaultHeader,
+            closeOnEscape: useDefaultHeader,
+            ariaLabelledBy: useDefaultHeader ? undefined : 'episode-editor-title',
             dismissableMask: false,
             draggable: false,
             width: '60vw',
             style: { maxWidth: '64rem', maxHeight: 'calc(100dvh - 1rem)' },
-            contentStyle: { overflow: 'auto' },
+            contentStyle: useDefaultHeader ? { overflow: 'auto' } : TRACKLIST_EDITOR_CONTENT_STYLE,
+            ...(component === TracklistTagAssignmentDialogComponent ? TAG_ASSIGNMENT_DIALOG_OPTIONS : {}),
             breakpoints: { '1200px': '75vw', '960px': '90vw', '640px': '96vw' },
         });
         if (!ref) return EMPTY;
