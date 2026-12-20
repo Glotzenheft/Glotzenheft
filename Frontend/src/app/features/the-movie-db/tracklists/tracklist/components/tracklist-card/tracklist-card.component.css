@@ -17,124 +17,153 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 :host {
     display: block;
+    container-type: inline-size;
     min-width: 0;
     height: 100%;
     font-size: 14px;
 }
-:host ::ng-deep .tracklist-card {
+.tracklist-card {
+    height: 100%;
     container-type: inline-size;
-    height: 100%;
-    overflow: hidden;
-}
-:host ::ng-deep .tracklist-card .p-card-body {
-    padding: 0;
-    gap: 0;
-    height: 100%;
-}
-:host ::ng-deep .tracklist-card .p-card-content {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 30rem;
     min-width: 0;
+    overflow: hidden;
+    font-size: .875rem;
+    --p-card-body-padding: 1rem;
+    --p-card-body-gap: .85rem;
 }
-.tracklist-title {
-    margin: 0;
-    min-height: 2.4em;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-size: 1.2rem;
-    line-height: 1.1;
-    text-align: center;
-    overflow-wrap: anywhere;
-    color: inherit;
-    padding: 0.5rem;
-}
+
 .tracklist-content {
-    display: flex;
-    border-top: 1px solid var(--glass-line);
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 1rem;
 }
+
+.tracklist-info {
+    display: grid;
+    align-content: space-evenly;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 .poster-container {
     position: relative;
-    width: 176px;
-    height: 250px;
-    flex-shrink: 0;
+    align-self: start;
+    overflow: hidden;
+    aspect-ratio: 2 / 3;
+    border-radius: .9rem;
 }
-.poster-container img {
-    width: 100%;
-    height: 250px;
-    object-fit: cover;
-    border-radius: 0;
-}
-:host ::ng-deep .poster-container .p-image {
+
+:host ::ng-deep .poster-container :is(p-image, img, button) {
     display: block;
     width: 100%;
     height: 100%;
-    border-radius: 0;
+    object-fit: cover;
 }
-.poster-fallback {
+
+.poster-placeholder {
+    display: grid;
+    height: 100%;
+    place-items: center;
+    background: var(--glass-hover);
+}
+
+.tracklist-title {
     display: grid;
     place-items: center;
-    height: 100%;
-    background: var(--glass-sheen), var(--glass-tint);
-    font-size: 2rem;
+    text-align: center;
+    height: 2lh;
+    font-size: 1.15rem;
+    line-height: 1.3;
 }
-.rating {
-    position: absolute;
-    bottom: 0.75rem;
-    left: 0.75rem;
-    display: flex;
-    gap: 0.35rem;
-    align-items: center;
-    background: var(--glass-overlay);
-    border: 1px solid var(--glass-line);
-    color: white;
-    border-radius: 20em;
-    padding: 0.5em 0.75em;
-    pointer-events: none;
+.tracklist-title a {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    color: inherit;
+    text-decoration: none;
+    font-size: 1.15rem;
+    line-height: 1.3;
 }
-.rating .pi {
-    color: var(--p-yellow-400);
-}
-.tracklist-info {
-    min-height: 250px;
-    flex: 1;
-    display: grid;
-    grid-auto-rows: 1fr;
-    min-width: 0;
-}
+.tracklist-title a:hover { text-decoration: underline; }
+
 .info-item {
-    padding: 0.2rem 0.75rem;
-    border-top: 1px solid var(--glass-line);
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 0.25rem;
-    overflow-wrap: anywhere;
+    gap: .35rem;
+    padding-block: .4rem;
 }
-.info-item:first-child {
-    border-top: 0;
+
+.info-item + .info-item {
+    border-top: 1px solid var(--glass-line);
 }
-.info-label {
-    opacity: 0.7;
+
+.info-label { opacity: .8; }
+.info-value { font-weight: 500; }
+
+:host ::ng-deep .tracklist-card .p-card-body { height: 100%; }
+:host ::ng-deep .tracklist-card .p-card-footer { margin-top: auto; }
+.card-actions {
+    display: flex;
+    gap: .65rem;
+    padding-top: .75rem;
+    border-top: 1px solid var(--glass-line);
 }
-.info-item > span:last-child {
-    text-align: right;
-}
-.centered {
+.card-actions button {
     justify-content: center;
-    text-align: center;
+    color: inherit;
+    min-height: 2.75rem;
+    cursor: pointer;
+    gap: .45rem;
+    flex: 1 0 auto;
+    font: inherit;
+    padding-inline: .75rem;
 }
-.languages > span {
+.tag-action {
+    flex: 1 0 auto;
+    min-height: 2.75rem;
+    gap: 0;
+}
+:host ::ng-deep .tag-action .p-button {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    box-shadow: none;
+    font: inherit;
+    min-height: 2.35rem;
+}
+:host ::ng-deep .tag-action .p-splitbutton-button {
     flex: 1;
-    text-align: center !important;
+    border-radius: 2rem 0 0 2rem;
 }
-.status {
-    border-radius: 20em;
-    padding: 0.25em 0.5em;
-    font-weight: 550;
+:host ::ng-deep .tag-action .p-splitbutton-dropdown {
+    border-left: 1px solid var(--glass-edge);
+    border-radius: 0 2rem 2rem 0;
 }
+.card-actions button:enabled:hover,
+:host ::ng-deep .tag-action .p-button:enabled:hover {
+    background-color: var(--glass-hover);
+}
+.card-actions button:disabled { opacity: .55; cursor: wait; }
+
+@container (max-width: 22rem) {
+    /* The stacked poster and actions need more space until the first render. */
+    .tracklist-card {
+        contain-intrinsic-block-size: auto 46rem;
+    }
+    .card-actions { flex-direction: column; }
+    .tracklist-content { grid-template-columns: minmax(0, 1fr); }
+    .poster-container {
+        width: min(100%, 10rem);
+        justify-self: center;
+    }
+}
+
 .tag-row {
     display: flex;
     align-items: center;
@@ -174,114 +203,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     flex-shrink: 0;
     gap: 0.35rem;
 }
-.action-row {
-    --tracklist-action-height: 2.5rem;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: stretch;
-    justify-content: center;
-    gap: 0.5rem;
-    padding: 0.5rem;
-    border-top: 1px solid var(--glass-line);
-}
 .tag-error {
     padding: 0.5rem;
     color: var(--p-red-400);
 }
-@media (max-width: 39.99875em) {
-    .poster-container {
-        width: 136px;
-    }
-    .info-item {
-        padding: 0.2rem 0.4rem;
-    }
-}
-
-.status-row {
-    flex-wrap: nowrap;
-}
-.status-row .status {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.rewatch-icon {
-    flex-shrink: 0;
-    color: #fff;
-}
-.action-row .edit-action,
-.action-row .tag-action {
-    display: flex;
-    flex: 1 0 auto;
-}
-.action-row .poster-action {
-    display: flex;
-    flex: 0 0 auto;
-}
-:host ::ng-deep .action-row .edit-action > .p-button,
-.action-row .tag-action {
-    height: var(--tracklist-action-height);
-}
-:host ::ng-deep .action-row .edit-action > .p-button {
-    width: 100%;
-}
-:host ::ng-deep .action-row .p-splitbutton-button {
-    flex: 1;
-}
-:host ::ng-deep .action-row .poster-action > p-button {
-    display: flex;
-}
-:host ::ng-deep .action-row .poster-action .p-button {
-    height: var(--tracklist-action-height);
-}
-
-.elapsed-row {
-    padding-inline: 0.15rem;
-    flex-wrap: nowrap;
-    min-width: 0;
-}
-.elapsed-row > span {
-    white-space: nowrap;
-    overflow-wrap: normal;
-    flex-shrink: 0;
-    font-size: inherit;
-    text-align: center;
-}
-.status-row .status {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-}
-@media (min-width: 40em) {
-    @container (max-width: 23rem) {
-        .action-row {
-            gap: 0.25rem;
-            padding-inline: 0.25rem;
-        }
-        :host ::ng-deep .action-row .p-button {
-            padding-inline: 0.375rem;
-        }
-    }
-}
-
-@media (max-width: 39.99875em) {
-    .action-row {
-        flex-direction: column;
-    }
-    .action-row .edit-action,
-    .action-row .tag-action,
-    .action-row .poster-action {
-        flex: 0 0 auto;
-        width: 100%;
-    }
-    :host ::ng-deep .action-row .poster-action > p-button,
-    :host ::ng-deep .action-row .poster-action .p-button {
-        width: 100%;
-    }
-}
-
-/* Body overlays use document coordinates; override Optimus UI's relative mobile menu. */
 ::ng-deep .tracklist-tag-action-menu.p-tieredmenu-overlay {
     position: absolute !important;
     top: var(--tracklist-menu-top, 8px) !important;

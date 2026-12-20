@@ -22,6 +22,7 @@ namespace App\Controller\API\Tracklist;
 
 use App\Controller\API\Traits\ConditionalResponseTrait;
 use App\Entity\User;
+use App\Model\Request\Tracklist\TracklistOverviewRequestDto;
 use App\Model\Request\Tracklist\CreateTracklistDto;
 use App\Model\Request\Tracklist\TracklistSearchRequestDto;
 use App\Model\Request\Tracklist\UpdateTracklistDto;
@@ -42,6 +43,16 @@ class TracklistController extends AbstractController
     public function __construct(
         private readonly TracklistService $tracklistService
     ){}
+
+    #[IsAuthenticated]
+    #[Route('/api/tracklists/overview', name: 'tracklist_overview', methods: ['GET'], stateless: true)]
+    public function overview(
+        User $user,
+        #[MapQueryString(validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
+        TracklistOverviewRequestDto $query = new TracklistOverviewRequestDto(),
+    ): JsonResponse {
+        return $this->json($this->tracklistService->getOverview($user, $query));
+    }
 
     /**
      * @param User $user

@@ -54,16 +54,25 @@ readonly class TracklistTracklistTagResponseDto
         public ?string $mediaSeasonPosterPath,
         public ?int $mediaRunTime,
         public ?int $watchedEpisodes,
+        public bool $isRewatching = false,
+        /** @var list<TracklistTagLightResponseDto> */
+        public array $tags = [],
+        public bool $mediaAdult = false,
+        public bool $hasComment = false,
+        public ?string $createdAt = null,
+        public ?string $updatedAt = null,
     ) {}
 
-    /**#
+    /**
      * @param Tracklist $tracklist
      * @param int|null $watchedEpisodes
+     * @param bool $includeTags Load tags only for queries that fetched the collection.
      * @return self
      */
     public static function fromEntity(
         Tracklist $tracklist,
-        ?int $watchedEpisodes = null
+        ?int $watchedEpisodes = null,
+        bool $includeTags = false,
     ): self
     {
         $media = $tracklist->getMedia() ?? throw new UnexpectedValueException('Tracklist media cannot be null');
@@ -86,6 +95,7 @@ readonly class TracklistTracklistTagResponseDto
             tracklistSeasonFirstEpisodeNumber: $tracklistSeason?->getStartEpisodeNumber(),
             tracklistSeasonLastEpisodeNumber: $tracklistSeason?->getEndEpisodeNumber(),
             mediaId: $media->getId() ?? throw new UnexpectedValueException('Media Id cannot be null'),
+            mediaAdult: $media->isAdult(),
             mediaName: $media->getName() ?? throw new UnexpectedValueException('Media name cannot be null'),
             mediaOriginalName: $media->getOriginalName() ?? throw new UnexpectedValueException('Media original name cannot be null'),
             mediaPosterPath: $media->getPosterPath(),
@@ -97,6 +107,14 @@ readonly class TracklistTracklistTagResponseDto
             mediaSeasonPosterPath: $mediaSeason?->getPosterPath(),
             mediaRunTime: $media->getRuntime(),
             watchedEpisodes: $watchedEpisodes,
+            hasComment: trim($tracklist->getComment() ?? '') !== '',
+            createdAt: $tracklist->getCreatedAt()?->format('Y-m-d H:i:s'),
+            updatedAt: $tracklist->getUpdatedAt()?->format('Y-m-d H:i:s'),
+            isRewatching: (bool) $tracklist->isRewatching(),
+            tags: $includeTags ? array_map(
+                TracklistTagLightResponseDto::fromEntity(...),
+                $tracklist->getTracklistTags()->getValues()
+            ) : [],
         );
     }
 }

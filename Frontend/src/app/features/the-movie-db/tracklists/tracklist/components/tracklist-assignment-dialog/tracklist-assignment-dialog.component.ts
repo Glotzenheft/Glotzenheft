@@ -26,7 +26,7 @@ import { InputText } from '@openng/optimus-ui/inputtext';
 import { PickList } from '@openng/optimus-ui/picklist';
 import { EMPTY, Subject, catchError, of, switchMap, timer } from 'rxjs';
 import { MediaTypePipe } from '../../../../../../shared/pipes/media-type/media-type.pipe';
-import { TracklistTracklistTagResponseDto } from '../../../../tags-and-groups/tracklist-tag/models/response/tracklist-tracklist-tag-response.dto';
+import { TracklistCardResponseDto } from '../../models/response/tracklist-card-response.dto';
 import { TracklistSearchResponseDto as Tracklist } from '../../models/response/tracklist-search-response.dto';
 import { seasonLabel } from '../../utils/tracklist-season-label';
 import { TracklistService } from '../../services/tracklist.service';
@@ -49,7 +49,7 @@ export class TracklistAssignmentDialogComponent {
     readonly assignment = new AssignmentSave();
     private readonly api = inject(TracklistService);
     private readonly picker = viewChild(PickList);
-    private readonly existing: TracklistTracklistTagResponseDto[] =
+    private readonly existing: TracklistCardResponseDto[] =
         inject(DynamicDialogConfig).data.tracklists;
     private readonly original = new Map<number, Tracklist>(
         this.existing.map((item) => [

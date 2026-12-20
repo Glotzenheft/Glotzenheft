@@ -47,3 +47,10 @@ li + li {
 small {
     opacity: 0.8;
 }
+
+@container (max-width: 32rem) {
+    .changes-label { display: none; }
+}
+@container (max-width: 17rem) {
+    button.action-tile { padding-inline: .35rem; font-size: .8rem; }
+}

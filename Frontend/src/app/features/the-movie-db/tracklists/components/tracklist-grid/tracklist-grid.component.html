@@ -1,0 +1,158 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+<div #toolbar class="tracklist-tag-detail-tracklists-tab-toolbar glass-surface">
+    <div class="toolbar-left">
+        <button #opener type="button" class="action-tile search-toggle search-opener" aria-label="Tracklisten suchen"
+                [hidden]="searching()" (click)="toggleSearch(true, input)">
+            <i class="pi pi-search" aria-hidden="true"></i>
+        </button>
+        <div #searchField class="action-tile search-field" role="search" [hidden]="!searching()">
+            <button type="button" class="search-submit" aria-label="Suche starten" (click)="submitSearch(input)">
+                <i class="pi pi-search" aria-hidden="true"></i>
+            </button>
+            <input #input type="search" enterkeyhint="search" maxlength="255" class="tracklist-search"
+                   placeholder="Tracklisten suchen" aria-label="Tracklisten suchen" [ngModel]="searchDraft()"
+                   (ngModelChange)="searchDraft.set($event)"
+                   (keydown.enter)="submitSearch(input, $event)"
+                   (keydown.escape)="$event.preventDefault(); toggleSearch(false, opener)" />
+            @if (searchDraft()) {
+                <button type="button" class="search-clear" aria-label="Suchfeld leeren"
+                        (click)="searchDraft.set(''); input.focus()">
+                    <i class="pi pi-times" aria-hidden="true"></i>
+                </button>
+            }
+        </div>
+        @if (searching()) {
+            <button type="button" class="action-tile search-toggle" aria-label="Suche schließen und leeren"
+                    (click)="toggleSearch(false, opener)">
+                <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
+        }
+        <span class="tracklist-count" role="status" [hidden]="!visible() && (loading() || failed())">
+            @if (searchQuery() || activeFilters().length) {
+                {{ filtered() }} von
+            }
+            {{ total() }} {{ total() === 1 ? 'Trackliste' : 'Tracklisten' }}
+        </span>
+    </div>
+
+    <div class="toolbar-right">
+        <div #viewSlot class="view-slot">
+            <div #desktopView class="desktop-view">
+                <ng-container *ngTemplateOutlet="viewOptions" />
+            </div>
+            <button type="button" class="action-tile view-toggle" aria-label="Kartenansicht anpassen"
+                    aria-haspopup="dialog" [attr.aria-expanded]="viewOpen()" (click)="viewOpen.set(true)">
+                <i class="pi pi-ellipsis-h" aria-hidden="true"></i>
+            </button>
+        </div>
+        <button type="button" class="action-tile filter-toggle" aria-haspopup="dialog"
+                [attr.aria-expanded]="filterOpen()" (click)="filterOpen.set(true)">
+            <i class="pi pi-filter" aria-hidden="true"></i>
+            <span class="filter-label">{{ activeFilters().length ? activeFilters().length + ' Filter' : 'Filtern' }}</span>
+            @if (activeFilters().length) {
+                <span class="compact-count" aria-hidden="true">{{ activeFilters().length }}</span>
+            }
+        </button>
+
+        <p-select class="action-tile sort-select"
+            ariaLabel="Sortieren nach"
+            [options]="sortOptions"
+            [ngModel]="criteria().sortBy"
+            (ngModelChange)="update({sortBy: $event === 'tracklistName' ? null : $event})"
+            optionLabel="label"
+            optionValue="value"
+            appendTo="body"
+        ></p-select>
+
+        <button type="button" class="action-tile sort-toggle"
+            (click)="update({sortOrder: criteria().sortOrder === 'asc' ? 'desc' : null})"
+            aria-label="Sortierreihenfolge ändern" title="Sortierreihenfolge ändern">
+            <i aria-hidden="true" [class]="criteria().sortOrder === 'asc' ? 'pi pi-sort-amount-up-alt' : 'pi pi-sort-amount-down'"></i>
+        </button>
+    </div>
+</div>
+
+<ng-template #viewOptions>
+    <div class="view-group">
+        <span class="view-label">Titel</span>
+        <div class="action-tile view-tile" title="Angezeigter Titel">
+            <i class="pi pi-align-left" aria-hidden="true"></i>
+            <p-selectbutton aria-label="Angezeigter Titel" [options]="preferences.titles" optionLabel="label"
+                optionValue="value" [allowEmpty]="false" [unstyled]="true" [ngModel]="preferences.view().title"
+                (ngModelChange)="preferences.update({title: $event})" />
+        </div>
+    </div>
+    <div class="view-group">
+        <span class="view-label">Poster</span>
+        <div class="action-tile view-tile" title="Bevorzugtes Poster">
+            <i class="pi pi-image" aria-hidden="true"></i>
+            <p-selectbutton aria-label="Bevorzugtes Poster" [options]="preferences.posters" optionLabel="label"
+                optionValue="value" [allowEmpty]="false" [unstyled]="true" [ngModel]="preferences.view().poster"
+                (ngModelChange)="preferences.update({poster: $event})" />
+        </div>
+    </div>
+</ng-template>
+
+@if (viewOpen()) {
+    <p-dialog header="Kartenansicht" styleClass="glass-dialog" appendTo="body" [visible]="true"
+        [modal]="true" [draggable]="false" [resizable]="false" [dismissableMask]="true"
+        [style]="{width: 'min(24rem, 96vw)'}" closeAriaLabel="Kartenansicht schließen"
+        (visibleChange)="viewOpen.set($event)">
+        <div class="mobile-view">
+            <ng-container *ngTemplateOutlet="viewOptions" />
+        </div>
+    </p-dialog>
+}
+
+@if (activeFilters().length || searchQuery()) {
+    <div class="active-filters" role="group" aria-label="Aktive Filter">
+        @for (filter of activeFilters(); track filter.value) {
+            <button type="button" class="glass-button filter-chip" [class.excluded]="filter.excluded"
+                    [attr.aria-label]="'Filter entfernen: ' + filter.label + (filter.excluded ? ' (ausgeschlossen)' : '')" (click)="removeFilter(filter.value)">
+                @if (filter.excluded) { <i class="pi pi-minus-circle" aria-hidden="true"></i> }
+                {{ filter.label }} <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
+        }
+        <button type="button" class="reset-filters" (click)="resetFilters()">
+            <i class="pi pi-refresh" aria-hidden="true"></i>
+            {{ searchQuery() ? 'Suche und Filter zurücksetzen' : 'Alle Filter zurücksetzen' }}
+        </button>
+    </div>
+}
+
+@if (filterOpen()) {
+    <app-tracklist-filter-dialog [selection]="selection()" (apply)="apply($event)" (cancel)="filterOpen.set(false)" />
+}
+
+<div class="tracklist-tag-detail-tracklists-tab-wrapper">
+    <ng-content />
+    @if (!loading() && !failed() && total() && !filtered()) {
+        <div class="empty-state glass-card" role="status">
+            <i class="pi pi-search" aria-hidden="true"></i>
+            <h2>Keine Treffer</h2>
+            <p>Ändere die Suche oder entferne einzelne Filter.</p>
+        </div>
+    }
+</div>
+
+@if (!loading() && !failed() && visible() < filtered()) {
+    <button #moreButton type="button" class="action-tile load-more" (click)="showMore.emit()">
+        Weitere Tracklisten anzeigen ({{ visible() }} von {{ filtered() }})
+    </button>
+}

@@ -15,7 +15,11 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { FitSingleLineTextDirective } from './fit-single-line-text.directive';
+import { TracklistViewPreferences } from '../../../components/tracklist-view-preferences';
+import { TracklistPosterSummaryComponent } from '../tracklist-poster-summary/tracklist-poster-summary.component';
+import { formatSeasonLabel } from '../../utils/tracklist-season-label';
+import { MediaType } from '../../../../media/models/enums/media-type.enum';
+import { TracklistCardResponseDto } from '../../models/response/tracklist-card-response.dto';
 import { DatePipe } from '@angular/common';
 import {
     ChangeDetectionStrategy,
@@ -39,17 +43,15 @@ import { SplitButton } from '@openng/optimus-ui/splitbutton';
 import { Tag } from '@openng/optimus-ui/tag';
 import { Tooltip } from '@openng/optimus-ui/tooltip';
 import { EMPTY, finalize, Observable, take } from 'rxjs';
-import { TRACKLIST_TAG_URLS } from '../../../../../../core/constants/urls.constants';
-import { TRACKLIST_STATUS_COLORS } from '../../../../../../core/constants/color.constants';
+import { MEDIA_DETAILS_URLS, TRACKLIST_TAG_URLS } from '../../../../../../core/constants/urls.constants';
 import { LanguageNamePipe } from '../../../../../../shared/pipes/language-name/language-name.pipe';
 import { MediaTypePipe } from '../../../../../../shared/pipes/media-type/media-type.pipe';
-import { TracklistStatusPipe } from '../../../../../../shared/pipes/tracklist-status/tracklist-status.pipe';
 import {
     TMDB_POSTER_PATH,
     TMDB_ORIGINAL_IMAGE_PATH,
 } from '../../../../../../shared/variables/tmdb-vars';
-import { MediaDetailDataResponseDto } from '../../../../media/models/response/media-detail-data-response.dto';
 import { TracklistTagFormDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-form-dialog/tracklist-tag-form-dialog.component';
+import { TAG_ASSIGNMENT_DIALOG_OPTIONS } from '../../models/constants/tracklist-dialog.constants';
 import { TracklistTagAssignmentDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-assignment-dialog/tracklist-tag-assignment-dialog.component';
 import { TracklistTagTableDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-table-dialog/tracklist-tag-table-dialog.component';
 import { TracklistTagLightResponseDto } from '../../../../tags-and-groups/tracklist-tag/models/response/tracklist-tag-light-response.dto';
@@ -60,15 +62,21 @@ import { TracklistStatusEnum } from '../../models/enums/tracklist-status.enum';
 import { TracklistService } from '../../services/tracklist.service';
 import { parseTracklistDate } from '../../utils/tracklist-form.utils';
 
+export function totalEpisodes(row: TracklistCardResponseDto): number | null {
+    const first = row.tracklistSeasonFirstEpisodeNumber;
+    const last = row.tracklistSeasonLastEpisodeNumber;
+    return first != null && last != null ? last - first + 1 : row.mediaSeasonEpisodeCount;
+}
+
 @Component({
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'app-tracklist-card',
     standalone: true,
     imports: [
         Button,
         Card,
         DatePipe,
-        FitSingleLineTextDirective,
+        TracklistPosterSummaryComponent,
         Image,
         LanguageNamePipe,
         MediaTypePipe,
@@ -76,16 +84,17 @@ import { parseTracklistDate } from '../../utils/tracklist-form.utils';
         SplitButton,
         Tag,
         Tooltip,
-        TracklistStatusPipe,
     ],
     providers: [DialogService],
     templateUrl: './tracklist-card.component.html',
     styleUrl: './tracklist-card.component.css',
 })
 export class TracklistCardComponent {
-    @Input({ required: true }) tracklist!: TracklistResponseDto;
-    @Input({ required: true }) media!: MediaDetailDataResponseDto;
-    @Output() edit = new EventEmitter<TracklistResponseDto>();
+    @Input({ required: true }) tracklist!: TracklistCardResponseDto;
+    @Input() allowUnlink = false;
+    @Input() disabled = false;
+    @Output() unlink = new EventEmitter<void>();
+    @Output() edit = new EventEmitter<void>();
     @Output() updated = new EventEmitter<TracklistResponseDto>();
 
     private readonly dialogs = inject(DialogService);
@@ -96,11 +105,15 @@ export class TracklistCardComponent {
     private readonly openRefs = new Set<DynamicDialogRef>();
     readonly busy = signal(false);
     readonly error = signal<string | null>(null);
-    readonly failedPoster = signal<string | null>(null);
+    private readonly preferences = inject(TracklistViewPreferences, { optional: true });
+    private readonly failedPosters = signal<string[]>([]);
+    readonly mediaUrls = MEDIA_DETAILS_URLS;
+    readonly MediaType = MediaType;
+    readonly formatSeasonLabel = formatSeasonLabel;
+    readonly totalEpisodes = totalEpisodes;
     readonly parseDate = parseTracklistDate;
     readonly tagTextColor = getTagTextColor;
     readonly tagUrls = TRACKLIST_TAG_URLS;
-    readonly statusColors = TRACKLIST_STATUS_COLORS;
     readonly tagToolbarButtonTokens = {
         outlined: { primary: { borderColor: '{button.text.primary.color}' } },
     };
@@ -120,34 +133,45 @@ export class TracklistCardComponent {
         },
     ];
 
-    get posterPath(): string {
-        return (
-            this.tracklist.customPosterPath ||
-            this.tracklist.media.posterPath ||
-            this.media.posterPath ||
-            ''
-        );
+    get displayTitle(): string {
+        const field = this.preferences?.view().title ?? 'tracklistName';
+        return this.tracklist[field]?.trim() || this.tracklist.mediaName?.trim()
+            || this.tracklist.tracklistName || this.tracklist.mediaOriginalName || '–';
     }
 
-    imageUrl(original = false): string {
+    get posterPath(): string {
+        const season = this.tracklist.mediaSeasonPosterPath?.trim();
+        const media = this.tracklist.mediaPosterPath?.trim();
+        const custom = this.tracklist.tracklistCustomPosterPath?.trim();
+        const preferred = this.preferences?.view().poster;
+        const paths = preferred === 'media' ? [media, season, custom]
+            : preferred === 'season' ? [season, media, custom] : [custom, season, media];
+        return paths.find(path => path && !this.failedPosters().includes(path)) ?? '';
+    }
+
+    posterFailed(path: string): void {
+        this.failedPosters.update(paths => [...paths, path]);
+    }
+
+    imageUrl(path: string, original = false): string {
         return (
             (original ? TMDB_ORIGINAL_IMAGE_PATH : TMDB_POSTER_PATH).replace(
                 /\/+$/,
                 '',
             ) +
             '/' +
-            this.posterPath.replace(/^\/+/, '')
+            path.replace(/^\/+/, '')
         );
     }
 
     get elapsedText(): string {
         const date = parseTracklistDate(
-            this.tracklist.finishDate || this.tracklist.startDate,
+            this.tracklist.tracklistFinishDateTime || this.tracklist.tracklistStartDateTime,
         );
         if (!date) return '–';
         const days = Math.ceil((Date.now() - date.getTime()) / 86400000);
-        if (!this.tracklist.finishDate) return `Vor ${days} Tagen gestartet.`;
-        return `Seit ${days} Tagen ${this.tracklist.status === TracklistStatusEnum.DROPPED ? 'abgebrochen' : 'abgeschlossen'}.`;
+        if (!this.tracklist.tracklistFinishDateTime) return `Vor ${days} Tagen gestartet.`;
+        return `Seit ${days} Tagen ${this.tracklist.tracklistStatus === TracklistStatusEnum.DROPPED ? 'abgebrochen' : 'abgeschlossen'}.`;
     }
 
     positionTagMenu(button: SplitButton): void {
@@ -319,14 +343,14 @@ export class TracklistCardComponent {
             data,
             header,
             modal: true,
-            closable: component !== TracklistTagAssignmentDialogComponent,
-            focusOnShow: component !== TracklistTagAssignmentDialogComponent,
-            closeOnEscape: component !== TracklistTagAssignmentDialogComponent,
+            closable: true,
+            closeOnEscape: true,
             dismissableMask: false,
             draggable: false,
             width: '60vw',
             style: { maxWidth: '64rem', maxHeight: 'calc(100dvh - 1rem)' },
             contentStyle: { overflow: 'auto' },
+            ...(component === TracklistTagAssignmentDialogComponent ? TAG_ASSIGNMENT_DIALOG_OPTIONS : {}),
             breakpoints: { '1200px': '75vw', '960px': '90vw', '640px': '96vw' },
         });
         if (!ref) return EMPTY;

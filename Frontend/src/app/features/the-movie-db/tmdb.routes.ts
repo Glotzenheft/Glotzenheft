@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import {restoreTracklistPreferences} from './tracklists/components/tracklist-query';
 import {Routes} from "@angular/router";
 import {
     TMDB_SIDEBAR_PATHS,
@@ -85,8 +86,9 @@ export const TMDB_ROUTES: Routes = [
             },
             {
                 path: TMDB_SIDEBAR_PATHS.tracklists,
-                loadComponent: () => import('../../../features/user/userTracklists/all-user-tracklists/all-user-tracklists.component')
-                    .then(m => m.AllUserTracklistsComponent),
+                canActivate: [restoreTracklistPreferences],
+                loadComponent: () => import('./tracklists/components/tracklist-overview/tracklist-overview.component')
+                    .then(m => m.TracklistOverviewComponent),
                 title: 'Tracklisten'
             },
             {

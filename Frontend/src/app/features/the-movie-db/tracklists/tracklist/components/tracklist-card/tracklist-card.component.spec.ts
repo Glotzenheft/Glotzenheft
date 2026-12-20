@@ -33,6 +33,8 @@ import { TracklistTagLightResponseDto } from '../../../../tags-and-groups/trackl
 import { TracklistService } from '../../services/tracklist.service';
 import { TracklistTagFormDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-form-dialog/tracklist-tag-form-dialog.component';
 import { TracklistTagAssignmentDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-assignment-dialog/tracklist-tag-assignment-dialog.component';
+import { MovieTracklistCardPipe } from './movie-tracklist-card.pipe';
+import { TracklistViewPreferences } from '../../../components/tracklist-view-preferences';
 import { TracklistCardComponent } from './tracklist-card.component';
 
 describe('TracklistCardComponent', () => {
@@ -73,6 +75,7 @@ describe('TracklistCardComponent', () => {
         dialogs.open.mockReturnValue(ref);
         TestBed.configureTestingModule({
             providers: [
+                TracklistViewPreferences,
                 { provide: DialogService, useValue: dialogs },
                 { provide: TracklistService, useValue: api },
                 {
@@ -84,10 +87,9 @@ describe('TracklistCardComponent', () => {
         component = TestBed.runInInjectionContext(
             () => new TracklistCardComponent(),
         );
-        component.tracklist = createTracklistResponse();
-        component.media = createMediaDetailResponse([], {
+        component.tracklist = new MovieTracklistCardPipe().transform(createTracklistResponse(), createMediaDetailResponse([], {
             posterPath: '/media.jpg',
-        }).media;
+        }).media);
     });
 
     it('keeps the menu model stable between change detection passes', () => {
@@ -105,9 +107,9 @@ describe('TracklistCardComponent', () => {
     });
 
     it('passes the current tags to the assignment dialog', () => {
-        component.tracklist = createTracklistResponse({
+        component.tracklist = {...component.tracklist,
             tags: [{ id: 8 } as TracklistTagLightResponseDto],
-        });
+        };
         component.manageTags();
         expect(dialogs.open).toHaveBeenCalledWith(
             TracklistTagAssignmentDialogComponent,
@@ -223,11 +225,30 @@ describe('TracklistCardComponent', () => {
     });
 
     it('prefers the custom poster and falls back to the media poster', () => {
-        component.tracklist.customPosterPath = '/custom.jpg';
+        component.tracklist.tracklistCustomPosterPath = '/custom.jpg';
         expect(component.posterPath).toBe('/custom.jpg');
-        component.tracklist.customPosterPath = null;
+        component.tracklist.tracklistCustomPosterPath = null;
         expect(component.posterPath).toBe('/media.jpg');
-        expect(component.imageUrl()).not.toContain('//media.jpg');
+        expect(component.imageUrl(component.posterPath)).not.toContain('//media.jpg');
+    });
+
+    it('prefers the selected poster and skips missing or failed images', () => {
+        const preferences = TestBed.inject(TracklistViewPreferences);
+        component.tracklist.mediaSeasonPosterPath = '/season.jpg';
+        component.tracklist.tracklistCustomPosterPath = '  ';
+        expect(component.posterPath).toBe('/season.jpg');
+        component.tracklist.tracklistCustomPosterPath = '/custom.jpg';
+        preferences.update({ poster: 'media' });
+        expect(component.posterPath).toBe('/media.jpg');
+        preferences.update({ poster: 'season' });
+        expect(component.posterPath).toBe('/season.jpg');
+        preferences.update({ poster: 'custom' });
+        component.posterFailed('/custom.jpg');
+        expect(component.posterPath).toBe('/season.jpg');
+        component.posterFailed('/season.jpg');
+        expect(component.posterPath).toBe('/media.jpg');
+        component.posterFailed('/media.jpg');
+        expect(component.posterPath).toBe('');
     });
 
     it('adds selected tags and emits the refreshed tracklist', () => {

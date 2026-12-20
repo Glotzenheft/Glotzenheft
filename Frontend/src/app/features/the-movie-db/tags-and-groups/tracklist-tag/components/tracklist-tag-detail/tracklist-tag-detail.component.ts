@@ -136,11 +136,14 @@ export class TracklistTagDetailComponent implements OnChanges{
                 : current;
             next = [...keep, key];
         }
-        this.openTracklists({ [group]: next.join(',') || null });
+        const excluded = this.route.snapshot.queryParamMap.get('exclude')?.split(',') ?? [];
+        const remaining = excluded.filter(value => !next.includes(value) &&
+            !(group === 'rating' && value === 'rated' && next.some(item => item !== 'unrated')));
+        this.openTracklists({ [group]: next.join(',') || null, exclude: remaining.join(',') || null });
     }
 
     showAllTracklists(): void {
-        this.openTracklists({ status: null, rating: null, mediaType: null, search: null });
+        this.openTracklists({ status: null, rating: null, mediaType: null, features: null, exclude: null, search: null });
     }
 
     private openTracklists(filters: Record<string, string | null>): void {

@@ -45,6 +45,8 @@ class TracklistTagRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('tag')
             ->addSelect('tracklists')
             ->leftJoin('tag.tracklists', 'tracklists')
+            ->addSelect('linkedTags')
+            ->leftJoin('tracklists.tracklistTags', 'linkedTags')
 
             ->addSelect('tracklistSeason')
             ->leftJoin('tracklists.tracklistSeason', 'tracklistSeason')

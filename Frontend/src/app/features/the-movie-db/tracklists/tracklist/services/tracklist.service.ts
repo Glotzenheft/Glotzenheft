@@ -23,6 +23,14 @@ import {UpdateTracklistRequestDto} from '../models/request/update-tracklist-requ
 import {TracklistLightResponseDto} from '../models/response/tracklist-light-response.dto';
 import {TracklistResponseDto} from '../models/response/tracklist-response.dto';
 import {TracklistSearchPaginatedResponseDto} from '../models/response/tracklist-search-paginated-response.dto';
+import {TracklistQuery} from '../models/request/tracklist-overview-request.dto';
+import {TracklistCardResponseDto} from '../models/response/tracklist-card-response.dto';
+
+export interface TracklistOverviewPage {
+    items: TracklistCardResponseDto[];
+    filtered: number;
+    total: number;
+}
 
 @Injectable({
     providedIn: 'root'
@@ -30,6 +38,15 @@ import {TracklistSearchPaginatedResponseDto} from '../models/response/tracklist-
 export class TracklistService {
     private readonly http = inject(HttpClient);
     private readonly baseUrl = '/api/tracklists';
+
+    getOverview(query: TracklistQuery, page: number): Observable<TracklistOverviewPage> {
+        const {status, mediaType, rating, features, exclude, ...criteria} = query;
+        const params = new HttpParams({fromObject: {
+            ...criteria, page, 'status[]': status, 'mediaType[]': mediaType, 'rating[]': rating,
+            'features[]': features, 'exclude[]': exclude,
+        }});
+        return this.http.get<TracklistOverviewPage>(`${this.baseUrl}/overview`, {params});
+    }
 
     getAllTracklists(): Observable<TracklistLightResponseDto[]> {
         return this.http.get<TracklistLightResponseDto[]>(this.baseUrl);

@@ -16,8 +16,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 :host {
-    display: block;
-    --tag-height: 45dvh;
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    height: calc(100dvh - 2rem);
+    --tag-height: max(10rem, calc(100dvh - 22rem));
     --pill-radius: 999px;
 }
 .tag-skeletons {
@@ -25,35 +28,46 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     gap: 1rem;
     width: 100%;
 }
-.paste,
-footer {
+header, .tools {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
     align-items: center;
+    gap: .5rem;
 }
-.paste {
-    margin-bottom: 1rem;
+header { padding-top: 1rem; }
+h2 { margin: 0; overflow-wrap: anywhere; }
+.tag-content { flex: 1; min-height: 0; overflow: auto; }
+.tools { margin-bottom: .75rem; padding: .2rem; }
+.tools p-multiselect { min-width: 0; flex: 1; }
+.sort-tags {
+    padding-inline: .75rem;
+    min-height: 2.75rem;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
 }
-footer {
-    justify-content: flex-end;
-    margin-top: 1rem;
+.sort-tags:hover { background-color: var(--glass-hover); }
+app-assignment-changes { margin-inline-start: auto; }
+@container (max-width: 17rem) {
+    .footer-row { gap: .25rem; }
+    .footer-row button.footer-primary .pi { display: none; }
+    .footer-row button.action-tile { font-size: .8rem; padding-inline: .35rem; }
 }
 :host ::ng-deep .p-picklist-list-container,
 :host ::ng-deep .p-listbox,
 :host ::ng-deep .p-listbox-filter {
     min-width: 0;
 }
+:host ::ng-deep .p-listbox {
+    overflow: hidden;
+}
 :host ::ng-deep .p-listbox-list-container {
-    height: var(--tag-height);
+    --corner: var(--p-listbox-border-radius, 1rem);
+    height: calc(var(--tag-height) - var(--corner));
+    margin-bottom: var(--corner);
 }
 @media (max-width: 760px) {
     :host {
         --tag-height: clamp(7rem, 19dvh, 14rem);
-    }
-    footer {
-        gap: 0.25rem;
-        justify-content: space-between;
     }
 }
 :host ::ng-deep .p-listbox-filter {
@@ -132,26 +146,6 @@ footer {
     overflow: hidden;
     clip-path: inset(50%);
 }
-.tools,
-.actions {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    max-width: 100%;
-}
-.tools {
-    margin-right: auto;
-    min-width: 0;
-}
-.tools p-multiselect {
-    width: 14rem;
-    min-width: 0;
-}
-.actions {
-    margin-left: auto;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-}
 @media (max-width: 760px) {
     .entry {
         gap: 0.375rem;
@@ -162,16 +156,5 @@ footer {
     .name,
     .type {
         padding-inline: 0.45rem;
-    }
-    .tools,
-    .actions {
-        width: 100%;
-        justify-content: space-between;
-    }
-    .tools p-multiselect {
-        flex: 1;
-    }
-    footer {
-        row-gap: 0.75rem;
     }
 }

@@ -32,6 +32,7 @@ type Entry = Tag | Tracklist;
     styleUrl: './assignment-changes.component.css',
 })
 export class AssignmentChangesComponent {
+    readonly compact = input(false);
     readonly added = input.required<Entry[]>();
     readonly removed = input.required<Entry[]>();
     readonly visible = signal(false);

@@ -28,6 +28,9 @@ Die genauen Versionen stehen in package.json und composer.json.
 - Vermeide zirkuläre Referenzen bei der Serialisierung.
 
 ## Frontend
+- Lege neuen Angular-Code unter `Frontend/src/app` an. Erweitere
+  `Frontend/src/features` nicht um neue Dateien. Entferne ersetzte
+  Komponenten dort, sobald sie nicht mehr verwendet werden.
 - Nutze vorhandene PrimeNG-Komponenten, sofern sie passen.
 - Oberflächentexte sind auf Deutsch.
 - Datumsanzeigen verwenden das Format TT.MM.JJJJ.
@@ -56,6 +59,68 @@ Die genauen Versionen stehen in package.json und composer.json.
 - Antworte auf Deutsch.
 - Erkläre zum Abschluss kurz, was geändert und geprüft wurde.
 - Weise auf verbleibende Fehler oder offene Punkte hin.
+
+## Arbeitsbranch anlegen und erste Änderungen committen
+
+Diese Startbefehle gelten auf `main` oder `master`.
+
+- „Starte die Klonkriege“
+- „Starte die Avengers-Initiative“
+- „Öffne das Multiversum“
+
+1. Prüfe den aktuellen Branch, den Working Tree, den Staging-Bereich
+   und die relevante Commit-Historie.
+2. Falls bereits ein Arbeitsbranch aktiv ist, beende den Ablauf ohne
+   Änderungen und verweise auf die Befehle für Zwischencommits.
+   Falls kein Branch aktiv ist, melde das und beende den Ablauf.
+3. Ordne die offenen Änderungen gemäß Schritt 1 des gemeinsamen Commit-Ablaufs zu.
+4. Erstelle von `main` oder `master` am aktuellen `HEAD` einen neuen Branch
+   und wechsle darauf. Wähle einen kurzen englischen Namen in kebab-case
+   mit einem Präfix wie `feat/`, `fix/`, `refactor/` oder `docs/`.
+5. Führe die Schritte 2 bis 4 des gemeinsamen Commit-Ablaufs aus.
+
+## Weitere Änderungen auf dem Arbeitsbranch committen
+
+Diese Befehle für Zwischencommits gelten auf einem bestehenden Arbeitsbranch.
+
+- „Löse die Inkursion aus“
+- „Stabilisiere die Zeitlinie“
+- „Entsende die Verstärkung“
+
+1. Prüfe den aktuellen Branch, den Working Tree, den Staging-Bereich
+   und die relevante Commit-Historie.
+2. Falls `main` oder `master` aktiv ist, beende den Ablauf ohne Änderungen
+   und verweise auf die Startbefehle. Falls kein Branch aktiv ist, melde
+   das und beende den Ablauf.
+3. Bleibe auf dem aktuellen Arbeitsbranch. Erstelle keinen neuen Branch
+   und führe alle Schritte des gemeinsamen Commit-Ablaufs aus.
+
+## Gemeinsamer Commit-Ablauf
+
+### 1. Änderungen zuordnen
+- Berücksichtige ausschließlich offene Änderungen aus dem aktuellen Chat.
+  Kläre bei Bedarf gezielt, welche Änderungen dazugehören.
+- Falls keine Änderungen aus diesem Chat offen sind, melde das und
+  beende den Ablauf ohne neuen Branch oder Commit.
+
+### 2. Änderungen validieren
+- Führe die passenden Tests und Builds gemäß dem Abschnitt „Validierung“
+  aus. Berichte über Fehler und nicht ausführbare Prüfungen.
+
+### 3. Lokale Commits erstellen
+- Teile die Änderungen bei Bedarf in logisch zusammengehörige Commits auf.
+  Verwende englische Commit Messages im Conventional-Commit-Format
+  `<type>(<optional-scope>): <description>`.
+- Stage gezielt die zugehörigen Dateien oder Abschnitte. Prüfe vor jedem
+  Commit den vorgesehenen Diff. Erhalte unabhängige Änderungen und deren
+  Staging-Status, auch bei gemischten Änderungen in derselben Datei.
+- Erstelle die Commits lokal. Pushe nur auf ausdrücklichen zusätzlichen
+  Auftrag und öffne einen PR ebenfalls nur auf ausdrücklichen Auftrag.
+
+### 4. Ergebnis prüfen und melden
+- Prüfe die erstellten Commits und den abschließenden Git-Status.
+- Nenne den aktiven Branch, die Commit-Hashes und Commit Messages,
+  die Prüfergebnisse und die verbleibenden Änderungen.
 
 ## Git-Abschluss vorbereiten
 

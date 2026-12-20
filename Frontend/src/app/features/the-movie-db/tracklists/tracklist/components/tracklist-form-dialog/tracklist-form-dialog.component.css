@@ -146,12 +146,11 @@ textarea {
     height: clamp(0.9rem, 4vw, 1.25rem);
 }
 
-
-.form-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.75rem;
+@container (max-width: 30rem) {
+    .form-actions button { flex: 1; }
+}
+@container (max-width: 16rem) {
+    .form-actions .pi:not(.pi-spinner) { display: none; }
 }
 
 @media (max-width: 640px) {
@@ -166,17 +165,5 @@ textarea {
         gap: 0.5rem;
     }
 
-    .form-actions {
-        flex-direction: column;
-    }
-
-    .form-actions p-button {
-        width: 100%;
-    }
-
-    :host ::ng-deep .form-actions .p-button {
-        width: 100%;
-        min-height: 2.75rem;
-        justify-content: center;
-    }
+    .form-actions .edit-cancel { display: none; }
 }

@@ -17,17 +17,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 <header>
     <h2 [attr.id]="dialog?.ariaLabelledBy">
-        {{ title }} <small>Episoden bearbeiten · Staffel {{ seasonNumber }}</small>
+        {{ title }} <small>Episoden bearbeiten · Staffel&nbsp;{{ seasonNumber }}</small>
     </h2>
-    <p-button
-        ariaLabel="Editor schließen"
-        icon="pi pi-times"
-        [text]="true"
-        [rounded]="true"
-        severity="secondary"
-        [disabled]="pending"
-        (onClick)="cancel()"
-    />
+    <button type="button" class="action-tile close-editor" aria-label="Editor schließen"
+            [disabled]="pending" (click)="cancel()">
+        <i class="pi pi-times" aria-hidden="true"></i>
+    </button>
 </header>
 @if (picking) {
     <div class="list episode-picker">
@@ -55,11 +50,18 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             <ng-template #targetHeader><strong>Im Editor angezeigt</strong></ng-template>
             <ng-template #item let-episode>E{{ episode.episodeNumber }} · {{ episode.name }}</ng-template>
         </p-picklist>
-        <p-button label="Tracklist-Bereich wiederherstellen" [text]="true" (onClick)="restoreRange()" />
     </div>
-    <footer>
-        <p-button label="Zurück" severity="secondary" (onClick)="picking = false" />
-        <p-button label="Auswahl übernehmen" (onClick)="applyList()" />
+    <footer class="glass-form-footer tracklist-footer">
+        <div class="footer-row">
+            <button type="button" class="action-tile" (click)="picking = false">Zurück</button>
+            <button type="button" class="action-tile restore" (click)="restoreRange()"
+                    aria-label="Tracklist-Bereich wiederherstellen" pTooltip="Tracklist-Bereich wiederherstellen" tooltipPosition="top">
+                <i class="pi pi-undo" aria-hidden="true"></i><span>Bereich wiederherstellen</span>
+            </button>
+            <button type="button" class="action-tile footer-primary" aria-label="Auswahl übernehmen" (click)="applyList()">
+                Übernehmen
+            </button>
+        </div>
     </footer>
 } @else {
     <div class="list">
@@ -143,28 +145,44 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     @if (error) {
         <p role="alert">{{ error }}</p>
     }
-    <footer>
+    <footer class="glass-form-footer tracklist-footer">
         @if (awaitingReconcile) {
-            <p-button label="Staffel neu laden" [disabled]="pending" (onClick)="reconcile()" />
+            <div class="footer-row">
+                <button type="button" class="action-tile" [disabled]="pending" (click)="cancel()">Abbrechen</button>
+                <button type="button" class="action-tile footer-primary" [disabled]="pending" (click)="reconcile()">Staffel neu laden</button>
+            </div>
+        } @else {
+            <div class="footer-row editor-actions">
+                <button type="button" class="action-tile cancel" [disabled]="pending" (click)="cancel()">Abbrechen</button>
+                <button type="button" class="action-tile more" aria-label="Weitere Episodenaktionen"
+                        aria-controls="episode-bulk-actions" [attr.aria-expanded]="showActions" (click)="showActions = !showActions">
+                    <i class="pi pi-ellipsis-h" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="action-tile pick" aria-label="Liste anpassen" [disabled]="locked" (click)="pick()">
+                    <i class="pi pi-list" aria-hidden="true"></i><span>Liste anpassen</span>
+                </button>
+                <div id="episode-bulk-actions" class="footer-row bulk-actions" [class.expanded]="showActions">
+                    <button type="button" class="action-tile" aria-label="Alle als geschaut markieren"
+                            [disabled]="locked || !visible.size" (click)="markVisible(true)"
+                            pTooltip="Alle als geschaut markieren" tooltipPosition="top" appendTo="body">
+                        <i class="pi pi-eye" aria-hidden="true"></i><span>Alle gesehen</span>
+                    </button>
+                    <button type="button" class="action-tile" aria-label="Alle als nicht geschaut markieren"
+                            [disabled]="locked || !visible.size" (click)="markVisible(false)"
+                            pTooltip="Alle als nicht geschaut markieren" tooltipPosition="top" appendTo="body">
+                        <i class="pi pi-eye-slash" aria-hidden="true"></i><span>Alle offen</span>
+                    </button>
+                    <button type="button" class="action-tile" aria-label="Änderungen zurücksetzen" [disabled]="locked" (click)="reset()"
+                            pTooltip="Zurücksetzen" tooltipPosition="top" appendTo="body">
+                        <i class="pi pi-undo" aria-hidden="true"></i><span>Zurücksetzen</span>
+                    </button>
+                </div>
+                <button type="button" class="action-tile footer-primary" aria-label="Änderungen speichern"
+                        [disabled]="!canSave" (click)="save()">
+                    <i [class]="pending ? 'pi pi-spin pi-spinner' : 'pi pi-save'" aria-hidden="true"></i>Speichern
+                </button>
+            </div>
         }
-        <p-button
-            label="Alle als geschaut markieren"
-            [outlined]="true"
-            [disabled]="locked || !visible.size"
-            (onClick)="markVisible(true)"
-            size="small"
-        />
-        <p-button
-            label="Alle als nicht geschaut markieren"
-            [outlined]="true"
-            [disabled]="locked || !visible.size"
-            (onClick)="markVisible(false)"
-            size="small"
-        />
-        <p-button label="Liste anpassen" [outlined]="true" [disabled]="locked" (onClick)="pick()" size="small"/>
-        <p-button label="Änderungen zurücksetzen" [text]="true" [disabled]="locked" (onClick)="reset()" size="small"/>
-        <p-button label="Abbrechen" severity="secondary" [disabled]="pending" (onClick)="cancel()" size="small"/>
-        <p-button label="Änderungen speichern" icon="pi pi-save" [disabled]="!canSave" (onClick)="save()" size="small"/>
     </footer>
 }
 <p-confirmdialog key="season-episode-editor" appendTo="body" [style]="{ width: 'min(30rem, 94vw)' }"></p-confirmdialog>
