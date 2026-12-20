@@ -16,12 +16,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { ActivityTableComponent } from '../../../../../app/features/the-movie-db/activities/components/activity-table/activity-table.component';
+import { WatchActivityTableComponent } from '../../../../../app/features/the-movie-db/activities/watch-activity/components/watch-activity-table/watch-activity-table.component';
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-watched',
-    imports: [ActivityTableComponent],
-    template: '<app-activity-table />',
+    imports: [WatchActivityTableComponent],
+    template: '<app-watch-activity-table />',
 })
 export class WatchedComponent {}

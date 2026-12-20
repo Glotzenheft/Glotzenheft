@@ -20,14 +20,10 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { MessageService } from '@openng/optimus-ui/api';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs';
-import { UC_GetUserActivites } from '../../../../../core/use-cases/user/get-user-activities.use-case';
 import { UC_LogoutOfAccount } from '../../../../../core/use-cases/user/log-out-of-account.use-case';
-import {
-    ActivityPageRequestDto,
-    ActivityScope,
-    ActivitySortOrder,
-    UserActivitiesResponse,
-} from '../../../../../shared/interfaces/user-interfaces';
+import { ActivityPageRequestDto, ActivitySortOrder } from '../../shared/models/activity-page';
+import { ActivityScope, WatchActivitiesResponse } from '../models/watch-activity';
+import { WatchActivityService } from './watch-activity.service';
 import { ERR_OBJECT_INVALID_AUTHENTICATION } from '../../../../../shared/variables/message-vars';
 import { ROUTES_LIST } from '../../../../../shared/variables/routes-list';
 import { MediaType } from '../../../media/models/enums/media-type.enum';
@@ -40,7 +36,7 @@ interface ActivityTableContext {
 }
 
 @Injectable()
-export class ActivityTableStateService {
+export class WatchActivityStateService {
     readonly searchInput = signal('');
     readonly sortOrder = signal<ActivitySortOrder>('desc');
     readonly rows = signal(50);
@@ -67,7 +63,7 @@ export class ActivityTableStateService {
     });
     readonly page = linkedSignal({ source: this.query, computation: () => 1 });
 
-    private readonly result = signal<UserActivitiesResponse | null>(null);
+    private readonly result = signal<WatchActivitiesResponse | null>(null);
     private readonly busy = signal(true);
     private readonly loadError = signal('');
     readonly response = this.result.asReadonly();
@@ -75,7 +71,7 @@ export class ActivityTableStateService {
     readonly error = this.loadError.asReadonly();
 
     private readonly attempt = signal(0);
-    private readonly getActivities = inject(UC_GetUserActivites);
+    private readonly activities = inject(WatchActivityService);
     private readonly logout = inject(UC_LogoutOfAccount);
     private readonly router = inject(Router);
     private readonly messages = inject(MessageService);
@@ -88,7 +84,7 @@ export class ActivityTableStateService {
             this.attempt();
             const { scope, ...filters } = query;
             const params: ActivityPageRequestDto = { user_activity_page: this.page(), ...filters };
-            const request = this.getActivities.execute(params, scope);
+            const request = this.activities.getPage(params, scope);
             this.busy.set(true);
             this.loadError.set('');
             if (!request) {
@@ -139,4 +135,4 @@ export class ActivityTableStateService {
     }
 }
 
-export const ACTIVITY_TABLE_STATE_PROVIDERS = [ActivityTableStateService, UC_GetUserActivites, UC_LogoutOfAccount];
+export const WATCH_ACTIVITY_STATE_PROVIDERS = [WatchActivityStateService, UC_LogoutOfAccount];

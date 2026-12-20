@@ -23,35 +23,35 @@ import { InputText } from '@openng/optimus-ui/inputtext';
 import { Select } from '@openng/optimus-ui/select';
 import { Tooltip } from '@openng/optimus-ui/tooltip';
 import { Button } from '@openng/optimus-ui/button';
-import { RuntimePipe } from '../../../../../shared/pipes/runtime/runtime.pipe';
+import { RuntimePipe } from '../../../../../../shared/pipes/runtime/runtime.pipe';
 import { ImageModule } from '@openng/optimus-ui/image';
 import { PaginatorModule, PaginatorState } from '@openng/optimus-ui/paginator';
 import { ProgressSpinnerModule } from '@openng/optimus-ui/progressspinner';
-import { MediaType } from '../../../media/models/enums/media-type.enum';
-import { ActivityDayResponseDto, ActivityMedia, ActivityScope, UserActivity } from '../../../../../shared/interfaces/user-interfaces';
-import { MEDIA_DETAILS_URLS } from '../../../../../core/constants/urls.constants';
-import { TMDB_ORIGINAL_IMAGE_PATH, TMDB_POSTER_PATH } from '../../../../../shared/variables/tmdb-vars';
-import { DatetimeWithUnitFormattingPipe } from '../../../../../shared/pipes/datetime-with-unit-formatting/datetime-with-unit-formatting.pipe';
+import { MediaType } from '../../../../media/models/enums/media-type.enum';
+import { WatchActivityDayResponseDto, ActivityMedia, ActivityScope, WatchActivity } from '../../models/watch-activity';
+import { MEDIA_DETAILS_URLS } from '../../../../../../core/constants/urls.constants';
+import { TMDB_ORIGINAL_IMAGE_PATH, TMDB_POSTER_PATH } from '../../../../../../shared/variables/tmdb-vars';
+import { DatetimeWithUnitFormattingPipe } from '../../../../../../shared/pipes/datetime-with-unit-formatting/datetime-with-unit-formatting.pipe';
 
-import { ACTIVITY_TABLE_STATE_PROVIDERS, ActivityTableStateService } from './activity-table-state.service';
+import { WATCH_ACTIVITY_STATE_PROVIDERS, WatchActivityStateService } from '../../services/watch-activity-state.service';
 
 interface ActivityDay {
     date: string;
     label: string;
-    summary?: ActivityDayResponseDto;
-    activities: UserActivity[];
+    summary?: WatchActivityDayResponseDto;
+    activities: WatchActivity[];
 }
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    selector: 'app-activity-table',
+    selector: 'app-watch-activity-table',
     imports: [CommonModule, FormsModule, RouterLink, ImageModule, NgOptimizedImage, PaginatorModule,
         ProgressSpinnerModule, DatetimeWithUnitFormattingPipe, RuntimePipe, InputText, Select, Tooltip, Button],
-    providers: [ACTIVITY_TABLE_STATE_PROVIDERS],
-    templateUrl: './activity-table.component.html',
-    styleUrl: './activity-table.component.css',
+    providers: [WATCH_ACTIVITY_STATE_PROVIDERS],
+    templateUrl: './watch-activity-table.component.html',
+    styleUrl: './watch-activity-table.component.css',
 })
-export class ActivityTableComponent {
+export class WatchActivityTableComponent {
     readonly media = input<ActivityMedia>();
     readonly tagId = input<number>();
     private readonly scope = computed<ActivityScope | undefined>(() => {
@@ -65,8 +65,8 @@ export class ActivityTableComponent {
         { label: 'Serien', value: MediaType.TV_SHOW, icon: 'pi pi-desktop' },
     ];
     // A detail page can keep the table state alive across routed tabs.
-    protected readonly state = inject(ActivityTableStateService, { skipSelf: true, optional: true })
-        ?? inject(ActivityTableStateService, { self: true });
+    protected readonly state = inject(WatchActivityStateService, { skipSelf: true, optional: true })
+        ?? inject(WatchActivityStateService, { self: true });
     protected readonly urls = MEDIA_DETAILS_URLS;
     protected readonly originalPosterPath = TMDB_ORIGINAL_IMAGE_PATH;
     protected readonly posterPath = TMDB_POSTER_PATH;

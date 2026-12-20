@@ -22,12 +22,7 @@ import {
     RegisterCredentials,
     ResetPasswordCredentials,
 } from '../../shared/interfaces/login';
-import {
-    DeleteUserRequest,
-    ActivityScope,
-    ActivityPageRequestDto,
-    UserActivitiesResponse,
-} from '../../shared/interfaces/user-interfaces';
+import { DeleteUserRequest } from '../../shared/interfaces/user-interfaces';
 import {
     RatingStatistic,
     WatchTimeStatistic,
@@ -57,10 +52,6 @@ export interface I_UserRepository {
     deleteUserAccount: (userData: DeleteUserRequest) => Observable<any> | null;
     getUserName: () => string | null;
     getUserStatisticWatchTime: () => Observable<WatchTimeStatistic> | null;
-    getUserActivities: (
-        request: ActivityPageRequestDto,
-        scope?: ActivityScope,
-    ) => Observable<UserActivitiesResponse> | null;
     getUserRatings: () => Observable<RatingStatistic> | null;
 }
 

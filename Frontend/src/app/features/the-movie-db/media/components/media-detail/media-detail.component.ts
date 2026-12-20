@@ -31,7 +31,7 @@ import {
 } from '@angular/core';
 import {MediaDetailService} from '../../services/media-detail.service';
 import {MediaDetailStateService} from '../../services/media-detail-state.service';
-import { ACTIVITY_TABLE_STATE_PROVIDERS } from '../../../activities/components/activity-table/activity-table-state.service';
+import { WATCH_ACTIVITY_STATE_PROVIDERS } from '../../../activities/watch-activity/services/watch-activity-state.service';
 import {MediaResponse} from '../../models/response/media-response.dto';
 import {HttpErrorResponse} from '@angular/common/http';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
@@ -89,7 +89,7 @@ import {
         Carousel,
         DatetimeWithUnitFormattingPipe
     ],
-    providers: [MediaDetailStateService, ACTIVITY_TABLE_STATE_PROVIDERS],
+    providers: [MediaDetailStateService, WATCH_ACTIVITY_STATE_PROVIDERS],
     standalone: true,
     templateUrl: './media-detail.component.html',
     styleUrl: './media-detail.component.css'
