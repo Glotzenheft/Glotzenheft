@@ -46,10 +46,7 @@ import { EMPTY, finalize, Observable, take } from 'rxjs';
 import { MEDIA_DETAILS_URLS, TRACKLIST_TAG_URLS } from '../../../../../../core/constants/urls.constants';
 import { LanguageNamePipe } from '../../../../../../shared/pipes/language-name/language-name.pipe';
 import { MediaTypePipe } from '../../../../../../shared/pipes/media-type/media-type.pipe';
-import {
-    TMDB_POSTER_PATH,
-    TMDB_ORIGINAL_IMAGE_PATH,
-} from '../../../../../../shared/variables/tmdb-vars';
+import { tracklistPosterPath, tracklistPosterUrl } from '../../utils/tracklist-poster';
 import { TracklistTagFormDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-form-dialog/tracklist-tag-form-dialog.component';
 import { TAG_ASSIGNMENT_DIALOG_OPTIONS } from '../../models/constants/tracklist-dialog.constants';
 import { TracklistTagAssignmentDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-assignment-dialog/tracklist-tag-assignment-dialog.component';
@@ -140,29 +137,18 @@ export class TracklistCardComponent {
     }
 
     get posterPath(): string {
-        const season = this.tracklist.mediaSeasonPosterPath?.trim();
-        const media = this.tracklist.mediaPosterPath?.trim();
-        const custom = this.tracklist.tracklistCustomPosterPath?.trim();
-        const preferred = this.preferences?.view().poster;
-        const paths = preferred === 'media' ? [media, season, custom]
-            : preferred === 'season' ? [season, media, custom] : [custom, season, media];
-        return paths.find(path => path && !this.failedPosters().includes(path)) ?? '';
+        return tracklistPosterPath({
+            customPosterPath: this.tracklist.tracklistCustomPosterPath,
+            seasonPosterPath: this.tracklist.mediaSeasonPosterPath,
+            mediaPosterPath: this.tracklist.mediaPosterPath,
+        }, this.preferences?.view().poster, this.failedPosters());
     }
 
     posterFailed(path: string): void {
         this.failedPosters.update(paths => [...paths, path]);
     }
 
-    imageUrl(path: string, original = false): string {
-        return (
-            (original ? TMDB_ORIGINAL_IMAGE_PATH : TMDB_POSTER_PATH).replace(
-                /\/+$/,
-                '',
-            ) +
-            '/' +
-            path.replace(/^\/+/, '')
-        );
-    }
+    readonly imageUrl = tracklistPosterUrl;
 
     get elapsedText(): string {
         const date = parseTracklistDate(

@@ -40,9 +40,9 @@ export const TMDB_SIDEBAR_PATHS = {
 export const ACTIVITY_PATHS = {
     base: 'activities',
     watched: 'watched',
-    completed: 'completed',
-    started: 'started',
-    startedOrCompleted: 'started-or-completed',
+    tracklists: 'tracklists',
+    archive: 'archive',
+    seasonArchive: 'season-archive',
 } as const;
 
 export const AUTHENTICATION_PATHS = {

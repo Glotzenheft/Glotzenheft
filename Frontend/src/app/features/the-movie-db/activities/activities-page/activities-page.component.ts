@@ -1,4 +1,4 @@
-<!--
+/*
 This file is part of Glotzenheft.
 
 Glotzenheft is free software: you can redistribute it and/or modify
@@ -13,7 +13,17 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
--->
+*/
 
-<app-activity-tabs></app-activity-tabs>
-<router-outlet></router-outlet>
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+import { ActivityTabsComponent } from '../shared/components/activity-tabs/activity-tabs.component';
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'app-activities-page',
+    standalone: true,
+    imports: [RouterOutlet, ActivityTabsComponent],
+    templateUrl: './activities-page.component.html',
+})
+export class ActivitiesPageComponent {}

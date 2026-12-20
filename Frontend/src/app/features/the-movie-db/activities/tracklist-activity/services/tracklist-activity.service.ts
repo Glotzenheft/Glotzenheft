@@ -15,3 +15,16 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { TracklistActivityPage, TracklistActivityQuery } from '../models/tracklist-activity';
+
+@Injectable({ providedIn: 'root' })
+export class TracklistActivityService {
+    private readonly http = inject(HttpClient);
+
+    getPage(query: TracklistActivityQuery): Observable<TracklistActivityPage> {
+        return this.http.get<TracklistActivityPage>('/api/activities/tracklists', { params: { ...query } });
+    }
+}

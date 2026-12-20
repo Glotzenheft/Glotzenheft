@@ -20,7 +20,6 @@ import { CommonModule } from '@angular/common';
 import { RouterModule, Routes } from '@angular/router';
 import { UserStartComponent } from './user-start/user-start.component';
 import { UserLayoutComponent } from './user-layout/user-layout.component';
-import { ActivitiesPageComponent } from './activities-page/activities-page.component';
 import { DeleteUserAccountPageComponent } from './delete-user-account-page/delete-user-account-page.component';
 import { ROUTES_LIST } from '../../app/shared/variables/routes-list';
 import { TMDB_SIDEBAR_PATHS } from "../../app/core/constants/paths.constants";
@@ -40,35 +39,8 @@ const userModuleRoutes: Routes = [
             },
             {
                 path: TMDB_SIDEBAR_PATHS.activities,
-                component: ActivitiesPageComponent,
-                children: [
-                    {
-                        path: '',
-                        redirectTo: 'watched',
-                        pathMatch: 'full',
-                    },
-                    {
-                        path: 'watched',
-                        loadComponent: () =>
-                            import(
-                                './activities-page/tabs/watched/watched.component'
-                                ).then((c) => c.WatchedComponent),
-                    },
-                    {
-                        path: 'completed',
-                        loadComponent: () =>
-                            import(
-                                './activities-page/tabs/completed/completed.component'
-                                ).then((c) => c.CompletedComponent),
-                    },
-                    {
-                        path: 'started',
-                        loadComponent: () =>
-                            import(
-                                './activities-page/tabs/started/started.component'
-                                ).then((c) => c.StartedComponent),
-                    }
-                ]
+                loadChildren: () => import('../../app/features/the-movie-db/activities/activities.routes')
+                    .then(m => m.ACTIVITIES_ROUTES),
             },
             {
                 path: '',
@@ -83,7 +55,6 @@ const userModuleRoutes: Routes = [
     imports: [
         CommonModule,
         RouterModule.forChild(userModuleRoutes),
-        ActivitiesPageComponent
     ],
 })
 export class UserModule {}

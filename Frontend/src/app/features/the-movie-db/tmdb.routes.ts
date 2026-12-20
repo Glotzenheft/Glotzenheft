@@ -43,46 +43,8 @@ export const TMDB_ROUTES: Routes = [
             },
             {
                 path: TMDB_SIDEBAR_PATHS.activities,
-                loadComponent: () => import('../../../features/user/activities-page/activities-page.component')
-                    .then(m => m.ActivitiesPageComponent),
-                children: [
-                    {
-                        path: '',
-                        redirectTo: 'watched',
-                        pathMatch: 'full',
-                    },
-                    {
-                        path: 'watched',
-                        loadComponent: () => import('../../../features/user/activities-page/tabs/watched/watched.component')
-                            .then(m => m.WatchedComponent),
-                        title: 'Geschaute Episoden/Filme',
-                    },
-                    {
-                        path: 'archive',
-                        loadComponent: () => import('./media/archive/archive.component')
-                            .then(m => m.ArchiveComponent),
-                        title: 'Mein Episodenarchiv',
-                    },
-                    {
-                        path: 'season-archive',
-                        data: { archiveType: 'seasons' },
-                        loadComponent: () => import('./media/archive/archive.component')
-                            .then(m => m.ArchiveComponent),
-                        title: 'Mein Staffelarchiv',
-                    },
-                    {
-                        path: 'completed',
-                        loadComponent: () => import('../../../features/user/activities-page/tabs/completed/completed.component')
-                            .then(m => m.CompletedComponent),
-                        title: 'Abgeschlossene Tracklisten',
-                    },
-                    {
-                        path: 'started',
-                        loadComponent: () => import('../../../features/user/activities-page/tabs/started/started.component')
-                            .then(m => m.StartedComponent),
-                        title: 'Gestartete Tracklisten',
-                    }
-                ],
+                loadChildren: () => import('./activities/activities.routes')
+                    .then(m => m.ACTIVITIES_ROUTES),
             },
             {
                 path: TMDB_SIDEBAR_PATHS.tracklists,

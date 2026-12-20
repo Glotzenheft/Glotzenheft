@@ -1,0 +1,109 @@
+/*
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+:host {
+    display: block;
+    container-type: inline-size;
+}
+
+.glass-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .6rem;
+    padding: .6rem .8rem;
+}
+
+[role="status"] {
+    font-size: .9rem;
+}
+
+p-selectbutton {
+    display: flex;
+    gap: .25rem;
+    font-size: .9rem;
+}
+
+p-selectbutton ::ng-deep p-togglebutton {
+    display: grid;
+    place-items: center;
+    min-height: 2.5rem;
+    padding-inline: .65rem;
+    background: var(--glass-hover);
+    border: 1px solid transparent;
+    border-radius: 2rem;
+    cursor: pointer;
+}
+
+p-selectbutton ::ng-deep p-togglebutton:hover { background: var(--glass-edge); }
+p-selectbutton ::ng-deep p-togglebutton:focus-visible { outline: 2px solid currentColor; }
+p-selectbutton ::ng-deep p-togglebutton[aria-pressed="true"] {
+    background: var(--glass-sheen), var(--glass-tint);
+    color: var(--p-emerald-300, #6ee7b7);
+    border-color: currentColor;
+    font-weight: 700;
+    box-shadow: var(--glass-highlight);
+}
+
+@container (max-width: 34rem) {
+    p-selectbutton {
+        display: grid;
+        width: 100%;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        font-size: .85rem;
+    }
+    p-selectbutton ::ng-deep p-togglebutton { padding-inline: .15rem; }
+}
+
+:host ::ng-deep .glass-toolbar .p-select {
+    width: auto;
+    flex: none;
+}
+
+:host ::ng-deep .glass-toolbar .p-paginator {
+    flex-wrap: nowrap;
+    background: transparent;
+    padding: 0;
+    gap: .25rem;
+    --p-paginator-nav-button-width: 2rem;
+    --p-paginator-nav-button-height: 2rem;
+}
+
+.feedback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 1.5rem;
+}
+
+@container (max-width: 55rem) {
+    p-paginator {
+        order: 1;
+        width: 100%;
+    }
+}
+
+@container (max-width: 24rem) {
+    :host ::ng-deep .glass-toolbar .p-paginator {
+        --p-paginator-nav-button-width: 1.75rem;
+    }
+    :host ::ng-deep .glass-toolbar .p-select-label { padding-inline: .35rem; }
+    :host ::ng-deep .glass-toolbar .p-select-dropdown { width: 1.35rem; }
+}

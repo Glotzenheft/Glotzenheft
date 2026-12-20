@@ -51,9 +51,9 @@ export const TMDB_SIDEBAR_URLS = {
 
 export const ACTIVITY_URLS = {
     watched: `${ACTIVITY_PATHS.base}/${ACTIVITY_PATHS.watched}`,
-    completed: `${ACTIVITY_PATHS.base}/${ACTIVITY_PATHS.completed}`,
-    started: `${ACTIVITY_PATHS.base}/${ACTIVITY_PATHS.started}`,
-    startedOrCompleted: `${ACTIVITY_PATHS.base}/${ACTIVITY_PATHS.startedOrCompleted}`,
+    tracklists: `${ACTIVITY_PATHS.base}/${ACTIVITY_PATHS.tracklists}`,
+    archive: `${ACTIVITY_PATHS.base}/${ACTIVITY_PATHS.archive}`,
+    seasonArchive: `${ACTIVITY_PATHS.base}/${ACTIVITY_PATHS.seasonArchive}`,
 } as const;
 
 export const AUTHENTICATION_URLS = {
