@@ -19,7 +19,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { Button } from '@openng/optimus-ui/button';
-import { finalize, of, Subscription, switchMap, timer } from 'rxjs';
+import { finalize, Subscription, switchMap } from 'rxjs';
 import { TracklistCardComponent } from '../../tracklist/components/tracklist-card/tracklist-card.component';
 import { TracklistFormDialogService } from '../../tracklist/services/tracklist-form-dialog.service';
 import { TracklistOverviewPage, TracklistService } from '../../tracklist/services/tracklist.service';
@@ -69,30 +69,27 @@ export class TracklistOverviewComponent {
         effect((onCleanup) => {
             const query = this.criteria();
             saveTracklistPreferences(query);
-            this.reload(query, !!query.search);
+            this.reload(query);
             onCleanup(() => this.request?.unsubscribe());
         });
     }
 
-    private reload(query: TracklistQuery, debounce = false): void {
+    private reload(query: TracklistQuery): void {
         this.request?.unsubscribe();
         this.nextPage = 1;
         this.results.set({ items: [], filtered: 0, total: 0 });
-        this.load(query, debounce);
+        this.load(query);
     }
 
     showMore(): void {
         if (!this.loading()) this.load(this.criteria());
     }
 
-    private load(query: TracklistQuery, debounce = false): void {
+    private load(query: TracklistQuery): void {
         this.loading.set(true);
         this.failed.set(false);
-        this.request = (debounce ? timer(250) : of(0))
-            .pipe(
-                switchMap(() => this.api.getOverview(query, this.nextPage)),
-                finalize(() => this.loading.set(false)),
-            )
+        this.request = this.api.getOverview(query, this.nextPage)
+            .pipe(finalize(() => this.loading.set(false)))
             .subscribe({
                 next: (page) => {
                     this.nextPage++;

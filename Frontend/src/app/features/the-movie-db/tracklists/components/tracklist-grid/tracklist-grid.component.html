@@ -15,17 +15,28 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 -->
 
-<div class="tracklist-tag-detail-tracklists-tab-toolbar glass-surface">
+<div #toolbar class="tracklist-tag-detail-tracklists-tab-toolbar glass-surface">
     <div class="toolbar-left">
-        <button #opener type="button" class="action-tile search-toggle" aria-label="Tracklisten suchen"
+        <button #opener type="button" class="action-tile search-toggle search-opener" aria-label="Tracklisten suchen"
                 [hidden]="searching()" (click)="toggleSearch(true, input)">
             <i class="pi pi-search" aria-hidden="true"></i>
         </button>
-        <input #input type="search" enterkeyhint="search" maxlength="255" class="action-tile tracklist-search" placeholder="Tracklisten suchen"
-               aria-label="Tracklisten suchen" [hidden]="!searching()" [ngModel]="searchQuery()"
-               (ngModelChange)="update({search: $event || null})"
-               (keydown.enter)="$event.preventDefault(); input.blur()"
-               (keydown.escape)="toggleSearch(false, opener)" />
+        <div #searchField class="action-tile search-field" role="search" [hidden]="!searching()">
+            <button type="button" class="search-submit" aria-label="Suche starten" (click)="submitSearch(input)">
+                <i class="pi pi-search" aria-hidden="true"></i>
+            </button>
+            <input #input type="search" enterkeyhint="search" maxlength="255" class="tracklist-search"
+                   placeholder="Tracklisten suchen" aria-label="Tracklisten suchen" [ngModel]="searchDraft()"
+                   (ngModelChange)="searchDraft.set($event)"
+                   (keydown.enter)="submitSearch(input, $event)"
+                   (keydown.escape)="$event.preventDefault(); toggleSearch(false, opener)" />
+            @if (searchDraft()) {
+                <button type="button" class="search-clear" aria-label="Suchfeld leeren"
+                        (click)="searchDraft.set(''); input.focus()">
+                    <i class="pi pi-times" aria-hidden="true"></i>
+                </button>
+            }
+        </div>
         @if (searching()) {
             <button type="button" class="action-tile search-toggle" aria-label="Suche schließen und leeren"
                     (click)="toggleSearch(false, opener)">
@@ -41,13 +52,15 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     </div>
 
     <div class="toolbar-right">
-        <div class="desktop-view">
-            <ng-container *ngTemplateOutlet="viewOptions" />
+        <div #viewSlot class="view-slot">
+            <div #desktopView class="desktop-view">
+                <ng-container *ngTemplateOutlet="viewOptions" />
+            </div>
+            <button type="button" class="action-tile view-toggle" aria-label="Kartenansicht anpassen"
+                    aria-haspopup="dialog" [attr.aria-expanded]="viewOpen()" (click)="viewOpen.set(true)">
+                <i class="pi pi-ellipsis-h" aria-hidden="true"></i>
+            </button>
         </div>
-        <button type="button" class="action-tile view-toggle" aria-label="Kartenansicht anpassen"
-                aria-haspopup="dialog" [attr.aria-expanded]="viewOpen()" (click)="viewOpen.set(true)">
-            <i class="pi pi-ellipsis-h" aria-hidden="true"></i>
-        </button>
         <button type="button" class="action-tile filter-toggle" aria-haspopup="dialog"
                 [attr.aria-expanded]="filterOpen()" (click)="filterOpen.set(true)">
             <i class="pi pi-filter" aria-hidden="true"></i>

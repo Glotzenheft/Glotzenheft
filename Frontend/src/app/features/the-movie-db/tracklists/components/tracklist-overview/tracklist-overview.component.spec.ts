@@ -121,17 +121,61 @@ describe('TracklistOverviewComponent', () => {
         const pending = request(1);
         await harness.navigateByUrl('/tracklists?search=Neue');
         expect(pending.cancelled).toBe(true);
+        const previous = request(1);
         await harness.navigateByUrl('/tracklists?search=Neuer');
-        const search = await vi.waitFor(() => request(1));
+        expect(previous.cancelled).toBe(true);
+        const search = request(1);
         expect(search.request.params.get('search')).toBe('Neuer');
         search.flush({ items: [], total: 25, filtered: 0 });
         harness.detectChanges();
         expect(harness.routeNativeElement!.textContent).toContain('Keine Treffer');
     });
 
+    it('only submits drafts on Enter or magnifier click and keeps focus when clearing the field', async () => {
+        const harness = await RouterTestingHarness.create('/tracklists');
+        const host = harness.routeNativeElement!;
+        const input = host.querySelector<HTMLInputElement>('.tracklist-search')!;
+        const settle = async () => {
+            harness.detectChanges();
+            await harness.fixture.whenStable();
+            harness.detectChanges();
+        };
+        const results = { items: [row], total: 1, filtered: 1 };
+        request(1).flush(results);
+        await settle();
+        host.querySelector<HTMLButtonElement>('.search-toggle')!.click();
+        input.value = 'Frieren';
+        input.dispatchEvent(new Event('input'));
+        await settle();
+        expect(TestBed.inject(Router).url).toBe('/tracklists');
+        http.expectNone(() => true);
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+        await settle();
+        expect(document.activeElement).not.toBe(input);
+        const first = request(1);
+        expect(first.request.params.get('search')).toBe('Frieren');
+        first.flush(results);
+        host.querySelector<HTMLButtonElement>('.search-clear')!.click();
+        await settle();
+        expect(input.value).toBe('');
+        expect(document.activeElement).toBe(input);
+        expect(TestBed.inject(Router).url).toBe('/tracklists?search=Frieren');
+        http.expectNone(() => true);
+        input.value = 'Serie';
+        input.dispatchEvent(new Event('input'));
+        await settle();
+        http.expectNone(() => true);
+        host.querySelector<HTMLButtonElement>('.search-submit')!.click();
+        await settle();
+        expect(document.activeElement).not.toBe(input);
+        const second = request(1);
+        expect(second.request.params.get('search')).toBe('Serie');
+        second.flush(results);
+    });
+
     it('dismisses the keyboard on Enter without clearing or repeating the completed search', async () => {
         const harness = await RouterTestingHarness.create('/tracklists?search=Serie');
-        const search = await vi.waitFor(() => request(1));
+        const search = request(1);
         search.flush({ items: [row], total: 3, filtered: 1 });
         harness.detectChanges();
         const input = harness.routeNativeElement!.querySelector<HTMLInputElement>('.tracklist-search')!;
@@ -196,7 +240,7 @@ describe('TracklistOverviewComponent', () => {
         const harness = await RouterTestingHarness.create(
             '/tracklists?status=watching&mediaType=tv&rating=9,unrated&features=tags,language&exclude=subtitle,completed&sortBy=releaseDate&sortOrder=desc&search=Serie',
         );
-        (await vi.waitFor(() => request(1))).flush(empty);
+        request(1).flush(empty);
         await harness.navigateByUrl('/away');
         clearAccountData();
         login(18);

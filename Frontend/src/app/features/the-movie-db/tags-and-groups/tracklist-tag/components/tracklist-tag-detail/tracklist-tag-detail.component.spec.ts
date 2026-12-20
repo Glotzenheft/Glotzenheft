@@ -352,6 +352,46 @@ describe('Tag detail card actions', () => {
     http.verify();
   });
 
+  it('collapses the view controls only while the toolbar runs out of space', async () => {
+    const { host } = await setup(1440);
+    const grid = host.querySelector<HTMLElement>('app-tracklist-grid')!;
+    const compact = grid.querySelector<HTMLElement>('.view-toggle')!;
+    const options = grid.querySelector<HTMLElement>('.desktop-view')!;
+    const count = grid.querySelector<HTMLElement>('.tracklist-count')!;
+    const input = grid.querySelector<HTMLInputElement>('.tracklist-search')!;
+    const opener = grid.querySelector<HTMLButtonElement>('.search-toggle')!;
+    const check = async (collapsed: boolean) => {
+      await expect.poll(() => compact.offsetWidth > 0).toBe(collapsed);
+      const toolbar = grid.querySelector<HTMLElement>('.tracklist-tag-detail-tracklists-tab-toolbar')!;
+      expect(toolbar.scrollWidth).toBeLessThanOrEqual(toolbar.clientWidth);
+      expect(getComputedStyle(options).visibility).toBe(collapsed ? 'hidden' : 'visible');
+      const center = (node: HTMLElement) => node.getBoundingClientRect().top + node.offsetHeight / 2;
+      expect(Math.abs(center(count) - center(opener.hidden ? input : opener))).toBeLessThan(1);
+    };
+    grid.style.width = '1130px';
+    await check(false);
+    opener.click();
+    await check(true);
+    const field = grid.querySelector<HTMLElement>('.search-field')!;
+    const sort = grid.querySelector<HTMLElement>('.sort-toggle')!;
+    expect(field.offsetWidth).toBeCloseTo(parseFloat(getComputedStyle(field).maxWidth), 0);
+    expect(compact.getBoundingClientRect().left).toBeGreaterThan(count.getBoundingClientRect().right);
+    expect(sort.offsetHeight).toBe(field.offsetHeight);
+    grid.style.width = '775px';
+    const initialCount = count.textContent;
+    count.textContent = '417 von 1294 Tracklisten';
+    await check(true);
+    count.textContent = initialCount;
+    grid.style.width = '1400px';
+    await check(false);
+    grid.style.width = '1130px';
+    await check(true);
+    grid.querySelector<HTMLButtonElement>('[aria-label="Suche schließen und leeren"]')!.click();
+    await check(false);
+    grid.style.width = '900px';
+    await check(true);
+  });
+
   it.each([320, 1130])('applies the dialog draft only on confirmation at %i px', async width => {
     const { host, harness, http } = await setup(width);
     await page.viewport(width, 640);
@@ -520,6 +560,10 @@ describe('Tag detail card actions', () => {
     expect(document.activeElement).toBe(input);
     input.value = 'Serientitel';
     input.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(count.textContent?.trim()).toBe('2 Tracklisten');
+    host.querySelector<HTMLButtonElement>('.search-submit')!.click();
     await harness.fixture.whenStable();
     harness.detectChanges();
     expect(count.textContent?.trim()).toMatch(/1 von\s+2 Tracklisten/);
