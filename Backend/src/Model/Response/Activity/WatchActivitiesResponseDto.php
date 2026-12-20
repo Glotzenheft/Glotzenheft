@@ -18,15 +18,15 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 declare(strict_types=1);
 
-namespace App\Model\Response\User;
+namespace App\Model\Response\Activity;
 
 use Symfony\Component\Serializer\Attribute\SerializedName;
 
-final readonly class UserActivitiesResponseDto
+final readonly class WatchActivitiesResponseDto
 {
     /**
      * @param list<WatchActivityResponseDto> $results
-     * @param list<ActivityDayResponseDto> $days
+     * @param list<WatchActivityDayResponseDto> $days
      */
     public function __construct(
         public int $page,

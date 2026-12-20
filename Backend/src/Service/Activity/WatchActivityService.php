@@ -18,29 +18,29 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 declare(strict_types=1);
 
-namespace App\Service\User;
+namespace App\Service\Activity;
 
 use App\Entity\TracklistTag;
 use App\Entity\User;
 use App\Enum\MediaType;
-use App\Model\Request\User\ActivityPageRequestDto;
-use DateTimeImmutable;
-use App\Model\Request\User\UserActivitiesRequestDto;
-use App\Model\Response\User\UserActivitiesResponseDto;
+use App\Model\Request\Activity\ActivityPageRequestDto;
+use App\Model\Request\Activity\WatchActivitiesRequestDto;
+use App\Model\Response\Activity\WatchActivitiesResponseDto;
 use App\Repository\WatchActivityRepository;
+use DateTimeImmutable;
 
-class UserActivityService
+class WatchActivityService
 {
     public function __construct(private readonly WatchActivityRepository $watchActivityRepository)
     {
     }
 
-    public function getUserActivities(User $user, UserActivitiesRequestDto $request, ?TracklistTag $tag = null): UserActivitiesResponseDto
+    public function getActivities(User $user, WatchActivitiesRequestDto $request, ?TracklistTag $tag = null): WatchActivitiesResponseDto
     {
         return $this->getPage($user, $request, $request->mediaType, null, $tag);
     }
 
-    public function getMediaActivities(User $user, ActivityPageRequestDto $request, MediaType $type, int $mediaId): UserActivitiesResponseDto
+    public function getMediaActivities(User $user, ActivityPageRequestDto $request, MediaType $type, int $mediaId): WatchActivitiesResponseDto
     {
         return $this->getPage($user, $request, $type, $mediaId);
     }
@@ -51,7 +51,7 @@ class UserActivityService
         ?MediaType $type,
         ?int $mediaId,
         ?TracklistTag $tag = null,
-    ): UserActivitiesResponseDto
+    ): WatchActivitiesResponseDto
     {
         $search = trim($request->search);
         $totalResults = $this->watchActivityRepository->countDatedByUser($user, $type, $mediaId, $search, $tag);
@@ -84,6 +84,6 @@ class UserActivityService
             );
         }
 
-        return new UserActivitiesResponseDto($request->page, $totalPages, $totalResults, $results, $days);
+        return new WatchActivitiesResponseDto($request->page, $totalPages, $totalResults, $results, $days);
     }
 }

@@ -18,16 +18,22 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 declare(strict_types=1);
 
-namespace App\Model\Response\User;
+namespace App\Model\Request\Activity;
 
-final readonly class ActivityDayResponseDto
+use App\Enum\ActivitySortOrder;
+use App\Enum\MediaType;
+use Symfony\Component\Serializer\Attribute\SerializedName;
+
+final readonly class WatchActivitiesRequestDto extends ActivityPageRequestDto
 {
-    public int $count;
-    public int $minutes;
-
-    public function __construct(public string $day, int|string $count, int|string|null $minutes)
-    {
-        $this->count = (int) $count;
-        $this->minutes = (int) $minutes;
+    public function __construct(
+        int $page = 1,
+        int $itemsPerPage = 50,
+        #[SerializedName('media_type')]
+        public ?MediaType $mediaType = null,
+        string $search = '',
+        ActivitySortOrder $sortOrder = ActivitySortOrder::Newest,
+    ) {
+        parent::__construct($page, $itemsPerPage, $search, $sortOrder);
     }
 }

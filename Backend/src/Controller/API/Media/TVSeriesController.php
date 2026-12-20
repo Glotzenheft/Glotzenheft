@@ -22,16 +22,16 @@ namespace App\Controller\API\Media;
 
 use App\Entity\User;
 use App\Enum\MediaType;
+use App\Model\Request\Activity\ActivityPageRequestDto;
 use App\Model\Request\Recommendation\TVSeriesRecommendationDto;
 use App\Model\Request\TV\TVSeasonDetailDto;
 use App\Model\Request\TV\TVSeriesDetailDto;
-use App\Model\Request\User\ActivityPageRequestDto;
 use App\Model\Response\Media\RecommendationsResponseDto;
 use App\Security\IsAuthenticated;
+use App\Service\Activity\WatchActivityService;
 use App\Service\TMDB\TVSeries\TMDBTVSeriesRecommendationService;
 use App\Service\TMDB\TVSeries\TVSeriesDetailService;
 use App\Service\TMDB\TVSeries\TVSeriesSeasonService;
-use App\Service\User\UserActivityService;
 use App\TmdbApi\ApiException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -45,7 +45,7 @@ class TVSeriesController extends AbstractController
         private readonly TVSeriesDetailService $tvSeriesDetailService,
         private readonly TMDBTVSeriesRecommendationService $recommendationService,
         private readonly TVSeriesSeasonService $seasonService,
-        private readonly UserActivityService $activityService,
+        private readonly WatchActivityService $activityService,
     ) {}
 
     /**

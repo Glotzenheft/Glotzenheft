@@ -18,23 +18,16 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 declare(strict_types=1);
 
-namespace App\Model\Request\User;
+namespace App\Model\Response\Activity;
 
-use App\Enum\ActivitySortOrder;
-use Symfony\Component\Serializer\Attribute\SerializedName;
-use Symfony\Component\Validator\Constraints as Assert;
-
-readonly class ActivityPageRequestDto
+final readonly class WatchActivityDayResponseDto
 {
-    public function __construct(
-        #[SerializedName('user_activity_page')]
-        #[Assert\Positive]
-        public int $page = 1,
-        #[SerializedName('items_per_page')]
-        #[Assert\Range(min: 1, max: 500)]
-        public int $itemsPerPage = 50,
-        public string $search = '',
-        #[SerializedName('sort_order')]
-        public ActivitySortOrder $sortOrder = ActivitySortOrder::Newest,
-    ){}
+    public int $count;
+    public int $minutes;
+
+    public function __construct(public string $day, int|string $count, int|string|null $minutes)
+    {
+        $this->count = (int) $count;
+        $this->minutes = (int) $minutes;
+    }
 }

@@ -18,22 +18,29 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 declare(strict_types=1);
 
-namespace App\Model\Request\User;
+namespace App\Model\Response\Activity;
 
-use App\Enum\ActivitySortOrder;
-use Symfony\Component\Serializer\Attribute\SerializedName;
 use App\Enum\MediaType;
+use App\Enum\TracklistActivityType;
+use App\Enum\TracklistStatus;
 
-final readonly class UserActivitiesRequestDto extends ActivityPageRequestDto
+final readonly class TracklistActivityResponseDto
 {
     public function __construct(
-        int $page = 1,
-        int $itemsPerPage = 50,
-        #[SerializedName('media_type')]
-        public ?MediaType $mediaType = null,
-        string $search = '',
-        ActivitySortOrder $sortOrder = ActivitySortOrder::Newest,
-    ) {
-        parent::__construct($page, $itemsPerPage, $search, $sortOrder);
-    }
+        public TracklistActivityType $eventType,
+        public string $date,
+        public int $tracklistId,
+        public string $tracklistName,
+        public TracklistStatus $status,
+        public ?string $startDate,
+        public ?string $finishDate,
+        public ?int $rating,
+        public bool $isRewatching,
+        public int $mediaId,
+        public string $mediaTitle,
+        public MediaType $mediaType,
+        public ?string $customPosterPath,
+        public ?string $seasonPosterPath,
+        public ?string $mediaPosterPath,
+    ) {}
 }

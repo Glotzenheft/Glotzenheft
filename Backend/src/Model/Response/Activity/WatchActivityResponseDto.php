@@ -18,7 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 declare(strict_types=1);
 
-namespace App\Model\Response\User;
+namespace App\Model\Response\Activity;
 
 use DateTimeImmutable;
 use Symfony\Component\Serializer\Attribute\SerializedName;

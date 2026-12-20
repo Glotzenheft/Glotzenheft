@@ -25,13 +25,14 @@ use App\Entity\User;
 use App\Entity\WatchActivity;
 use App\Enum\ActivitySortOrder;
 use App\Enum\MediaType;
-use App\Model\Response\User\ActivityDayResponseDto;
-use App\Model\Response\User\WatchActivityResponseDto;
+use App\Model\Response\Activity\WatchActivityDayResponseDto;
+use App\Model\Response\Activity\WatchActivityResponseDto;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<WatchActivity>
@@ -83,6 +84,7 @@ class WatchActivityRepository extends ServiceEntityRepository
     ): array
     {
         $dto = WatchActivityResponseDto::class;
+        $direction = $sortOrder === ActivitySortOrder::Newest ? SortDirection::Descending : SortDirection::Ascending;
 
         return $this->datedActivities($user, $type, $mediaId, $search, $tag)
             ->select(<<<DQL
@@ -107,15 +109,15 @@ class WatchActivityRepository extends ServiceEntityRepository
             ->leftJoin('episode.season', 'season')
             ->leftJoin('activity.tracklistEpisode', 'tracklistEpisode')
             ->leftJoin('tracklistEpisode.tracklistSeason', 'tracklistSeason')
-            ->orderBy('activity.watchedAt', $sortOrder->value)
-            ->addOrderBy('activity.id', $sortOrder->value)
+            ->orderBy('activity.watchedAt', $direction)
+            ->addOrderBy('activity.id', $direction)
             ->setFirstResult($offset)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
     }
 
-    /** @return list<ActivityDayResponseDto> */
+    /** @return list<WatchActivityDayResponseDto> */
     public function summarizeDays(
         User $user,
         ?MediaType $type,
@@ -125,7 +127,7 @@ class WatchActivityRepository extends ServiceEntityRepository
         string $search = '',
         ?TracklistTag $tag = null,
     ): array {
-        $dto = ActivityDayResponseDto::class;
+        $dto = WatchActivityDayResponseDto::class;
 
         return $this->datedActivities($user, $type, $mediaId, $search, $tag)
             ->select("NEW $dto(WATCH_DATE(activity.watchedAt), COUNT(activity.id), SUM(CASE WHEN episode.id IS NULL THEN media.runtime ELSE episode.runtime END))")

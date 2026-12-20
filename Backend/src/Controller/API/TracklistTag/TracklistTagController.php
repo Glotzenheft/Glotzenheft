@@ -22,9 +22,9 @@ namespace App\Controller\API\TracklistTag;
 
 use App\Controller\API\Traits\ConditionalResponseTrait;
 use App\Entity\User;
+use App\Model\Request\Activity\WatchActivitiesRequestDto;
 use App\Model\Request\TracklistTag\CreateTracklistTagRequestDto;
 use App\Model\Request\TracklistTag\UpdateTracklistTagRequestDto;
-use App\Model\Request\User\UserActivitiesRequestDto;
 use App\Security\IsAuthenticated;
 use App\Service\TracklistTag\TracklistTagService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -55,7 +55,7 @@ class TracklistTagController extends AbstractController
         User $user,
         int $tagId,
         #[MapQueryString(validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
-        UserActivitiesRequestDto $request = new UserActivitiesRequestDto(),
+        WatchActivitiesRequestDto $request = new WatchActivitiesRequestDto(),
     ): JsonResponse {
         return $this->json($this->tracklistTagService->getActivities($user, $tagId, $request));
     }

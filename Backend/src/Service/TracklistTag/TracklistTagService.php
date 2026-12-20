@@ -23,18 +23,18 @@ namespace App\Service\TracklistTag;
 use App\Entity\Tracklist;
 use App\Entity\TracklistTag;
 use App\Entity\User;
+use App\Model\Request\Activity\WatchActivitiesRequestDto;
 use App\Model\Request\TracklistTag\CreateTracklistTagRequestDto;
 use App\Model\Request\TracklistTag\UpdateTracklistTagRequestDto;
+use App\Model\Response\Activity\WatchActivitiesResponseDto;
 use App\Model\Response\TracklistTag\TracklistTagLightResponseDto;
 use App\Model\Response\TracklistTag\TracklistTagOverviewResponseDto;
 use App\Model\Response\TracklistTag\TracklistTagResponseDto;
 use App\Model\Response\TracklistTag\TracklistTracklistTagResponseDto;
-use App\Model\Request\User\UserActivitiesRequestDto;
-use App\Model\Response\User\UserActivitiesResponseDto;
 use App\Repository\TracklistRepository;
 use App\Repository\TracklistTagRepository;
+use App\Service\Activity\WatchActivityService;
 use App\Service\Traits\EntityValidationTrait;
-use App\Service\User\UserActivityService;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -50,7 +50,7 @@ readonly class TracklistTagService
         private SluggerInterface       $slugger,
         private EntityManagerInterface $entityManager,
         private TracklistRepository    $tracklistRepository,
-        private UserActivityService    $activityService,
+        private WatchActivityService   $activityService,
         private TracklistTagCounterService $counters,
         private TracklistTagStatisticsService $statistics,
     ){}
@@ -65,11 +65,11 @@ readonly class TracklistTagService
         return TracklistTagResponseDto::fromEntity($tag, $tracklists, $this->statistics->summarize($tracklists));
     }
 
-    public function getActivities(User $user, int $tagId, UserActivitiesRequestDto $request): UserActivitiesResponseDto
+    public function getActivities(User $user, int $tagId, WatchActivitiesRequestDto $request): WatchActivitiesResponseDto
     {
         $tag = $this->findAndValidateTracklistTag($user, $tagId, $this->tracklistTagRepository);
 
-        return $this->activityService->getUserActivities($user, $request, $tag);
+        return $this->activityService->getActivities($user, $request, $tag);
     }
 
     /**
