@@ -20,39 +20,53 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     container-type: inline-size;
 }
 
-.glass-toolbar {
-    display: flex;
+.activity-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: .6rem;
+    gap: .5rem;
     padding: .6rem .8rem;
 }
 
-[role="status"] {
-    font-size: .9rem;
-}
-
-p-selectbutton {
+.left, .tools {
     display: flex;
-    gap: .25rem;
-    font-size: .9rem;
+    align-items: center;
+    gap: .5rem;
 }
 
-p-selectbutton ::ng-deep p-togglebutton {
+.tools { grid-column: 3; justify-content: end; }
+[role="status"] { margin-inline-end: auto; font-size: .85rem; white-space: nowrap; }
+.event-select i { margin-inline-end: .35rem; }
+
+.view-tile {
+    box-sizing: border-box;
+    display: flex;
+    margin-top: .5rem;
+    height: 2.75rem;
+    font-size: .85rem;
+}
+.view-tile > i { margin-inline: .5rem .2rem; }
+.view-tile p-selectbutton {
+    display: flex;
+    align-items: stretch;
+    height: 100%;
+    flex: 1;
+    gap: .125rem;
+}
+.view-tile ::ng-deep p-togglebutton {
     display: grid;
     place-items: center;
-    min-height: 2.5rem;
-    padding-inline: .65rem;
-    background: var(--glass-hover);
-    border: 1px solid transparent;
+    flex: auto;
     border-radius: 2rem;
+    border: 1px solid transparent;
+    padding-inline: .55rem;
     cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
 }
-
-p-selectbutton ::ng-deep p-togglebutton:hover { background: var(--glass-edge); }
-p-selectbutton ::ng-deep p-togglebutton:focus-visible { outline: 2px solid currentColor; }
-p-selectbutton ::ng-deep p-togglebutton[aria-pressed="true"] {
+.view-tile ::ng-deep p-togglebutton:hover { background-color: var(--glass-hover); }
+.view-tile ::ng-deep p-togglebutton:focus-visible { outline: 2px solid currentColor; }
+.view-tile ::ng-deep p-togglebutton[aria-pressed="true"] {
     background: var(--glass-sheen), var(--glass-tint);
     color: var(--p-emerald-300, #6ee7b7);
     border-color: currentColor;
@@ -60,28 +74,49 @@ p-selectbutton ::ng-deep p-togglebutton[aria-pressed="true"] {
     box-shadow: var(--glass-highlight);
 }
 
-@container (max-width: 34rem) {
-    p-selectbutton {
-        display: grid;
-        width: 100%;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        font-size: .85rem;
+@container (56rem < width <= 78rem), (36rem < width <= 45rem) {
+    .left:has(.open) .event-select span { display: none; }
+    .left:has(.open) .event-select i { margin: 0; }
+}
+
+@container (max-width: 64rem) {
+    [role="status"] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
     }
-    p-selectbutton ::ng-deep p-togglebutton { padding-inline: .15rem; }
 }
 
-:host ::ng-deep .glass-toolbar .p-select {
-    width: auto;
-    flex: none;
+@container (max-width: 56rem) {
+    .activity-toolbar { grid-template-columns: minmax(0, 1fr) auto; }
+    .tools { grid-column: 2; grid-row: 1; }
+    p-paginator { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
 }
 
-:host ::ng-deep .glass-toolbar .p-paginator {
-    flex-wrap: nowrap;
-    background: transparent;
-    padding: 0;
-    gap: .25rem;
-    --p-paginator-nav-button-width: 2rem;
-    --p-paginator-nav-button-height: 2rem;
+@container (max-width: 36rem) {
+    .activity-toolbar { padding: .5rem; gap: .35rem; }
+    .left, .tools { gap: .35rem; }
+    .left:not(:has(.open)) .event-select span { display: none; }
+    .left:not(:has(.open)) .event-select i { margin: 0; }
+    .activity-toolbar:has(.open) .left { display: contents; }
+    .activity-toolbar:has(.open) {
+        grid-template-areas: "search search" "event tools" "paging paging";
+    }
+    .activity-toolbar:has(.open) .event-select { grid-area: event; justify-self: start; }
+    .activity-toolbar:has(.open) .tools { grid-area: tools; }
+    .activity-toolbar:has(.open) p-paginator { grid-area: paging; }
+}
+
+@container (max-width: 28rem) {
+    .event-select span { display: none; }
+    .event-select i { margin: 0; }
+}
+
+@media (max-width: 24rem) {
+    .view-tile > i { display: none; }
+    .view-tile ::ng-deep p-togglebutton { padding-inline: .25rem; }
 }
 
 .feedback {
@@ -91,19 +126,4 @@ p-selectbutton ::ng-deep p-togglebutton[aria-pressed="true"] {
     flex-wrap: wrap;
     gap: 1rem;
     padding: 1.5rem;
-}
-
-@container (max-width: 55rem) {
-    p-paginator {
-        order: 1;
-        width: 100%;
-    }
-}
-
-@container (max-width: 24rem) {
-    :host ::ng-deep .glass-toolbar .p-paginator {
-        --p-paginator-nav-button-width: 1.75rem;
-    }
-    :host ::ng-deep .glass-toolbar .p-select-label { padding-inline: .35rem; }
-    :host ::ng-deep .glass-toolbar .p-select-dropdown { width: 1.35rem; }
 }

@@ -19,7 +19,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input } f
 import { CommonModule, NgOptimizedImage } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { InputText } from '@openng/optimus-ui/inputtext';
+import { ActivitySearchComponent } from '../../../shared/components/activity-search/activity-search.component';
 import { Select } from '@openng/optimus-ui/select';
 import { Tooltip } from '@openng/optimus-ui/tooltip';
 import { Button } from '@openng/optimus-ui/button';
@@ -46,7 +46,7 @@ interface ActivityDay {
     changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-watch-activity-table',
     imports: [CommonModule, FormsModule, RouterLink, ImageModule, NgOptimizedImage, PaginatorModule,
-        ProgressSpinnerModule, DatetimeWithUnitFormattingPipe, RuntimePipe, InputText, Select, Tooltip, Button],
+        ProgressSpinnerModule, DatetimeWithUnitFormattingPipe, RuntimePipe, ActivitySearchComponent, Select, Tooltip, Button],
     providers: [WATCH_ACTIVITY_STATE_PROVIDERS],
     templateUrl: './watch-activity-table.component.html',
     styleUrl: './watch-activity-table.component.css',

@@ -1,0 +1,46 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+<button type="button" class="action-tile filter-toggle" aria-haspopup="dialog" [attr.aria-expanded]="visible" (click)="open()">
+    <i class="pi pi-filter" aria-hidden="true"></i>
+    <span>{{ count() ? count() + ' Filter' : 'Filtern' }}</span>
+</button>
+<p-dialog header="Tracklistenaktivitäten filtern" [(visible)]="visible" [modal]="true" [draggable]="false"
+          [resizable]="false" appendTo="body" [style]="{width: 'min(29rem, 95vw)'}">
+    <div class="fields">
+        <label for="activity-media">Medientyp</label>
+        <p-select inputId="activity-media" [(ngModel)]="media" [options]="mediaOptions"
+                  optionLabel="label" optionValue="value" appendTo="body" />
+        <label for="activity-rewatch">Erstansicht oder Rewatch</label>
+        <p-select inputId="activity-rewatch" [(ngModel)]="rewatch" [options]="rewatchOptions"
+                  optionLabel="label" optionValue="value" appendTo="body" />
+        <label for="activity-from">Von</label>
+        <p-date-picker inputId="activity-from" dateFormat="dd.mm.yy" placeholder="TT.MM.JJJJ"
+                       [showIcon]="true" [showClear]="true" [fluid]="true" appendTo="body"
+                       [(ngModel)]="from" [maxDate]="to ?? undefined" />
+        <label for="activity-to">Bis einschließlich</label>
+        <p-date-picker inputId="activity-to" dateFormat="dd.mm.yy" placeholder="TT.MM.JJJJ"
+                       [showIcon]="true" [showClear]="true" [fluid]="true" appendTo="body"
+                       [(ngModel)]="to" [minDate]="from ?? undefined" />
+    </div>
+    <ng-template #footer>
+        <div class="actions">
+            <p-button label="Zurücksetzen" severity="secondary" (onClick)="submit(true)" />
+            <p-button label="Anwenden" (onClick)="submit()" />
+        </div>
+    </ng-template>
+</p-dialog>

@@ -46,6 +46,9 @@ export interface TracklistActivity extends TracklistPosters {
 
 export interface TracklistActivityQuery extends ActivityPageRequestDto {
     event_type?: EventType;
+    date_from?: string;
+    date_to?: string;
+    is_rewatching?: boolean;
 }
 
 export interface TracklistActivityPage {

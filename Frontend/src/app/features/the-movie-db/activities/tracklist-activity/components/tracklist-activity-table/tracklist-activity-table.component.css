@@ -42,7 +42,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 .header {
     font-weight: 700;
     padding: .8rem calc(var(--inset) + var(--gap) + 1px);
-    --glass-fill: var(--glass-tint);
 }
 
 .body {

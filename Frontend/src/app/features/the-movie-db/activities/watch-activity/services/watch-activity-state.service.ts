@@ -16,13 +16,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { computed, effect, inject, Injectable, linkedSignal, signal, untracked } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { MessageService } from '@openng/optimus-ui/api';
-import { debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { UC_LogoutOfAccount } from '../../../../../core/use-cases/user/log-out-of-account.use-case';
 import { ActivityPageRequestDto, ActivitySortOrder } from '../../shared/models/activity-page';
 import { ActivityScope, WatchActivitiesResponse } from '../models/watch-activity';
+import { ActivityCache } from '../../shared/activity-cache';
 import { WatchActivityService } from './watch-activity.service';
 import { ERR_OBJECT_INVALID_AUTHENTICATION } from '../../../../../shared/variables/message-vars';
 import { ROUTES_LIST } from '../../../../../shared/variables/routes-list';
@@ -44,15 +43,12 @@ export class WatchActivityStateService {
     readonly view = signal<ActivityView>('grouped');
 
     private readonly context = signal<ActivityTableContext | null>(null);
-    private readonly search = toSignal(toObservable(this.searchInput).pipe(
-        map(value => value.trim()), debounceTime(250), distinctUntilChanged(),
-    ), { initialValue: '' });
     private readonly query = computed(() => {
         const context = this.context();
         if (!context) return null;
 
         const type = context.filterByMediaType ? this.filter() : 'all';
-        const search = this.search();
+        const search = this.searchInput();
         return {
             scope: context.scope,
             items_per_page: this.rows(),
@@ -71,6 +67,7 @@ export class WatchActivityStateService {
     readonly error = this.loadError.asReadonly();
 
     private readonly attempt = signal(0);
+    private readonly cache = inject(ActivityCache, { optional: true });
     private readonly activities = inject(WatchActivityService);
     private readonly logout = inject(UC_LogoutOfAccount);
     private readonly router = inject(Router);
@@ -93,7 +90,8 @@ export class WatchActivityStateService {
                 return;
             }
 
-            const subscription = request.subscribe({
+            const page = this.cache && !scope ? this.cache.watch.get(params, request) : request;
+            const subscription = page.subscribe({
                 next: result => {
                     const lastPage = Math.max(1, result.total_pages);
                     if (result.page > lastPage) {

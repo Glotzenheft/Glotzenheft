@@ -15,53 +15,95 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Params, Router } from '@angular/router';
 import { Button } from '@openng/optimus-ui/button';
+import { ActivitySearchComponent } from '../shared/components/activity-search/activity-search.component';
+import { TracklistViewPreferences } from '../../tracklists/components/tracklist-view-preferences';
+import { MediaType } from '../../media/models/enums/media-type.enum';
+import { parseTracklistDate } from '../../tracklists/tracklist/utils/tracklist-form.utils';
+import { ActivityFilters, TracklistActivityFiltersComponent } from './components/tracklist-activity-filters/tracklist-activity-filters.component';
 import { Paginator, PaginatorState } from '@openng/optimus-ui/paginator';
+import { Dialog } from '@openng/optimus-ui/dialog';
+import { Select } from '@openng/optimus-ui/select';
 import { SelectButton } from '@openng/optimus-ui/selectbutton';
 import { TracklistActivityTableComponent } from './components/tracklist-activity-table/tracklist-activity-table.component';
 import { EventFilter, tracklistEvents } from './models/tracklist-activity';
+import { ActivityCache } from '../shared/activity-cache';
 import { TracklistActivityService } from './services/tracklist-activity.service';
 
 @Component({
     changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'app-tracklist-activity',
-    imports: [FormsModule, Button, Paginator, SelectButton, TracklistActivityTableComponent],
+    providers: [TracklistViewPreferences],
+    imports: [FormsModule, Button, ActivitySearchComponent, Paginator, Dialog, Select, SelectButton, TracklistActivityTableComponent, TracklistActivityFiltersComponent],
     templateUrl: './tracklist-activity.component.html',
     styleUrl: './tracklist-activity.component.css',
 })
 export class TracklistActivityComponent {
     private readonly route = inject(ActivatedRoute);
     private readonly router = inject(Router);
+    private readonly cache = inject(ActivityCache, { optional: true });
     private readonly activities = inject(TracklistActivityService);
-    readonly eventType = input<string>();
+    private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
+    protected readonly search = computed(() => this.params().get('search')?.trim() ?? '');
+    protected readonly viewOpen = signal(false);
+    protected readonly preferences = inject(TracklistViewPreferences);
+    protected readonly ascending = computed(() => this.params().get('sort') === 'asc');
+    protected readonly filters = computed<ActivityFilters>(() => {
+        const params = this.params();
+        const media = params.get('mediaType');
+        const rewatch = params.get('rewatch');
+        const from = params.get('from');
+        const to = params.get('to');
+        return {
+            ...((media === MediaType.TV_SHOW || media === MediaType.MOVIE) && { media_type: media }),
+            ...((rewatch === 'true' || rewatch === 'false') && { is_rewatching: rewatch === 'true' }),
+            ...(from?.length === 10 && parseTracklistDate(from) && { date_from: from }),
+            ...(to?.length === 10 && parseTracklistDate(to) && { date_to: to }),
+        };
+    });
 
     protected readonly options = [
-        { label: 'Alle', value: 'all' },
-        { label: tracklistEvents.started.label, value: 'started' },
-        { label: tracklistEvents.completed.label, value: 'completed' },
-        { label: tracklistEvents.dropped.label, value: 'dropped' },
-    ] satisfies { label: string; value: EventFilter }[];
+        { label: 'Alle', icon: 'pi-history', value: 'all' },
+        { ...tracklistEvents.started, value: 'started' },
+        { ...tracklistEvents.completed, value: 'completed' },
+        { ...tracklistEvents.dropped, value: 'dropped' },
+    ] satisfies { label: string; icon: string; value: EventFilter }[];
 
     protected readonly selected = computed(() =>
-        this.options.find(option => option.value === this.eventType())?.value ?? 'all',
+        this.options.find(option => option.value === this.params().get('eventType'))?.value ?? 'all',
     );
     protected readonly pageSizes = [10, 25, 50, 100, 250, 500];
-    protected readonly rows = signal(50);
-    protected readonly pageNumber = linkedSignal({ source: this.selected, computation: () => 1 });
+    protected readonly rows = computed(() => {
+        const size = Number(this.params().get('rows'));
+        return this.pageSizes.includes(size) ? size : 50;
+    });
+    private readonly criteria = computed(() => {
+        const event = this.selected();
+        return {
+            ...this.filters(),
+            ...(this.search() && { search: this.search() }),
+            ...(event !== 'all' && { event_type: event }),
+            sort_order: this.ascending() ? 'asc' as const : 'desc' as const,
+        };
+    });
+    protected readonly pageNumber = computed(() => {
+        const page = Number(this.params().get('page'));
+        return Number.isSafeInteger(page) && page > 0 ? page : 1;
+    });
     protected readonly page = rxResource({
-        params: () => {
-            const event = this.selected();
-            return {
-                user_activity_page: this.pageNumber(),
-                items_per_page: this.rows(),
-                ...(event !== 'all' && { event_type: event }),
-            };
+        params: () => ({
+            ...this.criteria(),
+            user_activity_page: this.pageNumber(),
+            items_per_page: this.rows(),
+        }),
+        stream: ({ params }) => {
+            const request = this.activities.getPage(params);
+            return this.cache?.tracklists.get(params, request) ?? request;
         },
-        stream: ({ params }) => this.activities.getPage(params),
     });
 
     constructor() {
@@ -69,24 +111,37 @@ export class TracklistActivityComponent {
             if (!this.page.hasValue()) return;
             const result = this.page.value();
             const last = Math.max(1, result.total_pages);
-            if (result.page > last) this.pageNumber.set(last);
+            if (result.page > last) this.update({ page: last }, true);
         });
     }
 
-    protected select(event: EventFilter): void {
+    protected applyFilters(filters: ActivityFilters): void {
+        this.update({
+            mediaType: filters.media_type ?? null,
+            rewatch: filters.is_rewatching ?? null,
+            from: filters.date_from ?? null,
+            to: filters.date_to ?? null,
+        });
+    }
+
+    protected submitSearch(text: string): void {
+        this.update({ search: text || null }, true);
+    }
+
+    protected update(queryParams: Params, replaceUrl = false): void {
         void this.router.navigate([], {
             relativeTo: this.route,
-            queryParams: { eventType: event === 'all' ? null : event },
+            queryParams: { page: null, ...queryParams },
+            replaceUrl,
             queryParamsHandling: 'merge',
         });
     }
 
     protected changePage(event: PaginatorState): void {
         if (event.rows !== undefined && event.rows !== this.rows()) {
-            this.rows.set(event.rows);
-            this.pageNumber.set(1);
+            this.update({ rows: event.rows === 50 ? null : event.rows });
         } else {
-            this.pageNumber.set((event.page ?? 0) + 1);
+            this.update({ page: event.page ? event.page + 1 : null });
         }
     }
 }

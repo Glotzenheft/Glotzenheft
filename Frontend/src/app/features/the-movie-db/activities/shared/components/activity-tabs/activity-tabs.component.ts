@@ -17,9 +17,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Params, Router } from '@angular/router';
 import { Tab, TabList, Tabs } from '@openng/optimus-ui/tabs';
-import { filter, map, startWith } from 'rxjs';
+import { filter, map, startWith, tap } from 'rxjs';
 import { ACTIVITY_PATHS } from '../../../../../../core/constants/paths.constants';
 
 @Component({
@@ -40,15 +40,17 @@ export class ActivityTabsComponent {
         { route: ACTIVITY_PATHS.seasonArchive, label: 'Staffelarchiv' },
     ];
 
+    private readonly tabParams = new Map<string, Params>();
     protected readonly currentTab = toSignal(this.router.events.pipe(
         filter(event => event instanceof NavigationEnd),
         startWith(null),
         map(() => this.route.snapshot.firstChild?.routeConfig?.path ?? ACTIVITY_PATHS.watched),
+        tap(tab => this.tabParams.set(tab, this.route.snapshot.queryParams)),
     ), { requireSync: true });
 
     protected onTabChange(tab: string | number | undefined): void {
         if (typeof tab === 'string' && tab !== this.currentTab()) {
-            void this.router.navigate([tab], { relativeTo: this.route });
+            void this.router.navigate([tab], { relativeTo: this.route, queryParams: this.tabParams.get(tab) });
         }
     }
 }

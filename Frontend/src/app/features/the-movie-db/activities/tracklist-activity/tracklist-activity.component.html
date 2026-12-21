@@ -17,24 +17,60 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 @let result = page.hasValue() ? page.value() : null;
 <app-tracklist-activity-table [entries]="result?.results ?? []" [filter]="selected()">
-    <section class="glass-toolbar" aria-label="Tracklistenaktivitäten">
-        <p-selectbutton [unstyled]="true" aria-label="Ereignisart" [options]="options" optionLabel="label" optionValue="value"
-                        [allowEmpty]="false" [ngModel]="selected()" (ngModelChange)="select($event)" />
+    <section class="activity-toolbar glass-surface" aria-label="Tracklistenaktivitäten">
+        <div class="left">
+            <app-activity-search [searchQuery]="search()" (submitted)="submitSearch($event)" />
+            <p-select class="action-tile event-select" ariaLabel="Ereignisart" [options]="options" optionLabel="label"
+                      optionValue="value" [ngModel]="selected()" appendTo="body"
+                      (ngModelChange)="update({ eventType: $event === 'all' ? null : $event })">
+                <ng-template #selectedItem let-event>
+                    <i [class]="'pi ' + event.icon" aria-hidden="true" [title]="event.label"></i>
+                    <span>{{ event.label }}</span>
+                </ng-template>
+            </p-select>
+        </div>
         @if (result && result.total_results) {
             <p-paginator [first]="(pageNumber() - 1) * rows()" [rows]="rows()" [totalRecords]="result.total_results"
                          [rowsPerPageOptions]="pageSizes" [showJumpToPageDropdown]="true" dropdownAppendTo="body"
                          currentPageReportTemplate="{currentPage} / {totalPages}"
                          [showPageLinks]="false" [showFirstLastIcon]="false" (onPageChange)="changePage($event)" />
         }
-        <span role="status">
-            @if (result) {
-                {{ result.total_results }} {{ result.total_results === 1 ? 'Aktivität' : 'Aktivitäten' }}
-            } @else if (page.isLoading()) {
-                Aktivitäten werden geladen …
-            }
-        </span>
+        <div class="tools">
+            <span role="status">
+                @if (result) {
+                    {{ result.total_results }} {{ result.total_results === 1 ? 'Aktivität' : 'Aktivitäten' }}
+                } @else if (page.isLoading()) {
+                    Aktivitäten werden geladen …
+                }
+            </span>
+            <button type="button" class="action-tile view-toggle" aria-label="Anzeige anpassen" title="Anzeige anpassen"
+                    aria-haspopup="dialog" [attr.aria-expanded]="viewOpen()" (click)="viewOpen.set(true)">
+                <i class="pi pi-sliders-h" aria-hidden="true"></i>
+            </button>
+            <app-tracklist-activity-filters [filters]="filters()" (apply)="applyFilters($event)" />
+            <button type="button" class="action-tile sort-toggle"
+                    [attr.aria-label]="ascending() ? 'Neueste zuerst anzeigen' : 'Älteste zuerst anzeigen'"
+                    [title]="ascending() ? 'Älteste zuerst' : 'Neueste zuerst'"
+                    (click)="update({sort: ascending() ? null : 'asc'})">
+                <i aria-hidden="true" [class]="ascending() ? 'pi pi-sort-amount-up-alt' : 'pi pi-sort-amount-down'"></i>
+            </button>
+        </div>
     </section>
 </app-tracklist-activity-table>
+@if (viewOpen()) {
+    <p-dialog header="Anzeige" styleClass="glass-dialog" appendTo="body" [visible]="true"
+              [modal]="true" [draggable]="false" [resizable]="false" [dismissableMask]="true"
+              [style]="{width: 'min(24rem, 96vw)'}" closeAriaLabel="Anzeige schließen"
+              (visibleChange)="viewOpen.set($event)">
+        <strong>Bevorzugtes Poster</strong>
+        <div class="action-tile view-tile poster-tile" title="Bevorzugtes Poster">
+            <i class="pi pi-image" aria-hidden="true"></i>
+            <p-selectbutton aria-label="Bevorzugtes Poster" [options]="preferences.posters" optionLabel="label"
+                            optionValue="value" [allowEmpty]="false" [unstyled]="true" [ngModel]="preferences.view().poster"
+                            (ngModelChange)="preferences.update({poster: $event})" />
+        </div>
+    </p-dialog>
+}
 @if (page.error()) {
     <div class="feedback glass-card" role="alert">
         Die Tracklistenaktivitäten konnten nicht geladen werden.

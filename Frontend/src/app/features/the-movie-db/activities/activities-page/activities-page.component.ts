@@ -17,12 +17,15 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { ActivityCache } from '../shared/activity-cache';
+import { WATCH_ACTIVITY_STATE_PROVIDERS } from '../watch-activity/services/watch-activity-state.service';
 import { ActivityTabsComponent } from '../shared/components/activity-tabs/activity-tabs.component';
 
 @Component({
     changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'app-activities-page',
     standalone: true,
+    providers: [ActivityCache, WATCH_ACTIVITY_STATE_PROVIDERS],
     imports: [RouterOutlet, ActivityTabsComponent],
     templateUrl: './activities-page.component.html',
 })

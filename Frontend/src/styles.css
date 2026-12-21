@@ -268,6 +268,10 @@ body .p-toast {
     align-items: center;
     gap: .2rem;
     padding: .15rem;
+}
+
+.action-tile,
+.activity-toolbar :is(.p-paginator-next, .p-paginator-prev, .p-select) {
     border-radius: 2rem;
     background: var(--glass-tile-background);
     border: 1px solid rgba(255,255,255,.32);
@@ -278,6 +282,64 @@ body .p-toast {
 
 .action-tile button:hover {
     background-color: rgb(255 255 255 / 18%);
+}
+
+.activity-toolbar .action-tile,
+.activity-toolbar .p-paginator .p-select {
+    box-sizing: border-box;
+    height: 2.75rem;
+    justify-content: center;
+    color: inherit;
+}
+
+.activity-toolbar button.action-tile {
+    font: inherit;
+    cursor: pointer;
+    flex: none;
+    width: 2.75rem;
+}
+
+.activity-toolbar button.filter-toggle {
+    width: auto;
+    gap: .45rem;
+    padding-inline: .85rem;
+}
+
+.activity-toolbar button.action-tile:hover { background-color: var(--glass-hover); }
+
+.activity-toolbar .p-select {
+    width: auto;
+    flex: 0 0 auto;
+}
+
+.activity-toolbar .p-select-label {
+    display: flex;
+    align-items: center;
+}
+
+.activity-toolbar .p-paginator {
+    background: transparent;
+    flex-wrap: nowrap;
+    gap: 0.2rem;
+    padding: 0;
+    --p-paginator-nav-button-width: 2rem;
+    --p-paginator-nav-button-height: 2rem;
+}
+
+@container (max-width: 24rem) {
+    .activity-toolbar button.filter-toggle { width: 2.75rem; padding: 0; }
+    .activity-toolbar button.filter-toggle span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}
+
+@container (max-width: 30rem) {
+    .activity-toolbar .p-select-label { padding-inline: .35rem; }
+    .activity-toolbar .p-select-dropdown { width: 1.35rem; }
 }
 
 /* Secondary controls share the highlights without filtering each button. */

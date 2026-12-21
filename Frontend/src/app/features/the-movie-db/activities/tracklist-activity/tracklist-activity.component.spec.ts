@@ -18,14 +18,16 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { NavigationEnd, provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { filter, firstValueFrom } from 'rxjs';
 import { provideOptimus } from '@openng/optimus-ui/config';
 import { page } from 'vitest/browser';
 import { glassPreset } from '../../../../core/layout/glass-preset';
 import { MediaType } from '../../media/models/enums/media-type.enum';
 import { TracklistStatusEnum } from '../../tracklists/tracklist/models/enums/tracklist-status.enum';
 import { TracklistActivity } from './models/tracklist-activity';
+import { TracklistViewPreferences } from '../../tracklists/components/tracklist-view-preferences';
 import { TracklistActivityComponent } from './tracklist-activity.component';
 
 describe('Tracklist activities', () => {
@@ -104,7 +106,11 @@ describe('Tracklist activities', () => {
     it('paginates and resets to page one when the filter changes', async () => {
         const harness = await RouterTestingHarness.create('/tracklists');
         const host = await render(harness, [entry], 1, 51);
+        const router = TestBed.inject(Router);
+        const navigation = firstValueFrom(router.events.pipe(filter(event => event instanceof NavigationEnd)));
         host.querySelector<HTMLButtonElement>('.p-paginator-next')!.click();
+        await navigation;
+        expect(router.url).toBe('/tracklists?page=2');
         harness.detectChanges();
         await render(harness, [{ ...entry, mediaTitle: 'Seite zwei' }], 2, 51);
         expect(host.textContent).toContain('Seite zwei');
@@ -113,10 +119,27 @@ describe('Tracklist activities', () => {
         expect(host.textContent).toContain('Keine Tracklistenaktivitäten gefunden.');
     });
 
-    for (const width of [320, 768, 900, 1280]) {
+    it('changes the preferred poster without reloading the results', async () => {
+        const harness = await RouterTestingHarness.create('/tracklists');
+        const host = await render(harness, [entry]);
+        const preferences = harness.routeDebugElement!.injector.get(TracklistViewPreferences);
+        host.querySelector<HTMLButtonElement>('.view-toggle')!.click();
+        harness.detectChanges();
+        await harness.fixture.whenStable();
+        const buttons = document.querySelectorAll<HTMLElement>('.poster-tile p-togglebutton');
+        buttons[1].click();
+        harness.detectChanges();
+        expect(preferences.view().poster).toBe('media');
+        buttons[0].click();
+        harness.detectChanges();
+        expect(preferences.view().poster).toBe('season');
+        http.expectNone(() => true);
+    });
+
+    for (const width of [320, 390, 768, 900, 1024, 1280, 1552]) {
         it('fits the table and toolbar at ' + width + 'px', async () => {
             await page.viewport(width, 800);
-            const harness = await RouterTestingHarness.create('/tracklists');
+            const harness = await RouterTestingHarness.create('/tracklists?eventType=completed');
             const host = await render(harness, [
                 entry,
                 { ...entry, eventType: 'started', mediaTitle: 'EinSehrLangerTitelOhneLeerzeichen'.repeat(3) },
@@ -124,9 +147,31 @@ describe('Tracklist activities', () => {
             ]);
             await vi.waitFor(() => {
                 harness.detectChanges();
-                expect(host.querySelector('[aria-pressed="true"]')).toBeTruthy();
+                expect(host.querySelector('.event-select')?.textContent).toContain('Abgeschlossen');
             });
-            for (const element of host.querySelectorAll('.activity, .glass-toolbar, .sticky-stack, .header, .p-paginator')) {
+            if (width >= 768) {
+                const toolbar = host.querySelector('.activity-toolbar')!.getBoundingClientRect();
+                const pager = host.querySelector('.p-paginator')!.getBoundingClientRect();
+                const sort = host.querySelector('.sort-toggle')!.getBoundingClientRect();
+                expect(Math.abs(pager.left + pager.width / 2 - toolbar.left - toolbar.width / 2)).toBeLessThan(2);
+                expect(toolbar.right - sort.right).toBeLessThan(20);
+                if (width > 1024) {
+                    const count = host.querySelector('.tools [role="status"]')!.getBoundingClientRect();
+                    expect(count.left - pager.right).toBeGreaterThanOrEqual(0);
+                    expect(count.left - pager.right).toBeLessThan(10);
+                }
+            }
+            host.querySelector<HTMLButtonElement>('.search-opener')!.click();
+            harness.detectChanges();
+            const sort = host.querySelector('.sort-toggle')!.getBoundingClientRect();
+            const controls = host.querySelectorAll('.search-field, .event-select, .p-paginator .p-select, .view-toggle, .filter-toggle');
+            expect(controls).toHaveLength(6);
+            for (const control of controls) {
+                const rect = control.getBoundingClientRect();
+                expect(rect.height).toBe(sort.height);
+                if (width >= 900) expect(Math.abs(rect.top - sort.top)).toBeLessThan(1);
+            }
+            for (const element of host.querySelectorAll('.activity, .activity-toolbar, .sticky-stack, .header, .p-paginator')) {
                 if (element.clientWidth > 1) expect(element.scrollWidth).toBeLessThanOrEqual(element.clientWidth + 1);
                 if (element.matches('.p-paginator')) expect(element.clientHeight).toBeLessThan(60);
             }

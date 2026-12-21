@@ -22,6 +22,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { NavigationEnd, provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { provideOptimus } from '@openng/optimus-ui/config';
+import { page } from 'vitest/browser';
+import { glassPreset } from '../../../../core/layout/glass-preset';
 import { MessageService } from '@openng/optimus-ui/api';
 import { filter, firstValueFrom } from 'rxjs';
 import { IT_USER_REPOSITORY } from '../../../../core/interfaces/user.repository';
@@ -40,6 +43,7 @@ describe('Activities page routing', () => {
             providers: [
                 provideRouter([{ path: 'tmdb/activities', children: ACTIVITIES_ROUTES }], withComponentInputBinding()),
                 provideLocationMocks(),
+                provideOptimus({ theme: { preset: glassPreset } }),
                 provideHttpClient(),
                 provideHttpClientTesting(),
                 MessageService,
@@ -87,7 +91,7 @@ describe('Activities page routing', () => {
             harness.detectChanges();
             await vi.waitFor(() => {
                 harness.detectChanges();
-                expect(harness.routeNativeElement!.querySelector('[aria-pressed="true"]')?.textContent).toContain(label);
+                expect(harness.routeNativeElement!.querySelector('.event-select .p-select-label')?.textContent).toContain(label);
             });
             expect(harness.routeNativeElement!.textContent).toContain('1 Aktivität');
         });
@@ -99,7 +103,10 @@ describe('Activities page routing', () => {
         respond(null, 5);
         await harness.fixture.whenStable();
         const select = async (label: string) => {
-            const button = Array.from(harness.routeNativeElement!.querySelectorAll<HTMLElement>('[aria-pressed]'))
+            harness.routeNativeElement!.querySelector<HTMLElement>('.event-select .p-select-dropdown')!.click();
+            harness.detectChanges();
+            await harness.fixture.whenStable();
+            const button = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'))
                 .find(item => item.textContent?.trim() === label)!;
             const navigation = firstValueFrom(router.events.pipe(filter(event => event instanceof NavigationEnd)));
             button.click();
@@ -114,13 +121,176 @@ describe('Activities page routing', () => {
         expect(harness.routeNativeElement!.textContent).toContain('2 Aktivitäten');
         await select('Alle');
         expect(router.parseUrl(router.url).queryParams).toEqual({ search: 'Dark' });
-        respond(null, 5);
+        http.expectNone(req => req.url === '/api/activities/tracklists');
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        expect(harness.routeNativeElement!.textContent).toContain('5 Aktivitäten');
         const navigation = firstValueFrom(router.events.pipe(filter(event => event instanceof NavigationEnd)));
         TestBed.inject(Location).back();
         await navigation;
         harness.detectChanges();
-        respond('dropped', 2);
+        http.expectNone(req => req.url === '/api/activities/tracklists');
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        expect(harness.routeNativeElement!.textContent).toContain('2 Aktivitäten');
         expect(activeTab(harness)).toBe('Tracklisten');
+    });
+
+    it('reuses both tabs and restores tracklist filters on return', async () => {
+        const url = base + '/tracklists?eventType=completed&mediaType=tv&rewatch=false&from=2026-03-29&to=2026-03-30';
+        const harness = await RouterTestingHarness.create(url);
+        const first = http.expectOne(req => req.url === '/api/activities/tracklists');
+        expect(first.request.params.get('event_type')).toBe('completed');
+        expect(first.request.params.get('media_type')).toBe('tv');
+        expect(first.request.params.get('is_rewatching')).toBe('false');
+        expect(first.request.params.get('date_from')).toBe('2026-03-29');
+        expect(first.request.params.get('date_to')).toBe('2026-03-30');
+        first.flush({ results: [], days: [], page: 1, total_pages: 1, total_results: 8 });
+        await harness.fixture.whenStable();
+        const clickTab = async (index: number) => {
+            const navigation = firstValueFrom(router.events.pipe(filter(event => event instanceof NavigationEnd)));
+            harness.routeNativeElement!.querySelectorAll<HTMLElement>('p-tab')[index].click();
+            await navigation;
+            harness.detectChanges();
+        };
+        await clickTab(0);
+        const watch = http.expectOne(req => req.url === '/api/activities/watch');
+        watch.flush({ results: [], days: [], page: 1, total_pages: 0, total_results: 0 });
+        await clickTab(1);
+        http.expectNone(() => true);
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        expect(router.url).toBe(url);
+        expect(harness.routeNativeElement!.textContent).toContain('8 Aktivitäten');
+        await clickTab(0);
+        http.expectNone(() => true);
+        expect(harness.routeNativeElement!.textContent).toContain('Keine Aktivitäten gefunden');
+    });
+
+    for (const width of [320, 390, 768, 1024, 1280, 1552]) {
+        it('fits the watch toolbar at ' + width + 'px', async () => {
+            await page.viewport(width, 800);
+            const harness = await RouterTestingHarness.create(base + '/watched');
+            http.expectOne(req => req.url === '/api/activities/watch').flush({
+                results: [], days: [], page: 1, total_pages: 10, total_results: 500,
+            });
+            await harness.fixture.whenStable();
+            const toolbar = harness.routeNativeElement!.querySelector<HTMLElement>('.activity-toolbar')!;
+            expect(toolbar.scrollWidth).toBeLessThanOrEqual(toolbar.clientWidth + 1);
+            toolbar.querySelector<HTMLButtonElement>('.search-opener')!.click();
+            harness.detectChanges();
+            if (width >= 768) {
+                const search = toolbar.querySelector('app-activity-search')!.getBoundingClientRect();
+                const media = toolbar.querySelector('.activity-media-filter')!.getBoundingClientRect();
+                expect(media.left - search.right).toBeGreaterThanOrEqual(0);
+                expect(media.left - search.right).toBeLessThan(10);
+                expect(Math.abs(media.top - search.top)).toBeLessThan(1);
+            }
+            if (width >= 1024) {
+                const bar = toolbar.getBoundingClientRect();
+                const pager = toolbar.querySelector('.p-paginator')!.getBoundingClientRect();
+                expect(Math.abs(pager.left + pager.width / 2 - bar.left - bar.width / 2)).toBeLessThan(2);
+                const count = toolbar.querySelector('.activity-count')!.getBoundingClientRect();
+                expect(count.right).toBeLessThan(toolbar.querySelector('.activity-view-select')!.getBoundingClientRect().left);
+            }
+            const sort = toolbar.querySelector('.sort-toggle')!.getBoundingClientRect();
+            const selects = toolbar.querySelectorAll('.p-paginator .p-select');
+            expect(selects).toHaveLength(2);
+            for (const select of selects) {
+                const rect = select.getBoundingClientRect();
+                expect(rect.height).toBe(sort.height);
+                if (width >= 1024) expect(Math.abs(rect.top - sort.top)).toBeLessThan(1);
+            }
+            expect(toolbar.scrollWidth).toBeLessThanOrEqual(toolbar.clientWidth + 1);
+        });
+    }
+
+    it('submits watch searches on Enter and restores the cached page and focus on Escape', async () => {
+        const harness = await RouterTestingHarness.create(base + '/watched');
+        const empty = { results: [], days: [], page: 1, total_pages: 0, total_results: 0 };
+        http.expectOne(req => req.url === '/api/activities/watch').flush(empty);
+        await harness.fixture.whenStable();
+        const host = harness.routeNativeElement!;
+        const opener = host.querySelector<HTMLButtonElement>('.search-opener')!;
+        const input = host.querySelector<HTMLInputElement>('input[type=search]')!;
+        opener.click();
+        expect(document.activeElement).toBe(input);
+        input.value = ' Dark ';
+        input.dispatchEvent(new Event('input'));
+        harness.detectChanges();
+        http.expectNone(() => true);
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+        harness.detectChanges();
+        http.expectOne(req => req.params.get('search') === 'Dark').flush(empty);
+        await harness.fixture.whenStable();
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        harness.detectChanges();
+        await harness.fixture.whenStable();
+        expect(document.activeElement).toBe(opener);
+        expect(input.value).toBe('');
+        http.expectNone(() => true);
+    });
+
+    it('only requests confirmed searches and reuses results after reversing sort twice', async () => {
+        const harness = await RouterTestingHarness.create(base + '/tracklists');
+        respond(null, 0);
+        await harness.fixture.whenStable();
+        const host = harness.routeNativeElement!;
+        host.querySelector<HTMLButtonElement>('.search-opener')!.click();
+        harness.detectChanges();
+        const input = host.querySelector<HTMLInputElement>('input[type=search]')!;
+        input.value = ' Dark ';
+        input.dispatchEvent(new Event('input'));
+        harness.detectChanges();
+        http.expectNone(() => true);
+        const click = async (selector: string) => {
+            const navigation = firstValueFrom(router.events.pipe(filter(event => event instanceof NavigationEnd)));
+            host.querySelector<HTMLButtonElement>(selector)!.click();
+            await navigation;
+            harness.detectChanges();
+        };
+        await click('.search-submit');
+        http.expectOne(req => req.params.get('search') === 'Dark' && req.params.get('sort_order') === 'desc')
+            .flush({ page: 1, total_pages: 0, total_results: 0, results: [], days: [] });
+        await click('.tools > .sort-toggle');
+        http.expectOne(req => req.params.get('search') === 'Dark' && req.params.get('sort_order') === 'asc')
+            .flush({ page: 1, total_pages: 0, total_results: 0, results: [], days: [] });
+        await click('.tools > .sort-toggle');
+        http.expectNone(() => true);
+    });
+
+    it('keeps pages and page sizes separate and reuses a previously loaded page', async () => {
+        const path = base + '/tracklists';
+        const harness = await RouterTestingHarness.create(path);
+        respond(null, 120);
+        await harness.navigateByUrl(path + '?page=2');
+        http.expectOne(req => req.params.get('user_activity_page') === '2')
+            .flush({ page: 2, total_pages: 3, total_results: 120, results: [], days: [] });
+        await harness.navigateByUrl(path + '?rows=25');
+        http.expectOne(req => req.params.get('items_per_page') === '25')
+            .flush({ page: 1, total_pages: 5, total_results: 120, results: [], days: [] });
+        await harness.navigateByUrl(path + '?page=2');
+        http.expectNone(() => true);
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        expect(harness.routeNativeElement!.textContent).toContain('120 Aktivitäten');
+    });
+
+    it('resets the dialog filters without dropping the event type or search', async () => {
+        const harness = await RouterTestingHarness.create(base + '/tracklists?eventType=started&search=Dark&mediaType=tv');
+        respond('started', 0);
+        await harness.fixture.whenStable();
+        harness.routeNativeElement!.querySelector<HTMLButtonElement>('app-tracklist-activity-filters button')!.click();
+        harness.detectChanges();
+        await harness.fixture.whenStable();
+        const reset = Array.from(document.querySelectorAll<HTMLButtonElement>('.p-dialog button'))
+            .find(button => button.textContent?.trim() === 'Zurücksetzen')!;
+        const navigation = firstValueFrom(router.events.pipe(filter(event => event instanceof NavigationEnd)));
+        reset.click();
+        await navigation;
+        harness.detectChanges();
+        expect(router.parseUrl(router.url).queryParams).toEqual({ eventType: 'started', search: 'Dark' });
+        respond('started', 0);
     });
 
     it('switches between both archives and tracklist activities', async () => {
@@ -148,7 +318,7 @@ describe('Activities page routing', () => {
         harness.detectChanges();
         const host = harness.routeNativeElement!;
         expect(host.querySelector('[role="alert"]')).toBeTruthy();
-        host.querySelector<HTMLButtonElement>('p-button button')!.click();
+        host.querySelector<HTMLButtonElement>('[role="alert"] p-button button')!.click();
         harness.detectChanges();
         respond(null, 0);
         await harness.fixture.whenStable();

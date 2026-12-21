@@ -28,7 +28,6 @@ import { EventFilter, TracklistActivity, tracklistEvents } from '../../models/tr
     selector: 'app-tracklist-activity-table',
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [Image, RouterLink, TracklistStatusPipe],
-    providers: [TracklistViewPreferences],
     templateUrl: './tracklist-activity-table.component.html',
     styleUrl: './tracklist-activity-table.component.css',
 })
