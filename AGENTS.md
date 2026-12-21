@@ -38,6 +38,36 @@ Die genauen Versionen stehen in package.json und composer.json.
   der API. Wandle lokale Eingaben nicht ungeprüft mit
   toISOString() um.
 
+### Glasdesign und Bedienung
+- Gestalte neue und geänderte Menüs, Dialoge, Buttons, Dropdowns,
+  Eingabefelder und Toolbars durchgängig im Glasdesign. Berücksichtige
+  auch die geöffneten Auswahlmenüs und die Zustände für Fokus, Hover,
+  Auswahl und deaktivierte Elemente.
+- Nutze die Glasvariablen und gemeinsamen Klassen aus
+  `Frontend/src/styles.css`, etwa `glass-dialog`, `glass-surface` und
+  `action-tile`. Ergänze wiederverwendbare Stile dort. Orientiere dich
+  an der Tracklistenübersicht und am Dialog „Tracklisten filtern“.
+- Platziere Footer-Aktionen auf einer eigenen schwebenden Glasplattform
+  (`glass-form-footer tracklist-footer` mit `footer-row`). Halte sie
+  beim Scrollen erreichbar. Nutze `action-tile` für die Buttons,
+  `footer-primary` für die Hauptaktion rechts und `footer-danger` für
+  destruktive Aktionen. Stelle sicher, dass alle Inhalte erreichbar bleiben.
+- Halte Tabellenkopf und schwebende Toolbar so hell wie die Tabelle.
+  Richte auf dem Desktop alle Bedienelemente auch bei geöffneter Suche
+  einzeilig und auf gleicher Höhe aus. Buttons und Auswahlfelder der
+  Seitennavigation sind einheitlich hoch (derzeit 2,75 rem).
+- Platziere Suche und Schnellfilter links, die Seitennavigation mittig,
+  die Trefferzahl direkt daneben und die Sortierung ganz rechts. Blende
+  die Trefferzahl bei Platzmangel visuell aus. Bündele umfangreiche
+  Anzeigeoptionen wie Tabellenansicht und Posterwahl im Dialog „Anzeige“.
+- Verwende bei vergleichbaren Listen die einklappbare Suche der
+  Tracklistenübersicht. Öffnen fokussiert das Eingabefeld, Enter oder
+  die Lupe bestätigt die Suche, Escape schließt und leert sie.
+- Prüfe breite und schmale Ansichten mit geöffneter und geschlossener
+  Suche. Nutze bei Platzmangel kompakte Bedienelemente mit zugänglichen
+  Beschriftungen und auf kleinen Bildschirmen bei Bedarf mehrere Zeilen.
+  Vermeide Überlappungen und horizontales Scrollen der Toolbar.
+
 ## Arbeitsweise
 - Lies vor Änderungen die betroffenen Dateien und ihre Aufrufer.
 - Halte Änderungen auf die konkrete Aufgabe begrenzt.
