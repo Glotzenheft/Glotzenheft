@@ -1,0 +1,65 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+@let result = page.hasValue() ? page.value() : null;
+<app-tracklist-activity-table [page]="result" [filter]="selected()" [view]="view()">
+    <section class="activity-toolbar glass-surface" aria-label="Tracklistenaktivitäten">
+        <div class="left">
+            <app-activity-search #searchField [searchQuery]="search()" (submitted)="submitSearch($event)" />
+            <p-select class="action-tile event-select" ariaLabel="Ereignisart" [options]="options" optionLabel="label"
+                      optionValue="value" [ngModel]="selected()" appendTo="body"
+                      (ngModelChange)="update({ eventType: $event === 'all' ? null : $event })">
+                <ng-template #selectedItem let-event>
+                    <i [class]="'pi ' + event.icon" aria-hidden="true" [title]="event.label"></i>
+                    <span>{{ event.label }}</span>
+                </ng-template>
+            </p-select>
+        </div>
+        @if (result && result.total_results) {
+            <p-paginator [first]="(pageNumber() - 1) * rows()" [rows]="rows()" [totalRecords]="result.total_results"
+                         [rowsPerPageOptions]="pageSizes" [showJumpToPageDropdown]="true" dropdownAppendTo="body"
+                         currentPageReportTemplate="{currentPage} / {totalPages}"
+                         [showPageLinks]="false" [showFirstLastIcon]="false" (onPageChange)="changePage($event)" />
+        }
+        <div class="tools">
+            <span role="status">
+                @if (result) {
+                    {{ result.total_results }} {{ result.total_results === 1 ? 'Aktivität' : 'Aktivitäten' }}
+                } @else if (page.isLoading()) {
+                    Aktivitäten werden geladen …
+                }
+            </span>
+            <app-tracklist-activity-options [filters]="filters()" (apply)="applyFilters($event)" />
+            <button type="button" class="action-tile sort-toggle"
+                    [attr.aria-label]="ascending() ? 'Neueste zuerst anzeigen' : 'Älteste zuerst anzeigen'"
+                    [title]="ascending() ? 'Älteste zuerst' : 'Neueste zuerst'"
+                    (click)="update({sort: ascending() ? null : 'asc'})">
+                <i aria-hidden="true" [class]="ascending() ? 'pi pi-sort-amount-up-alt' : 'pi pi-sort-amount-down'"></i>
+            </button>
+        </div>
+    </section>
+    <app-active-filters class="activity-chips" [filters]="activeFilters()" [search]="search()"
+                        (removed)="removeFilter($event)" (reset)="searchField.reset(); resetFilters()" />
+</app-tracklist-activity-table>
+@if (page.error()) {
+    <div class="feedback glass-card" role="alert">
+        Die Tracklistenaktivitäten konnten nicht geladen werden.
+        <p-button label="Erneut versuchen" (onClick)="page.reload()" />
+    </div>
+} @else if (result && !result.total_results) {
+    <p class="feedback glass-card">Keine Tracklistenaktivitäten gefunden.</p>
+}

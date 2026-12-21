@@ -16,16 +16,16 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { ActivityTableComponent } from '../../../../../activities/components/activity-table/activity-table.component';
+import { WatchActivityTableComponent } from '../../../../../activities/watch-activity/components/watch-activity-table/watch-activity-table.component';
 import { TracklistTagDetailStateService } from '../../../services/tracklist-tag-detail-state.service';
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-tracklist-tag-detail-activities-tab',
-    imports: [ActivityTableComponent],
+    imports: [WatchActivityTableComponent],
     template: `
         @if (state.tagData(); as tag) {
-            <app-activity-table [tagId]="tag.id" />
+            <app-watch-activity-table [tagId]="tag.id" />
         }
     `,
 })

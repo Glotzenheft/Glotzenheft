@@ -22,14 +22,14 @@ namespace App\Controller\API\Media;
 
 use App\Entity\User;
 use App\Enum\MediaType;
+use App\Model\Request\Activity\ActivityPageRequestDto;
 use App\Model\Request\Movie\MovieDetailDto;
 use App\Model\Request\Recommendation\MovieRecommendationDto;
-use App\Model\Request\User\ActivityPageRequestDto;
 use App\Model\Response\Media\RecommendationsResponseDto;
 use App\Security\IsAuthenticated;
+use App\Service\Activity\WatchActivityService;
 use App\Service\TMDB\Movies\MovieDetailService;
 use App\Service\TMDB\Movies\TMDBMovieRecommendationService;
-use App\Service\User\UserActivityService;
 use App\TmdbApi\ApiException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -42,7 +42,7 @@ class MovieController extends AbstractController
     public function __construct(
         private readonly MovieDetailService $movieDetailService,
         private readonly TMDBMovieRecommendationService $recommendationService,
-        private readonly UserActivityService $activityService,
+        private readonly WatchActivityService $activityService,
     ) {}
 
     /**

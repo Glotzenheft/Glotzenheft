@@ -17,13 +17,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 
-import { ActivityTableComponent } from '../../../../../activities/components/activity-table/activity-table.component';
+import { WatchActivityTableComponent } from '../../../../../activities/watch-activity/components/watch-activity-table/watch-activity-table.component';
 import { MediaDetailStateService } from '../../../../services/media-detail-state.service';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-media-detail-activities-tab',
-  imports: [ActivityTableComponent],
+  imports: [WatchActivityTableComponent],
   templateUrl: './media-detail-activities-tab.component.html',
   styleUrl: './media-detail-activities-tab.component.css'
 })

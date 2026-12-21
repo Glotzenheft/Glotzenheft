@@ -120,21 +120,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     </p-dialog>
 }
 
-@if (activeFilters().length || searchQuery()) {
-    <div class="active-filters" role="group" aria-label="Aktive Filter">
-        @for (filter of activeFilters(); track filter.value) {
-            <button type="button" class="glass-button filter-chip" [class.excluded]="filter.excluded"
-                    [attr.aria-label]="'Filter entfernen: ' + filter.label + (filter.excluded ? ' (ausgeschlossen)' : '')" (click)="removeFilter(filter.value)">
-                @if (filter.excluded) { <i class="pi pi-minus-circle" aria-hidden="true"></i> }
-                {{ filter.label }} <i class="pi pi-times" aria-hidden="true"></i>
-            </button>
-        }
-        <button type="button" class="reset-filters" (click)="resetFilters()">
-            <i class="pi pi-refresh" aria-hidden="true"></i>
-            {{ searchQuery() ? 'Suche und Filter zurücksetzen' : 'Alle Filter zurücksetzen' }}
-        </button>
-    </div>
-}
+<app-active-filters [filters]="activeFilters()" [search]="searchQuery()"
+                    (removed)="removeFilter($event)" (reset)="resetFilters()" />
 
 @if (filterOpen()) {
     <app-tracklist-filter-dialog [selection]="selection()" (apply)="apply($event)" (cancel)="filterOpen.set(false)" />

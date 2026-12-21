@@ -29,6 +29,7 @@ import {
     signal,
     viewChild,
 } from '@angular/core';
+import { ActiveFiltersComponent } from '../../../../../shared/components/active-filters/active-filters.component';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
 import { Dialog } from '@openng/optimus-ui/dialog';
@@ -44,7 +45,7 @@ import { TracklistQuery } from '../../tracklist/models/request/tracklist-overvie
 @Component({
     changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'app-tracklist-grid',
-    imports: [FormsModule, SelectModule, SelectButton, Dialog, NgTemplateOutlet, TracklistFilterDialogComponent],
+    imports: [ActiveFiltersComponent, FormsModule, SelectModule, SelectButton, Dialog, NgTemplateOutlet, TracklistFilterDialogComponent],
     providers: [TracklistViewPreferences],
     templateUrl: './tracklist-grid.component.html',
     styleUrl: './tracklist-grid.component.css',

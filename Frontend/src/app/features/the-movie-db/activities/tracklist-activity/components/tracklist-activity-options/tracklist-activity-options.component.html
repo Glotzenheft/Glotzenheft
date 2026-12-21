@@ -1,0 +1,100 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+<button type="button" class="action-tile options-toggle" aria-label="Optionen" title="Anzeige und Filter"
+        aria-haspopup="dialog" [attr.aria-expanded]="visible" (click)="open()">
+    <i class="pi pi-cog" aria-hidden="true"></i>
+    <span>Optionen</span>
+</button>
+<p-dialog header="Anzeige und Filter" styleClass="glass-dialog" closeAriaLabel="Optionen schließen"
+          [contentStyle]="{paddingBottom: '.5rem'}" [(visible)]="visible" [modal]="true" [draggable]="false"
+          [resizable]="false" appendTo="body" [style]="{width: 'min(41rem, 95vw)', maxHeight: '95dvh'}">
+    <section aria-labelledby="activity-display">
+        <h3 id="activity-display">Anzeige</h3>
+        <div class="fields">
+            <div class="field">
+                <label for="tracklist-activity-view">Tabellenansicht</label>
+                <p-select inputId="tracklist-activity-view" class="action-tile view-select" [options]="viewOptions"
+                          optionLabel="label" optionValue="value" [ngModel]="view()" (ngModelChange)="view.set($event)"
+                          appendTo="body" />
+            </div>
+            <div class="field">
+                <span>Bevorzugtes Poster</span>
+                <div class="action-tile view-tile poster-tile">
+                    <i class="pi pi-image" aria-hidden="true"></i>
+                    <p-selectbutton aria-label="Bevorzugtes Poster" [options]="preferences.posters" optionLabel="label"
+                                    optionValue="value" [allowEmpty]="false" [unstyled]="true" [ngModel]="preferences.view().poster"
+                                    (ngModelChange)="preferences.update({poster: $event})" />
+                </div>
+            </div>
+        </div>
+    </section>
+    <section aria-labelledby="activity-filters">
+        <h3 id="activity-filters">Filter</h3>
+        <div class="fields">
+            <div class="field">
+                <label for="activity-media">Medientyp</label>
+                <p-select class="action-tile" inputId="activity-media" [(ngModel)]="media" [options]="mediaOptions"
+                          optionLabel="label" optionValue="value" appendTo="body" />
+            </div>
+            <div class="field">
+                <label for="activity-rewatch">Erstansicht oder Rewatch</label>
+                <p-select class="action-tile" inputId="activity-rewatch" [(ngModel)]="rewatch" [options]="rewatchOptions"
+                          optionLabel="label" optionValue="value" appendTo="body" />
+            </div>
+            <div class="field period">
+                <label for="activity-period">Zeitraum</label>
+                <p-select class="action-tile" inputId="activity-period" [options]="periods" optionLabel="label"
+                          optionValue="value" [ngModel]="period" (ngModelChange)="setPeriod($event)" appendTo="body" />
+            </div>
+            @for (field of dateFields; track field.key) {
+                <div class="field">
+                    <label [for]="'activity-' + field.key">{{ field.label }}</label>
+                    <p-date-picker #picker inputStyleClass="action-tile" [inputId]="'activity-' + field.key" dateFormat="dd.mm.yy" placeholder="TT.MM.JJJJ"
+                                   [showIcon]="true" [showClear]="true" iconDisplay="input" [showOnFocus]="false" [showButtonBar]="true"
+                                   [minDate]="field.key === 'to' ? startDate : undefined"
+                                   [maxDate]="field.key === 'from' ? endDate : undefined"
+                                   (onShow)="calendar = picker" (onClose)="calendar === picker && (calendar = null)"
+                                   (pointerdown)="startTyping($event, picker)"
+                                   [readonlyInput]="calendar === picker" [keepInvalid]="true" [fluid]="true" appendTo="body"
+                                   [ngModel]="dates[field.key]" (ngModelChange)="dates[field.key] = $event || null; period = 'custom'">
+                        <ng-template #inputicon>
+                            <button type="button" class="action-tile calendar-toggle" [attr.aria-label]="'Kalender öffnen für ' + field.label"
+                                    aria-haspopup="dialog" [attr.aria-expanded]="!!picker.overlayVisible"
+                                    (click)="picker.overlayVisible ? picker.hideOverlay() : picker.showOverlay()">
+                                <i class="pi pi-calendar" aria-hidden="true"></i>
+                            </button>
+                        </ng-template>
+                        <ng-template #buttonbar let-today="todayCallback" let-clear="clearCallback">
+                            <button type="button" class="action-tile calendar-action today" (click)="today($event)">Heute</button>
+                            <button type="button" class="action-tile calendar-action clear" (click)="clear($event)">Löschen</button>
+                        </ng-template>
+                    </p-date-picker>
+                </div>
+            }
+        </div>
+        @if (dateError) {
+            <p role="alert">{{ dateError }}</p>
+        }
+    </section>
+    <footer class="glass-form-footer tracklist-footer">
+        <div class="footer-row">
+            <button type="button" class="action-tile" (click)="submit(true)">Zurücksetzen</button>
+            <button type="button" class="action-tile footer-primary" [disabled]="!!dateError" (click)="submit()">Anwenden</button>
+        </div>
+    </footer>
+</p-dialog>

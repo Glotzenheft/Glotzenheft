@@ -43,7 +43,6 @@ import {
     ROUTE_RESET_PASSWORD,
     ROUTE_STATISTIC_GET_WATCHTIME_PER_DAY,
     ROUTE_STATISTICS_GET_USER_RATINGS,
-    ROUTE_USER_ACTIVITIES,
 } from '../../shared/variables/api-routes';
 import {
     ERR_OBJECT_INVALID_AUTHENTICATION,
@@ -58,12 +57,7 @@ import {
     RatingStatistic,
     WatchTimeStatistic,
 } from '../../shared/statistic-interfaces';
-import {
-    DeleteUserRequest,
-    ActivityScope,
-    ActivityPageRequestDto,
-    UserActivitiesResponse,
-} from '../../shared/interfaces/user-interfaces';
+import { DeleteUserRequest } from '../../shared/interfaces/user-interfaces';
 import { I_UserRepository } from '../../core/interfaces/user.repository';
 import { UC_GetHeader } from '../../core/use-cases/media/get-header.use-case';
 
@@ -314,23 +308,6 @@ export class R_UserHTTP implements I_UserRepository {
                     }),
                 );
         };
-
-    public getUserActivities = (
-        request: ActivityPageRequestDto,
-        scope?: ActivityScope,
-    ): Observable<UserActivitiesResponse> | null => {
-        const header = this.getHeaderUseCase.execute();
-
-        if (!header) {
-            return null;
-        }
-
-        const url = scope ? `/api/${scope.type}/${scope.id}/activities` : ROUTE_USER_ACTIVITIES;
-        return this.http.get<UserActivitiesResponse>(url, {
-            headers: header,
-            params: { ...request },
-        });
-    };
 
     public getUserRatings = (): Observable<RatingStatistic> | null => {
         const header = this.getHeaderUseCase.execute();

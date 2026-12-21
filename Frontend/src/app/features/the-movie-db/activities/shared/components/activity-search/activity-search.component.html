@@ -1,0 +1,44 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+<button #opener type="button" class="action-tile search-toggle search-opener" aria-label="Medium oder Trackliste suchen"
+        [hidden]="searching()" (click)="toggleSearch(true, input)">
+    <i class="pi pi-search" aria-hidden="true"></i>
+</button>
+<div class="action-tile search-field" role="search" [hidden]="!searching()">
+    <button type="button" class="search-submit" aria-label="Suche starten" (click)="submitSearch(input)">
+        <i class="pi pi-search" aria-hidden="true"></i>
+    </button>
+    <input #input type="search" enterkeyhint="search" maxlength="255" class="tracklist-search"
+           placeholder="Suchen …" aria-label="Medium oder Trackliste suchen" title="Medium oder Trackliste suchen"
+           [ngModel]="searchDraft()"
+           (ngModelChange)="searchDraft.set($event)"
+           (keydown.enter)="submitSearch(input, $event)"
+           (keydown.escape)="$event.preventDefault(); toggleSearch(false, opener)" />
+    @if (searchDraft()) {
+        <button type="button" class="search-clear" aria-label="Suchfeld leeren"
+                (click)="searchDraft.set(''); input.focus()">
+            <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+    }
+</div>
+@if (searching()) {
+    <button type="button" class="action-tile search-toggle" aria-label="Suche schließen und leeren"
+            (click)="toggleSearch(false, opener)">
+        <i class="pi pi-times" aria-hidden="true"></i>
+    </button>
+}

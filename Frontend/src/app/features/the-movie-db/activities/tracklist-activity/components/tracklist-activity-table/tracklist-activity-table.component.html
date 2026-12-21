@@ -1,0 +1,121 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+<div role="table" aria-label="Tracklistenaktivitäten">
+    <div class="sticky-stack">
+        <ng-content />
+        @if (days().length) {
+            @if (view() === 'days') {
+                <div class="day-row header glass-surface" role="row">
+                    <span role="columnheader">Tag</span>
+                    @for (type of types(); track type) {
+                        <span role="columnheader">{{ events[type].label }}</span>
+                    }
+                </div>
+            } @else {
+                <div class="columns header glass-surface" role="row">
+                    <span role="columnheader">Poster</span>
+                    <span role="columnheader">Datum/Uhrzeit</span>
+                    <span role="columnheader">{{ column[filter()] }}</span>
+                    <span class="rating" role="columnheader">Bewertung</span>
+                    <span role="columnheader">Film/Serie</span>
+                    <span role="columnheader">Tracklist-Name</span>
+                </div>
+            }
+        }
+    </div>
+    <ng-content select="app-active-filters" />
+    @if (days().length) {
+        <div class="body glass-surface" [class.days-only]="view() === 'days'">
+            @for (day of days(); track day.date) {
+                <div role="rowgroup" [class.day-group]="view() !== 'activities'">
+                    @if (view() !== 'activities') {
+                        <div class="day-row" role="row">
+                            <strong role="rowheader" [attr.aria-colspan]="view() === 'days' ? 1 : 6 - types().length">
+                                <time [attr.datetime]="day.date">{{ day.label }}</time>
+                            </strong>
+                            @for (type of types(); track type) {
+                                <span class="day-total" role="cell" [attr.data-event]="type">
+                                    <i class="pi" [class]="events[type].icon" aria-hidden="true"></i>
+                                    <span>{{ events[type].label }}</span>
+                                    <b>{{ day.summary?.[type] ?? '–' }}</b>
+                                </span>
+                            }
+                        </div>
+                    }
+                    @if (view() !== 'days') {
+                        @for (entry of day.activities; track entry.tracklistId + ':' + entry.eventType) {
+                            <div class="columns activity" role="row">
+                                <div class="poster" role="cell">
+                                    @if (poster(entry); as path) {
+                                        <p-image [src]="imageUrl(path)" [previewImageSrc]="imageUrl(path, true)"
+                                                 [alt]="'Poster von ' + entry.mediaTitle" [preview]="true" appendTo="body">
+                                            <ng-template #image>
+                                                <img [src]="imageUrl(path)" [alt]="'Poster von ' + entry.mediaTitle"
+                                                     width="64" height="96" loading="lazy" (error)="posterFailed(path)" />
+                                            </ng-template>
+                                        </p-image>
+                                    } @else {
+                                        <span class="placeholder" role="img" aria-label="Kein Poster verfügbar">
+                                            <i class="pi pi-image" aria-hidden="true"></i>
+                                        </span>
+                                    }
+                                </div>
+                                <time class="date" role="cell" [attr.datetime]="entry.date.replace(' ', 'T')">
+                                    {{ entry.date.slice(0, 10).split('-').reverse().join('.') }}
+                                    <span>{{ entry.date.slice(11, 16) }} Uhr</span>
+                                </time>
+                                <div class="event" role="cell">
+                                    @if (filter() === 'all') {
+                                        <span class="badge" [attr.data-event]="entry.eventType">
+                                            <i class="pi" [class]="events[entry.eventType].icon" aria-hidden="true"></i>
+                                            {{ events[entry.eventType].label }}
+                                        </span>
+                                    } @else {
+                                        <span class="mobile-label">{{ column[filter()] }}</span>
+                                        @if (filter() === 'started') {
+                                            <span class="badge" [attr.data-status]="entry.status">
+                                                <i class="pi" [class]="statusIcons[entry.status]" aria-hidden="true"></i>
+                                                {{ entry.status | tracklistStatus }}
+                                            </span>
+                                        } @else {
+                                            {{ calendarSpan(entry) }}
+                                        }
+                                    }
+                                </div>
+                                <div class="rating" role="cell">
+                                    @if (entry.rating !== null) {
+                                        <i class="pi pi-star-fill" aria-hidden="true"></i> {{ entry.rating }}
+                                    } @else {
+                                        <span aria-label="Ohne Bewertung">–</span>
+                                    }
+                                </div>
+                                <div class="media" role="cell">
+                                    <a [routerLink]="['/' + mediaUrls.detail(entry.mediaType, entry.mediaId)]">{{ entry.mediaTitle }}</a>
+                                </div>
+                                <div class="tracklist" role="cell">
+                                    <app-activity-tracklist-name [tracklistId]="entry.tracklistId" [name]="entry.tracklistName"
+                                                                 [isRewatching]="entry.isRewatching" />
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>

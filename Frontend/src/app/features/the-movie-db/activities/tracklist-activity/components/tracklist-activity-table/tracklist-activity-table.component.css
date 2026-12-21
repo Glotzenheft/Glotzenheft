@@ -1,0 +1,213 @@
+/*
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+:host {
+    display: block;
+    --gap: .35rem;
+    --inset: .8rem;
+    --poster-width: 4rem;
+}
+
+[role="table"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.sticky-stack {
+    position: sticky;
+    top: var(--toolbar-top, .5rem);
+    z-index: 100;
+    display: grid;
+    gap: var(--gap);
+    margin-block: var(--gap);
+}
+
+.columns {
+    display: grid;
+    grid-template-columns: var(--poster-width) 8rem 10rem 6.5rem minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    column-gap: .85rem;
+    overflow-wrap: anywhere;
+}
+
+.columns, .day-row { font-weight: 700; }
+.day-row strong, .day-total b, .media a { font-weight: inherit; }
+
+.header {
+    padding: .8rem calc(var(--inset) + var(--gap) + 1px);
+}
+
+.body {
+    display: grid;
+    gap: var(--gap);
+    padding: var(--gap);
+}
+
+.activity { padding: .6rem var(--inset); }
+
+.body > :not(.day-group) {
+    display: grid;
+    gap: var(--gap);
+}
+
+.day-group, .body > :not(.day-group) > .activity {
+    border: 1px solid var(--glass-line);
+    border-radius: 1.15rem;
+    background: var(--glass-sheen);
+    box-shadow: var(--glass-highlight);
+}
+
+.day-group > .activity { border-top: 1px solid var(--glass-line); }
+
+.day-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-columns: 11rem;
+    grid-auto-flow: column;
+    align-items: center;
+    gap: .5rem;
+}
+
+.day-group .day-row { padding: .75rem var(--inset); }
+.day-total {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+    font-variant-numeric: tabular-nums;
+    font-size: .9rem;
+}
+
+.day-row.header span:not(:first-child) { text-align: center; }
+
+@container (width > 55rem) {
+    .days-only .day-total span { display: none; }
+}
+
+@container (max-width: 55rem) {
+    .day-group .day-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .5rem 1rem;
+    }
+    .day-row strong { margin-inline-end: auto; }
+}
+
+@container (max-width: 40rem) {
+    .day-row strong { flex-basis: 100%; }
+    .day-total { font-size: .8rem; }
+}
+
+.poster img, .placeholder {
+    display: block;
+    border-radius: .55rem;
+    width: var(--poster-width);
+    height: auto;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+}
+
+.placeholder {
+    display: grid;
+    place-items: center;
+    background: var(--glass-tint);
+}
+
+.date {
+    display: grid;
+    gap: .25rem;
+}
+
+.date, .rating {
+    font-variant-numeric: tabular-nums;
+}
+
+.date span, .mobile-label {
+    font-size: .85rem;
+    opacity: .8;
+}
+
+.media a { color: var(--p-emerald-200, #a7f3d0); }
+.rating i { color: #ffda73; }
+.rating { text-align: center; }
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    border: 1px solid var(--glass-line);
+    border-radius: 2rem;
+    padding: .35rem .65rem;
+    font-size: .86rem;
+    background: var(--glass-tint);
+}
+
+.badge i { font-size: .85em; }
+[data-status="pausing"] { color: #ffda73; }
+[data-status="plan to watch"] { color: #dac2ff; }
+[data-status="skipping"] { color: #cbd5e1; }
+[data-status="watching"], [data-event="started"] { color: #a4d9ff; }
+[data-status="completed"], [data-event="completed"] { color: #8dffc4; }
+[data-status="dropped"], [data-event="dropped"] { color: #ffb1b1; }
+.mobile-label { display: none; }
+
+@container (max-width: 55rem) {
+    .header {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        padding: 0;
+    }
+
+    .activity {
+        grid-template-columns: var(--poster-width) minmax(0, 1fr) auto;
+        grid-template-areas: "poster media rating" "poster tracklist rating" "poster event date";
+        row-gap: .3rem;
+    }
+
+    .poster { grid-area: poster; }
+    .media { grid-area: media; }
+    .tracklist { grid-area: tracklist; font-size: .9rem; }
+    .rating { grid-area: rating; text-align: right; }
+    .date { grid-area: date; text-align: right; font-size: .85rem; }
+    .event { grid-area: event; font-size: .9rem; }
+    .mobile-label { display: block; }
+}
+
+@container (max-width: 30rem) {
+    .activity {
+        --poster-width: 3.5rem;
+        padding: .55rem;
+        column-gap: .5rem;
+        grid-template-areas: "poster media rating" "poster tracklist tracklist" "poster event event" "poster date date";
+    }
+
+    .date { display: flex; gap: .5rem; flex-wrap: wrap; }
+    .badge { padding: .25rem .5rem; font-size: .8rem; }
+}
+
+@media (max-width: 850px) {
+    .sticky-stack {
+        top: calc(var(--mobile-sticky-top, .35rem) - var(--padding--top-bottom, 0px));
+    }
+}
+
+@media (max-width: 850px) and (prefers-reduced-motion: no-preference) {
+    .sticky-stack { transition: top 160ms ease-out; }
+}
