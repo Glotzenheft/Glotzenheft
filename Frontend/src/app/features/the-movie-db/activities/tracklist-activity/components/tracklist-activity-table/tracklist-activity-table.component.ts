@@ -15,14 +15,15 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Image } from '@openng/optimus-ui/image';
 import { MEDIA_DETAILS_URLS } from '../../../../../../core/constants/urls.constants';
 import { TracklistStatusPipe } from '../../../../../../shared/pipes/tracklist-status/tracklist-status.pipe';
 import { TracklistViewPreferences } from '../../../../tracklists/components/tracklist-view-preferences';
 import { tracklistPosterPath, tracklistPosterUrl } from '../../../../tracklists/tracklist/utils/tracklist-poster';
-import { EventFilter, TracklistActivity, tracklistEvents } from '../../models/tracklist-activity';
+import { ActivityView, groupActivityDays } from '../../../shared/activity-view';
+import { EventFilter, EventType, TracklistActivity, TracklistActivityPage, tracklistEvents } from '../../models/tracklist-activity';
 
 @Component({
     selector: 'app-tracklist-activity-table',
@@ -32,8 +33,17 @@ import { EventFilter, TracklistActivity, tracklistEvents } from '../../models/tr
     styleUrl: './tracklist-activity-table.component.css',
 })
 export class TracklistActivityTableComponent {
-    readonly entries = input.required<TracklistActivity[]>();
+    readonly page = input.required<TracklistActivityPage | null>();
+    readonly view = input.required<ActivityView>();
     readonly filter = input.required<EventFilter>();
+    protected readonly types = computed<EventType[]>(() => {
+        const filter = this.filter();
+        return filter === 'all' ? ['started', 'completed', 'dropped'] : [filter];
+    });
+    protected readonly days = computed(() => {
+        const page = this.page();
+        return page ? groupActivityDays(page.results, page.days) : [];
+    });
     private readonly preferences = inject(TracklistViewPreferences);
     private readonly failed = signal<string[]>([]);
     protected readonly mediaUrls = MEDIA_DETAILS_URLS;

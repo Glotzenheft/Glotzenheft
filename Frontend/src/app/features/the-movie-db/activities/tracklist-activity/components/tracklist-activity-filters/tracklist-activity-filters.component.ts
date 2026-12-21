@@ -17,7 +17,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Button } from '@openng/optimus-ui/button';
 import { DatePicker } from '@openng/optimus-ui/datepicker';
 import { Dialog } from '@openng/optimus-ui/dialog';
 import { Select } from '@openng/optimus-ui/select';
@@ -29,7 +28,7 @@ export type ActivityFilters = Pick<TracklistActivityQuery, 'media_type' | 'date_
 
 @Component({
     selector: 'app-tracklist-activity-filters',
-    imports: [FormsModule, Button, DatePicker, Dialog, Select],
+    imports: [FormsModule, DatePicker, Dialog, Select],
     templateUrl: './tracklist-activity-filters.component.html',
     styleUrl: './tracklist-activity-filters.component.css',
     changeDetection: ChangeDetectionStrategy.OnPush,

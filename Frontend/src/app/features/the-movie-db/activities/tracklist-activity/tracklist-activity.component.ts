@@ -31,6 +31,8 @@ import { Select } from '@openng/optimus-ui/select';
 import { SelectButton } from '@openng/optimus-ui/selectbutton';
 import { TracklistActivityTableComponent } from './components/tracklist-activity-table/tracklist-activity-table.component';
 import { EventFilter, tracklistEvents } from './models/tracklist-activity';
+import { activityViewOptions } from '../shared/activity-view';
+import { TracklistActivityStateService } from './services/tracklist-activity-state.service';
 import { ActivityCache } from '../shared/activity-cache';
 import { TracklistActivityService } from './services/tracklist-activity.service';
 
@@ -49,6 +51,8 @@ export class TracklistActivityComponent {
     private readonly activities = inject(TracklistActivityService);
     private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
     protected readonly search = computed(() => this.params().get('search')?.trim() ?? '');
+    protected readonly view = inject(TracklistActivityStateService).view;
+    protected readonly viewOptions = activityViewOptions;
     protected readonly viewOpen = signal(false);
     protected readonly preferences = inject(TracklistViewPreferences);
     protected readonly ascending = computed(() => this.params().get('sort') === 'asc');

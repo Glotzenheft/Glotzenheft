@@ -271,6 +271,7 @@ body .p-toast {
 }
 
 .action-tile,
+.glass-dialog .p-select.action-tile,
 .activity-toolbar :is(.p-paginator-next, .p-paginator-prev, .p-select) {
     border-radius: 2rem;
     background: var(--glass-tile-background);
@@ -283,6 +284,16 @@ body .p-toast {
 .action-tile button:hover {
     background-color: rgb(255 255 255 / 18%);
 }
+
+.glass-dialog .p-select.action-tile {
+    box-sizing: border-box;
+    height: 2.75rem;
+    color: inherit;
+    --p-select-color: currentColor;
+    --p-select-dropdown-color: currentColor;
+}
+.glass-dialog .p-select.action-tile:hover { background-color: var(--glass-hover); }
+.glass-dialog .p-select.action-tile:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
 
 .activity-toolbar .action-tile,
 .activity-toolbar .p-paginator .p-select {

@@ -23,9 +23,15 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 .fields label:not(:first-child) { margin-top: .5rem; }
 
-.actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: .5rem;
+.fields p-date-picker {
+    --p-datepicker-dropdown-background: var(--glass-tile-background);
+    --p-datepicker-dropdown-color: currentColor;
+    --p-datepicker-dropdown-border-color: var(--glass-edge);
+    --p-datepicker-dropdown-border-radius: 2rem;
+    --p-inputtext-background: var(--glass-hover);
+    --p-inputtext-border-color: var(--glass-edge);
+    --p-inputtext-border-radius: 2rem;
 }
+
+.tracklist-footer { margin-top: 1.5rem; }
+.footer-row { flex-wrap: wrap; }

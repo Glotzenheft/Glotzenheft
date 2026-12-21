@@ -16,7 +16,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 -->
 
 @let result = page.hasValue() ? page.value() : null;
-<app-tracklist-activity-table [entries]="result?.results ?? []" [filter]="selected()">
+<app-tracklist-activity-table [page]="result" [filter]="selected()" [view]="view()">
     <section class="activity-toolbar glass-surface" aria-label="Tracklistenaktivitäten">
         <div class="left">
             <app-activity-search [searchQuery]="search()" (submitted)="submitSearch($event)" />
@@ -62,6 +62,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
               [modal]="true" [draggable]="false" [resizable]="false" [dismissableMask]="true"
               [style]="{width: 'min(24rem, 96vw)'}" closeAriaLabel="Anzeige schließen"
               (visibleChange)="viewOpen.set($event)">
+        <label for="tracklist-activity-view"><strong>Tabellenansicht</strong></label>
+        <p-select inputId="tracklist-activity-view" class="action-tile view-select" [options]="viewOptions"
+                  optionLabel="label" optionValue="value" [ngModel]="view()" (ngModelChange)="view.set($event)"
+                  appendTo="body" />
         <strong>Bevorzugtes Poster</strong>
         <div class="action-tile view-tile poster-tile" title="Bevorzugtes Poster">
             <i class="pi pi-image" aria-hidden="true"></i>

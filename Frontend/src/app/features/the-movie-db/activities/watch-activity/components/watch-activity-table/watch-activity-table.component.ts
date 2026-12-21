@@ -19,6 +19,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input } f
 import { CommonModule, NgOptimizedImage } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { activityViewOptions, groupActivityDays } from '../../../shared/activity-view';
 import { ActivitySearchComponent } from '../../../shared/components/activity-search/activity-search.component';
 import { Select } from '@openng/optimus-ui/select';
 import { Tooltip } from '@openng/optimus-ui/tooltip';
@@ -28,19 +29,12 @@ import { ImageModule } from '@openng/optimus-ui/image';
 import { PaginatorModule, PaginatorState } from '@openng/optimus-ui/paginator';
 import { ProgressSpinnerModule } from '@openng/optimus-ui/progressspinner';
 import { MediaType } from '../../../../media/models/enums/media-type.enum';
-import { WatchActivityDayResponseDto, ActivityMedia, ActivityScope, WatchActivity } from '../../models/watch-activity';
+import { ActivityMedia, ActivityScope } from '../../models/watch-activity';
 import { MEDIA_DETAILS_URLS } from '../../../../../../core/constants/urls.constants';
 import { TMDB_ORIGINAL_IMAGE_PATH, TMDB_POSTER_PATH } from '../../../../../../shared/variables/tmdb-vars';
 import { DatetimeWithUnitFormattingPipe } from '../../../../../../shared/pipes/datetime-with-unit-formatting/datetime-with-unit-formatting.pipe';
 
 import { WATCH_ACTIVITY_STATE_PROVIDERS, WatchActivityStateService } from '../../services/watch-activity-state.service';
-
-interface ActivityDay {
-    date: string;
-    label: string;
-    summary?: WatchActivityDayResponseDto;
-    activities: WatchActivity[];
-}
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
@@ -71,30 +65,10 @@ export class WatchActivityTableComponent {
     protected readonly originalPosterPath = TMDB_ORIGINAL_IMAGE_PATH;
     protected readonly posterPath = TMDB_POSTER_PATH;
     protected readonly pageSizes = [10, 25, 50, 100, 250, 500];
-    protected readonly viewOptions = [
-        { label: 'Aktivität und Tagestrenner', value: 'grouped', icon: 'pi pi-list' },
-        { label: 'Nur Aktivität', value: 'activities', icon: 'pi pi-play' },
-        { label: 'Nur Tagestrenner', value: 'days', icon: 'pi pi-calendar' },
-    ];
-    private readonly dayFormat = new Intl.DateTimeFormat('de-DE', {
-        weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'UTC',
-    });
-
+    protected readonly viewOptions = activityViewOptions;
     protected readonly days = computed(() => {
         const result = this.state.response();
-        if (!result) return [];
-        const summaries = new Map(result.days.map(summary => [summary.day, summary]));
-        const days: ActivityDay[] = [];
-        for (const activity of result.results) {
-            const date = activity.date.slice(0, 10);
-            let day = days.at(-1);
-            if (day?.date !== date) {
-                day = { date, label: this.dayFormat.format(new Date(date)), summary: summaries.get(date), activities: [] };
-                days.push(day);
-            }
-            day.activities.push(activity);
-        }
-        return days;
+        return result ? groupActivityDays(result.results, result.days) : [];
     });
 
     constructor() {

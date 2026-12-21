@@ -21,13 +21,12 @@ import { MessageService } from '@openng/optimus-ui/api';
 import { UC_LogoutOfAccount } from '../../../../../core/use-cases/user/log-out-of-account.use-case';
 import { ActivityPageRequestDto, ActivitySortOrder } from '../../shared/models/activity-page';
 import { ActivityScope, WatchActivitiesResponse } from '../models/watch-activity';
+import { ActivityView } from '../../shared/activity-view';
 import { ActivityCache } from '../../shared/activity-cache';
 import { WatchActivityService } from './watch-activity.service';
 import { ERR_OBJECT_INVALID_AUTHENTICATION } from '../../../../../shared/variables/message-vars';
 import { ROUTES_LIST } from '../../../../../shared/variables/routes-list';
 import { MediaType } from '../../../media/models/enums/media-type.enum';
-
-type ActivityView = 'grouped' | 'activities' | 'days';
 
 interface ActivityTableContext {
     scope?: ActivityScope;

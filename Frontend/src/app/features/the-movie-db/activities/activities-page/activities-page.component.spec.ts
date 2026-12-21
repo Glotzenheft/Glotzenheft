@@ -31,6 +31,7 @@ import { IT_USER_REPOSITORY } from '../../../../core/interfaces/user.repository'
 import { UC_GetHeader } from '../../../../core/use-cases/media/get-header.use-case';
 import { MediaType } from '../../media/models/enums/media-type.enum';
 import { ACTIVITIES_ROUTES } from '../activities.routes';
+import { TracklistActivityStateService } from '../tracklist-activity/services/tracklist-activity-state.service';
 import { WatchActivityService } from '../watch-activity/services/watch-activity.service';
 
 describe('Activities page routing', () => {
@@ -136,7 +137,7 @@ describe('Activities page routing', () => {
         expect(activeTab(harness)).toBe('Tracklisten');
     });
 
-    it('reuses both tabs and restores tracklist filters on return', async () => {
+    it('reuses both tabs and restores tracklist filters and view on return', async () => {
         const url = base + '/tracklists?eventType=completed&mediaType=tv&rewatch=false&from=2026-03-29&to=2026-03-30';
         const harness = await RouterTestingHarness.create(url);
         const first = http.expectOne(req => req.url === '/api/activities/tracklists');
@@ -145,7 +146,12 @@ describe('Activities page routing', () => {
         expect(first.request.params.get('is_rewatching')).toBe('false');
         expect(first.request.params.get('date_from')).toBe('2026-03-29');
         expect(first.request.params.get('date_to')).toBe('2026-03-30');
-        first.flush({ results: [], days: [], page: 1, total_pages: 1, total_results: 8 });
+        harness.routeDebugElement!.injector.get(TracklistActivityStateService).view.set('days');
+        first.flush({
+            results: [{ date: '2026-03-30 10:00:00', eventType: 'completed', tracklistId: 7 }],
+            days: [{ day: '2026-03-30', started: 0, completed: 8, dropped: 0 }],
+            page: 1, total_pages: 1, total_results: 8,
+        });
         await harness.fixture.whenStable();
         const clickTab = async (index: number) => {
             const navigation = firstValueFrom(router.events.pipe(filter(event => event instanceof NavigationEnd)));
@@ -162,6 +168,8 @@ describe('Activities page routing', () => {
         harness.detectChanges();
         expect(router.url).toBe(url);
         expect(harness.routeNativeElement!.textContent).toContain('8 Aktivitäten');
+        expect(harness.routeNativeElement!.querySelector('.days-only .day-total b')?.textContent).toBe('8');
+        expect(harness.routeNativeElement!.querySelector('.activity')).toBeNull();
         await clickTab(0);
         http.expectNone(() => true);
         expect(harness.routeNativeElement!.textContent).toContain('Keine Aktivitäten gefunden');
@@ -283,8 +291,20 @@ describe('Activities page routing', () => {
         harness.routeNativeElement!.querySelector<HTMLButtonElement>('app-tracklist-activity-filters button')!.click();
         harness.detectChanges();
         await harness.fixture.whenStable();
-        const reset = Array.from(document.querySelectorAll<HTMLButtonElement>('.p-dialog button'))
-            .find(button => button.textContent?.trim() === 'Zurücksetzen')!;
+        const footer = document.querySelector<HTMLElement>('.p-dialog .glass-form-footer')!;
+        expect(getComputedStyle(footer).position).toBe('sticky');
+        expect(footer.querySelector('.footer-primary')?.textContent).toContain('Anwenden');
+        const reset = footer.querySelector<HTMLButtonElement>('button.action-tile:not(.footer-primary)')!;
+        expect(reset.textContent).toContain('Zurücksetzen');
+        for (const [width, height] of [[900, 360], [320, 720]]) {
+            await page.viewport(width, height);
+            const content = footer.closest('.p-dialog-content')!;
+            expect(footer.scrollWidth).toBeLessThanOrEqual(footer.clientWidth + 1);
+            expect(footer.getBoundingClientRect().bottom).toBeLessThanOrEqual(content.getBoundingClientRect().bottom + 1);
+            content.scrollTop = content.scrollHeight;
+            expect(content.querySelector('#activity-to')!.getBoundingClientRect().bottom)
+                .toBeLessThanOrEqual(footer.getBoundingClientRect().top);
+        }
         const navigation = firstValueFrom(router.events.pipe(filter(event => event instanceof NavigationEnd)));
         reset.click();
         await navigation;

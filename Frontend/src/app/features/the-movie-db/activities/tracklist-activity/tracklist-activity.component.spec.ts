@@ -28,6 +28,7 @@ import { MediaType } from '../../media/models/enums/media-type.enum';
 import { TracklistStatusEnum } from '../../tracklists/tracklist/models/enums/tracklist-status.enum';
 import { TracklistActivity } from './models/tracklist-activity';
 import { TracklistViewPreferences } from '../../tracklists/components/tracklist-view-preferences';
+import { TracklistActivityStateService } from './services/tracklist-activity-state.service';
 import { TracklistActivityComponent } from './tracklist-activity.component';
 
 describe('Tracklist activities', () => {
@@ -43,6 +44,7 @@ describe('Tracklist activities', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({
             providers: [
+                TracklistActivityStateService,
                 provideRouter([{ path: 'tracklists', component: TracklistActivityComponent }], withComponentInputBinding()),
                 provideOptimus({ theme: { preset: glassPreset } }),
                 provideHttpClient(),
@@ -119,6 +121,62 @@ describe('Tracklist activities', () => {
         expect(host.textContent).toContain('Keine Tracklistenaktivitäten gefunden.');
     });
 
+    it('uses full daily counts in page order and switches views without another request', async () => {
+        const harness = await RouterTestingHarness.create('/tracklists?page=2');
+        const host = harness.routeNativeElement!;
+        http.expectOne(req => req.params.get('user_activity_page') === '2').flush({
+            results: [entry, { ...entry, tracklistId: 8, eventType: 'dropped' },
+                { ...entry, date: entry.startDate, eventType: 'started' }],
+            days: [
+                { day: '2026-03-29', started: 1, completed: 0, dropped: 0 },
+                { day: '2026-03-30', started: 3, completed: 6, dropped: 2 },
+            ],
+            page: 2, total_results: 53, total_pages: 2,
+        });
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        await vi.waitFor(() => {
+            harness.detectChanges();
+            expect(host.querySelector('.p-paginator')?.textContent).toContain('2 / 2');
+        });
+        const groups = host.querySelectorAll('.day-group');
+        expect(groups).toHaveLength(2);
+        expect(groups[0].querySelectorAll('.activity')).toHaveLength(2);
+        expect(groups[0].querySelector('time')?.textContent).toContain('30.03.2026');
+        expect(groups[1].querySelector('time')?.textContent).toContain('29.03.2026');
+        expect(Array.from(groups[0].querySelectorAll('.day-total b'), el => el.textContent)).toEqual(['3', '6', '2']);
+
+        host.querySelector<HTMLButtonElement>('.view-toggle')!.click();
+        harness.detectChanges();
+        await harness.fixture.whenStable();
+        const select = async (label: string) => {
+            document.querySelector<HTMLElement>('.view-select .p-select-dropdown')!.click();
+            harness.detectChanges();
+            await harness.fixture.whenStable();
+            const option = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'))
+                .find(item => item.textContent?.trim() === label)!;
+            option.click();
+            harness.detectChanges();
+            await harness.fixture.whenStable();
+        };
+        await vi.waitFor(() => {
+            harness.detectChanges();
+            expect(document.querySelector('.view-select .p-select-label')?.textContent).toContain('Aktivität und Tagestrenner');
+        });
+        await select('Nur Aktivität');
+        expect(host.querySelectorAll('.activity')).toHaveLength(3);
+        expect(host.querySelector('.day-row')).toBeNull();
+        await select('Nur Tagestrenner');
+        expect(host.querySelectorAll('.day-group')).toHaveLength(2);
+        expect(host.querySelector('.activity')).toBeNull();
+        expect(host.querySelectorAll('[role="columnheader"]')).toHaveLength(4);
+        expect(host.querySelector('[data-event="completed"] b')?.textContent).toBe('6');
+        await select('Aktivität und Tagestrenner');
+        expect(host.querySelectorAll('.day-group .activity')).toHaveLength(3);
+        expect(TestBed.inject(Router).url).toBe('/tracklists?page=2');
+        http.expectNone(() => true);
+    });
+
     it('changes the preferred poster without reloading the results', async () => {
         const harness = await RouterTestingHarness.create('/tracklists');
         const host = await render(harness, [entry]);
@@ -171,7 +229,9 @@ describe('Tracklist activities', () => {
                 expect(rect.height).toBe(sort.height);
                 if (width >= 900) expect(Math.abs(rect.top - sort.top)).toBeLessThan(1);
             }
-            for (const element of host.querySelectorAll('.activity, .activity-toolbar, .sticky-stack, .header, .p-paginator')) {
+            expect(host.querySelectorAll('.day-total')).toHaveLength(1);
+            expect(host.querySelector('.day-total')?.textContent).toContain('Abgeschlossen');
+            for (const element of host.querySelectorAll('.day-row, .activity, .activity-toolbar, .sticky-stack, .header, .p-paginator')) {
                 if (element.clientWidth > 1) expect(element.scrollWidth).toBeLessThanOrEqual(element.clientWidth + 1);
                 if (element.matches('.p-paginator')) expect(element.clientHeight).toBeLessThan(60);
             }

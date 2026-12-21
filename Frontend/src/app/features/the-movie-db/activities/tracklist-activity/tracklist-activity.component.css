@@ -38,6 +38,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 [role="status"] { margin-inline-end: auto; font-size: .85rem; white-space: nowrap; }
 .event-select i { margin-inline-end: .35rem; }
 
+.view-select { margin-block: .5rem 1.25rem; }
+
 .view-tile {
     box-sizing: border-box;
     display: flex;

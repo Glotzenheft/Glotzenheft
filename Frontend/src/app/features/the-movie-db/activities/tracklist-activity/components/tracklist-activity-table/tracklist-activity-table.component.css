@@ -50,12 +50,59 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     padding: var(--gap);
 }
 
-.activity {
-    padding: .6rem var(--inset);
+.activity { padding: .6rem var(--inset); }
+
+.body > :not(.day-group) {
+    display: grid;
+    gap: var(--gap);
+}
+
+.day-group, .body > :not(.day-group) > .activity {
     border: 1px solid var(--glass-line);
     border-radius: 1.15rem;
     background: var(--glass-sheen);
     box-shadow: var(--glass-highlight);
+}
+
+.day-group > .activity { border-top: 1px solid var(--glass-line); }
+
+.day-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-columns: 11rem;
+    grid-auto-flow: column;
+    align-items: center;
+    gap: .5rem;
+}
+
+.day-group .day-row { padding: .75rem var(--inset); }
+.day-total {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+    font-variant-numeric: tabular-nums;
+    font-size: .9rem;
+}
+
+.day-row.header span:not(:first-child) { text-align: center; }
+
+@container (width > 55rem) {
+    .days-only .day-total span { display: none; }
+}
+
+@container (max-width: 55rem) {
+    .day-group .day-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .5rem 1rem;
+    }
+    .day-row strong { margin-inline-end: auto; }
+}
+
+@container (max-width: 40rem) {
+    .day-row strong { flex-basis: 100%; }
+    .day-total { font-size: .8rem; }
 }
 
 .poster img, .placeholder {
