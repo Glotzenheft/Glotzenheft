@@ -284,11 +284,111 @@ describe('Activities page routing', () => {
         expect(harness.routeNativeElement!.textContent).toContain('120 Aktivitäten');
     });
 
+    function checkScrollingFilters(host: HTMLElement) {
+        const table = host.querySelector<HTMLElement>('[role="table"]')!;
+        const header = table.querySelector<HTMLElement>('.sticky-stack')!;
+        const filters = table.querySelector<HTMLElement>('.active-filters')!;
+        const gap = table.clientWidth > 880
+            ? header.getBoundingClientRect().top - filters.getBoundingClientRect().bottom
+            : filters.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
+        expect(gap).toBeGreaterThanOrEqual(0);
+        expect(gap).toBeLessThan(8);
+        if (table.clientWidth > 880) {
+            expect(filters.getBoundingClientRect().top - table.getBoundingClientRect().top).toBeCloseTo(gap, 0);
+        }
+        table.style.height = '400px';
+        table.style.overflowY = 'auto';
+        const body = table.querySelector<HTMLElement>('[role="rowgroup"]')!;
+        body.style.minHeight = '1000px';
+        table.scrollTop = 500;
+        expect(filters.getBoundingClientRect().bottom).toBeLessThan(table.getBoundingClientRect().top);
+        expect(header.getBoundingClientRect().top).toBeGreaterThanOrEqual(table.getBoundingClientRect().top);
+        table.scrollTop = 0;
+    }
+
+    it('removes individual tracklist filters and resets search without changing sort or page size', async () => {
+        const path = base + '/tracklists?search=Dark&eventType=completed&mediaType=tv&rewatch=false'
+            + '&from=2026-03-29&to=2026-03-30&sort=asc&rows=25&page=2';
+        const harness = await RouterTestingHarness.create(path);
+        http.expectOne(req => req.params.get('user_activity_page') === '2')
+            .flush({ page: 2, total_pages: 2, total_results: 26,
+                results: [{ tracklistId: 7, eventType: 'completed', mediaType: 'tv', mediaId: 12, date: '2026-03-30 11:00:00' }],
+                days: [{ day: '2026-03-30', completed: 1 }],
+            });
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        const host = harness.routeNativeElement!;
+        const chips = () => Array.from(host.querySelectorAll<HTMLButtonElement>('.filter-chip'));
+        expect(chips().map(chip => chip.textContent?.trim())).toEqual([
+            'Abgeschlossen', 'Serien', 'Erstansicht', 'Von 29.03.2026', 'Bis 30.03.2026',
+        ]);
+        for (const width of [1280, 320]) {
+            await page.viewport(width, 800);
+            const row = host.querySelector<HTMLElement>('.active-filters')!;
+            expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth);
+            checkScrollingFilters(host);
+        }
+        const click = async (button: HTMLButtonElement) => {
+            const navigation = firstValueFrom(router.events.pipe(filter(event => event instanceof NavigationEnd)));
+            button.click();
+            await navigation;
+            harness.detectChanges();
+        };
+        await click(chips()[3]);
+        expect(router.parseUrl(router.url).queryParams).toEqual({
+            search: 'Dark', eventType: 'completed', mediaType: 'tv', rewatch: 'false',
+            to: '2026-03-30', sort: 'asc', rows: '25',
+        });
+        expect(chips()).toHaveLength(4);
+        const request = http.expectOne(req => req.params.get('user_activity_page') === '1');
+        expect(request.request.params.has('date_from')).toBe(false);
+        expect(request.request.params.get('date_to')).toBe('2026-03-30');
+        request.flush({ page: 1, total_pages: 0, total_results: 0, results: [], days: [] });
+        await click(chips()[0]);
+        respond(null, 0);
+        expect(chips()).toHaveLength(3);
+        await click(host.querySelector<HTMLButtonElement>('.reset-filters')!);
+        respond(null, 0);
+        expect(router.parseUrl(router.url).queryParams).toEqual({ sort: 'asc', rows: '25' });
+        expect(host.querySelector('.active-filters')).toBeNull();
+        expect(host.querySelector('app-activity-search.open')).toBeNull();
+    });
+
+    it('removes the watch media filter and restores the cached results', async () => {
+        const harness = await RouterTestingHarness.create(base + '/watched');
+        const empty = { results: [], days: [], page: 1, total_pages: 0, total_results: 0 };
+        http.expectOne(req => req.url === '/api/activities/watch').flush(empty);
+        await harness.fixture.whenStable();
+        const host = harness.routeNativeElement!;
+        host.querySelector<HTMLElement>('.activity-media-filter .p-select-dropdown')!.click();
+        harness.detectChanges();
+        await harness.fixture.whenStable();
+        Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'))
+            .find(option => option.textContent?.trim() === 'Filme')!.click();
+        harness.detectChanges();
+        http.expectOne(req => req.params.get('media_type') === 'movie').flush({
+            page: 1, total_pages: 1, total_results: 1,
+            results: [{ date: '2026-03-30 11:00:00', type: 'movie', mediaID: 12, runtime: 90, episodeNumber: null }],
+            days: [{ day: '2026-03-30', count: 1, minutes: 90 }],
+        });
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        const chip = host.querySelector<HTMLButtonElement>('.filter-chip')!;
+        expect(chip.textContent?.trim()).toBe('Filme');
+        checkScrollingFilters(host);
+        chip.click();
+        harness.detectChanges();
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        expect(host.querySelector('.active-filters')).toBeNull();
+        http.expectNone(() => true);
+    });
+
     it('resets the dialog filters without dropping the event type or search', async () => {
         const harness = await RouterTestingHarness.create(base + '/tracklists?eventType=started&search=Dark&mediaType=tv');
         respond('started', 0);
         await harness.fixture.whenStable();
-        harness.routeNativeElement!.querySelector<HTMLButtonElement>('app-tracklist-activity-filters button')!.click();
+        harness.routeNativeElement!.querySelector<HTMLButtonElement>('.options-toggle')!.click();
         harness.detectChanges();
         await harness.fixture.whenStable();
         const footer = document.querySelector<HTMLElement>('.p-dialog .glass-form-footer')!;
@@ -299,6 +399,7 @@ describe('Activities page routing', () => {
         for (const [width, height] of [[900, 360], [320, 720]]) {
             await page.viewport(width, height);
             const content = footer.closest('.p-dialog-content')!;
+            expect(content.scrollWidth).toBeLessThanOrEqual(content.clientWidth + 1);
             expect(footer.scrollWidth).toBeLessThanOrEqual(footer.clientWidth + 1);
             expect(footer.getBoundingClientRect().bottom).toBeLessThanOrEqual(content.getBoundingClientRect().bottom + 1);
             content.scrollTop = content.scrollHeight;

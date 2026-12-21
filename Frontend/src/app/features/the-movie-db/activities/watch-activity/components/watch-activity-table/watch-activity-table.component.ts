@@ -20,6 +20,7 @@ import { CommonModule, NgOptimizedImage } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { activityViewOptions, groupActivityDays } from '../../../shared/activity-view';
+import { ActiveFiltersComponent } from '../../../../../../shared/components/active-filters/active-filters.component';
 import { ActivitySearchComponent } from '../../../shared/components/activity-search/activity-search.component';
 import { Select } from '@openng/optimus-ui/select';
 import { Tooltip } from '@openng/optimus-ui/tooltip';
@@ -39,7 +40,7 @@ import { WATCH_ACTIVITY_STATE_PROVIDERS, WatchActivityStateService } from '../..
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-watch-activity-table',
-    imports: [CommonModule, FormsModule, RouterLink, ImageModule, NgOptimizedImage, PaginatorModule,
+    imports: [ActiveFiltersComponent, CommonModule, FormsModule, RouterLink, ImageModule, NgOptimizedImage, PaginatorModule,
         ProgressSpinnerModule, DatetimeWithUnitFormattingPipe, RuntimePipe, ActivitySearchComponent, Select, Tooltip, Button],
     providers: [WATCH_ACTIVITY_STATE_PROVIDERS],
     templateUrl: './watch-activity-table.component.html',
@@ -61,6 +62,11 @@ export class WatchActivityTableComponent {
     // A detail page can keep the table state alive across routed tabs.
     protected readonly state = inject(WatchActivityStateService, { skipSelf: true, optional: true })
         ?? inject(WatchActivityStateService, { self: true });
+    protected readonly activeFilters = computed(() => {
+        const type = this.state.filter();
+        if (!this.showMediaFilter() || this.media() || type === 'all') return [];
+        return this.mediaOptions.filter(option => option.value === type);
+    });
     protected readonly urls = MEDIA_DETAILS_URLS;
     protected readonly originalPosterPath = TMDB_ORIGINAL_IMAGE_PATH;
     protected readonly posterPath = TMDB_POSTER_PATH;

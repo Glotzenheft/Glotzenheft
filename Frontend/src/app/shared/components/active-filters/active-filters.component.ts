@@ -15,23 +15,23 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-.fields {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: .45rem;
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+
+export interface ActiveFilter {
+    value: string;
+    label: string;
+    excluded?: boolean;
 }
 
-.fields label:not(:first-child) { margin-top: .5rem; }
-
-.fields p-date-picker {
-    --p-datepicker-dropdown-background: var(--glass-tile-background);
-    --p-datepicker-dropdown-color: currentColor;
-    --p-datepicker-dropdown-border-color: var(--glass-edge);
-    --p-datepicker-dropdown-border-radius: 2rem;
-    --p-inputtext-background: var(--glass-hover);
-    --p-inputtext-border-color: var(--glass-edge);
-    --p-inputtext-border-radius: 2rem;
+@Component({
+    selector: 'app-active-filters',
+    templateUrl: './active-filters.component.html',
+    styleUrl: './active-filters.component.css',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ActiveFiltersComponent {
+    readonly filters = input.required<ActiveFilter[]>();
+    readonly search = input('');
+    readonly removed = output<string>();
+    readonly reset = output<void>();
 }
-
-.tracklist-footer { margin-top: 1.5rem; }
-.footer-row { flex-wrap: wrap; }

@@ -19,7 +19,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 <app-tracklist-activity-table [page]="result" [filter]="selected()" [view]="view()">
     <section class="activity-toolbar glass-surface" aria-label="Tracklistenaktivitäten">
         <div class="left">
-            <app-activity-search [searchQuery]="search()" (submitted)="submitSearch($event)" />
+            <app-activity-search #searchField [searchQuery]="search()" (submitted)="submitSearch($event)" />
             <p-select class="action-tile event-select" ariaLabel="Ereignisart" [options]="options" optionLabel="label"
                       optionValue="value" [ngModel]="selected()" appendTo="body"
                       (ngModelChange)="update({ eventType: $event === 'all' ? null : $event })">
@@ -43,11 +43,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                     Aktivitäten werden geladen …
                 }
             </span>
-            <button type="button" class="action-tile view-toggle" aria-label="Anzeige anpassen" title="Anzeige anpassen"
-                    aria-haspopup="dialog" [attr.aria-expanded]="viewOpen()" (click)="viewOpen.set(true)">
-                <i class="pi pi-sliders-h" aria-hidden="true"></i>
-            </button>
-            <app-tracklist-activity-filters [filters]="filters()" (apply)="applyFilters($event)" />
+            <app-tracklist-activity-options [filters]="filters()" (apply)="applyFilters($event)" />
             <button type="button" class="action-tile sort-toggle"
                     [attr.aria-label]="ascending() ? 'Neueste zuerst anzeigen' : 'Älteste zuerst anzeigen'"
                     [title]="ascending() ? 'Älteste zuerst' : 'Neueste zuerst'"
@@ -56,25 +52,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             </button>
         </div>
     </section>
+    <app-active-filters class="activity-chips" [filters]="activeFilters()" [search]="search()"
+                        (removed)="removeFilter($event)" (reset)="searchField.reset(); resetFilters()" />
 </app-tracklist-activity-table>
-@if (viewOpen()) {
-    <p-dialog header="Anzeige" styleClass="glass-dialog" appendTo="body" [visible]="true"
-              [modal]="true" [draggable]="false" [resizable]="false" [dismissableMask]="true"
-              [style]="{width: 'min(24rem, 96vw)'}" closeAriaLabel="Anzeige schließen"
-              (visibleChange)="viewOpen.set($event)">
-        <label for="tracklist-activity-view"><strong>Tabellenansicht</strong></label>
-        <p-select inputId="tracklist-activity-view" class="action-tile view-select" [options]="viewOptions"
-                  optionLabel="label" optionValue="value" [ngModel]="view()" (ngModelChange)="view.set($event)"
-                  appendTo="body" />
-        <strong>Bevorzugtes Poster</strong>
-        <div class="action-tile view-tile poster-tile" title="Bevorzugtes Poster">
-            <i class="pi pi-image" aria-hidden="true"></i>
-            <p-selectbutton aria-label="Bevorzugtes Poster" [options]="preferences.posters" optionLabel="label"
-                            optionValue="value" [allowEmpty]="false" [unstyled]="true" [ngModel]="preferences.view().poster"
-                            (ngModelChange)="preferences.update({poster: $event})" />
-        </div>
-    </p-dialog>
-}
 @if (page.error()) {
     <div class="feedback glass-card" role="alert">
         Die Tracklistenaktivitäten konnten nicht geladen werden.

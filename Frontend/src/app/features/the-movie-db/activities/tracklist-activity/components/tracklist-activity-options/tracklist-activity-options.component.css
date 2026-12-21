@@ -1,0 +1,129 @@
+/*
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+@container (width > 55rem) {
+    button.action-tile.options-toggle {
+        width: auto;
+        padding-inline: 1rem;
+        gap: .5rem;
+    }
+}
+@container (max-width: 55rem) {
+    .options-toggle span { display: none; }
+}
+
+h3 { margin: 0 0 .75rem; font-size: 1.05rem; }
+section + section { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--glass-line); }
+.fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: .45rem; }
+.period { grid-column: 1 / -1; }
+@media (max-width: 41rem) {
+    h3 { margin-bottom: .35rem; }
+    section + section { margin-top: .75rem; padding-top: .5rem; }
+    .fields { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+    .field { gap: .25rem; }
+    .field label, .field > span { font-size: .9rem; }
+}
+
+.view-tile {
+    box-sizing: border-box;
+    display: flex;
+    height: 2.75rem;
+    font-size: .85rem;
+}
+.view-tile > i { margin-inline: .5rem .2rem; }
+.view-tile p-selectbutton {
+    display: flex;
+    align-items: stretch;
+    height: 100%;
+    flex: 1;
+    gap: .125rem;
+}
+.view-tile ::ng-deep p-togglebutton {
+    display: grid;
+    place-items: center;
+    flex: auto;
+    border-radius: 2rem;
+    border: 1px solid transparent;
+    padding-inline: .3rem;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+}
+.view-tile ::ng-deep p-togglebutton:hover { background-color: var(--glass-hover); }
+.view-tile ::ng-deep p-togglebutton:focus-visible { outline: 2px solid currentColor; }
+.view-tile ::ng-deep p-togglebutton[aria-pressed="true"] {
+    background: var(--glass-sheen), var(--glass-tint);
+    color: var(--p-emerald-300, #6ee7b7);
+    border-color: currentColor;
+    font-weight: 700;
+    box-shadow: var(--glass-highlight);
+}
+
+@media (max-width: 24rem) {
+    .view-tile > i { display: none; }
+    .view-tile ::ng-deep p-togglebutton { padding-inline: .25rem; }
+}
+
+.fields p-date-picker {
+    gap: .5rem;
+    --p-inputtext-placeholder-color: rgb(255 255 255 / 80%);
+}
+
+/* Keep the custom trigger inside the picker for its outside-click handling. */
+.fields ::ng-deep .p-datepicker-input-icon-container {
+    position: static;
+    margin: 0;
+}
+.fields ::ng-deep .p-datepicker .p-datepicker-clear-icon {
+    inset-inline-end: 4rem;
+}
+.fields ::ng-deep .p-datepicker .p-datepicker-input.action-tile {
+    min-width: 0;
+    padding-inline: 1rem 2.25rem;
+}
+
+.calendar-toggle {
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    color: white;
+    cursor: pointer;
+}
+.calendar-toggle:hover { background-color: var(--glass-hover); }
+.calendar-action {
+    color: var(--action-color);
+    border-color: currentColor;
+    background: var(--glass-sheen), color-mix(in srgb, currentColor 14%, transparent);
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+.calendar-action.today { --action-color: var(--p-emerald-300, #6ee7b7); }
+.calendar-action.clear { --action-color: var(--p-red-300, #fca5a5); }
+.calendar-action:hover { background-color: color-mix(in srgb, currentColor 25%, transparent); }
+.calendar-toggle:focus-visible, .calendar-action:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+[role="alert"] { color: var(--p-red-200, #fecaca); }
+.tracklist-footer { margin-top: 1.25rem; }
+.footer-row { flex-wrap: wrap; }

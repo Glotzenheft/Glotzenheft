@@ -15,23 +15,21 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Params, Router } from '@angular/router';
 import { Button } from '@openng/optimus-ui/button';
+import { ActiveFilter, ActiveFiltersComponent } from '../../../../shared/components/active-filters/active-filters.component';
 import { ActivitySearchComponent } from '../shared/components/activity-search/activity-search.component';
 import { TracklistViewPreferences } from '../../tracklists/components/tracklist-view-preferences';
 import { MediaType } from '../../media/models/enums/media-type.enum';
 import { parseTracklistDate } from '../../tracklists/tracklist/utils/tracklist-form.utils';
-import { ActivityFilters, TracklistActivityFiltersComponent } from './components/tracklist-activity-filters/tracklist-activity-filters.component';
+import { ActivityFilters, TracklistActivityOptionsComponent } from './components/tracklist-activity-options/tracklist-activity-options.component';
 import { Paginator, PaginatorState } from '@openng/optimus-ui/paginator';
-import { Dialog } from '@openng/optimus-ui/dialog';
 import { Select } from '@openng/optimus-ui/select';
-import { SelectButton } from '@openng/optimus-ui/selectbutton';
 import { TracklistActivityTableComponent } from './components/tracklist-activity-table/tracklist-activity-table.component';
 import { EventFilter, tracklistEvents } from './models/tracklist-activity';
-import { activityViewOptions } from '../shared/activity-view';
 import { TracklistActivityStateService } from './services/tracklist-activity-state.service';
 import { ActivityCache } from '../shared/activity-cache';
 import { TracklistActivityService } from './services/tracklist-activity.service';
@@ -40,7 +38,7 @@ import { TracklistActivityService } from './services/tracklist-activity.service'
     changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'app-tracklist-activity',
     providers: [TracklistViewPreferences],
-    imports: [FormsModule, Button, ActivitySearchComponent, Paginator, Dialog, Select, SelectButton, TracklistActivityTableComponent, TracklistActivityFiltersComponent],
+    imports: [ActiveFiltersComponent, FormsModule, Button, ActivitySearchComponent, Paginator, Select, TracklistActivityTableComponent, TracklistActivityOptionsComponent],
     templateUrl: './tracklist-activity.component.html',
     styleUrl: './tracklist-activity.component.css',
 })
@@ -52,9 +50,6 @@ export class TracklistActivityComponent {
     private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
     protected readonly search = computed(() => this.params().get('search')?.trim() ?? '');
     protected readonly view = inject(TracklistActivityStateService).view;
-    protected readonly viewOptions = activityViewOptions;
-    protected readonly viewOpen = signal(false);
-    protected readonly preferences = inject(TracklistViewPreferences);
     protected readonly ascending = computed(() => this.params().get('sort') === 'asc');
     protected readonly filters = computed<ActivityFilters>(() => {
         const params = this.params();
@@ -80,6 +75,18 @@ export class TracklistActivityComponent {
     protected readonly selected = computed(() =>
         this.options.find(option => option.value === this.params().get('eventType'))?.value ?? 'all',
     );
+    protected readonly activeFilters = computed(() => {
+        const filters: ActiveFilter[] = [];
+        const event = this.selected();
+        const { media_type, is_rewatching, date_from, date_to } = this.filters();
+        if (event !== 'all') filters.push({ value: 'eventType', label: tracklistEvents[event].label });
+        if (media_type) filters.push({ value: 'mediaType', label: media_type === MediaType.MOVIE ? 'Filme' : 'Serien' });
+        if (is_rewatching !== undefined) filters.push({ value: 'rewatch', label: is_rewatching ? 'Rewatch' : 'Erstansicht' });
+        if (date_from) filters.push({ value: 'from', label: 'Von ' + date_from.split('-').reverse().join('.') });
+        if (date_to) filters.push({ value: 'to', label: 'Bis ' + date_to.split('-').reverse().join('.') });
+        return filters;
+    });
+
     protected readonly pageSizes = [10, 25, 50, 100, 250, 500];
     protected readonly rows = computed(() => {
         const size = Number(this.params().get('rows'));
@@ -126,6 +133,14 @@ export class TracklistActivityComponent {
             from: filters.date_from ?? null,
             to: filters.date_to ?? null,
         });
+    }
+
+    protected removeFilter(key: string): void {
+        this.update({ [key]: null });
+    }
+
+    protected resetFilters(): void {
+        this.update({ eventType: null, mediaType: null, rewatch: null, from: null, to: null, search: null });
     }
 
     protected submitSearch(text: string): void {

@@ -1,0 +1,32 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+@if (filters().length || search()) {
+    <div class="active-filters" role="group" aria-label="Aktive Filter">
+        @for (filter of filters(); track filter.value) {
+            <button type="button" class="glass-button filter-chip" [class.excluded]="filter.excluded"
+                    [attr.aria-label]="'Filter entfernen: ' + filter.label + (filter.excluded ? ' (ausgeschlossen)' : '')" (click)="removed.emit(filter.value)">
+                @if (filter.excluded) { <i class="pi pi-minus-circle" aria-hidden="true"></i> }
+                {{ filter.label }} <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
+        }
+        <button type="button" class="reset-filters" (click)="reset.emit()">
+            <i class="pi pi-refresh" aria-hidden="true"></i>
+            {{ search() ? 'Suche und Filter zurücksetzen' : 'Alle Filter zurücksetzen' }}
+        </button>
+    </div>
+}

@@ -38,6 +38,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             }
         }
     </div>
+    <ng-content select="app-active-filters" />
     @if (days().length) {
         <div class="body glass-surface" [class.days-only]="view() === 'days'">
             @for (day of days(); track day.date) {
@@ -86,7 +87,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                         </span>
                                     } @else {
                                         <span class="mobile-label">{{ column[filter()] }}</span>
-                                        {{ filter() === 'started' ? (entry.status | tracklistStatus) : calendarSpan(entry) }}
+                                        @if (filter() === 'started') {
+                                            <span class="badge" [attr.data-status]="entry.status">
+                                                <i class="pi" [class]="statusIcons[entry.status]" aria-hidden="true"></i>
+                                                {{ entry.status | tracklistStatus }}
+                                            </span>
+                                        } @else {
+                                            {{ calendarSpan(entry) }}
+                                        }
                                     }
                                 </div>
                                 <div class="media" role="cell">

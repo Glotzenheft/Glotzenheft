@@ -105,6 +105,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 }
 
 .activity-table {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     --bubble-gap: .35rem;
     --body-inset: .35rem;
     --row-padding: .75rem;

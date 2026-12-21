@@ -22,7 +22,7 @@ import { NavigationEnd, provideRouter, Router, withComponentInputBinding } from 
 import { RouterTestingHarness } from '@angular/router/testing';
 import { filter, firstValueFrom } from 'rxjs';
 import { provideOptimus } from '@openng/optimus-ui/config';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { glassPreset } from '../../../../core/layout/glass-preset';
 import { MediaType } from '../../media/models/enums/media-type.enum';
 import { TracklistStatusEnum } from '../../tracklists/tracklist/models/enums/tracklist-status.enum';
@@ -89,6 +89,23 @@ describe('Tracklist activities', () => {
         expect(host.querySelectorAll('.placeholder')).toHaveLength(3);
     });
 
+    it('shows each current status as a colored badge in the started view', async () => {
+        await page.viewport(1280, 1100);
+        const harness = await RouterTestingHarness.create('/tracklists?eventType=started');
+        const statuses = Object.values(TracklistStatusEnum);
+        const host = await render(harness, statuses.map((status, index) => ({
+            ...entry, tracklistId: index + 1, eventType: 'started', status,
+        })));
+        const badges = host.querySelectorAll<HTMLElement>('.event .badge');
+        expect(badges).toHaveLength(statuses.length);
+        for (const [index, badge] of Array.from(badges).entries()) {
+            expect(badge.dataset['status']).toBe(statuses[index]);
+            expect(badge.querySelector('i.pi')?.classList.length).toBeGreaterThan(1);
+            expect(getComputedStyle(badge).color).not.toBe(getComputedStyle(badge.parentElement!).color);
+        }
+        expect(getComputedStyle(host.querySelector('.activity .tracklist')!).fontWeight).toBe('700');
+    });
+
     it('shows current status for starts and calendar days for outcomes across daylight saving', async () => {
         const harness = await RouterTestingHarness.create('/tracklists?eventType=started');
         const host = await render(harness, [{ ...entry, eventType: 'started', date: entry.startDate! }]);
@@ -146,7 +163,7 @@ describe('Tracklist activities', () => {
         expect(groups[1].querySelector('time')?.textContent).toContain('29.03.2026');
         expect(Array.from(groups[0].querySelectorAll('.day-total b'), el => el.textContent)).toEqual(['3', '6', '2']);
 
-        host.querySelector<HTMLButtonElement>('.view-toggle')!.click();
+        host.querySelector<HTMLButtonElement>('.options-toggle')!.click();
         harness.detectChanges();
         await harness.fixture.whenStable();
         const select = async (label: string) => {
@@ -177,11 +194,142 @@ describe('Tracklist activities', () => {
         http.expectNone(() => true);
     });
 
+    it('separates typing dates from opening the calendar and offers today and clear', async () => {
+        await page.viewport(390, 844);
+        const harness = await RouterTestingHarness.create('/tracklists');
+        const host = await render(harness, [entry]);
+        host.querySelector<HTMLButtonElement>('.options-toggle')!.click();
+        harness.detectChanges();
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        const field = document.querySelector<HTMLInputElement>('#activity-from')!;
+        field.focus();
+        field.click();
+        harness.detectChanges();
+        expect(document.querySelector('.p-datepicker-panel')).toBeNull();
+        field.blur();
+        const focused = vi.fn();
+        field.addEventListener('focus', focused);
+        const trigger = document.querySelector<HTMLButtonElement>('.calendar-toggle')!;
+        expect(trigger.getBoundingClientRect().left).toBeGreaterThan(field.getBoundingClientRect().right);
+        expect(trigger.getBoundingClientRect().height).toBe(field.getBoundingClientRect().height);
+        await userEvent.click(trigger);
+        await vi.waitFor(() => {
+            harness.detectChanges();
+            expect(document.querySelector('.p-datepicker-buttonbar')).toBeTruthy();
+        });
+        expect(focused).not.toHaveBeenCalled();
+        const buttons = () => document.querySelectorAll<HTMLButtonElement>('.p-datepicker-buttonbar button');
+        expect(Array.from(buttons(), b => b.textContent?.trim())).toEqual(['Heute', 'Löschen']);
+        await userEvent.click(buttons()[0]);
+        await vi.waitFor(() => {
+            harness.detectChanges();
+            expect(field.value).toBe(new Intl.DateTimeFormat('de-DE', {day: '2-digit', month: '2-digit', year: 'numeric'}).format(new Date()));
+            expect(document.querySelector('.p-datepicker-panel')).toBeNull();
+        });
+        await userEvent.click(trigger);
+        await vi.waitFor(() => {
+            harness.detectChanges();
+            expect(buttons()).toHaveLength(2);
+        });
+        await userEvent.click(buttons()[1]);
+        harness.detectChanges();
+        expect(field.value).toBe('');
+        await vi.waitFor(() => {
+            harness.detectChanges();
+            expect(document.querySelector('.p-datepicker-panel')).toBeNull();
+            expect(field.readOnly).toBe(false);
+        });
+        http.expectNone(() => true);
+    });
+
+    it('closes the calendar when switching back to manual entry', async () => {
+        const harness = await RouterTestingHarness.create('/tracklists');
+        const host = await render(harness, [entry]);
+        host.querySelector<HTMLButtonElement>('.options-toggle')!.click();
+        harness.detectChanges();
+        await harness.fixture.whenStable();
+        const field = document.querySelector<HTMLInputElement>('#activity-from')!;
+        await userEvent.click(document.querySelector<HTMLButtonElement>('.calendar-toggle')!);
+        await vi.waitFor(() => {
+            harness.detectChanges();
+            expect(field.readOnly).toBe(true);
+        });
+        await userEvent.click(field);
+        await vi.waitFor(() => {
+            harness.detectChanges();
+            expect(document.querySelector('.p-datepicker-panel')).toBeNull();
+            expect(field.readOnly).toBe(false);
+        });
+        expect(document.activeElement).toBe(field);
+        http.expectNone(() => true);
+    });
+
+    it('prevents applying an invalid manual date or an inverted range', async () => {
+        const harness = await RouterTestingHarness.create('/tracklists?to=2026-03-01');
+        const host = await render(harness, [entry]);
+        host.querySelector<HTMLButtonElement>('.options-toggle')!.click();
+        harness.detectChanges();
+        await harness.fixture.whenStable();
+        const field = document.querySelector<HTMLInputElement>('#activity-from')!;
+        const apply = document.querySelector<HTMLButtonElement>('.tracklist-footer .footer-primary')!;
+        for (const date of ['31.02.2026', '02.03.2026']) {
+            await userEvent.clear(field);
+            await userEvent.type(field, date);
+            harness.detectChanges();
+            expect(apply.disabled).toBe(true);
+            expect(document.querySelector('.p-dialog [role="alert"]')).toBeTruthy();
+        }
+        http.expectNone(() => true);
+    });
+
+    it('fills both dates from a preset and accepts a manual change before applying', async () => {
+        await page.viewport(1100, 820);
+        const harness = await RouterTestingHarness.create('/tracklists');
+        const host = await render(harness, [entry]);
+        host.querySelector<HTMLButtonElement>('.options-toggle')!.click();
+        harness.detectChanges();
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        await userEvent.click(document.querySelector<HTMLElement>('.period .p-select-dropdown')!);
+        harness.detectChanges();
+        await harness.fixture.whenStable();
+        await userEvent.click(Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'))
+            .find(option => option.textContent?.trim() === 'Diesen Monat')!);
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        const field = document.querySelector<HTMLInputElement>('#activity-from')!;
+        const end = document.querySelector<HTMLInputElement>('#activity-to')!;
+        await vi.waitFor(() => {
+            harness.detectChanges();
+            expect(field.value).toMatch(/^01[.]/);
+            expect(end.value).toBeTruthy();
+        });
+        await userEvent.click(field);
+        await userEvent.clear(field);
+        await userEvent.type(field, '15.02.2020');
+        await userEvent.tab();
+        expect(document.querySelector('.p-datepicker-panel')).toBeNull();
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        await vi.waitFor(() => {
+            harness.detectChanges();
+            expect(document.querySelector('.period .p-select-label')?.textContent).toContain('Benutzerdefiniert');
+        });
+        http.expectNone(() => true);
+        const navigation = firstValueFrom(TestBed.inject(Router).events.pipe(filter(event => event instanceof NavigationEnd)));
+        document.querySelector<HTMLButtonElement>('.tracklist-footer .footer-primary')!.click();
+        await navigation;
+        harness.detectChanges();
+        http.expectOne(req => req.params.get('date_from') === '2020-02-15' && req.params.has('date_to'))
+            .flush({ page: 1, total_pages: 0, total_results: 0, results: [], days: [] });
+    });
+
     it('changes the preferred poster without reloading the results', async () => {
         const harness = await RouterTestingHarness.create('/tracklists');
         const host = await render(harness, [entry]);
         const preferences = harness.routeDebugElement!.injector.get(TracklistViewPreferences);
-        host.querySelector<HTMLButtonElement>('.view-toggle')!.click();
+        host.querySelector<HTMLButtonElement>('.options-toggle')!.click();
         harness.detectChanges();
         await harness.fixture.whenStable();
         const buttons = document.querySelectorAll<HTMLElement>('.poster-tile p-togglebutton');
@@ -222,8 +370,12 @@ describe('Tracklist activities', () => {
             host.querySelector<HTMLButtonElement>('.search-opener')!.click();
             harness.detectChanges();
             const sort = host.querySelector('.sort-toggle')!.getBoundingClientRect();
-            const controls = host.querySelectorAll('.search-field, .event-select, .p-paginator .p-select, .view-toggle, .filter-toggle');
-            expect(controls).toHaveLength(6);
+            const controls = host.querySelectorAll('.search-field, .event-select, .p-paginator .p-select, .options-toggle');
+            expect(controls).toHaveLength(5);
+            expect(host.querySelector('.options-toggle .pi-cog')).toBeTruthy();
+            const label = host.querySelector<HTMLElement>('.options-toggle span')!;
+            expect(label.textContent).toBe('Optionen');
+            expect(label.offsetWidth > 0).toBe(width >= 900);
             for (const control of controls) {
                 const rect = control.getBoundingClientRect();
                 expect(rect.height).toBe(sort.height);

@@ -20,7 +20,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     <div class="sticky-stack">
         <section class="activity-toolbar glass-surface" aria-label="Aktivitäten durchsuchen, filtern und blättern">
             <div class="search-group">
-                <app-activity-search [searchQuery]="state.searchInput()" (submitted)="state.searchInput.set($event)" />
+                <app-activity-search #searchField [searchQuery]="state.searchInput()" (submitted)="state.searchInput.set($event)" />
                 @if (showMediaFilter() && !media()) {
                     <p-select class="action-tile activity-media-filter" ariaLabel="Medientyp" placeholder="Alle Medien" [options]="mediaOptions"
                               optionLabel="label" optionValue="value" [ngModel]="state.filter()"
@@ -79,6 +79,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             </div>
         }
     </div>
+
+    <app-active-filters class="activity-chips" [filters]="activeFilters()" [search]="state.searchInput()"
+                        (removed)="state.filter.set('all')"
+                        (reset)="searchField.reset(); state.searchInput.set(''); state.filter.set('all')" />
 
     @if (state.error()) {
         <p role="alert">{{ state.error() }}</p>

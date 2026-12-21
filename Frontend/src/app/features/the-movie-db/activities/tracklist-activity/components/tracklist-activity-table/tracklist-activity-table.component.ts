@@ -20,6 +20,7 @@ import { RouterLink } from '@angular/router';
 import { Image } from '@openng/optimus-ui/image';
 import { MEDIA_DETAILS_URLS } from '../../../../../../core/constants/urls.constants';
 import { TracklistStatusPipe } from '../../../../../../shared/pipes/tracklist-status/tracklist-status.pipe';
+import { TracklistStatusEnum } from '../../../../tracklists/tracklist/models/enums/tracklist-status.enum';
 import { TracklistViewPreferences } from '../../../../tracklists/components/tracklist-view-preferences';
 import { tracklistPosterPath, tracklistPosterUrl } from '../../../../tracklists/tracklist/utils/tracklist-poster';
 import { ActivityView, groupActivityDays } from '../../../shared/activity-view';
@@ -48,6 +49,14 @@ export class TracklistActivityTableComponent {
     private readonly failed = signal<string[]>([]);
     protected readonly mediaUrls = MEDIA_DETAILS_URLS;
     protected readonly events = tracklistEvents;
+    protected readonly statusIcons: Record<TracklistStatusEnum, string> = {
+        [TracklistStatusEnum.WATCHING]: 'pi-play',
+        [TracklistStatusEnum.PAUSING]: 'pi-pause',
+        [TracklistStatusEnum.PLAN_TO_WATCH]: 'pi-bookmark',
+        [TracklistStatusEnum.SKIPPING]: 'pi-step-forward',
+        [TracklistStatusEnum.COMPLETED]: tracklistEvents.completed.icon,
+        [TracklistStatusEnum.DROPPED]: tracklistEvents.dropped.icon,
+    };
     protected readonly imageUrl = tracklistPosterUrl;
     protected readonly column = {
         all: 'Ereignis',

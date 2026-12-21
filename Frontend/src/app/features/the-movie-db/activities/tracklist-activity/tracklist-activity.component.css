@@ -38,44 +38,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 [role="status"] { margin-inline-end: auto; font-size: .85rem; white-space: nowrap; }
 .event-select i { margin-inline-end: .35rem; }
 
-.view-select { margin-block: .5rem 1.25rem; }
-
-.view-tile {
-    box-sizing: border-box;
-    display: flex;
-    margin-top: .5rem;
-    height: 2.75rem;
-    font-size: .85rem;
-}
-.view-tile > i { margin-inline: .5rem .2rem; }
-.view-tile p-selectbutton {
-    display: flex;
-    align-items: stretch;
-    height: 100%;
-    flex: 1;
-    gap: .125rem;
-}
-.view-tile ::ng-deep p-togglebutton {
-    display: grid;
-    place-items: center;
-    flex: auto;
-    border-radius: 2rem;
-    border: 1px solid transparent;
-    padding-inline: .55rem;
-    cursor: pointer;
-    user-select: none;
-    touch-action: manipulation;
-}
-.view-tile ::ng-deep p-togglebutton:hover { background-color: var(--glass-hover); }
-.view-tile ::ng-deep p-togglebutton:focus-visible { outline: 2px solid currentColor; }
-.view-tile ::ng-deep p-togglebutton[aria-pressed="true"] {
-    background: var(--glass-sheen), var(--glass-tint);
-    color: var(--p-emerald-300, #6ee7b7);
-    border-color: currentColor;
-    font-weight: 700;
-    box-shadow: var(--glass-highlight);
-}
-
 @container (56rem < width <= 78rem), (36rem < width <= 45rem) {
     .left:has(.open) .event-select span { display: none; }
     .left:has(.open) .event-select i { margin: 0; }
@@ -114,11 +76,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 @container (max-width: 28rem) {
     .event-select span { display: none; }
     .event-select i { margin: 0; }
-}
-
-@media (max-width: 24rem) {
-    .view-tile > i { display: none; }
-    .view-tile ::ng-deep p-togglebutton { padding-inline: .25rem; }
 }
 
 .feedback {

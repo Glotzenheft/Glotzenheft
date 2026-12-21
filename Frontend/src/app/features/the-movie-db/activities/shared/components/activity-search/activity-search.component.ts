@@ -45,12 +45,18 @@ export class ActivitySearchComponent {
         if (search !== this.searchQuery()) this.submitted.emit(search);
     }
 
+    reset(): void {
+        this.searchDraft.set('');
+        this.searching.set(false);
+    }
+
     toggleSearch(open: boolean, focusTarget: HTMLElement): void {
-        if (!open) {
-            this.searchDraft.set('');
+        if (open) {
+            this.searching.set(true);
+        } else {
+            this.reset();
             if (this.searchQuery()) this.submitted.emit('');
         }
-        this.searching.set(open);
         this.changes.detectChanges();
         focusTarget.focus({ preventScroll: true });
     }

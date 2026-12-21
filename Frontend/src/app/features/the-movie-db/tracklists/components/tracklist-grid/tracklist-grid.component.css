@@ -157,14 +157,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 }
 .sort-select:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
 
-.active-filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .5rem;
-    margin-top: .75rem;
-}
-.active-filters button,
 :host ::ng-deep .empty-state button {
     display: inline-flex;
     align-items: center;
@@ -177,15 +169,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     color: inherit;
     cursor: pointer;
 }
-.filter-chip .pi {
-    font-size: .75rem;
-}
-.reset-filters {
-    background: transparent;
-    border: 0;
-    margin-inline-start: auto;
-}
-.reset-filters:hover,
 :host ::ng-deep .empty-state button:enabled:hover {
     background-color: var(--glass-hover);
 }
@@ -227,13 +210,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     cursor: pointer;
 }
 .filter-toggle:hover { background-color: var(--glass-hover); }
-.active-filters .filter-chip.excluded {
-    border-color: var(--p-red-300, #fca5a5);
-    background: var(--glass-sheen), rgb(145 36 49 / 35%);
-}
-.filter-chip.excluded .pi-minus-circle { color: var(--p-red-300, #fca5a5); }
-.filter-chip { max-width: 100%; overflow-wrap: anywhere; }
-
 @media (max-width: 850px) {
     .tracklist-tag-detail-tracklists-tab-toolbar {
         top: calc(var(--mobile-sticky-top, .35rem) - var(--padding--top-bottom, 0px));

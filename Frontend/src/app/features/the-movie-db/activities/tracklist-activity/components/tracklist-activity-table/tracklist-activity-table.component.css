@@ -22,6 +22,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     --poster-width: 4rem;
 }
 
+[role="table"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+
 .sticky-stack {
     position: sticky;
     top: var(--toolbar-top, .5rem);
@@ -39,8 +44,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     overflow-wrap: anywhere;
 }
 
+.columns, .day-row { font-weight: 700; }
+.day-row strong, .day-total b, .media a { font-weight: inherit; }
+
 .header {
-    font-weight: 700;
     padding: .8rem calc(var(--inset) + var(--gap) + 1px);
 }
 
@@ -134,10 +141,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     opacity: .8;
 }
 
-.media a, .rating {
-    font-weight: 700;
-}
-
 .media a { color: var(--p-emerald-200, #a7f3d0); }
 .rating i { color: #ffda73; }
 .rating, .header span:last-child { text-align: center; }
@@ -149,15 +152,17 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     border: 1px solid var(--glass-line);
     border-radius: 2rem;
     padding: .35rem .65rem;
-    font-weight: 700;
     font-size: .86rem;
     background: var(--glass-tint);
 }
 
 .badge i { font-size: .85em; }
-[data-event="started"] { color: #a4d9ff; }
-[data-event="completed"] { color: #8dffc4; }
-[data-event="dropped"] { color: #ffb1b1; }
+[data-status="pausing"] { color: #ffda73; }
+[data-status="plan to watch"] { color: #dac2ff; }
+[data-status="skipping"] { color: #cbd5e1; }
+[data-status="watching"], [data-event="started"] { color: #a4d9ff; }
+[data-status="completed"], [data-event="completed"] { color: #8dffc4; }
+[data-status="dropped"], [data-event="dropped"] { color: #ffb1b1; }
 .mobile-label { display: none; }
 
 @container (max-width: 55rem) {
