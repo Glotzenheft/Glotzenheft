@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { Observable, shareReplay } from 'rxjs';
 import { accountStorageKey } from '../../../../core/constants/device-preferences';
 import type { TracklistActivityPage, TracklistActivityQuery } from '../tracklist-activity/models/tracklist-activity';
@@ -24,6 +24,10 @@ import type { ActivityPageRequestDto } from './models/activity-page';
 
 class PageCache<Query, Result> {
     private readonly pages = new Map<string, Observable<Result>>();
+
+    clear(): void {
+        this.pages.clear();
+    }
 
     get(query: Query, request: Observable<Result>): Observable<Result> {
         const key = JSON.stringify([accountStorageKey(''), query]);
@@ -40,6 +44,14 @@ class PageCache<Query, Result> {
 // Scoped to the activities page so both routed tabs can reuse results until the page closes.
 @Injectable()
 export class ActivityCache {
+    private readonly generation = signal(0);
+    readonly revision = this.generation.asReadonly();
     readonly watch = new PageCache<ActivityPageRequestDto, WatchActivitiesResponse>();
     readonly tracklists = new PageCache<TracklistActivityQuery, TracklistActivityPage>();
+
+    invalidate(): void {
+        this.watch.clear();
+        this.tracklists.clear();
+        this.generation.update(value => value + 1);
+    }
 }

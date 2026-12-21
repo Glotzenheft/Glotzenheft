@@ -44,6 +44,7 @@ final readonly class WatchActivityResponseDto
         #[SerializedName('tracklistID')]
         public int $tracklistId,
         public string $tracklistName,
+        public bool $isRewatching,
         #[SerializedName('tracklistSeasonID')]
         public ?int $tracklistSeasonId,
         #[SerializedName('tracklistEpisodeID')]

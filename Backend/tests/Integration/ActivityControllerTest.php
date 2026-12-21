@@ -171,7 +171,7 @@ final class ActivityControllerTest extends WebTestCase
             ->setTagName('Test')->setSlug('test')->setIsSpoiler(false)->setIsAdult(false);
         $tracklist = (new Tracklist())->setUser($this->owner)->setMedia($movie)->setTracklistName('Kino')
             ->setStatus(TracklistStatus::COMPLETED)->setFinishDate(new DateTimeImmutable('2026-03-29 12:00:00'))
-            ->setIsRewatching(false)->addTracklistTag($tag);
+            ->setIsRewatching(true)->addTracklistTag($tag);
         foreach ([$movie, $tag, $tracklist] as $entity) {
             $this->em->persist($entity);
         }
@@ -180,6 +180,7 @@ final class ActivityControllerTest extends WebTestCase
 
         $legacy = $this->get('/api/user-activities');
         self::assertSame([$tracklist->getId()], array_column($legacy['results'], 'tracklistID'));
+        self::assertTrue($legacy['results'][0]['isRewatching']);
         self::assertSame(116, $legacy['days'][0]['minutes']);
         self::assertSame($legacy, $this->get('/api/activities/watch'));
         self::assertSame($legacy, $this->get('/api/movie/'.$movie->getId().'/activities'));

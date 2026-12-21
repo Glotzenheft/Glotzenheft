@@ -38,7 +38,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 .columns {
     display: grid;
-    grid-template-columns: var(--poster-width) 8rem 10rem minmax(0, 1fr) minmax(0, 1fr) 6.5rem;
+    grid-template-columns: var(--poster-width) 8rem 10rem 6.5rem minmax(0, 1fr) minmax(0, 1fr);
     align-items: center;
     column-gap: .85rem;
     overflow-wrap: anywhere;
@@ -127,7 +127,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     background: var(--glass-tint);
 }
 
-.date, .tracklist {
+.date {
     display: grid;
     gap: .25rem;
 }
@@ -136,14 +136,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     font-variant-numeric: tabular-nums;
 }
 
-.date span, .rewatch, .mobile-label {
+.date span, .mobile-label {
     font-size: .85rem;
     opacity: .8;
 }
 
 .media a { color: var(--p-emerald-200, #a7f3d0); }
 .rating i { color: #ffda73; }
-.rating, .header span:last-child { text-align: center; }
+.rating { text-align: center; }
 
 .badge {
     display: inline-flex;

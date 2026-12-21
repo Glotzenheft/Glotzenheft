@@ -107,13 +107,16 @@ export class TracklistActivityComponent {
     });
     protected readonly page = rxResource({
         params: () => ({
-            ...this.criteria(),
-            user_activity_page: this.pageNumber(),
-            items_per_page: this.rows(),
+            revision: this.cache?.revision(),
+            query: {
+                ...this.criteria(),
+                user_activity_page: this.pageNumber(),
+                items_per_page: this.rows(),
+            },
         }),
-        stream: ({ params }) => {
-            const request = this.activities.getPage(params);
-            return this.cache?.tracklists.get(params, request) ?? request;
+        stream: ({ params: { query } }) => {
+            const request = this.activities.getPage(query);
+            return this.cache?.tracklists.get(query, request) ?? request;
         },
     });
 

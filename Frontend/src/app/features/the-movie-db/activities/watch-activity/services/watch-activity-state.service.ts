@@ -65,6 +65,7 @@ export class WatchActivityStateService {
     readonly loading = this.busy.asReadonly();
     readonly error = this.loadError.asReadonly();
 
+    private loadedRevision = 0;
     private readonly attempt = signal(0);
     private readonly cache = inject(ActivityCache, { optional: true });
     private readonly activities = inject(WatchActivityService);
@@ -78,6 +79,7 @@ export class WatchActivityStateService {
             if (!query) return;
 
             this.attempt();
+            this.loadedRevision = this.cache ? untracked(this.cache.revision) : 0;
             const { scope, ...filters } = query;
             const params: ActivityPageRequestDto = { user_activity_page: this.page(), ...filters };
             const request = this.activities.getPage(params, scope);
@@ -117,7 +119,15 @@ export class WatchActivityStateService {
     setContext(scope: ActivityScope | undefined, filterByMediaType: boolean): void {
         const current = untracked(this.context);
         const sameScope = current?.scope?.id === scope?.id && current?.scope?.type === scope?.type;
-        if (sameScope && current?.filterByMediaType === filterByMediaType) return;
+        // Only the mounted table observes invalidation. Keep the current page when returning to this tab.
+        const revision = this.cache?.revision() ?? 0;
+        if (sameScope && current?.filterByMediaType === filterByMediaType) {
+            if (revision !== this.loadedRevision) {
+                this.result.set(null);
+                this.retry();
+            }
+            return;
+        }
 
         if (!sameScope) this.result.set(null);
         this.context.set({ scope, filterByMediaType });

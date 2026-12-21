@@ -124,7 +124,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                 <span class="media" role="cell">
                                     <a [routerLink]="['/' + (activity.type === 'movie' ? urls.movieUrl : urls.tvUrl), activity.mediaID]">{{ activity.mediaTitle }}</a>
                                 </span>
-                                <span class="tracklist" role="cell">{{ activity.tracklistName }}</span>
+                                <span class="tracklist" role="cell">
+                                    <app-activity-tracklist-name [tracklistId]="activity.tracklistID" [name]="activity.tracklistName"
+                                                                 [isRewatching]="activity.isRewatching" />
+                                </span>
                             </div>
                         }
                     }

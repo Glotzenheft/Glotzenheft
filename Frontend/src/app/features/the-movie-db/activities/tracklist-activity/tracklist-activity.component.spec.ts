@@ -82,10 +82,13 @@ describe('Tracklist activities', () => {
         expect(rows[2].querySelector('a')?.getAttribute('href')).toBe('/tmdb/media/movie/37');
         expect(rows[0].textContent).toContain('30.03.2026');
         expect(rows[0].textContent).toContain('00:01 Uhr');
-        expect(rows[0].textContent).toContain('Rewatch');
+        expect(rows[0].textContent).not.toContain('Rewatch');
+        expect(rows[0].querySelector('.tracklist .pi-replay')?.getAttribute('aria-label')).toBe('Rewatch');
+        expect(rows[0].querySelector('.event + .rating + .media')).toBeTruthy();
+        expect(host.querySelector('.header .rating')?.nextElementSibling?.textContent).toBe('Film/Serie');
         expect(rows[0].querySelector('.rating')?.textContent).toContain('9');
         expect(rows[2].querySelector('.rating')?.textContent).toContain('–');
-        expect(rows[2].querySelector('.rewatch')).toBeNull();
+        expect(rows[2].querySelector('.pi-replay')).toBeNull();
         expect(host.querySelectorAll('.placeholder')).toHaveLength(3);
     });
 

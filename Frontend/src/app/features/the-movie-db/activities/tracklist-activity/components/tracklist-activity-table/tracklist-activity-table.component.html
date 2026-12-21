@@ -31,9 +31,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                     <span role="columnheader">Poster</span>
                     <span role="columnheader">Datum/Uhrzeit</span>
                     <span role="columnheader">{{ column[filter()] }}</span>
+                    <span class="rating" role="columnheader">Bewertung</span>
                     <span role="columnheader">Film/Serie</span>
                     <span role="columnheader">Tracklist-Name</span>
-                    <span role="columnheader">Bewertung</span>
                 </div>
             }
         }
@@ -97,21 +97,19 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                         }
                                     }
                                 </div>
-                                <div class="media" role="cell">
-                                    <a [routerLink]="['/' + mediaUrls.detail(entry.mediaType, entry.mediaId)]">{{ entry.mediaTitle }}</a>
-                                </div>
-                                <div class="tracklist" role="cell">
-                                    {{ entry.tracklistName }}
-                                    @if (entry.isRewatching) {
-                                        <span class="rewatch"><i class="pi pi-replay" aria-hidden="true"></i> Rewatch</span>
-                                    }
-                                </div>
                                 <div class="rating" role="cell">
                                     @if (entry.rating !== null) {
                                         <i class="pi pi-star-fill" aria-hidden="true"></i> {{ entry.rating }}
                                     } @else {
                                         <span aria-label="Ohne Bewertung">–</span>
                                     }
+                                </div>
+                                <div class="media" role="cell">
+                                    <a [routerLink]="['/' + mediaUrls.detail(entry.mediaType, entry.mediaId)]">{{ entry.mediaTitle }}</a>
+                                </div>
+                                <div class="tracklist" role="cell">
+                                    <app-activity-tracklist-name [tracklistId]="entry.tracklistId" [name]="entry.tracklistName"
+                                                                 [isRewatching]="entry.isRewatching" />
                                 </div>
                             </div>
                         }

@@ -18,6 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { CommonModule, NgOptimizedImage } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivityTracklistNameComponent } from '../../../shared/components/activity-tracklist-name.component';
 import { RouterLink } from '@angular/router';
 import { activityViewOptions, groupActivityDays } from '../../../shared/activity-view';
 import { ActiveFiltersComponent } from '../../../../../../shared/components/active-filters/active-filters.component';
@@ -40,7 +41,7 @@ import { WATCH_ACTIVITY_STATE_PROVIDERS, WatchActivityStateService } from '../..
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-watch-activity-table',
-    imports: [ActiveFiltersComponent, CommonModule, FormsModule, RouterLink, ImageModule, NgOptimizedImage, PaginatorModule,
+    imports: [ActivityTracklistNameComponent, ActiveFiltersComponent, CommonModule, FormsModule, RouterLink, ImageModule, NgOptimizedImage, PaginatorModule,
         ProgressSpinnerModule, DatetimeWithUnitFormattingPipe, RuntimePipe, ActivitySearchComponent, Select, Tooltip, Button],
     providers: [WATCH_ACTIVITY_STATE_PROVIDERS],
     templateUrl: './watch-activity-table.component.html',

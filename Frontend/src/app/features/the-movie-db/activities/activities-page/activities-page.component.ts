@@ -16,6 +16,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { DialogService } from '@openng/optimus-ui/dynamicdialog';
+import { TracklistFormDialogService } from '../../tracklists/tracklist/services/tracklist-form-dialog.service';
+import { ActivityTracklistEditor } from '../shared/activity-tracklist-editor.service';
 import { RouterOutlet } from '@angular/router';
 import { TracklistActivityStateService } from '../tracklist-activity/services/tracklist-activity-state.service';
 import { ActivityCache } from '../shared/activity-cache';
@@ -26,7 +29,10 @@ import { ActivityTabsComponent } from '../shared/components/activity-tabs/activi
     changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'app-activities-page',
     standalone: true,
-    providers: [ActivityCache, TracklistActivityStateService, WATCH_ACTIVITY_STATE_PROVIDERS],
+    providers: [
+        ActivityCache, TracklistActivityStateService, WATCH_ACTIVITY_STATE_PROVIDERS,
+        DialogService, TracklistFormDialogService, ActivityTracklistEditor,
+    ],
     imports: [RouterOutlet, ActivityTabsComponent],
     templateUrl: './activities-page.component.html',
 })

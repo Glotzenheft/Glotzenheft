@@ -99,6 +99,7 @@ class WatchActivityRepository extends ServiceEntityRepository
                     episode.episodeNumber,
                     tracklist.id,
                     tracklist.tracklistName,
+                    tracklist.isRewatching,
                     tracklistSeason.id,
                     tracklistEpisode.id,
                     CASE WHEN episode.id IS NULL THEN media.posterPath ELSE season.posterPath END,

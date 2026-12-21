@@ -26,10 +26,12 @@ import { provideOptimus } from '@openng/optimus-ui/config';
 import { page } from 'vitest/browser';
 import { glassPreset } from '../../../../core/layout/glass-preset';
 import { MessageService } from '@openng/optimus-ui/api';
-import { filter, firstValueFrom } from 'rxjs';
+import { filter, firstValueFrom, of } from 'rxjs';
 import { IT_USER_REPOSITORY } from '../../../../core/interfaces/user.repository';
 import { UC_GetHeader } from '../../../../core/use-cases/media/get-header.use-case';
 import { MediaType } from '../../media/models/enums/media-type.enum';
+import { TracklistResponseDto } from '../../tracklists/tracklist/models/response/tracklist-response.dto';
+import { TracklistFormDialogService } from '../../tracklists/tracklist/services/tracklist-form-dialog.service';
 import { ACTIVITIES_ROUTES } from '../activities.routes';
 import { TracklistActivityStateService } from '../tracklist-activity/services/tracklist-activity-state.service';
 import { WatchActivityService } from '../watch-activity/services/watch-activity.service';
@@ -135,6 +137,53 @@ describe('Activities page routing', () => {
         harness.detectChanges();
         expect(harness.routeNativeElement!.textContent).toContain('2 Aktivitäten');
         expect(activeTab(harness)).toBe('Tracklisten');
+    });
+
+    it('edits by tracklist ID and only refreshes cached tabs after a change', async () => {
+        const harness = await RouterTestingHarness.create(base + '/watched');
+        const forms = harness.routeDebugElement!.injector.get(TracklistFormDialogService);
+        const tracklist = { id: 7 } as TracklistResponseDto;
+        const open = vi.spyOn(forms, 'open')
+            .mockReturnValueOnce(of(undefined))
+            .mockReturnValueOnce(of({ action: 'saved', tracklist }))
+            .mockReturnValueOnce(of({ action: 'deleted', tracklistId: 7 }));
+        const entry = { date: '2026-03-30 11:00:00', tracklistName: 'Favoriten', isRewatching: true };
+        const watch = {
+            page: 1, total_pages: 1, total_results: 1,
+            results: [{ ...entry, tracklistID: 7, type: 'movie', mediaID: 12, runtime: 90, episodeNumber: null }],
+            days: [{ day: '2026-03-30', count: 1, minutes: 90 }],
+        };
+        const edit = async () => {
+            await harness.fixture.whenStable();
+            harness.detectChanges();
+            const button = harness.routeNativeElement!.querySelector<HTMLButtonElement>('.tracklist button')!;
+            expect(button.textContent?.trim()).toBe('Favoriten');
+            expect(button.firstChild?.textContent?.trim()).toBe('Favoriten');
+            expect(button.querySelector('.pi-replay + .pi-pencil')).toBeTruthy();
+            button.click();
+            button.click();
+            http.expectOne('/api/tracklists/7').flush(tracklist);
+            expect(open).toHaveBeenLastCalledWith({ mode: 'edit', tracklist });
+            harness.detectChanges();
+        };
+        http.expectOne(req => req.url === '/api/activities/watch').flush(watch);
+        await harness.navigateByUrl(base + '/tracklists?eventType=completed');
+        http.expectOne(req => req.url === '/api/activities/tracklists').flush({
+            page: 1, total_pages: 1, total_results: 1,
+            results: [{ ...entry, tracklistId: 7, eventType: 'completed', mediaId: 12, mediaType: 'movie' }],
+            days: [{ day: '2026-03-30', completed: 1 }],
+        });
+        await edit();
+        http.expectNone(() => true);
+        await edit();
+        respond('completed', 0);
+        http.expectNone(() => true);
+        await harness.navigateByUrl(base + '/watched');
+        http.expectOne(req => req.url === '/api/activities/watch').flush(watch);
+        await edit();
+        http.expectOne(req => req.url === '/api/activities/watch').flush({ ...watch, results: [], days: [], total_results: 0 });
+        await harness.navigateByUrl(base + '/tracklists?eventType=completed');
+        respond('completed', 0);
     });
 
     it('reuses both tabs and restores tracklist filters and view on return', async () => {

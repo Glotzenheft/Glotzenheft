@@ -44,6 +44,7 @@ export interface WatchActivity {
     tracklistEpisodeID: number | null;
     tracklistID: number;
     tracklistName: string;
+    isRewatching: boolean;
     tracklistSeasonID: number | null;
     type: string;
 }
