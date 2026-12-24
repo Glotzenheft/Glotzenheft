@@ -263,8 +263,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     align-items: center;
     gap: 0.25rem;
     padding: 0.5rem 0.75rem;
-    --glass-fill: var(--glass-overlay);
-    color: #fff;
     text-align: center;
     margin: 0 0.5rem 0.5rem;
 }

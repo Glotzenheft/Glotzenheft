@@ -75,6 +75,23 @@ body :is(.p-datepicker-panel, .p-select-overlay, .p-multiselect-overlay,
     --glass-surface-shadow: 0 4px 14px rgb(0 0 0 / 14%), var(--glass-highlight);
 }
 
+.poster-glass {
+    border-radius: 1rem;
+    border: 1px solid var(--glass-line);
+    color: white;
+    background: var(--glass-sheen), rgb(0 0 0 / 1%);
+    backdrop-filter: blur(3px) saturate(160%);
+    box-shadow: var(--glass-highlight);
+    text-shadow: 0 1px 3px #000b;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .poster-glass {
+        background: var(--glass-overlay);
+        backdrop-filter: none;
+    }
+}
+
 .glass-card .p-panel-header {
     color: white;
 }

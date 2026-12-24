@@ -323,17 +323,18 @@ export class MediaDetailComponent implements OnChanges{
         return success;
     }
 
+    // Glotzenheft's own scale for the TMDB popularity score.
     protected getPopularityLabel(popularity: number): string {
-        if (popularity >= 500) {
-            return 'Im Trend';
-        }
-        if (popularity >= 100) {
-            return 'Sehr beliebt';
-        }
-        if (popularity >= 30) {
-            return 'Beliebt';
-        }
-        return 'Eher unbekannt';
+        if (popularity >= 1000) return 'Trendspitze';
+        if (popularity >= 500) return 'Im Trend';
+        if (popularity >= 250) return 'Heiß begehrt';
+        if (popularity >= 100) return 'Sehr beliebt';
+        if (popularity >= 60) return 'Hoch im Kurs';
+        if (popularity >= 30) return 'Beliebt';
+        if (popularity >= 15) return 'Gut bekannt';
+        if (popularity >= 5) return 'Eher unbekannt';
+        if (popularity >= 1) return 'Unter dem Radar';
+        return 'Kaum beachtet';
     }
 
     public handleImageError() {
