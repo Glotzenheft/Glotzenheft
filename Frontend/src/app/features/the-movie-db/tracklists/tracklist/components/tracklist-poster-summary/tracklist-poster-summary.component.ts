@@ -22,6 +22,7 @@ import { TracklistStatusEnum } from '../../models/enums/tracklist-status.enum';
 
 @Component({
     selector: 'app-tracklist-poster-summary',
+    host: { class: 'poster-glass' },
     template: `
         <span class="rating">
             <i class="pi pi-star-fill" aria-hidden="true"></i>

@@ -26,6 +26,49 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     pointer-events: none;
 }
 
+.film-look-status {
+    position: absolute;
+    top: calc(100% + .5rem);
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    pointer-events: none;
+}
+
+.film-look-status span {
+    --glass-fill: var(--glass-overlay);
+    display: inline-block;
+    padding: .5rem 1.25rem;
+    color: white;
+    font-weight: 600;
+}
+
+@media (width > 850px) {
+    :host(.preview-active) .media-detail-backdrop {
+        z-index: 102;
+        pointer-events: auto;
+    }
+
+    :host(.preview-active) .media-detail-backdrop.without-gradients {
+        /* Keep the image on its original layer with center top / cover. */
+        background-image: none, var(--bg-image);
+        mask-image: none;
+    }
+
+    /* Let the actions stack above the backdrop outside the glass panel. */
+    :host(.preview-active) .media-detail-panel-carousel {
+        --glass-filter: none;
+    }
+
+    :host(.preview-active) .media-detail-title-actions {
+        z-index: 103;
+    }
+}
+
+@media (max-width: 850px) {
+    .backdrop-preview-trigger { display: none; }
+}
+
 .media-detail-header {
     padding: 0.75rem 1.125rem;
     flex-shrink: 0;
@@ -125,6 +168,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 }
 
 .media-detail-title-actions {
+    position: relative;
     grid-area: 1 / 2;
     background-color: var(--glass-tint);
 }
@@ -219,8 +263,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     align-items: center;
     gap: 0.25rem;
     padding: 0.5rem 0.75rem;
-    --glass-fill: var(--glass-overlay);
-    color: #fff;
     text-align: center;
     margin: 0 0.5rem 0.5rem;
 }

@@ -6,7 +6,7 @@ Serien, Tracklisten und gesehenen Episoden.
 Nutzer können Bewertungen vergeben und ihre Sehzeit auswerten.
 
 ## Technologien
-- Frontend: Angular mit PrimeNG
+- Frontend: Angular mit Optimus UI von OpenNG (`@openng/optimus-ui`)
 - Backend: Symfony mit PHP
 - Datenbank: MariaDB mit Doctrine ORM
 - Externe Mediendaten: TMDB
@@ -31,7 +31,10 @@ Die genauen Versionen stehen in package.json und composer.json.
 - Lege neuen Angular-Code unter `Frontend/src/app` an. Erweitere
   `Frontend/src/features` nicht um neue Dateien. Entferne ersetzte
   Komponenten dort, sobald sie nicht mehr verwendet werden.
-- Nutze vorhandene PrimeNG-Komponenten, sofern sie passen.
+- Nutze vorhandene Komponenten von Optimus UI, sofern sie passen.
+- Verwende für Komponenten und APIs den Skill `optimus-ui`, falls
+  installiert, oder die [Optimus-UI-Dokumentation für KI-Agenten](https://optimus.openng.org/llms).
+  Achte auf die im Projekt installierte Version.
 - Oberflächentexte sind auf Deutsch.
 - Datumsanzeigen verwenden das Format TT.MM.JJJJ.
 - Berücksichtige bei Datumsänderungen die Zeitzonensemantik

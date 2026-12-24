@@ -68,6 +68,21 @@ describe('MediaDetailComponent loading', () => {
         component.mediaTypeUrlParam = 'movie';
     });
 
+    it.each([
+        [0.9, 'Kaum beachtet'],
+        [1, 'Unter dem Radar'],
+        [5, 'Eher unbekannt'],
+        [15, 'Gut bekannt'],
+        [30, 'Beliebt'],
+        [60, 'Hoch im Kurs'],
+        [100, 'Sehr beliebt'],
+        [250, 'Heiß begehrt'],
+        [500, 'Im Trend'],
+        [1000, 'Trendspitze'],
+    ] as const)('labels a popularity score of %s as %s', (score, label) => {
+        expect(component['getPopularityLabel'](score)).toBe(label);
+    });
+
     it('loads the medium using the bound route inputs', () => {
         // Arrange
         const data = createMediaDetailResponse();

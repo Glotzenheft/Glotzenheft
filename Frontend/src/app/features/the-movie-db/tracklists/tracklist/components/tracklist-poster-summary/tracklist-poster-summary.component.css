@@ -24,13 +24,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     align-items: center;
     gap: 0.25rem;
     padding: 0.4rem 0.25rem;
-    border-radius: 1rem;
-    border: 1px solid var(--glass-line);
-    color: white;
-    background: var(--glass-sheen), rgb(0 0 0 / 1%);
-    backdrop-filter: blur(3px) saturate(160%);
-    box-shadow: var(--glass-highlight);
-    text-shadow: 0 1px 3px #000b;
     pointer-events: none;
 }
 .rating,
@@ -54,10 +47,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     line-height: 1.35;
 }
 @media (prefers-reduced-transparency: reduce) {
-    :host {
-        background: var(--glass-overlay);
-        backdrop-filter: none;
-    }
     .status {
         background: var(--status-color);
     }

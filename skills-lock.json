@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "optimus-ui": {
+      "computedHash": "6fe717cb24007e04491cd6059cf1969952a97f52f1b0949ac9d2c8a1c0b636f1",
+      "source": "optimus.openng.org",
+      "sourceType": "well-known",
+      "sourceUrl": "https://optimus.openng.org",
+      "wellKnownDigest": "sha256:836c845bd726a9ae762a2e84228a9410b7d99a31723cacf9241096833715d11f"
+    }
+  },
+  "version": 2
+}

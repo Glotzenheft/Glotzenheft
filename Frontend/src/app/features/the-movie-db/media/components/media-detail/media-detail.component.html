@@ -32,6 +32,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         @let mediaData = data.media;
         @if (mediaData.backdropPath) {
             <div class="media-detail-backdrop" aria-hidden="true"
+                 [class.without-gradients]="!gradientsVisible()"
+                 [style.filter]="filmLooks[filmLook()].filter"
                  [style.--mobile-bg-image]="'url(' + mobileBackdropPath + mediaData.backdropPath + ')'"
                  [style.--bg-image]="'url(' + backdropPath + mediaData.backdropPath + ')'">
             </div>
@@ -65,7 +67,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                         </ng-template>
                     </p-image>
                     <div class="media-detail-poster-rating-wrapper">
-                        <div class="media-detail-poster-rating glass-card">
+                        <div class="media-detail-poster-rating poster-glass">
                             <div class="media-detail-poster-rating-summary">
                                 <span class="media-detail-poster-rating-value">
                                     <i class="pi pi-star-fill" aria-hidden="true"></i>
@@ -122,26 +124,69 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                             }
                         </h1>
 
-                        <div class="media-detail-title-actions action-tile" role="group" aria-label="Titelaktionen">
-                            <p-button
-                                class="media-detail-title-copy-button"
-                                [icon]="isTitleCopied() ? 'pi pi-check' : 'pi pi-copy'"
-                                [rounded]="true"
-                                [text]="true"
-                                pTooltip="Titel in die Zwischenablage kopieren"
-                                [ariaLabel]="'Titel in die Zwischenablage kopieren'"
-                                (onClick)="copyTitle(title)"
-                            ></p-button>
+                        <div class="media-detail-title-actions action-tile" role="group"
+                             [attr.aria-label]="previewActive() ? 'Bildaktionen' : 'Titelaktionen'">
+                            @if (previewActive()) {
+                                @let label = gradientsVisible() ? 'Bildverläufe ausblenden' : 'Bildverläufe einblenden';
+                                <p-button
+                                    icon="pi pi-sparkles"
+                                    [rounded]="true"
+                                    [text]="true"
+                                    [ariaLabel]="label"
+                                    [pTooltip]="label"
+                                    (onClick)="gradientsVisible.set(!gradientsVisible())"
+                                />
+                            } @else {
+                                <p-button
+                                    class="media-detail-title-copy-button"
+                                    [icon]="isTitleCopied() ? 'pi pi-check' : 'pi pi-copy'"
+                                    [rounded]="true"
+                                    [text]="true"
+                                    pTooltip="Titel in die Zwischenablage kopieren"
+                                    [ariaLabel]="'Titel in die Zwischenablage kopieren'"
+                                    (onClick)="copyTitle(title)"
+                                ></p-button>
+                            }
 
-                            <p-button
-                                class="media-detail-title-toggle-button"
-                                [icon]="showOriginalTitle() ? 'pi pi-language' : 'pi pi-globe'"
-                                [rounded]="true"
-                                [text]="true"
-                                [ariaLabel]="showOriginalTitle() ? 'Deutschen Titel anzeigen' : 'Originaltitel anzeigen'"
-                                [pTooltip]="showOriginalTitle() ? 'Deutschen Titel anzeigen' : 'Originaltitel anzeigen'"
-                                (onClick)="toggleTitle()"
-                            ></p-button>
+                            @if (mediaData.backdropPath) {
+                                <p-button
+                                    class="backdrop-preview-trigger"
+                                    [icon]="previewActive() ? 'pi pi-eye' : 'pi pi-image'"
+                                    [rounded]="true"
+                                    [text]="true"
+                                    [ariaLabel]="previewActive() ? 'Details anzeigen' : 'Hintergrundbild anzeigen'"
+                                    [pTooltip]="previewActive() ? 'Details anzeigen' : 'Hintergrundbild anzeigen'"
+                                    (onClick)="previewActive() ? closePreview() : previewActive.set(true)"
+                                />
+                            }
+
+                            @if (previewActive()) {
+                                @let nextLook = (filmLook() + 1) % filmLooks.length;
+                                @let label = filmLooks[nextLook].name + ' anzeigen';
+                                <p-button
+                                    icon="pi pi-palette"
+                                    [rounded]="true"
+                                    [text]="true"
+                                    [ariaLabel]="label"
+                                    [pTooltip]="label"
+                                    (onClick)="selectFilmLook(nextLook)"
+                                />
+                                <div class="film-look-status" role="status">
+                                    @if (showLookName()) {
+                                        <span class="glass-surface">{{ filmLooks[filmLook()].name }}</span>
+                                    }
+                                </div>
+                            } @else {
+                                <p-button
+                                    class="media-detail-title-toggle-button"
+                                    [icon]="showOriginalTitle() ? 'pi pi-language' : 'pi pi-globe'"
+                                    [rounded]="true"
+                                    [text]="true"
+                                    [ariaLabel]="showOriginalTitle() ? 'Deutschen Titel anzeigen' : 'Originaltitel anzeigen'"
+                                    [pTooltip]="showOriginalTitle() ? 'Deutschen Titel anzeigen' : 'Originaltitel anzeigen'"
+                                    (onClick)="toggleTitle()"
+                                ></p-button>
+                            }
                         </div>
                     </header>
                     <p-carousel
