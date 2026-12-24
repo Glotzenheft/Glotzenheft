@@ -67,6 +67,11 @@ import {
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-media-detail',
+    host: {
+        '[class.preview-active]': 'previewActive()',
+        '(document:keydown.escape)': 'closePreview()',
+        '(window:resize)': 'onPreviewResize()',
+    },
     imports: [
         RouterOutlet,
         Tab,
@@ -103,6 +108,22 @@ export class MediaDetailComponent implements OnChanges{
     private readonly document = inject(DOCUMENT);
     private readonly platformId = inject(PLATFORM_ID);
     private readonly messageService = inject(MessageService);
+    protected readonly previewActive = signal(false);
+    protected readonly gradientsVisible = signal(true);
+    protected readonly filmLooks = [
+        { name: 'Originalfarben', filter: 'none' },
+        { name: 'Film noir', filter: 'grayscale(1) contrast(1.35) brightness(.92)' },
+        { name: 'Vintage', filter: 'sepia(.55) saturate(1.35) contrast(.9)' },
+        { name: 'Neon', filter: 'hue-rotate(285deg) saturate(1.9) contrast(1.15)' },
+        { name: 'Goldene Stunde', filter: 'sepia(.4) saturate(1.7) hue-rotate(-14deg) brightness(1.12)' },
+        { name: 'Blaue Stunde', filter: 'sepia(.65) hue-rotate(165deg) saturate(1.4) brightness(.78)' },
+        { name: 'Technicolor', filter: 'saturate(2) contrast(1.22) brightness(1.04)' },
+        { name: 'Stummfilm', filter: 'grayscale(1) sepia(.45) contrast(.82) brightness(1.12)' },
+        { name: 'Matrix', filter: 'grayscale(1) sepia(1) hue-rotate(75deg) saturate(2.4) contrast(1.3) brightness(.8)' },
+    ];
+    protected readonly filmLook = signal(0);
+    protected readonly showLookName = signal(false);
+    private lookNameTimeout?: ReturnType<typeof setTimeout>;
     private copyResetTimeout?: ReturnType<typeof setTimeout>;
 
     protected readonly originalPosterPath = TMDB_ORIGINAL_IMAGE_PATH;
@@ -156,7 +177,31 @@ export class MediaDetailComponent implements OnChanges{
             onCleanup(() => observer.disconnect());
         });
 
-        this.destroyRef.onDestroy(() => clearTimeout(this.copyResetTimeout));
+        this.destroyRef.onDestroy(() => {
+            clearTimeout(this.copyResetTimeout);
+            clearTimeout(this.lookNameTimeout);
+        });
+    }
+
+    protected selectFilmLook(index: number): void {
+        this.filmLook.set(index);
+        this.showLookName.set(true);
+        clearTimeout(this.lookNameTimeout);
+        this.lookNameTimeout = setTimeout(() => this.showLookName.set(false), 1500);
+    }
+
+    protected closePreview(): void {
+        this.previewActive.set(false);
+        this.gradientsVisible.set(true);
+        this.filmLook.set(0);
+        clearTimeout(this.lookNameTimeout);
+        this.showLookName.set(false);
+    }
+
+    protected onPreviewResize(): void {
+        if (this.previewActive() && window.matchMedia('(max-width: 850px)').matches) {
+            this.closePreview();
+        }
     }
 
     ngOnChanges(): void {
@@ -165,6 +210,7 @@ export class MediaDetailComponent implements OnChanges{
 
     loadMedia(): void {
         this.mediaSubscription?.unsubscribe();
+        this.closePreview();
         this.state.startLoading();
         this.imageError.set(false);
         this.isThumbnailLoading.set(true);

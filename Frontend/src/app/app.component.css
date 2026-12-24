@@ -37,6 +37,13 @@ app-sidebar { flex: none; z-index: 101; min-height: 0; }
     padding-bottom: 2rem;
 }
 
+@media (width > 850px) {
+    /* Allow the media backdrop to stack above the sidebar (z-index 101). */
+    .content:has(> app-media-detail.preview-active) {
+        isolation: auto;
+    }
+}
+
 .appwrapper:has(> app-sidebar:is(.side-mode, .top-mode)) {
     display: grid;
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);

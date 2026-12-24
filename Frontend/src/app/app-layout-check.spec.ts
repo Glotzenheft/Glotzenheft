@@ -101,7 +101,7 @@ it.each([900, 1440])('aligns the poster and info panel with the sidebar at %i px
 
     const actions = title.querySelector('.action-tile')!;
     const buttons = actions.querySelectorAll('button');
-    expect(buttons.length).toBe(2);
+    expect(buttons.length).toBe(3);
     expect(getComputedStyle(actions).backgroundImage).toBe(
         getComputedStyle(sidebar.querySelector('.action-tile')!).backgroundImage,
     );
@@ -118,7 +118,30 @@ it.each([900, 1440])('aligns the poster and info panel with the sidebar at %i px
             style.getPropertyValue('--glass-backdrop-filter').trim(),
         );
     }
+    const spacer = document.createElement('div');
+    spacer.style.height = '1500px';
+    content.append(spacer);
+    expect(content.scrollHeight).toBeGreaterThan(content.clientHeight);
+    const before = backdrop.getBoundingClientRect();
+    const effects = () => {
+        const style = getComputedStyle(backdrop);
+        return [style.backgroundImage, style.backgroundSize, style.backgroundPosition, style.maskImage];
+    };
+    const originalEffects = effects();
+    const toggle = buttons[1].getBoundingClientRect();
+    const x = toggle.left + toggle.width / 2;
+    const y = toggle.top + toggle.height / 2;
     buttons[1].click();
+    fixture.detectChanges();
+    expect(document.elementFromPoint(30, 100)).toBe(backdrop);
+    expect(backdrop.getBoundingClientRect().toJSON()).toEqual(before.toJSON());
+    expect(effects()).toEqual(originalEffects);
+    expect(buttons[1].contains(document.elementFromPoint(x, y))).toBe(true);
+    buttons[1].click();
+    fixture.detectChanges();
+    expect(getComputedStyle(backdrop).zIndex).toBe('-1');
+
+    actions.querySelectorAll('button')[2].click();
     fixture.detectChanges();
     expect(title.querySelector('h1')!.textContent).toContain('Original movie');
 
@@ -133,8 +156,7 @@ it.each([900, 1440])('aligns the poster and info panel with the sidebar at %i px
     expect(content.scrollWidth).toBe(content.clientWidth);
 });
 
-it('keeps long season details and mobile tabs scrollable within the page', async () => {
-    await page.viewport(375, 812);
+async function renderExpandedSeason() {
     const media = createSeriesMedia(
         [createSeriesTracklist()],
         [createSeriesSeason({ overview: 'Eine lange Beschreibung. '.repeat(60) })],
@@ -162,6 +184,86 @@ it('keeps long season details and mobile tabs scrollable within the page', async
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
+    return { fixture, root };
+}
+
+it('keeps the expanded season and scrollbar in place during backdrop preview', async () => {
+    await page.viewport(1280, 650);
+    const { fixture, root } = await renderExpandedSeason();
+    await new Promise(requestAnimationFrame);
+    const animations = root.querySelector('p-accordion')!.getAnimations({ subtree: true });
+    await Promise.allSettled(animations.map(animation => animation.finished));
+    const content = root.querySelector<HTMLElement>('.content')!;
+    const backdrop = root.querySelector('.media-detail-backdrop')!;
+    const buttons = root.querySelectorAll<HTMLButtonElement>('.media-detail-title-actions button');
+    expect(content.scrollHeight).toBeGreaterThan(content.clientHeight);
+    const layout = () => [content.clientWidth, content.scrollHeight, content.scrollTop, backdrop.getBoundingClientRect().toJSON()];
+    const before = layout();
+    buttons[1].click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(layout()).toEqual(before);
+    const imageButtons = root.querySelectorAll<HTMLButtonElement>('.media-detail-title-actions button');
+    for (const button of imageButtons) {
+        const rect = button.getBoundingClientRect();
+        expect(button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))).toBe(true);
+    }
+    const style = getComputedStyle(backdrop);
+    const original = [style.backgroundImage, style.maskImage];
+    const actions = root.querySelector('.media-detail-title-actions')!;
+    const beforeLook = actions.getBoundingClientRect();
+    const clickAction = (index: number) => {
+        imageButtons[index].click();
+        fixture.detectChanges();
+    };
+    clickAction(0);
+    expect(style.maskImage).toBe('none');
+    expect(style.backgroundImage).toContain('none, url(');
+    expect(style.backgroundSize).toContain('cover');
+    clickAction(2);
+    expect(style.filter).toContain('grayscale');
+    expect(style.maskImage).toBe('none');
+    clickAction(0);
+    expect([style.backgroundImage, style.maskImage]).toEqual(original);
+    const status = root.querySelector('.film-look-status')!;
+    expect(status.textContent).toContain('Film noir');
+    for (const [name, filter] of [
+        ['Vintage', 'sepia'],
+        ['Neon', 'hue-rotate'],
+        ['Goldene Stunde', 'sepia'],
+        ['Blaue Stunde', 'hue-rotate'],
+        ['Technicolor', 'saturate'],
+        ['Stummfilm', 'grayscale'],
+        ['Matrix', 'hue-rotate'],
+        ['Originalfarben', 'none'],
+    ]) {
+        clickAction(2);
+        expect(style.filter).toContain(filter);
+        expect(status.textContent?.trim()).toBe(name);
+        const label = status.getBoundingClientRect();
+        expect(label.top).toBeGreaterThan(beforeLook.bottom);
+        expect(label.left + label.width / 2).toBeCloseTo(beforeLook.left + beforeLook.width / 2, 1);
+        expect(label.right).toBeLessThanOrEqual(content.clientWidth);
+        expect(actions.getBoundingClientRect().toJSON()).toEqual(beforeLook.toJSON());
+    }
+    await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(status.textContent?.trim()).toBe('');
+    }, { timeout: 2500 });
+    clickAction(0);
+    clickAction(2);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(getComputedStyle(backdrop).zIndex).toBe('-1');
+    expect(style.filter).toBe('none');
+    expect([style.backgroundImage, style.maskImage]).toEqual(original);
+    expect(layout()).toEqual(before);
+});
+
+it('keeps long season details and mobile tabs scrollable within the page', async () => {
+    await page.viewport(375, 812);
+    const { root } = await renderExpandedSeason();
+    expect(root.querySelector('.backdrop-preview-trigger')!.getClientRects().length).toBe(0);
     const content = root.querySelector<HTMLElement>('.content')!;
     const tabs = root.querySelector<HTMLElement>('.p-tablist-viewport')!;
     const panel = root
