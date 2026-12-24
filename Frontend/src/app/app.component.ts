@@ -18,6 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { Subscription } from 'rxjs';
+import { ScrollTop } from '@openng/optimus-ui/scrolltop';
 import { ToastModule } from '@openng/optimus-ui/toast';
 import { MessageService } from '@openng/optimus-ui/api';
 import { getMessageObject } from './shared/variables/message-vars';
@@ -29,6 +30,7 @@ import { SidebarComponent} from "./core/layout/sidebar/sidebar.component";
     selector: 'app-root',
     imports: [
         RouterOutlet,
+        ScrollTop,
         ToastModule,
         SidebarComponent
     ],

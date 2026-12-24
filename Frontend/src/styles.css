@@ -270,6 +270,7 @@ body .p-toast {
     padding: .15rem;
 }
 
+.content > p-scrolltop .p-button.action-tile,
 .action-tile,
 .glass-dialog :is(.p-select, .p-inputtext).action-tile,
 .activity-toolbar :is(.p-paginator-next, .p-paginator-prev, .p-select) {
@@ -279,6 +280,21 @@ body .p-toast {
     box-shadow: var(--glass-tile-shadow);
     -webkit-backdrop-filter: var(--glass-tile-filter);
     backdrop-filter: var(--glass-tile-filter);
+}
+
+.content > p-scrolltop .p-button.action-tile {
+    width: 2.75rem;
+    height: 2.75rem;
+    justify-content: center;
+    color: white;
+    background-color: var(--glass-tint);
+}
+.content > p-scrolltop .p-button.action-tile:enabled:hover {
+    background-color: var(--glass-hover);
+}
+.content > p-scrolltop .p-button.action-tile:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 2px;
 }
 
 .action-tile button:hover {

@@ -93,3 +93,16 @@ app-sidebar { flex: none; z-index: 101; min-height: 0; }
         --mobile-sticky-top: calc(.35rem + env(safe-area-inset-top));
     }
 }
+
+.content > p-scrolltop {
+    position: fixed;
+    z-index: 90;
+    right: calc(1rem + env(safe-area-inset-right));
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+}
+
+@media (max-width: 850px) {
+    .content > p-scrolltop {
+        bottom: calc(6rem + env(safe-area-inset-bottom));
+    }
+}

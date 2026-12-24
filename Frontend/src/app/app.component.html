@@ -20,6 +20,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
     <div #content class="content" [style.--top-bar-height.px]="navigation.topBarHeight()" (scroll)="navigation.onContentScroll(content)">
         <router-outlet></router-outlet>
+        <p-scrolltop
+            target="parent"
+            styleClass="action-tile"
+            [buttonProps]="{ rounded: true, ariaLabel: 'Nach oben' }"
+        ></p-scrolltop>
     </div>
 </div>
 <p-toast></p-toast>

@@ -19,6 +19,7 @@ import { By } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { of } from 'rxjs';
+import { vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { provideAppTesting } from '../testing/app-test-providers';
 import { AppComponent } from './app.component';
@@ -55,6 +56,37 @@ async function renderMovie(media: ReturnType<typeof createMediaDetailResponse>) 
 
     return fixture;
 }
+
+it.each([375, 1440])('scrolls the routed content back to the top at %i px', async (width) => {
+    await page.viewport(width, 812);
+    const fixture = await renderMovie(createMediaDetailResponse([]));
+    fixture.detectChanges();
+    const content = fixture.nativeElement.querySelector('.content') as HTMLElement;
+    const spacer = document.createElement('div');
+    spacer.style.height = '2000px';
+    content.prepend(spacer);
+    const button = () => content.querySelector<HTMLButtonElement>('p-scrolltop button');
+    expect(button()).toBeNull();
+
+    content.scrollTop = 500;
+    expect(content.scrollTop).toBe(500);
+    await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(button()).toBeTruthy();
+    });
+    expect(button()!.getAttribute('aria-label')).toBe('Nach oben');
+    const style = getComputedStyle(button()!);
+    expect(style.backdropFilter).toContain('blur(');
+    expect(style.backgroundImage).toContain('linear-gradient');
+    expect(style.boxShadow).toContain('inset');
+    const rect = button()!.getBoundingClientRect();
+    expect(rect.right).toBeLessThan(width);
+    expect(rect.bottom).toBeLessThanOrEqual(width === 375 ? 740 : 812);
+    expect(rect.top).toBeGreaterThan(600);
+    expect(button()!.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))).toBe(true);
+    button()!.click();
+    await vi.waitFor(() => expect(content.scrollTop).toBe(0));
+});
 
 it.each([900, 1440])('aligns the poster and info panel with the sidebar at %i px', async (width) => {
     await page.viewport(width, 900);
