@@ -57,7 +57,7 @@ const cases = {
     },
 };
 
-describe.each([320, 390, 1440])('Tracklist dialogs at %i px', (width) => {
+describe.each([320, 390, 760, 761, 1440])('Tracklist dialogs at %i px', (width) => {
     it.each(['create', 'edit', 'tags', 'episodes'] as const)(
         'keeps the %s footer accessible',
         async (mode) => {

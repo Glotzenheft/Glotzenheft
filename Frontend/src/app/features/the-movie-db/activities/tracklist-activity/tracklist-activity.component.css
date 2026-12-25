@@ -43,7 +43,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     .left:has(.open) .event-select i { margin: 0; }
 }
 
-@container (max-width: 64rem) {
+@container (width <= 64rem) {
     [role="status"] {
         position: absolute;
         width: 1px;
@@ -53,13 +53,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
 }
 
-@container (max-width: 56rem) {
+@container (width <= 56rem) {
     .activity-toolbar { grid-template-columns: minmax(0, 1fr) auto; }
     .tools { grid-column: 2; grid-row: 1; }
     p-paginator { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
 }
 
-@container (max-width: 36rem) {
+@container (width <= 36rem) {
     .activity-toolbar { padding: .5rem; gap: .35rem; }
     .left, .tools { gap: .35rem; }
     .left:not(:has(.open)) .event-select span { display: none; }
@@ -73,7 +73,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     .activity-toolbar:has(.open) p-paginator { grid-area: paging; }
 }
 
-@container (max-width: 28rem) {
+@container (width <= 28rem) {
     .event-select span { display: none; }
     .event-select i { margin: 0; }
 }

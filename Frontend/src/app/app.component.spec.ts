@@ -19,6 +19,10 @@ import { provideAppTesting } from '../testing/app-test-providers';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { of } from 'rxjs';
+import { vi } from 'vitest';
+import { page } from 'vitest/browser';
+import { CONTENT_SETTINGS_PREFIX } from './core/constants/device-preferences';
+import { SettingsService } from './core/settings/settings.service';
 import { SidebarComponent } from './core/layout/sidebar/sidebar.component';
 import { UC_IsSearchBarVisible } from './core/use-cases/user/get-is-search-bar-visible.use-case';
 import { AppComponent } from './app.component';
@@ -36,6 +40,16 @@ describe('AppComponent', () => {
         fixture.detectChanges();
         const app = fixture.componentInstance;
         expect(app).toBeTruthy();
+    });
+
+    it('refreshes content preferences on sign-in and changes in another tab', () => {
+        const fixture = TestBed.createComponent(AppComponent);
+        fixture.detectChanges();
+        const reload = vi.spyOn(TestBed.inject(SettingsService), 'reloadContent');
+        for (const key of ['token', CONTENT_SETTINGS_PREFIX + 17, 'unrelated']) {
+            window.dispatchEvent(new StorageEvent('storage', { key }));
+        }
+        expect(reload).toHaveBeenCalledTimes(2);
     });
 
     it('should render the sidebar and routed content outlet', () => {
@@ -62,5 +76,55 @@ describe('AppComponent', () => {
         expect(search.width).toBe(search.height);
         expect(tabs.getBoundingClientRect().height).toBe(search.height);
         expect(search.right).toBeLessThanOrEqual(bar.getBoundingClientRect().right + 1);
+    });
+
+    it('opens the developer appearance controls beside the sidebar', async () => {
+        await page.viewport(1024, 768);
+        const fixture = TestBed.createComponent(AppComponent);
+        fixture.detectChanges();
+        const host: HTMLElement = fixture.nativeElement;
+        host.querySelector<HTMLButtonElement>('[popovertarget="quick-appearance"]')!.click();
+        const panel = host.querySelector<HTMLElement>('#quick-appearance')!;
+        expect(panel.matches(':popover-open')).toBe(true);
+        expect(panel.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+            host.querySelector('.rail')!.getBoundingClientRect().right,
+        );
+        expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth);
+        expect(panel.querySelectorAll('input:checked')).toHaveLength(1);
+        expect(panel.querySelectorAll('[role=slider]')).toHaveLength(1);
+        const settings = TestBed.inject(SettingsService);
+        const update = vi.spyOn(settings, 'updateAppearance').mockImplementation(() => {});
+        panel.querySelectorAll('label')[2].click();
+        expect(update).toHaveBeenCalledWith({ theme: 'dark' });
+    });
+
+    it.each([320, 850, 851, 1440])('keeps navigation and search inside the viewport at %i px', async width => {
+        await page.viewport(width, 800);
+        TestBed.overrideProvider(UC_IsSearchBarVisible, { useValue: { observe: () => of(true) } });
+        const fixture = TestBed.createComponent(AppComponent);
+        fixture.detectChanges();
+        const sidebar = fixture.debugElement.query(By.directive(SidebarComponent));
+        const component: SidebarComponent = sidebar.componentInstance;
+        const nav: HTMLElement = sidebar.nativeElement.querySelector('.nav-bar');
+        expect(nav.classList.contains('mobile')).toBe(width <= 850);
+        expect(component.accountMenu().some(item => item.routerLink === '/settings')).toBe(true);
+        for (const open of [false, true, false]) {
+            component.toggleSearch(open);
+            const control = nav.querySelector<HTMLElement>(open ? '.search-row' : '.search-toggle')!;
+            if (open) {
+                expect(getComputedStyle(control).backgroundImage).not.toBe('none');
+                for (const element of control.querySelectorAll('form, input')) {
+                    const style = getComputedStyle(element);
+                    expect(style.backgroundImage).toBe('none');
+                    expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+                    expect(style.boxShadow).toBe('none');
+                }
+            }
+            const bounds = control.getBoundingClientRect();
+            expect(bounds.width).toBeGreaterThan(0);
+            expect(bounds.left).toBeGreaterThanOrEqual(0);
+            expect(bounds.right).toBeLessThanOrEqual(width + 1);
+            expect(nav.scrollWidth).toBeLessThanOrEqual(nav.clientWidth + 1);
+        }
     });
 });

@@ -36,7 +36,7 @@ article {
     border-radius: 1.15rem;
     transition: box-shadow .15s, background-color .15s;
 }
-article:hover { background-color: #ffffff12; }
+article:hover { background-color: var(--glass-hover); }
 article:focus-within { outline: 3px solid currentColor; outline-offset: 2px; }
 .poster {
     display: grid;
@@ -45,6 +45,7 @@ article:focus-within { outline: 3px solid currentColor; outline-offset: 2px; }
     background: linear-gradient(135deg, #123f4166, #01121e66);
     overflow: hidden;
 }
+.poster app-image-cover { z-index: 1; }
 .poster i { font-size: 1.75rem; opacity: .7; }
 img { width: 100%; height: 100%; object-fit: cover; }
 .info { min-width: 0; padding: .85rem; display: grid; gap: .4rem; overflow-wrap: anywhere; }
@@ -73,8 +74,8 @@ h3 :is(button, a)::after { content: ''; position: absolute; inset: 0; }
     padding: .22rem .55rem;
     border-radius: 1rem;
     font-size: .78rem;
-    background: rgba(255,255,255,.12);
-    border: 1px solid rgba(255,255,255,.16);
+    background: var(--glass-hover);
+    border: 1px solid var(--glass-line);
 }
 .tracklists {
     position: relative;
@@ -125,12 +126,12 @@ h3 :is(button, a)::after { content: ''; position: absolute; inset: 0; }
 .detailed h3 { font-size: 1.3rem; }
 nav { justify-content: center; padding: 1.5rem 0; flex-wrap: wrap; }
 header nav { padding: 0; }
-@media (max-width: 850px) {
+@media (width <= 850px) {
     nav { gap: .35rem; font-size: .9rem; }
     nav a { padding: .65rem .35rem; }
     header nav { flex: 1 0 auto; justify-content: flex-end; max-width: 100%; }
 }
-@media (min-width: 851px) {
+@media (width > 850px) {
     /* The poster determines the row height, even for long titles and descriptions. */
     .detailed .info {
         flex: 1;
@@ -148,17 +149,17 @@ header nav { padding: 0; }
         padding-inline-end: .5rem;
     }
 }
-@container (max-width: 28rem) {
+@container (width <= 28rem) {
     header nav { flex-basis: 100%; justify-content: center; }
 }
-@container (max-width: 36rem) {
+@container (width <= 36rem) {
     .backdrop {
         height: min(100%, 17rem);
         mask-image: linear-gradient(to bottom, black, transparent);
     }
     .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
     .info, .detailed .info { padding: .65rem; }
-    @media (max-width: 850px) {
+    @media (width <= 850px) {
         .detailed article { display: block; }
         .detailed .poster { float: left; width: 5rem; margin: .65rem; }
         .detailed .info { display: block; }

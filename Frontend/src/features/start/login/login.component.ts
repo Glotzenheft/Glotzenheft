@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { SettingsService } from '../../../app/core/settings/settings.service';
 import { clearAccountData } from '../../../app/core/constants/device-preferences';
 import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { FloatLabel } from '@openng/optimus-ui/floatlabel';
@@ -84,6 +85,7 @@ export class LoginComponent implements OnInit {
     public isInvalidUsername: boolean = false;
 
     constructor(
+        private readonly settings: SettingsService,
         public navigateToUserStartUseCase: UC_NavigateToUserStart,
         public navigateToStartPageUseCase: UC_NavigateToStartPage,
         private formBuilder: FormBuilder,
@@ -147,6 +149,7 @@ export class LoginComponent implements OnInit {
             next: (res: LoginAndMessageResponse) => {
                 clearAccountData();
                 localStorage.setItem('token', res.token);
+                this.settings.reloadContent();
                 localStorage.setItem('username', this.userName);
                 this.navigateToUserStartUseCase.execute();
             },

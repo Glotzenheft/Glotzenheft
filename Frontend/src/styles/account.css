@@ -1,0 +1,33 @@
+.login,
+.deleteAccountWrapper {
+    display: flex;
+    justify-content: center;
+    padding-block: var(--padding--top-bottom);
+}
+.loginWindow,
+.register,
+.deleteAccountWindow {
+    box-sizing: border-box;
+    width: min(100%, 34rem);
+    padding: clamp(1rem, 3vw, 2rem);
+    background: var(--glass-sheen), var(--glass-overlay);
+    color: var(--glass-ink);
+    border: 1px solid var(--glass-line);
+    border-radius: var(--glass-radius);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+}
+:is(.loginWindow, .register, .deleteAccountWindow) form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+}
+.loginActions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .75rem;
+}
+.loginActions > * { flex: 1 1 10rem; }
+.loginActions .p-button, .userInput, .p-password { width: 100%; }

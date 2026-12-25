@@ -44,7 +44,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     text-align: left;
     overflow-wrap: anywhere;
 }
-p-image {
+app-image-cover {
+    aspect-ratio: 16 / 9;
+    border-radius: var(--border--radius, 0.6rem);
+}
+p-image, app-image-cover {
     align-self: end;
 }
 p-image img {
@@ -57,28 +61,11 @@ p-float-label {
     width: 100%;
     min-width: 0;
 }
-.episode-form-actions {
-    display: flex;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-}
-@media (max-width: 950px) {
+@media (width <= 960px) {
     .episode-form-content {
         grid-template-columns: minmax(0, 1fr);
     }
 }
-@media (max-width: 640px) {
-    .episode-form-actions {
-        flex-direction: column;
-    }
-    :host ::ng-deep .episode-form-actions .p-button {
-        width: 100%;
-        min-height: 2.75rem;
-        justify-content: center;
-    }
-}
-
 .episode-image-fallback {
     display: flex;
     flex-direction: column;

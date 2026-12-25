@@ -1,0 +1,124 @@
+:host { display: block; color: var(--glass-ink); }
+fieldset {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: .5rem;
+    min-width: 0;
+    border: 0;
+    padding: 0;
+    margin: 1.5rem 0;
+}
+legend { margin-bottom: .6rem; font-weight: 600; }
+label {
+    position: relative;
+    text-align: center;
+    cursor: pointer;
+    background: var(--glass-tile-background);
+    border: 2px solid var(--glass-line);
+    box-shadow: var(--glass-tile-shadow);
+    border-radius: 1rem;
+    padding: .4rem .2rem .65rem;
+    font-size: clamp(.8rem, 3vw, 1rem);
+}
+label:hover { background-color: var(--glass-hover); }
+label:has(:checked) { border-color: var(--action-primary); font-weight: 700; }
+label:focus-within { outline: 2px solid currentColor; outline-offset: 3px; }
+input[type="radio"] { position: absolute; opacity: 0; width: 1px; }
+.preview {
+    display: block;
+    margin: 0 .2rem .5rem;
+    border-radius: .65rem;
+    padding: .7rem;
+    background: linear-gradient(135deg, #296d95, #70e4bd 48%, #11645c 49%, #04251e);
+}
+.preview::before {
+    content: '';
+    display: block;
+    height: 3.5rem;
+    background: var(--sample);
+    border-radius: .5rem;
+    box-shadow: var(--glass-tile-shadow);
+}
+.light { --sample: #efffffe6; }
+.dark { --sample: #051d20e6; }
+.system { --sample: linear-gradient(90deg, #efffffe6 50%, #051d20e6 50%); }
+p { text-align: start; line-height: 1.5; }
+.system-note { display: none; }
+
+.backgrounds {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-bottom: .5rem;
+}
+.background-preview {
+    display: block;
+    height: 2rem;
+    margin: .15rem .2rem .4rem;
+    border-radius: .65rem;
+    background: var(--page-gradient);
+    box-shadow: var(--glass-highlight);
+}
+.custom {
+    grid-column: span 2;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .35rem;
+}
+.custom .background-preview { flex: 0 0 2rem; margin: 0; }
+.color-picker {
+    box-sizing: border-box;
+    height: 2.95rem;
+    min-width: 0;
+    padding: .25rem;
+    border: 1px solid var(--glass-edge);
+    border-radius: 1rem;
+    background: var(--glass-tile-background);
+    box-shadow: var(--glass-tile-shadow);
+    cursor: pointer;
+}
+.color-picker:hover { border-color: var(--action-primary); }
+.color-picker:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.color-picker::-webkit-color-swatch { border-radius: .5rem; border: 0; }
+.color-hint { color: var(--glass-muted); font-size: .9rem; margin: 0 0 1.5rem; }
+
+.direction { width: 100%; margin-block: .5rem .75rem; }
+.result { height: 3rem; border-radius: .75rem; background: var(--page-gradient); box-shadow: var(--glass-tile-shadow); }
+.stops { display: grid; gap: .5rem; margin-block: .75rem; }
+.stop { display: grid; grid-template-columns: 1fr 30% auto; align-items: center; gap: .5rem; }
+.stop button { width: 2.75rem; height: 2.75rem; justify-content: center; color: var(--action-danger); cursor: pointer; }
+.stop button:hover { background-color: var(--glass-hover); }
+.brightness { margin-top: 1rem; gap: .3rem; }
+.transparency, .brightness {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    font-variant-numeric: tabular-nums;
+}
+.scale {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    color: var(--glass-muted);
+    font-size: .875rem;
+}
+.scale span:nth-child(2) { text-align: center; }
+.scale span:last-child { text-align: end; }
+p-slider {
+    grid-column: 1 / -1;
+    margin: 1.25rem .75rem;
+    --p-slider-track-size: .5rem;
+    --p-slider-track-background: var(--glass-edge);
+    --p-slider-range-background: var(--action-primary);
+    --p-slider-handle-width: 1.5rem;
+    --p-slider-handle-height: 1.5rem;
+    --p-slider-handle-background: var(--action-primary);
+    --p-slider-handle-content-background: var(--material-base);
+}
+:host(.quick) .preview, :host(.quick) small { display: none; }
+:host(.quick) label { padding: .65rem .15rem; font-size: .85rem; }
+:host(.quick) fieldset { margin-block: .75rem; }
+:host(.quick) p { font-size: .8rem; margin-bottom: 0; }
+@media (prefers-reduced-transparency: reduce) {
+    .system-note { display: block; }
+    .transparency, .performance { display: none; }
+}

@@ -51,11 +51,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     background: transparent;
 }
 .tracklist-tag-detail-tracklists-tab-toolbar::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.2);
+    background: var(--glass-line);
     border-radius: 10px;
 }
 .tracklist-tag-detail-tracklists-tab-toolbar::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.3);
+    background: var(--glass-edge);
 }
 
 .toolbar-left, .toolbar-right {
@@ -109,8 +109,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     width: 1.15rem;
     height: 1.15rem;
     border-radius: 50%;
-    background: white;
-    color: #153536;
+    background: var(--glass-ink);
+    color: var(--material-base);
     font-size: .65rem;
     font-weight: bold;
 }
@@ -138,7 +138,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 .toolbar-right .sort-select {
     background: var(--glass-tile-background);
-    border: 1px solid rgba(255, 255, 255, .32);
+    border: 1px solid var(--glass-edge);
     border-radius: 2rem;
     box-shadow: var(--glass-tile-shadow);
     width: 14rem;
@@ -210,13 +210,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     cursor: pointer;
 }
 .filter-toggle:hover { background-color: var(--glass-hover); }
-@media (max-width: 850px) {
+@media (width <= 850px) {
     .tracklist-tag-detail-tracklists-tab-toolbar {
         top: calc(var(--mobile-sticky-top, .35rem) - var(--padding--top-bottom, 0px));
     }
 }
 
-@media (max-width: 850px) and (prefers-reduced-motion: no-preference) {
+@media (width <= 850px) and (prefers-reduced-motion: no-preference) {
     .tracklist-tag-detail-tracklists-tab-toolbar {
         transition: top 160ms ease-out;
     }
@@ -237,40 +237,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 }
 .desktop-view .view-label, .compact-count,
 .toolbar-right .view-toggle { display: none; }
-.view-tile {
-    box-sizing: border-box;
-    height: 2.75rem;
-    color: inherit;
-    font-size: .85rem;
-}
-.view-tile > i { margin-inline: .5rem .2rem; }
-.view-tile p-selectbutton {
-    display: flex;
-    align-items: stretch;
-    height: 100%;
-    flex: 1;
-    gap: .125rem;
-}
-.view-tile ::ng-deep p-togglebutton {
-    display: grid;
-    place-items: center;
-    flex: auto;
-    border-radius: 2rem;
-    border: 1px solid transparent;
-    padding-inline: .55rem;
-    cursor: pointer;
-    user-select: none;
-    touch-action: manipulation;
-}
-.view-tile ::ng-deep p-togglebutton:hover { background-color: var(--glass-hover); }
-.view-tile ::ng-deep p-togglebutton:focus-visible { outline: 2px solid currentColor; }
-.view-tile ::ng-deep p-togglebutton[aria-pressed="true"] {
-    background: var(--glass-sheen), var(--glass-tint);
-    color: var(--p-emerald-300, #6ee7b7);
-    border-color: currentColor;
-    font-weight: 700;
-    box-shadow: var(--glass-highlight);
-}
 .mobile-view, .mobile-view .view-group { display: grid; gap: .5rem; }
 .mobile-view { gap: 1.25rem; }
 .mobile-view .view-label { font-weight: 600; }
@@ -295,7 +261,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 }
 .view-toggle:hover { background-color: var(--glass-hover); }
 
-@container (max-width: 48em) {
+@container (width <= 48em) {
     .desktop-view { display: none; }
     .toolbar-right .view-toggle { display: inline-flex; width: 2.75rem; }
     .toolbar-left { flex-wrap: wrap; }
@@ -324,7 +290,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
 }
 
-@container (max-width: 25em) or (48em < width <= 53em) {
+@container (width <= 25em) or (48em < width <= 53em) {
     .filter-toggle { padding-inline: .625rem; min-width: 2.75rem; gap: .25rem; }
     .filter-label { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
     .compact-count { display: inline; }

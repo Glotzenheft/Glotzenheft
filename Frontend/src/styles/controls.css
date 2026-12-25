@@ -1,0 +1,187 @@
+/* Fields inside glass panels share their parent’s blur. */
+body :is(.p-inputtext, .p-textarea, .p-select, .p-multiselect):not(.action-tile, .glass-tile, .p-invalid) {
+    background: var(--glass-tile-background);
+    border-color: var(--glass-edge);
+    box-shadow: var(--glass-highlight);
+    color: var(--glass-ink);
+}
+body :is(.p-inputtext, .p-textarea, .p-select, .p-multiselect):not(.p-disabled, :disabled, .p-invalid):hover {
+    border-color: var(--glass-muted);
+}
+body :is(.p-inputtext, .p-textarea, .p-select, .p-multiselect):is(:focus-visible, .p-focus) {
+    outline: 2px solid var(--action-primary);
+    outline-offset: 2px;
+}
+body :is(.p-select, .p-multiselect, .p-inputtext, .p-textarea):is(:disabled, .p-disabled) {
+    color: var(--glass-muted);
+    cursor: default;
+}
+body :is(.p-listbox, .p-panel:not(.glass-card), .p-card:not(.glass-card), .p-dialog .p-dialog-footer) {
+    color: var(--glass-ink);
+    background: var(--glass-sheen), var(--glass-tint);
+    border-color: var(--glass-line);
+    box-shadow: var(--glass-highlight);
+}
+body .p-listbox {
+    --p-listbox-option-color: var(--glass-ink);
+}
+body :is(.p-menu, .p-tieredmenu, .p-select-overlay, .p-multiselect-overlay, .p-listbox) {
+    --p-list-option-color: var(--glass-ink);
+    --p-list-option-focus-color: var(--glass-ink);
+    --p-list-option-selected-color: var(--glass-ink);
+    --p-list-option-selected-focus-color: var(--glass-ink);
+    --p-list-option-focus-background: var(--glass-hover);
+    --p-list-option-selected-background: var(--glass-selected);
+}
+body :is(.p-select-option, .p-multiselect-option, .p-listbox-option)[aria-selected="true"] {
+    background: var(--glass-selected);
+    color: var(--glass-ink);
+    font-weight: 600;
+}
+body .p-datatable {
+    --p-datatable-header-cell-background: var(--glass-overlay);
+    --p-datatable-header-cell-color: var(--glass-ink);
+    --p-datatable-header-cell-border-color: var(--table-line);
+    --p-datatable-body-cell-border-color: var(--table-line);
+    --p-datatable-row-background: var(--glass-tint);
+    --p-datatable-row-color: var(--glass-ink);
+    --p-datatable-row-hover-color: var(--glass-ink);
+    --p-datatable-row-hover-background: var(--glass-hover);
+    --p-datatable-row-selected-background: var(--glass-selected);
+    --p-datatable-row-selected-color: var(--glass-ink);
+}
+body .p-paginator:not(.activity-toolbar *) {
+    background: var(--glass-sheen), var(--glass-tint);
+    color: var(--glass-ink);
+    border-radius: var(--glass-radius);
+}
+body .p-paginator {
+    --p-paginator-nav-button-color: var(--glass-ink);
+    --p-paginator-nav-button-hover-color: var(--glass-ink);
+    --p-paginator-nav-button-hover-background: var(--glass-hover);
+    --p-paginator-nav-button-selected-background: var(--glass-selected);
+    --p-paginator-nav-button-selected-color: var(--glass-ink);
+}
+body .p-paginator :is(.p-paginator-first, .p-paginator-last, .p-paginator-prev, .p-paginator-next, .p-paginator-page, .p-select) {
+    box-sizing: border-box;
+    height: 2.75rem;
+}
+body .p-paginator .p-select-label {
+    display: flex;
+    align-items: center;
+}
+body .p-dialog .p-dialog-footer {
+    margin: .5rem;
+    padding: .75rem;
+    border: 1px solid var(--glass-line);
+    border-radius: var(--glass-radius);
+    flex-wrap: wrap;
+}
+
+/* Shared display options for tracklists and activity filters. */
+.view-tile {
+    box-sizing: border-box;
+    height: 2.75rem;
+    color: inherit;
+    font-size: .85rem;
+}
+.view-tile > i { margin-inline: .5rem .2rem; }
+.view-tile p-selectbutton {
+    display: flex;
+    align-items: stretch;
+    height: 100%;
+    flex: 1;
+    gap: .125rem;
+}
+.view-tile p-togglebutton {
+    display: grid;
+    place-items: center;
+    flex: auto;
+    border-radius: 2rem;
+    border: 1px solid transparent;
+    padding-inline: var(--toggle-padding, .55rem);
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+}
+.view-tile p-togglebutton:hover { background-color: var(--glass-hover); }
+.view-tile p-togglebutton:focus-visible { outline: 2px solid currentColor; }
+.view-tile p-togglebutton[aria-pressed="true"] {
+    background: var(--glass-sheen), var(--glass-tint);
+    color: var(--action-primary);
+    border-color: currentColor;
+    font-weight: 700;
+    box-shadow: var(--glass-highlight);
+}
+
+/* Shared by the tag selection and unlink dialogs. */
+.tag-picker-container {
+    --p-accordion-content-padding: .5rem;
+    display: flex;
+    flex-direction: column;
+    height: 70vh;
+    min-height: 400px;
+}
+
+.tag-picker-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0 0 var(--header-gap, .5rem);
+    flex-shrink: 0;
+}
+
+.tag-picker-search-icon {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--glass-muted);
+}
+
+.tag-picker-search-input {
+    width: 100%;
+    padding-left: 2.75rem;
+}
+
+.tag-picker-empty-selection {
+    color: var(--glass-muted);
+    font-style: italic;
+    padding: 0.5rem;
+}
+
+.tag-picker-content {
+    flex-grow: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.tag-picker-selected-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-height: var(--selection-height, 7.5rem);
+    overflow-y: auto;
+    padding-right: 0.5rem;
+}
+
+.tag-picker-selected-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem;
+    color: var(--selection-color, var(--action-primary));
+    background: color-mix(in srgb, currentColor 10%, transparent);
+    border-radius: 6px;
+}
+
+.tag-picker-container .footer-row { justify-content: flex-end; }
+
+@media (width <= 760px) {
+    .tag-picker-content,
+    .tag-picker-table .p-datatable-table-container { scrollbar-width: none; }
+    .tag-picker-table .p-datatable-table-container::-webkit-scrollbar { display: none; }
+    .tag-picker-table :is(th, td) { white-space: nowrap; }
+}

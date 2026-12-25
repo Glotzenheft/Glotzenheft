@@ -1,0 +1,87 @@
+<fieldset>
+    <legend>Farbschema</legend>
+    @for (theme of themeKeys; track theme) {
+        <label>
+            <input type="radio" [name]="compact() ? 'quick-theme' : 'theme'" [checked]="settings.appearance().theme === theme"
+                   (change)="settings.updateAppearance({ theme })">
+            <span class="preview" [class]="theme"></span>
+            {{ themes[theme] }}
+        </label>
+    }
+</fieldset>
+@if (!compact()) {
+    <fieldset class="backgrounds">
+        <legend>Hintergrund</legend>
+        @for (option of settings.backgrounds(); track option.id) {
+            @let custom = option.id === 'custom';
+            @let color = custom ? settings.appearance().customColor : option.color;
+            <label [class.custom]="custom">
+                <input type="radio" name="background" [value]="option.id"
+                       [checked]="settings.activeBackground().id === option.id"
+                       (change)="settings.updateAppearance({ background: option.id })">
+                <span class="background-preview" [class.colored-background]="color !== null"
+                      [style.--custom-stops]="custom ? settings.customStops() : 'initial'"
+                      [style.--background-seed]="color"></span>
+                {{ option.label }}
+            </label>
+            @if (custom) {
+                <input type="color" class="color-picker" aria-label="Eigene Hintergrundfarbe auswählen"
+                       [value]="settings.appearance().customColor" #picker
+                       (change)="settings.updateAppearance({ background: 'custom', customColor: picker.value })">
+            }
+        }
+    </fieldset>
+    @if (settings.activeBackground().id === 'custom') {
+        @let colors = settings.appearance().extraColors;
+        <div class="stops">
+            @for (color of colors; track $index) {
+                <div class="stop">
+                    <span>Farbe {{ $index + 2 }}</span>
+                    <input type="color" class="color-picker" [attr.aria-label]="'Farbe ' + ($index + 2)"
+                           [value]="color" #stop (change)="updateStop($index, stop.value)">
+                    <button class="action-tile" type="button" [attr.aria-label]="'Farbe ' + ($index + 2) + ' entfernen'"
+                            (click)="updateStop($index)"><i class="pi pi-minus" aria-hidden="true"></i></button>
+                </div>
+            }
+            @if (colors.length < stopDefaults.length) {
+                <p-button label="Farbe hinzufügen" icon="pi pi-plus" type="button"
+                          (onClick)="updateStop(colors.length, stopDefaults[colors.length])" />
+            }
+        </div>
+    }
+    <strong id="gradient-label">Verlaufsrichtung</strong>
+    <p-select class="direction" ariaLabelledBy="gradient-label" [options]="directions"
+              optionLabel="label" optionValue="value" appendTo="body"
+              [ngModel]="settings.appearance().direction"
+              (ngModelChange)="settings.updateAppearance({ direction: $event })" />
+    <div class="result" aria-label="Vorschau des Hintergrunds"></div>
+    <p class="color-hint">Der Farbverlauf passt sich dem hellen und dunklen Farbschema an.</p>
+}
+<div class="transparency">
+    <strong>Transparenz</strong>
+    <output>{{ settings.appearance().transparency }} %</output>
+    <p-slider ariaLabel="Transparenz" [min]="0" [max]="100"
+              [ngModel]="settings.appearance().transparency"
+              (ngModelChange)="settings.updateAppearance({ transparency: $event })" />
+    <div class="scale"><span>Reduziert</span><span>Getönt</span><span>Klar</span></div>
+</div>
+@if (!compact()) {
+    @for (control of brightnessControls; track control.key) {
+        <div class="brightness">
+            <strong>{{ control.label }}</strong>
+            <output>{{ settings.appearance()[control.key] }} %</output>
+            <p-slider [ariaLabel]="control.label" [min]="0" [max]="100"
+                      [ngModel]="settings.appearance()[control.key]"
+                      (ngModelChange)="setBrightness(control.key, $event)" />
+        </div>
+    }
+    <p class="color-hint">50 % entspricht der Standardhelligkeit. Die Regler ändern nur den Seitenhintergrund.</p>
+}
+<p class="performance">Hintergrundunschärfe kann beim Scrollen mehr Leistung kosten.
+    Bei 0 % sind die Glasfilter ausgeschaltet.</p>
+<p class="system-note">Dein System reduziert die Transparenz. Diese Vorgabe hat Vorrang.</p>
+@if (settings.storageError()) {
+    <p role="alert">Die Auswahl gilt nur bis zum Neuladen, da der Browser sie nicht speichern konnte.</p>
+} @else {
+    <small>Änderungen werden sofort in diesem Browser gespeichert.</small>
+}

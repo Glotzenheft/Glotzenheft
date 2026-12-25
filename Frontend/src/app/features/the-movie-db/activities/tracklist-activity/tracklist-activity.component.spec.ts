@@ -276,6 +276,8 @@ describe('Tracklist activities', () => {
         await harness.fixture.whenStable();
         const field = document.querySelector<HTMLInputElement>('#activity-from')!;
         const apply = document.querySelector<HTMLButtonElement>('.tracklist-footer .footer-primary')!;
+        // Let the dialog finish its initial focus before typing into the date field.
+        await vi.waitFor(() => expect(field.closest('.p-dialog')!.getAnimations()).toHaveLength(0));
         for (const date of ['31.02.2026', '02.03.2026']) {
             await userEvent.clear(field);
             await userEvent.type(field, date);

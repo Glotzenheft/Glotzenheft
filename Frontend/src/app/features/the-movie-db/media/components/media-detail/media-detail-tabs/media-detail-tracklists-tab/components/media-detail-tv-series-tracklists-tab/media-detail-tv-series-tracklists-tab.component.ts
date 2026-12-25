@@ -15,6 +15,8 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { ImageCoverComponent, ImageGuardDirective } from '../../../../../../../../../shared/image-guard';
+import { SpoilerDirective } from '../../../../../../../../../shared/spoiler.directive';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, Input, signal, Type } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -62,7 +64,7 @@ import { TracklistSelectionService } from '../../../../../../../tracklists/track
 import { TracklistService } from '../../../../../../../tracklists/tracklist/services/tracklist.service';
 import { TracklistEpisodeFormDialogComponent } from '../../../../../../../tracklists/tracklist-episode/components/tracklist-episode-form-dialog/tracklist-episode-form-dialog.component';
 import { TracklistEpisodeDialogResult } from '../../../../../../../tracklists/tracklist-episode/models/tracklist-episode-dialog-data';
-import { TAG_ASSIGNMENT_DIALOG_OPTIONS, TRACKLIST_EDITOR_CONTENT_STYLE } from '../../../../../../../tracklists/tracklist/models/constants/tracklist-dialog.constants';
+import { TRACKLIST_DIALOG_BREAKPOINTS, TAG_ASSIGNMENT_DIALOG_OPTIONS, TRACKLIST_EDITOR_CONTENT_STYLE } from '../../../../../../../tracklists/tracklist/models/constants/tracklist-dialog.constants';
 import { TracklistTagAssignmentDialogComponent } from '../../../../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-assignment-dialog/tracklist-tag-assignment-dialog.component';
 import { TracklistTagFormDialogComponent } from '../../../../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-form-dialog/tracklist-tag-form-dialog.component';
 import { TracklistTagTableDialogComponent } from '../../../../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-table-dialog/tracklist-tag-table-dialog.component';
@@ -96,6 +98,8 @@ interface EpisodeRow {
     selector: 'app-media-detail-tv-series-tracklists-tab',
     standalone: true,
     imports: [
+        ImageCoverComponent, ImageGuardDirective,
+        SpoilerDirective,
         TracklistPosterSummaryComponent,
         AccordionModule,
         Button,
@@ -613,6 +617,7 @@ export class MediaDetailTvSeriesTracklistsTabComponent {
                 tracklistId: tracklist.id,
                 tracklistSeasonId: tracklist.tracklistSeason.id,
                 tracklistName: tracklist.tracklistName,
+                mediaAdult: this.media()?.media.adult === true,
                 episode,
                 sighting,
             },
@@ -781,7 +786,7 @@ export class MediaDetailTvSeriesTracklistsTabComponent {
             style: { maxWidth: '64rem', maxHeight: 'calc(100dvh - 1rem)' },
             contentStyle: useDefaultHeader ? { overflow: 'auto' } : TRACKLIST_EDITOR_CONTENT_STYLE,
             ...(component === TracklistTagAssignmentDialogComponent ? TAG_ASSIGNMENT_DIALOG_OPTIONS : {}),
-            breakpoints: { '1200px': '75vw', '960px': '90vw', '640px': '96vw' },
+            breakpoints: TRACKLIST_DIALOG_BREAKPOINTS,
         });
         if (!ref) return EMPTY;
         this.openRefs.add(ref);

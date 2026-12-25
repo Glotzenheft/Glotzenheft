@@ -18,36 +18,36 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import { definePreset } from '@openng/optimus-ui-themes';
 import Aura from '@openng/optimus-ui-themes/aura';
 
-const muted = 'rgb(236 255 250 / 78%)';
+const ink = 'var(--glass-ink)';
+const muted = 'var(--glass-muted)';
 const hover = 'var(--glass-hover)';
 const line = 'var(--glass-line)';
 const edge = 'var(--glass-edge)';
 const tint = 'var(--glass-tint)';
 const overlay = 'var(--glass-overlay)';
-const popup = { background: overlay, borderColor: edge, color: 'white' };
-const icon = { color: muted, focusColor: 'white', activeColor: 'white' };
+const popup = { background: overlay, borderColor: edge, color: ink };
+const icon = { color: muted, focusColor: ink, activeColor: ink };
 
-// Glotzenheft's teal backdrop stays dark in both system color schemes.
 const glass = {
-    text: { color: 'white', hoverColor: 'white', mutedColor: muted, hoverMutedColor: 'white' },
+    text: { color: ink, hoverColor: ink, mutedColor: muted, hoverMutedColor: ink },
     primary: {
-        color: '{emerald.400}',
-        hoverColor: '{emerald.300}',
-        activeColor: '{emerald.200}',
-        contrastColor: '#04251e',
+        color: 'var(--action-primary)',
+        hoverColor: 'var(--primary-hover)',
+        activeColor: 'var(--primary-active)',
+        contrastColor: 'var(--primary-contrast)',
     },
     highlight: {
         background: 'var(--glass-selected)',
         focusBackground: 'rgb(16 185 129 / 40%)',
-        color: 'white',
-        focusColor: 'white',
+        color: ink,
+        focusColor: ink,
     },
     content: { background: tint, borderColor: line, hoverBackground: hover },
     formField: {
         background: tint,
         borderColor: edge,
         hoverBorderColor: muted,
-        color: 'white',
+        color: ink,
         filledBackground: tint,
         filledHoverBackground: hover,
         filledFocusBackground: tint,
@@ -57,8 +57,8 @@ const glass = {
         disabledColor: muted,
         floatLabelColor: muted,
         floatLabelActiveColor: muted,
-        floatLabelFocusColor: '{emerald.300}',
-        invalidPlaceholderColor: '{red.300}',
+        floatLabelFocusColor: 'var(--action-primary)',
+        invalidPlaceholderColor: 'var(--action-danger)',
     },
     overlay: { modal: popup, select: popup, popover: popup },
     list: { option: { focusBackground: hover, icon } },
@@ -72,19 +72,19 @@ const secondary = {
     borderColor: edge,
     hoverBorderColor: muted,
     activeBorderColor: edge,
-    color: 'white',
-    hoverColor: 'white',
-    activeColor: 'white',
+    color: ink,
+    hoverColor: ink,
+    activeColor: ink,
 };
 const buttons = {
     root: { secondary },
     outlined: {
-        secondary: { color: 'white', borderColor: edge, hoverBackground: hover, activeBackground: line },
+        secondary: { color: ink, borderColor: edge, hoverBackground: hover, activeBackground: line },
     },
-    text: { secondary: { color: 'white', hoverBackground: hover, activeBackground: line } },
+    text: { secondary: { color: ink, hoverBackground: hover, activeBackground: line } },
 };
-const calendar = { dropdown: secondary, today: { background: edge, color: 'white' } };
-const tooltip = { root: { background: overlay, color: 'white' } };
+const calendar = { dropdown: secondary, today: { background: edge, color: ink } };
+const tooltip = { root: { background: overlay, color: ink } };
 const pill = { borderRadius: '2rem' };
 
 export const glassPreset = definePreset(Aura, {

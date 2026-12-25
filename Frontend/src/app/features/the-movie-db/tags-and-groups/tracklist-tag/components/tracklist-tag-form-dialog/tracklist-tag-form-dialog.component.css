@@ -19,12 +19,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
    THEME VARIABLEN
    ======================================================== */
 :host {
-    --dialog-text-color: var(--text-color, #ffffff);
-    --dialog-label-color: var(--text-color, #e0e0e0);
-    --dialog-error-color: #ef4444;
-    --dialog-hint-color: #9ca3af;
-    --dialog-border-color: #424b57;
-    --input-height: 40px;
+    --dialog-text-color: var(--glass-ink);
+    --dialog-label-color: var(--glass-ink);
+    --dialog-error-color: var(--action-danger);
+    --dialog-hint-color: var(--glass-muted);
+    --dialog-border-color: var(--glass-edge);
+    --input-height: 2.75rem;
 }
 
 /* ========================================================
@@ -55,84 +55,53 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     align-items: flex-start;
 }
 
-/* ========================================================
-   CUSTOM GROUPS (Color & Tracklist ID)
-   ======================================================== */
 .custom-color-group,
 .custom-input-group {
     display: flex;
-    width: 100%;
-    align-items: stretch;
-    height: var(--input-height); /* Erzwingt die Container-Höhe */
+    align-items: center;
+    min-width: 0;
 }
-
-/* Native Inputs und Optimus UI Wrapper auf 100% der Container-Höhe zwingen */
 .custom-color-group input[pInputText],
-.custom-input-group p-inputNumber,
-.custom-input-group .p-inputnumber,
-.custom-input-group .p-inputtext,
-.color-preview {
-    height: 100% !important;
+.custom-input-group p-inputNumber {
+    flex: 1;
+    min-width: 0;
+    height: var(--input-height);
 }
-
-/* Fix für Optimus UI Button-Komponente */
-:host ::ng-deep .p-button {
-    height: 100% !important;
-    display: flex !important;
-    align-items: center;
-    justify-content: center;
+.custom-input-group ::ng-deep .p-inputtext {
+    width: 100%;
+    min-width: 0;
 }
-
-/* ========================================================
-   COLOR PICKER DETAILS
-   ======================================================== */
-.color-preview {
+:is(.custom-color-group, .custom-input-group) p-button {
+    margin-inline-start: .5rem;
+    flex: none;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    width: 3rem;
-    border: 1px solid var(--dialog-border-color);
-    border-right: none;
-    border-top-left-radius: 6px;
-    border-bottom-left-radius: 6px;
-    flex-shrink: 0;
 }
-
+.color-preview {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: var(--input-height);
+    height: var(--input-height);
+    border: 1px solid var(--dialog-border-color);
+    border-right: 0;
+    border-radius: .875rem 0 0 .875rem;
+    color: var(--glass-ink);
+    box-shadow: var(--glass-highlight);
+    cursor: pointer;
+}
+.color-preview:hover { border-color: currentColor; }
+.color-preview:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
 .hidden-color-input {
     position: absolute;
     visibility: hidden;
-    width: 0; height: 0;
+    width: 0;
+    height: 0;
 }
-
 .custom-color-group input[pInputText] {
-    flex: 1;
-    border-radius: 0;
-}
-
-/* ========================================================
-   TRACKLIST ID DETAILS
-   ======================================================== */
-.custom-input-group p-inputNumber {
-    flex: 1;
-}
-
-:host ::ng-deep .custom-input-group .p-inputtext {
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
-    width: 100%;
-}
-
-/* Button-Ecken für beide Gruppen korrigieren */
-:host ::ng-deep .custom-color-group .p-button,
-:host ::ng-deep .custom-input-group .p-button {
     border-top-left-radius: 0;
     border-bottom-left-radius: 0;
 }
 
-/* ========================================================
-   SONSTIGES
-   ======================================================== */
 .full-width-element {
     width: 100%;
 }
@@ -143,14 +112,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     gap: 0.5rem;
 }
 
-.form-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.75rem;
-    margin-top: 1rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--dialog-border-color);
-}
 
 .error-text { color: var(--dialog-error-color); font-size: 0.875rem; }
 .hint-text { color: var(--dialog-hint-color); font-size: 0.875rem; }

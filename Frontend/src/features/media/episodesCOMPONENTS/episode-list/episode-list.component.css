@@ -33,8 +33,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
     transition-duration: var(--transition--duration);
 
-    padding-left: calc(0.5 * var(--padding--left-right));
-    padding-right: calc(0.5 * var(--padding--left-right));
+    padding-inline: calc(0.5 * var(--padding--left-right));
 }
 
 .episodeDIV:hover,
@@ -113,7 +112,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     background: rgba(0, 0, 0, 0.7);
 }
 
-@media (max-width: 560px) {
+@media (width <= 560px) {
     .episode-dialog-img {
         max-width: 250px;
     }
@@ -132,7 +131,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     padding-top: 0.25rem;
 }
 
-@media (max-width: 768px) {
+@media (width <= 760px) {
     :host ::ng-deep .episode-details-dialog {
         width: 95vw;
     }

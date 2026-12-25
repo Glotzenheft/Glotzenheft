@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { SettingsService } from '../../../../../../core/settings/settings.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -97,7 +98,48 @@ describe('TracklistTagOverviewComponent', () => {
         expect(getTagOverview).toHaveBeenCalledTimes(1);
     });
 
+    it('keeps spoiler names and link titles out of the DOM until individually revealed', () => {
+        const root = fixture.nativeElement as HTMLElement;
+        expect(root.textContent).not.toContain('Alien');
+        expect(root.querySelector('[title="Alien"]')).toBeNull();
+        expect(root.textContent).toContain('Pokémon GO');
+        const buttons = root.querySelectorAll<HTMLButtonElement>('app-spoiler-placeholder button');
+        expect(buttons.length).toBe(2);
+        buttons[0].click();
+        fixture.detectChanges();
+        expect(root.querySelectorAll('app-spoiler-placeholder')).toHaveLength(1);
+        expect(root.querySelectorAll('[title="Alien"], [title="Drama"]')).toHaveLength(1);
+        const settings = TestBed.inject(SettingsService);
+        settings.updateContent({ hideSpoilers: false, hideAdultTags: false });
+        fixture.detectChanges();
+        expect(root.querySelectorAll('[title="Alien"], [title="Drama"]')).toHaveLength(2);
+        settings.updateContent({ hideSpoilers: true });
+        fixture.detectChanges();
+        expect(root.querySelectorAll('app-spoiler-placeholder')).toHaveLength(2);
+    });
+
+    it('uses one reveal action for both flags and keeps 18+ tags independent from search', () => {
+        const settings = TestBed.inject(SettingsService);
+        const root = fixture.nativeElement as HTMLElement;
+        const buttons = () => Array.from(root.querySelectorAll<HTMLButtonElement>('app-spoiler-placeholder button'));
+        expect(buttons().some(button => button.textContent.includes('18+-Spoiler anzeigen'))).toBe(true);
+        settings.updateContent({ hideSpoilers: false, includeAdult: true });
+        fixture.detectChanges();
+        expect(buttons()).toHaveLength(1);
+        expect(buttons()[0].textContent).toContain('18+-Tag anzeigen');
+        expect(root.querySelector('[title="Alien"]')).toBeNull();
+        expect(root.querySelector('[title="Drama"]')).toBeTruthy();
+        buttons()[0].click();
+        fixture.detectChanges();
+        expect(root.querySelector('[title="Alien"]')).toBeTruthy();
+        settings.updateContent({ hideSpoilers: true, hideAdultTags: false });
+        fixture.detectChanges();
+        expect(buttons()).toHaveLength(2);
+        expect(root.querySelector('[title="Alien"]')).toBeNull();
+    });
+
     it('counts all matches in the heading and expands only the preview', () => {
+        TestBed.inject(SettingsService).updateContent({ hideSpoilers: false, hideAdultTags: false });
         component.selectedCategories.set([FRANCHISE]);
         component.previewLimit.set(2);
         fixture.detectChanges();
@@ -206,7 +248,7 @@ describe('TracklistTagOverviewComponent', () => {
             expect(getComputedStyle(badge).boxShadow).not.toBe('none');
         }
         for (const name of root.querySelectorAll('.tag-name')) {
-            expect(getComputedStyle(name).color).toBe('rgb(255, 255, 255)');
+            expect(getComputedStyle(name).color).toBe(getComputedStyle(document.body).color);
         }
         const handles = slider.querySelectorAll<HTMLElement>('[role="slider"]');
         expect(handles).toHaveLength(2);

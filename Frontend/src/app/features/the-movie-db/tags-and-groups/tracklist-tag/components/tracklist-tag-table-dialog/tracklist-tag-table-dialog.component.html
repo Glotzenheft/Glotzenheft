@@ -51,7 +51,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                         <td>
                             <div class="category-tags">
                                 @for (tag of category.tags; track tag.id) {
-                                    <a
+                                    <a *appSpoiler="tag"
                                         [routerLink]="['/' + tagUrls.detailTracklist(tag.id)]"
                                         (click)="close()"
                                         ><p-tag

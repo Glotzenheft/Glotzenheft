@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { SpoilerDirective } from '../../../../../../shared/spoiler.directive';
 import {
     afterRenderEffect, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed,
     effect, ElementRef, inject, OnInit, signal, viewChild
@@ -56,6 +57,7 @@ function normalizeTagName(name: string): string {
     selector: 'app-tracklist-tag-overview',
     standalone: true,
     imports: [
+        SpoilerDirective,
         CommonModule, FormsModule, InputText, Select, MultiSelect, Slider, DialogModule,
         RouterModule,
         TracklistTagTypeLabelPipe,

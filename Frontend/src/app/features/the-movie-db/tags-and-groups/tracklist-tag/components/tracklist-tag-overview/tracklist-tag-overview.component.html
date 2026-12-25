@@ -132,13 +132,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 <div #grid class="tag-grid">
                     @for (tag of (isExpanded ? group.tags : group.tags.slice(0, previewLimit())); track tag.id) {
                         <article class="tag-card" [style.--tag-color]="tag.color">
-                            <a [routerLink]="['/' + getTagDetailUrl(tag.id)]" class="tag-link" [title]="tag.tagName">
+                            <a *appSpoiler="tag" [routerLink]="['/' + getTagDetailUrl(tag.id)]" class="tag-link"
+                               [title]="tag.tagName" [attr.aria-describedby]="'tag-count-' + tag.id">
                                 <span class="tag-name">{{ tag.tagName }}</span>
-                                <span class="tracklist-count" pTooltip="Zugeordnete Tracklisten">
-                                    {{ tag.tracklistCounter }}
-                                    <span class="visually-hidden">{{ tag.tracklistCounter === 1 ? 'Trackliste' : 'Tracklisten' }}</span>
-                                </span>
                             </a>
+                            <span class="tracklist-count" [id]="'tag-count-' + tag.id" pTooltip="Zugeordnete Tracklisten">
+                                {{ tag.tracklistCounter }}
+                                <span class="visually-hidden">{{ tag.tracklistCounter === 1 ? 'Trackliste' : 'Tracklisten' }}</span>
+                            </span>
                         </article>
                     } @empty {
                         <div class="no-tags-hint">Noch keine Tags in dieser Kategorie vorhanden.</div>

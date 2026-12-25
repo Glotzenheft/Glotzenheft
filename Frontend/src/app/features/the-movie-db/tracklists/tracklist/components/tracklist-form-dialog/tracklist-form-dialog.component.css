@@ -146,14 +146,14 @@ textarea {
     height: clamp(0.9rem, 4vw, 1.25rem);
 }
 
-@container (max-width: 30rem) {
+@container (width <= 30rem) {
     .form-actions button { flex: 1; }
 }
-@container (max-width: 16rem) {
+@container (width <= 16rem) {
     .form-actions .pi:not(.pi-spinner) { display: none; }
 }
 
-@media (max-width: 640px) {
+@media (width <= 640px) {
     .date-grid,
     .language-grid,
     .correction-grid {

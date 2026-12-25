@@ -41,7 +41,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 .chart-placeholder > div {
     width: 100%;
 }
-@container (min-width: 28rem) {
+@container (width >= 28rem) {
     .chart-placeholder {
         grid-template-columns: 1fr 1fr;
     }
@@ -60,7 +60,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             color-mix(in srgb, var(--accent) 26%, transparent),
             transparent 78%
         ),
-        rgb(10 23 38 / 84%);
+        var(--glass-overlay);
     padding: 1rem clamp(1rem, 2cqi, 1.5rem);
     border-color: color-mix(in srgb, var(--accent) 38%, var(--glass-line));
 }
@@ -96,19 +96,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 .tag-actions {
     max-width: 100%;
 }
-:host ::ng-deep .tag-actions .p-button {
-    background: transparent;
-    border: 0;
-    color: inherit;
-    box-shadow: none;
-    min-height: 2.35rem;
-}
-:host ::ng-deep .tag-actions .p-splitbutton-dropdown {
-    border-left: 1px solid var(--glass-edge);
-}
-.mobile-actions:enabled:hover,
-.back:hover,
-:host ::ng-deep .tag-actions .p-button:enabled:hover {
+.mobile-actions:enabled:hover, .back:hover {
     background-color: var(--glass-hover);
 }
 .more {
@@ -128,7 +116,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     padding: 0.35rem 0.8rem;
     font-size: 0.85rem;
     border-radius: 999px;
-    background: rgb(255 255 255 / 9%);
+    background: var(--glass-hover);
     border: 1px solid var(--glass-line);
 }
 .category::before {
@@ -266,7 +254,7 @@ h2 {
         justify-self: start;
     }
 }
-@container (max-width: 45rem) {
+@container (width <= 45rem) {
     .tag-heading {
         justify-content: space-between;
     }

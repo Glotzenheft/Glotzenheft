@@ -39,7 +39,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     --glass-fill: var(--glass-overlay);
     display: inline-block;
     padding: .5rem 1.25rem;
-    color: white;
+    color: var(--glass-ink);
     font-weight: 600;
 }
 
@@ -65,14 +65,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
 }
 
-@media (max-width: 850px) {
+@media (width <= 850px) {
     .backdrop-preview-trigger { display: none; }
 }
 
 .media-detail-header {
     padding: 0.75rem 1.125rem;
     flex-shrink: 0;
-    text-shadow: 0 2px 6px rgb(0 0 0 / 65%);
+    text-shadow: var(--media-text-shadow, 0 2px 6px rgb(0 0 0 / 65%));
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
@@ -176,7 +176,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 :host ::ng-deep .media-detail-title-actions .p-button {
     width: 2.75rem;
     height: 2.75rem;
-    color: white;
+    color: var(--glass-ink);
     border: 0;
 }
 
@@ -283,7 +283,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 }
 
 .media-detail-poster-rating-value .pi {
-    color: #facc15;
+    color: var(--rating-color);
 }
 
 .media-detail-poster-rating-count {
@@ -563,7 +563,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         height: clamp(24rem, 75svh, 40rem);
         background-position: center;
         mask-image: linear-gradient(black, transparent 95%);
-        background-image: linear-gradient(rgb(3 18 23 / 55%), rgb(3 26 29 / 30%)), var(--mobile-bg-image);
+        background-image: var(--mobile-media-shade, linear-gradient(rgb(3 18 23 / 55%), rgb(3 26 29 / 30%))),
+            var(--mobile-bg-image);
     }
 
     .media-detail-description {
@@ -580,7 +581,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
 }
 
-@media (max-width: 850px) {
+@media (width <= 850px) {
     .media-detail-header {
         gap: 0.5rem;
         padding-inline: 0.875rem;
@@ -592,7 +593,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
 }
 
-@media (max-width: 560px) {
+@media (width <= 560px) {
     .media-detail-title:has([aria-expanded="true"]) {
         grid-column: 1 / -1;
     }
@@ -614,7 +615,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     .media-detail-panel-carousel,
     .media-detail-bar-container {
         --glass-filter: var(--glass-backdrop-filter);
-        text-shadow: 0 1px 3px rgb(0 0 0 / 80%);
+        text-shadow: var(--media-text-shadow, 0 1px 3px rgb(0 0 0 / 80%));
     }
 
     .media-detail-meta-container {

@@ -51,8 +51,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     width: 1.15rem;
     height: 1.15rem;
     border-radius: 50%;
-    background: white;
-    color: #153536;
+    background: var(--glass-ink);
+    color: var(--material-base);
     font-size: .65rem;
     font-weight: bold;
 }

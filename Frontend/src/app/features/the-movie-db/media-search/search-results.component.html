@@ -72,14 +72,16 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         @let data = page.value();
         <div class="results" [class]="view()">
             @for (hit of (preview ? data.results.slice(0, 6) : data.results); track hit.id) {
-                <article class="glass-surface">
-                    @if (view() === 'detailed' && hit.backdrop) {
-                        <img #backdrop class="backdrop" [src]="images.w780PosterUrl + hit.backdrop"
+                <article class="glass-surface" [appImageGuard]="hit.adult ? kind + ':' + hit.id : null" #guard="imageGuard">
+                    @if (view() === 'detailed' && hit.backdrop && !guard.covered()) {
+                        <img #backdrop class="backdrop" [style.filter]="guard.hidden() ? 'brightness(.38) ' + guard.filter() : null" [src]="images.w780PosterUrl + hit.backdrop"
                              alt="" loading="lazy" decoding="async" fetchpriority="low"
                              (load)="backdrop.classList.add('loaded')" (error)="backdrop.classList.remove('loaded')" />
                     }
                     <div class="poster">
-                        @if (hit.image) {
+                        @if (guard.hidden() && (hit.image || (view() === 'detailed' && hit.backdrop))) {
+                            <app-image-cover [guard]="guard" [src]="hit.image ? images.w185PosterUrl + hit.image : null" label="18+-Bilder dieses Treffers anzeigen" />
+                        } @else if (hit.image) {
                             <img [src]="(view() === 'compact' ? images.w185PosterUrl : images.w342PosterUrl) + hit.image"
                                  alt="" loading="lazy" />
                         } @else {

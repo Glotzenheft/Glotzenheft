@@ -34,13 +34,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     --p-accordion-header-hover-background: var(--glass-hover);
     --p-accordion-header-active-background: var(--glass-selected);
     --p-accordion-header-active-hover-background: rgb(16 185 129 / 35%);
-    --p-accordion-header-toggle-icon-color: white;
-    --p-accordion-header-toggle-icon-active-color: white;
-    --p-accordion-header-color: white;
-    --p-accordion-header-hover-color: white;
-    --p-accordion-header-active-color: white;
-    --p-accordion-header-active-hover-color: white;
-    --p-accordion-content-color: white;
+    --p-accordion-header-toggle-icon-color: var(--glass-ink);
+    --p-accordion-header-toggle-icon-active-color: var(--glass-ink);
+    --p-accordion-header-color: var(--glass-ink);
+    --p-accordion-header-hover-color: var(--glass-ink);
+    --p-accordion-header-active-color: var(--glass-ink);
+    --p-accordion-header-active-hover-color: var(--glass-ink);
+    --p-accordion-content-color: var(--glass-ink);
     --p-accordion-content-background: transparent;
     --p-accordion-content-padding: 1rem;
 }
@@ -274,10 +274,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     width: 100%;
     height: 100%;
 }
-:host ::ng-deep .season-page-action-bar .p-splitbutton-button {
-    flex: 1;
-}
-@media (width > 950px) {
+@media (width > 960px) {
     :host ::ng-deep .season-page-action-bar .p-button {
         font-size: clamp(0.65rem, calc(9cqi - 0.45rem), 0.875rem);
         white-space: nowrap;
@@ -361,7 +358,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     min-width: 0;
 }
 .episode-details-image {
-    max-width: 800px;
+    width: min(100%, 800px);
     min-height: 180px;
     margin: 0 auto;
     aspect-ratio: 16 / 9;
@@ -372,6 +369,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     border-radius: 8px;
     background: rgba(0, 0, 0, 0.03);
 }
+.episode-details-image app-image-cover { aspect-ratio: 16 / 9; }
 .episode-details-image p-image {
     display: block;
     width: 100%;
@@ -428,7 +426,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     gap: 0.75rem;
     margin-bottom: 1rem;
 }
-@media (max-width: 950px) {
+@media (width <= 960px) {
     .season-page-information-area {
         flex-direction: column;
         gap: 1.5rem;
@@ -461,7 +459,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         justify-content: center;
     }
 }
-@media (max-width: 560px) {
+@media (width <= 560px) {
     .series-tracklists .p-accordionpanel.glass-card {
         --p-accordion-content-padding: 0.75rem 0.5rem;
     }

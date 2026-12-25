@@ -55,8 +55,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 }
 
 .active-filters .filter-chip.excluded {
-    border-color: var(--p-red-300, #fca5a5);
-    background: var(--glass-sheen), rgb(145 36 49 / 35%);
+    border-color: var(--action-danger);
+    background: var(--glass-sheen), color-mix(in srgb, var(--action-danger) 12%, var(--material-base));
 }
-.filter-chip.excluded .pi-minus-circle { color: var(--p-red-300, #fca5a5); }
+.filter-chip.excluded .pi-minus-circle { color: var(--action-danger); }
 .filter-chip { max-width: 100%; overflow-wrap: anywhere; }

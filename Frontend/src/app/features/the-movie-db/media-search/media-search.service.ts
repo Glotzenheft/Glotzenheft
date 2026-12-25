@@ -28,9 +28,11 @@ export class MediaSearchService {
     // Keep only the unfiltered first pages for the current search while this route is open.
     private readonly previews = new Map<SearchType, SearchPage<SearchHit>>();
     private term = '';
+    private includeAdult = false;
 
-    search(type: SearchType, query: SearchQuery): Observable<SearchPage<SearchHit>> {
-        if (this.term !== query.q) {
+    search(type: SearchType, query: SearchQuery, includeAdult: boolean): Observable<SearchPage<SearchHit>> {
+        if (this.term !== query.q || this.includeAdult !== includeAdult) {
+            this.includeAdult = includeAdult;
             this.term = query.q;
             this.previews.clear();
         }
@@ -39,7 +41,7 @@ export class MediaSearchService {
         if (cached) return of(cached);
 
         let params = new HttpParams({ fromObject: {
-            q: query.q, page: query.page, language: 'de-DE', include_adult: true,
+            q: query.q, page: query.page, language: 'de-DE', include_adult: includeAdult,
         } });
         if (query.year && type !== 'person') {
             params = params.set(type === 'movie' ? 'primary_release_year' : 'first_air_date_year', query.year);
@@ -52,7 +54,7 @@ export class MediaSearchService {
                 map(data => ({ ...data, results: data.results.map(titleHit) })));
 
         return page.pipe(tap(data => {
-            if (preview && this.term === query.q) this.previews.set(type, data);
+            if (preview && this.term === query.q && this.includeAdult === includeAdult) this.previews.set(type, data);
         }));
     }
 

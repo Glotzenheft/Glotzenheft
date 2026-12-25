@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { SpoilerDirective } from '../../../../shared/spoiler.directive';
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
@@ -60,7 +61,7 @@ interface SeasonSnapshot extends ArchiveSnapshot {
     customPartNumber: number | null;
     startEpisodeNumber: number | null;
     endEpisodeNumber: number | null;
-    tags: { id: number; name: string }[];
+    tags: { id: number; name: string; isSpoiler?: boolean; isAdult?: boolean }[];
     sightings: (Sighting & { sightingId: number })[];
 }
 
@@ -73,7 +74,7 @@ interface ArchiveEntry {
     changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-media-archive',
     standalone: true,
-    imports: [ButtonModule, DatePipe, RouterLink, TracklistStatusPipe],
+    imports: [SpoilerDirective, ButtonModule, DatePipe, RouterLink, TracklistStatusPipe],
     templateUrl: './archive.component.html',
 })
 export class ArchiveComponent implements OnInit {

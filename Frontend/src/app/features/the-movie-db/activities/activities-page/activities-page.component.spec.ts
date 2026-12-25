@@ -139,6 +139,34 @@ describe('Activities page routing', () => {
         expect(activeTab(harness)).toBe('Tracklisten');
     });
 
+    it.each([375, 1440])('uses visible theme separators for watched rows at %i px', async width => {
+        await page.viewport(width, 800);
+        const harness = await RouterTestingHarness.create(base + '/watched');
+        http.expectOne(req => req.url === '/api/activities/watch').flush({
+            page: 1, total_pages: 1, total_results: 1,
+            results: [{ date: '2026-03-30 11:00:00', tracklistName: 'Favoriten', tracklistID: 7,
+                type: 'movie', mediaID: 12, runtime: 90, episodeNumber: null }],
+            days: [{ day: '2026-03-30', count: 1, minutes: 90 }],
+        });
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        const group = harness.routeNativeElement!.querySelector<HTMLElement>('.day-group.glass-bubble')!;
+        const row = group.querySelector<HTMLElement>('.activity-row')!;
+        const root = document.documentElement;
+        const wasDark = root.classList.contains('app-dark');
+        try {
+            for (const dark of [false, true]) {
+                root.classList.toggle('app-dark', dark);
+                const style = getComputedStyle(row);
+                expect(style.borderTopWidth).toBe('1px');
+                expect(style.borderTopColor).toBe(getComputedStyle(group).borderTopColor);
+                expect(style.borderTopColor).toBe(dark ? 'rgba(225, 255, 250, 0.25)' : 'rgba(5, 50, 50, 0.38)');
+            }
+        } finally {
+            root.classList.toggle('app-dark', wasDark);
+        }
+    });
+
     it('edits by tracklist ID and only refreshes cached tabs after a change', async () => {
         const harness = await RouterTestingHarness.create(base + '/watched');
         const forms = harness.routeDebugElement!.injector.get(TracklistFormDialogService);

@@ -58,6 +58,7 @@ export interface SearchTracklist {
 }
 
 interface TitleResult {
+    adult?: boolean;
     genres: string[];
     tracklists: SearchTracklist[];
     id: number;
@@ -83,6 +84,7 @@ export interface TvResult extends TitleResult {
 }
 
 export interface PersonResult {
+    adult?: boolean;
     id: number;
     name: string;
     original_name?: string;
@@ -92,6 +94,7 @@ export interface PersonResult {
 }
 
 export interface SearchHit {
+    adult: boolean;
     genres: string[];
     tracklists: SearchTracklist[];
     id: number;
@@ -111,6 +114,7 @@ export function titleHit(item: MovieResult | TvResult): SearchHit {
     const movie = 'title' in item;
     return {
         id: item.id,
+        adult: item.adult === true,
         genres: item.genres,
         tracklists: item.tracklists,
         title: movie ? item.title : item.name,
@@ -135,6 +139,7 @@ export function personHit(item: PersonResult): SearchHit {
     const works = item.known_for?.map(work => work.title || work.name).filter(Boolean).join(' · ');
     return {
         id: item.id,
+        adult: item.adult === true,
         genres: [],
         tracklists: [],
         title: item.name,

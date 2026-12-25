@@ -15,15 +15,17 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { ImageCoverComponent, ImageGuardDirective } from '../../../shared/image-guard';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Dialog } from '@openng/optimus-ui/dialog';
 import { Skeleton } from '@openng/optimus-ui/skeleton';
 import { finalize, skip, takeUntil } from 'rxjs';
 import { MEDIA_DETAILS_URLS, TMDB_IMAGE_URLS } from '../../../core/constants/urls.constants';
+import { SettingsService } from '../../../core/settings/settings.service';
 import { LanguageNamePipe } from '../../../shared/pipes/language-name/language-name.pipe';
 import { TracklistStatusPipe } from '../../../shared/pipes/tracklist-status/tracklist-status.pipe';
 import { SearchHit, SearchQuery, SearchType, SearchView } from './media-search.model';
@@ -32,7 +34,7 @@ import { MediaSearchService } from './media-search.service';
 @Component({
     selector: 'app-search-results',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [DecimalPipe, Dialog, LanguageNamePipe, NgTemplateOutlet, RouterLink, Skeleton, TracklistStatusPipe],
+    imports: [ImageCoverComponent, ImageGuardDirective, DecimalPipe, Dialog, LanguageNamePipe, NgTemplateOutlet, RouterLink, Skeleton, TracklistStatusPipe],
     templateUrl: './search-results.component.html',
     styleUrl: './search-results.component.css',
 })
@@ -42,15 +44,19 @@ export class SearchResultsComponent {
     readonly view = input.required<SearchView>();
     readonly labels = { movie: 'Filme', tv: 'Serien', person: 'Personen' };
     readonly images = TMDB_IMAGE_URLS;
+    private readonly settings = inject(SettingsService);
     private readonly service = inject(MediaSearchService);
     private readonly router = inject(Router);
     private readonly route = inject(ActivatedRoute);
     private readonly destroyRef = inject(DestroyRef);
     readonly page = rxResource({
-        params: () => ({ type: this.type(), query: this.query() }),
-        stream: ({ params }) => this.service.search(params.type, params.query),
+        params: () => ({ type: this.type(), query: this.query(), includeAdult: this.settings.includeAdult() }),
+        stream: ({ params }) => this.service.search(params.type, params.query, params.includeAdult),
     });
-    readonly selected = signal<SearchHit | null>(null);
+    readonly selected = linkedSignal<boolean, SearchHit | null>({
+        source: this.settings.includeAdult,
+        computation: () => null,
+    });
     readonly opening = signal<number | null>(null);
     readonly failed = signal<{ id: number; message: string } | null>(null);
 

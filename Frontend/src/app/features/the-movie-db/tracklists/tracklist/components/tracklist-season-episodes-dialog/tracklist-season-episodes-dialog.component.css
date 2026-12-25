@@ -46,7 +46,7 @@ header {
 }
 .close-editor:enabled:hover { background-color: var(--glass-hover); }
 .close-editor:disabled { opacity: .55; cursor: default; }
-@media (max-width: 480px) {
+@media (width <= 480px) {
     .close-editor { width: 2.75rem; height: 2.75rem; }
 }
 h2 small {
@@ -135,7 +135,7 @@ h2 {
     }
     .editor-actions button.action-tile { padding-inline: .65rem; }
 }
-@container (max-width: 34rem) {
+@container (width <= 34rem) {
     .editor-actions { flex-wrap: wrap; }
     .tracklist-footer .bulk-actions {
         order: -1;
@@ -154,17 +154,17 @@ h2 {
         border-radius: 1.25rem;
     }
 }
-@container (max-width: 21rem) {
+@container (width <= 21rem) {
     .footer-row .pick i, .footer-primary .pi-save { display: none; }
     .footer-row button.action-tile { padding-inline: .35rem; }
     .bulk-actions button.action-tile { padding-inline: .1rem; }
 }
-@container (max-width: 16rem) {
+@container (width <= 16rem) {
     .footer-row { gap: .25rem; }
     .bulk-actions button:first-child { flex-grow: 1.2; }
     .bulk-actions button:last-child { flex-grow: 1.4; }
 }
-@media (max-width: 700px) {
+@media (width <= 760px) {
     .episode-picker > p-picklist {
         /* Leave room for both stacked lists and their filters on short screens. */
         min-height: 24rem;

@@ -17,7 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 <form [formGroup]="form" (ngSubmit)="save()" class="episode-form" [attr.aria-busy]="!!pending()">
     <h2>{{ data.tracklistName }}</h2>
-    <div class="episode-form-content">
+    <div class="episode-form-content" [appImageGuard]="data.mediaAdult ? data.episode.id : null" #episodeGuard="imageGuard">
         <div class="episode-form-fields">
             <p><strong>Episodenname:</strong> {{ data.episode.name }}</p>
             <p>
@@ -50,22 +50,26 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             }
         </div>
         @if (data.episode.stillPath && !imageError()) {
-            <p-image
-                [src]="poster"
-                [previewImageSrc]="originalPoster"
-                [alt]="data.episode.name"
-                [preview]="true"
-                appendTo="body"
-            >
-                <ng-template #image
-                    ><img
-                        [src]="poster"
-                        [alt]="data.episode.name"
-                        width="480"
-                        height="270"
-                        (error)="imageError.set(true)"
-                /></ng-template>
-            </p-image>
+            @if (episodeGuard.hidden()) {
+                <app-image-cover [guard]="episodeGuard" [src]="poster" label="18+-Episodenbild anzeigen" />
+            } @else {
+                <p-image
+                    [src]="poster"
+                    [previewImageSrc]="originalPoster"
+                    [alt]="data.episode.name"
+                    [preview]="true"
+                    appendTo="body"
+                >
+                    <ng-template #image
+                        ><img
+                            [src]="poster"
+                            [alt]="data.episode.name"
+                            width="480"
+                            height="270"
+                            (error)="imageError.set(true)"
+                    /></ng-template>
+                </p-image>
+            }
         } @else {
             <div class="episode-image-fallback">
                 <i class="pi pi-image" aria-hidden="true"></i>
@@ -73,17 +77,19 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             </div>
         }
     </div>
-    <footer class="glass-form-footer">
+    <footer class="glass-form-footer tracklist-footer">
         @if (error(); as message) {
             <p-message severity="error" role="alert">{{ message }}</p-message>
         }
-        <div class="episode-form-actions">
+        <div class="footer-row">
             <p-button
-                type="submit"
-                [label]="data.sighting ? 'Speichern' : 'Hinzufügen'"
-                [icon]="data.sighting ? 'pi pi-save' : 'pi pi-plus'"
-                [loading]="pending() === 'save'"
+                type="button"
+                label="Abbrechen"
+                icon="pi pi-times"
+                severity="secondary"
+                [outlined]="true"
                 [disabled]="!!pending()"
+                (onClick)="cancel()"
             />
             @if (data.sighting) {
                 <p-button
@@ -97,13 +103,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 />
             }
             <p-button
-                type="button"
-                label="Abbrechen"
-                icon="pi pi-times"
-                severity="secondary"
-                [outlined]="true"
+                type="submit"
+                [label]="data.sighting ? 'Speichern' : 'Hinzufügen'"
+                [icon]="data.sighting ? 'pi pi-save' : 'pi pi-plus'"
+                [loading]="pending() === 'save'"
                 [disabled]="!!pending()"
-                (onClick)="cancel()"
             />
         </div>
     </footer>

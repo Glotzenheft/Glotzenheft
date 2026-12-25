@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { SpoilerDirective } from '../../../../../../shared/spoiler.directive';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MessageService } from '@openng/optimus-ui/api';
@@ -33,7 +34,7 @@ export interface TracklistTagTableDialogData {
     changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-tracklist-tag-table-dialog',
     standalone: true,
-    imports: [Button, RouterLink, Tag],
+    imports: [SpoilerDirective, Button, RouterLink, Tag],
     templateUrl: './tracklist-tag-table-dialog.component.html',
     styleUrl: './tracklist-tag-table-dialog.component.css',
 })

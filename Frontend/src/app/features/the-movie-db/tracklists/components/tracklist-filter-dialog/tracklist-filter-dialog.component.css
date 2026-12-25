@@ -41,8 +41,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     gap: .5rem;
 }
 .legend { flex-wrap: wrap; column-gap: 1.1rem; }
-.pi-check-circle { color: var(--p-emerald-300, #6ee7b7); }
-.pi-minus-circle { color: var(--p-red-300, #fca5a5); }
+.pi-check-circle { color: var(--action-primary); }
+.pi-minus-circle { color: var(--action-danger); }
 .pi-circle { opacity: .6; }
 section + section { margin-top: 1.25rem; }
 h3 { font-size: 1rem; margin: 0 0 .6rem; }
@@ -66,11 +66,11 @@ h3 { font-size: 1rem; margin: 0 0 .6rem; }
 }
 .option[data-mode="include"] {
     background-color: rgb(16 185 129 / 16%);
-    border-color: var(--p-emerald-300, #6ee7b7);
+    border-color: var(--action-primary);
 }
 .option[data-mode="exclude"] {
     background-color: rgb(239 68 68 / 16%);
-    border-color: var(--p-red-300, #fca5a5);
+    border-color: var(--action-danger);
 }
 .option:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 @media (hover: hover) {
@@ -95,7 +95,7 @@ h3 { font-size: 1rem; margin: 0 0 .6rem; }
     gap: .25rem;
     font-variant-numeric: tabular-nums;
 }
-@media (max-width: 600px) {
+@media (width <= 640px) {
     .options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .rating .option:nth-child(n) { grid-column: auto; }
     .option { padding: .5rem; gap: .35rem; font-size: .875rem; }

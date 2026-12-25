@@ -47,7 +47,7 @@ h2 { margin: 0; overflow-wrap: anywhere; }
 }
 .sort-tags:hover { background-color: var(--glass-hover); }
 app-assignment-changes { margin-inline-start: auto; }
-@container (max-width: 17rem) {
+@container (width <= 17rem) {
     .footer-row { gap: .25rem; }
     .footer-row button.footer-primary .pi { display: none; }
     .footer-row button.action-tile { font-size: .8rem; padding-inline: .35rem; }
@@ -64,11 +64,6 @@ app-assignment-changes { margin-inline-start: auto; }
     --corner: var(--p-listbox-border-radius, 1rem);
     height: calc(var(--tag-height) - var(--corner));
     margin-bottom: var(--corner);
-}
-@media (max-width: 760px) {
-    :host {
-        --tag-height: clamp(7rem, 19dvh, 14rem);
-    }
 }
 :host ::ng-deep .p-listbox-filter {
     width: 100%;
@@ -146,7 +141,8 @@ app-assignment-changes { margin-inline-start: auto; }
     overflow: hidden;
     clip-path: inset(50%);
 }
-@media (max-width: 760px) {
+@media (width <= 760px) {
+    :host { --tag-height: clamp(7rem, 19dvh, 14rem); }
     .entry {
         gap: 0.375rem;
     }

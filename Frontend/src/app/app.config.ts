@@ -17,6 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import {
     ApplicationConfig,
+    inject, provideAppInitializer,
     LOCALE_ID,
     provideZoneChangeDetection,
 } from '@angular/core';
@@ -24,6 +25,7 @@ import {provideRouter, TitleStrategy, withComponentInputBinding} from '@angular/
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideOptimus } from '@openng/optimus-ui/config';
 import { glassPreset } from './core/layout/glass-preset';
+import { ThemeService } from './core/settings/theme.service';
 
 import { routes } from './app.routes';
 import {
@@ -44,6 +46,7 @@ registerLocaleData(localeDe);
 
 export const appConfig: ApplicationConfig = {
     providers: [
+        provideAppInitializer(() => { inject(ThemeService); }),
         provideZoneChangeDetection({ eventCoalescing: true }),
         provideRouter(routes, withComponentInputBinding()),
         { provide: TitleStrategy, useClass: CustomTitleStrategy },
@@ -52,6 +55,7 @@ export const appConfig: ApplicationConfig = {
         provideOptimus({
             theme: {
                 preset: glassPreset,
+                options: { darkModeSelector: '.app-dark' },
             },
             translation: {
                 today: 'Heute',

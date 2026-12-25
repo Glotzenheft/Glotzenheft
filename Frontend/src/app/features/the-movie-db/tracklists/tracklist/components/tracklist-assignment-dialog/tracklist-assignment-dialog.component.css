@@ -84,12 +84,13 @@ footer,
     justify-content: flex-end;
 }
 footer {
+    flex-direction: row;
     margin-top: 1rem;
 }
 .actions {
     margin-left: auto;
 }
-@media (max-width: 760px) {
+@media (width <= 760px) {
     :host {
         --list-height: clamp(7rem, 19dvh, 14rem);
     }

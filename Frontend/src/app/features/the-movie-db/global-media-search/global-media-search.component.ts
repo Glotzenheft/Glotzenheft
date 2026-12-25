@@ -16,7 +16,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, signal, viewChild } from '@angular/core';
-import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { Router } from '@angular/router';
 import { MEDIA_SEARCH_URL } from '../../../core/constants/urls.constants';
 import { KEY_LOCAL_STORAGE_LAST_AUTH_TOKEN } from '../../../shared/variables/local-storage-keys';
@@ -25,7 +24,6 @@ import { SearchHistoryService } from './search-history.service';
 @Component({
     selector: 'app-global-media-search',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [InputTextModule],
     providers: [SearchHistoryService],
     templateUrl: './global-media-search.component.html',
     styleUrl: './global-media-search.component.css',

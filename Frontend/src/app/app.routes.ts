@@ -108,6 +108,12 @@ export const routes: Routes = [
         title: 'Nutzungsbedingungen',
     },
     {
+        path: SIDEBAR_OPTION_URLS.settings,
+        loadComponent: () => import("./features/settings/settings.component").then(m => m.SettingsComponent),
+        canActivate: [authGuard],
+        title: "Einstellungen",
+    },
+    {
         // 10
         path: SIDEBAR_OPTION_URLS.dataBackup,
         loadComponent: () =>

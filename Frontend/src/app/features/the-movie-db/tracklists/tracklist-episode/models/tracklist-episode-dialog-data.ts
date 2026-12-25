@@ -22,6 +22,7 @@ export interface TracklistEpisodeDialogData {
     tracklistId: number;
     tracklistSeasonId: number;
     tracklistName: string;
+    mediaAdult: boolean;
     episode: MediaSeasonEpisodeDetailResponseDto;
     sighting?: TracklistEpisodeDetailDataDto;
 }

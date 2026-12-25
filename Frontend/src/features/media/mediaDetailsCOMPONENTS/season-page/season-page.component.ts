@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { SpoilerDirective } from '../../../../app/shared/spoiler.directive';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import {ActivatedRoute, Params, RouterLink, Router} from '@angular/router';
 import { Title } from '@angular/platform-browser';
@@ -111,6 +112,7 @@ import {
     changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-season-page',
     imports: [
+        SpoilerDirective,
         CommonModule,
         PanelModule,
         CardModule,

@@ -1,0 +1,77 @@
+import {
+    afterNextRender, Component, computed, Directive, effect, inject, Injector, input, output,
+    TemplateRef, untracked, ViewContainerRef,
+} from '@angular/core';
+import { SettingsService } from '../core/settings/settings.service';
+
+@Component({
+    selector: 'app-spoiler-placeholder',
+    template: `
+        <button type="button" class="action-tile" (click)="reveal.emit()">
+            <i class="pi pi-eye-slash" aria-hidden="true"></i> {{ label() }}
+        </button>
+    `,
+    styles: `
+        :host { display: inline-flex; flex: none; max-width: 100%; }
+        button {
+            width: 100%;
+            min-height: 2rem;
+            justify-content: center;
+            gap: .4rem;
+            padding: .35rem .65rem;
+            font: inherit;
+            font-size: .875rem;
+            color: var(--glass-ink);
+            cursor: pointer;
+        }
+        button:hover { background-color: var(--glass-hover); }
+    `,
+})
+class SpoilerPlaceholderComponent {
+    readonly label = input.required<string>();
+    readonly reveal = output<void>();
+}
+
+// Only instantiate the protected markup after disclosure. Titles, links and accessible names
+// must stay out of the DOM while the tag is hidden.
+@Directive({ selector: '[appSpoiler]' })
+export class SpoilerDirective {
+    readonly appSpoiler = input.required<{ id: number; isSpoiler?: boolean; isAdult?: boolean }>();
+    private readonly settings = inject(SettingsService);
+    private readonly container = inject(ViewContainerRef);
+    private readonly template = inject(TemplateRef);
+    private readonly injector = inject(Injector);
+    private readonly protection = computed(() => {
+        const tag = this.appSpoiler();
+        const spoiler = tag.isSpoiler && this.settings.hideSpoilers();
+        const adult = tag.isAdult && this.settings.hideAdultTags();
+        if (!spoiler && !adult) return null;
+        const label = spoiler && adult ? '18+-Spoiler anzeigen' : adult ? '18+-Tag anzeigen' : 'Spoiler anzeigen';
+        return { id: tag.id, label };
+    }, { equal: (a, b) => a?.id === b?.id && a?.label === b?.label });
+
+    constructor() {
+        effect(() => {
+            const hidden = this.protection();
+            untracked(() => {
+                this.container.clear();
+                if (hidden) {
+                    const placeholder = this.container.createComponent(SpoilerPlaceholderComponent);
+                    placeholder.setInput('label', hidden.label);
+                    placeholder.instance.reveal.subscribe(() => this.reveal());
+                } else {
+                    this.container.createEmbeddedView(this.template);
+                }
+            });
+        });
+    }
+
+    private reveal(): void {
+        this.container.clear();
+        const view = this.container.createEmbeddedView(this.template);
+        afterNextRender(() => {
+            const target = view.rootNodes.find(node => node instanceof HTMLElement);
+            target?.focus({ preventScroll: true });
+        }, { injector: this.injector });
+    }
+}

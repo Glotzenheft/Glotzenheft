@@ -15,6 +15,9 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { page } from 'vitest/browser';
+import { provideOptimus } from '@openng/optimus-ui/config';
+import { glassPreset } from '../../../../../../core/layout/glass-preset';
 import { provideHttpClient } from '@angular/common/http';
 import {
     HttpTestingController,
@@ -39,6 +42,7 @@ describe('TracklistTagFormDialogComponent', () => {
         TestBed.configureTestingModule({
             imports: [TracklistTagFormDialogComponent],
             providers: [
+                provideOptimus({ theme: { preset: glassPreset } }),
                 provideHttpClient(),
                 provideHttpClientTesting(),
                 provideNoopAnimations(),
@@ -51,6 +55,32 @@ describe('TracklistTagFormDialogComponent', () => {
     });
 
     afterEach(() => http.verify());
+
+    it.each([320, 1024])('keeps clear buttons round and separate from the inputs at %i px', async width => {
+        await page.viewport(width, 800);
+        fixture = TestBed.createComponent(TracklistTagFormDialogComponent);
+        const form = fixture.componentInstance.form;
+        form.patchValue({ color: '#123456', tracklist_id: 42 });
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const host: HTMLElement = fixture.nativeElement;
+        for (const id of ['color', 'tracklist_id'] as const) {
+            const field = host.querySelector<HTMLInputElement>('input#' + id)!;
+            const group = field.closest<HTMLElement>('.custom-color-group, .custom-input-group')!;
+            const clear = group.querySelector<HTMLButtonElement>('button.glass-clear')!;
+            const bounds = clear.getBoundingClientRect();
+            expect(bounds.width).toBeGreaterThanOrEqual(44);
+            expect(bounds.height).toBe(bounds.width);
+            expect(getComputedStyle(clear).borderRadius).toBe('50%');
+            expect(bounds.left).toBeGreaterThan(field.getBoundingClientRect().right);
+            expect(bounds.right).toBeLessThanOrEqual(group.getBoundingClientRect().right + 1);
+            expect(clear.disabled).toBe(false);
+            clear.click();
+            fixture.detectChanges();
+            expect(form.controls[id].value).toBeNull();
+            expect(clear.disabled).toBe(true);
+        }
+    });
 
     async function selectCountryAndSave() {
         const dialog = fixture.nativeElement as HTMLElement;

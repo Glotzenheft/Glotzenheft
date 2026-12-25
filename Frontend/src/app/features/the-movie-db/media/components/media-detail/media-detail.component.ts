@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { ImageCoverComponent, ImageGuardDirective } from '../../../../../shared/image-guard';
 import {
     ChangeDetectionStrategy,
     Component,
@@ -37,6 +38,7 @@ import {HttpErrorResponse} from '@angular/common/http';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {filter, startWith, Subscription} from 'rxjs';
 import { TMDB_IMAGE_URLS } from '../../../../../core/constants/urls.constants';
+import { MOBILE_NAVIGATION_MAX_WIDTH } from '../../../../../core/constants/breakpoints';
 import {MEDIA_DETAILS_PATHS} from '../../../../../core/constants/paths.constants';
 import {ActivatedRoute, NavigationEnd, Router, RouterOutlet} from '@angular/router';
 import {Tab, TabList, Tabs} from '@openng/optimus-ui/tabs';
@@ -73,6 +75,7 @@ import {
         '(window:resize)': 'onPreviewResize()',
     },
     imports: [
+        ImageCoverComponent, ImageGuardDirective,
         RouterOutlet,
         Tab,
         TabList,
@@ -199,7 +202,7 @@ export class MediaDetailComponent implements OnChanges{
     }
 
     protected onPreviewResize(): void {
-        if (this.previewActive() && window.matchMedia('(max-width: 850px)').matches) {
+        if (this.previewActive() && window.matchMedia(`(max-width: ${MOBILE_NAVIGATION_MAX_WIDTH}px)`).matches) {
             this.closePreview();
         }
     }

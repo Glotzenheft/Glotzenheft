@@ -17,11 +17,32 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 @import url("https://fonts.bunny.net/css?family=open-sans:300,400,700");
 @import "@openng/icons/openng-icons.css";
+@import "./styles/appearance.css";
+@import "./styles/actions.css";
+@import "./styles/controls.css";
+@import "./styles/account.css";
+
+html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    width: 100%;
+    font-family: "Open Sans", serif;
+    font-optical-sizing: auto;
+    font-weight: 300;
+    color: var(--glass-ink);
+}
 
 :root {
+    --transition--duration: .3s;
+    --padding--left-right: 1.2rem;
+    --padding--top-bottom: .8rem;
+    --border--radius: .6rem;
+    --box--shadow: var(--glass-shadow);
+    --box--shadow-button: var(--glass-tile-shadow);
+    --link--color: var(--action-primary);
+    --link--color--hover: var(--primary-hover);
     --glass-sheen: linear-gradient(135deg, rgb(255 255 255 / 8%), rgb(255 255 255 / 2%));
-    --glass-tint: rgb(5 29 32 / 42%);
-    --glass-overlay: rgb(5 25 29 / 84%);
     --glass-line: rgb(255 255 255 / 16%);
     --glass-edge: rgb(255 255 255 / 28%);
     --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 10%);
@@ -49,7 +70,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 body :is(.p-datepicker-panel, .p-select-overlay, .p-multiselect-overlay,
     .p-password-overlay, .p-menu-overlay, .p-tieredmenu-overlay, .p-tieredmenu-submenu),
 .p-tablist .p-tablist-tab-list {
-    background: var(--glass-sheen), var(--glass-fill, transparent);
+    background: var(--glass-sheen), var(--glass-fill, var(--glass-tint));
     -webkit-backdrop-filter: var(--glass-filter);
     backdrop-filter: var(--glass-filter);
     border: 1px solid var(--glass-line);
@@ -64,12 +85,13 @@ body :is(.p-datepicker-panel, .p-select-overlay, .p-multiselect-overlay,
 .p-accordionpanel.glass-card,
 .p-panel.glass-card {
     --glass-fill: var(--glass-tint);
-    color: white;
+    text-shadow: var(--clear-shadow, none);
+    color: var(--glass-ink);
 }
 
 .glass-card {
-    --p-panel-header-color: white;
-    --p-card-color: white;
+    --p-panel-header-color: var(--glass-ink);
+    --p-card-color: var(--glass-ink);
     --p-accordion-panel-border-color: var(--glass-line);
     --glass-surface-radius: 1.125rem;
     --glass-surface-shadow: 0 4px 14px rgb(0 0 0 / 14%), var(--glass-highlight);
@@ -78,11 +100,10 @@ body :is(.p-datepicker-panel, .p-select-overlay, .p-multiselect-overlay,
 .poster-glass {
     border-radius: 1rem;
     border: 1px solid var(--glass-line);
-    color: white;
-    background: var(--glass-sheen), rgb(0 0 0 / 1%);
-    backdrop-filter: blur(3px) saturate(160%);
+    color: var(--glass-ink);
+    background: var(--glass-sheen), var(--navigation-fill);
+    backdrop-filter: var(--glass-backdrop-filter);
     box-shadow: var(--glass-highlight);
-    text-shadow: 0 1px 3px #000b;
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -93,7 +114,7 @@ body :is(.p-datepicker-panel, .p-select-overlay, .p-multiselect-overlay,
 }
 
 .glass-card .p-panel-header {
-    color: white;
+    color: var(--glass-ink);
 }
 
 /* Popup panels may be mounted directly under body, outside their source dialog. */
@@ -131,7 +152,7 @@ body :is(.p-datepicker-panel, .p-select-overlay, .p-multiselect-overlay,
     border: 1px solid var(--glass-edge);
     border-radius: 50%;
     box-shadow: var(--glass-tile-shadow);
-    color: white;
+    color: var(--glass-ink);
 }
 
 .p-dialog .p-dialog-header-actions .p-button {
@@ -143,7 +164,7 @@ body :is(.p-datepicker-panel, .p-select-overlay, .p-multiselect-overlay,
 .p-dialog .p-dialog-header-actions .p-button:enabled:hover,
 .p-toast .p-toast-close-button:hover {
     background-color: var(--glass-hover);
-    color: white;
+    color: var(--glass-ink);
 }
 
 .glass-form-footer {
@@ -164,17 +185,14 @@ body :is(.p-datepicker-panel, .p-select-overlay, .p-multiselect-overlay,
 
 /* Shared by the tracklist editors and filter dialog. */
 .tracklist-footer {
-    --footer-tint-strength: 90%;
-    background: var(--glass-sheen), rgb(5 29 32 / var(--footer-tint-strength));
+    background: var(--glass-sheen), var(--glass-overlay);
     bottom: .5rem;
     box-sizing: border-box;
     flex: none;
     container-type: inline-size;
     font-size: .9rem;
 }
-@media (prefers-reduced-transparency: reduce) {
-    .tracklist-footer { --footer-tint-strength: 100%; }
-}
+
 .tracklist-footer .footer-row {
     display: flex;
     align-items: center;
@@ -189,23 +207,26 @@ body :is(.p-datepicker-panel, .p-select-overlay, .p-multiselect-overlay,
     color: inherit;
     cursor: pointer;
 }
+.tracklist-footer button:is(.footer-primary, .footer-danger) {
+    background-color: var(--glass-action-tint, transparent);
+}
 .tracklist-footer button.footer-primary {
     margin-inline-start: auto;
     font-weight: 700;
-    color: var(--p-emerald-300, #6ee7b7);
+    color: var(--action-primary);
     border-color: currentColor;
 }
 .tracklist-footer button.footer-danger {
-    color: var(--p-red-300, #fca5a5);
+    color: var(--action-danger);
     border-color: currentColor;
 }
 .tracklist-footer button.action-tile:enabled:hover { background-color: var(--glass-hover); }
 .tracklist-footer button.action-tile:disabled,
 .glass-header-actions button:disabled { opacity: .55; cursor: default; }
-@media (max-width: 640px) {
+@media (width <= 640px) {
     .tracklist-footer { padding: .5rem; gap: .5rem; }
 }
-@container (max-width: 30rem) {
+@container (width <= 30rem) {
     .tracklist-footer button.action-tile { padding-inline: .5rem; font-size: .875rem; }
 }
 .glass-header-actions { flex: none; margin-inline-start: auto; }
@@ -235,17 +256,17 @@ body .p-toast {
 
 .p-toast .p-toast-message {
     background: var(--glass-sheen), var(--glass-overlay);
-    color: white;
+    color: var(--glass-ink);
 }
 
 .p-toast .p-toast-message :is(.p-toast-summary, .p-toast-detail) {
-    color: white;
+    color: var(--glass-ink);
 }
 
-.p-toast .p-toast-message-info { color: #93c5fd; }
-.p-toast .p-toast-message-success { color: #6ee7b7; }
-.p-toast .p-toast-message-warn { color: #fcd34d; }
-.p-toast .p-toast-message-error { color: #fda4af; }
+.p-toast .p-toast-message-info { color: var(--action-info); }
+.p-toast .p-toast-message-success { color: var(--action-primary); }
+.p-toast .p-toast-message-warn { color: var(--action-warning); }
+.p-toast .p-toast-message-error { color: var(--action-danger); }
 
 .p-datepicker-panel:not(.p-datepicker-panel-inline) {
     max-width: calc(100vw - 1rem);
@@ -261,11 +282,12 @@ body .p-toast {
     color: #04251e;
 }
 
-@media (max-width: 480px) {
-    body > .p-motion > .p-datepicker-panel {
-        margin-block-start: 0.375rem;
-    }
+/* Optimus adds an inline negative gutter even when the calendar is already at the viewport top. */
+body > .p-motion:has(> .p-datepicker-panel) {
+    margin-top: 0 !important;
+}
 
+@media (width <= 480px) {
     .p-datepicker-panel {
         --p-datepicker-panel-padding: 0.5rem;
         --p-datepicker-date-padding: 0.1rem;
@@ -293,7 +315,7 @@ body .p-toast {
 .activity-toolbar :is(.p-paginator-next, .p-paginator-prev, .p-select) {
     border-radius: 2rem;
     background: var(--glass-tile-background);
-    border: 1px solid rgba(255,255,255,.32);
+    border: 1px solid var(--glass-edge);
     box-shadow: var(--glass-tile-shadow);
     -webkit-backdrop-filter: var(--glass-tile-filter);
     backdrop-filter: var(--glass-tile-filter);
@@ -303,19 +325,19 @@ body .p-toast {
     width: 2.75rem;
     height: 2.75rem;
     justify-content: center;
-    color: white;
+    color: var(--glass-ink);
     background-color: var(--glass-tint);
 }
 .content > p-scrolltop .p-button.action-tile:enabled:hover {
     background-color: var(--glass-hover);
 }
 .content > p-scrolltop .p-button.action-tile:focus-visible {
-    outline: 2px solid white;
+    outline: 2px solid currentColor;
     outline-offset: 2px;
 }
 
 .action-tile button:hover {
-    background-color: rgb(255 255 255 / 18%);
+    background-color: var(--glass-hover);
 }
 
 .glass-dialog :is(.p-select, .p-inputtext).action-tile {
@@ -350,10 +372,7 @@ body .p-toast {
     flex: 0 0 auto;
 }
 
-.activity-toolbar .p-select-label {
-    display: flex;
-    align-items: center;
-}
+.activity-toolbar .p-select-label { display: flex; align-items: center; }
 
 .activity-toolbar .p-paginator {
     background: transparent;
@@ -361,10 +380,9 @@ body .p-toast {
     gap: 0.2rem;
     padding: 0;
     --p-paginator-nav-button-width: 2rem;
-    --p-paginator-nav-button-height: 2rem;
 }
 
-@container (max-width: 30rem) {
+@container (width <= 30rem) {
     .activity-toolbar .p-select-label { padding-inline: .35rem; }
     .activity-toolbar .p-select-dropdown { width: 1.35rem; }
 }
@@ -375,7 +393,7 @@ button.glass-button,
 .glass-button .p-button,
 .glass-button .p-button.p-button-secondary {
     background: var(--glass-sheen), var(--glass-tint);
-    color: white;
+    color: var(--glass-ink);
     border: 1px solid var(--glass-edge);
     box-shadow: var(--glass-highlight);
 }
@@ -385,40 +403,24 @@ button.glass-button:enabled:hover,
 .glass-button .p-button:enabled:hover {
     background: var(--glass-hover);
     border-color: var(--glass-edge);
-    color: white;
+    color: var(--glass-ink);
 }
 
 button.glass-button.glass-reset,
 button.glass-button.glass-reset:enabled:hover {
-    color: var(--p-amber-300, #fcd34d);
+    color: var(--action-warning);
     border-color: currentColor;
     font-weight: 700;
 }
 
-@media (max-width: 850px) {
-    :root {
-        --glass-filter: blur(14px) saturate(155%);
-    }
-}
-
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     :root {
-        --glass-tint: rgb(5 29 32 / 90%);
-        --glass-overlay: #0c2629;
+        --navigation-fill: var(--material-base);
+        --glass-tint: var(--material-base);
+        --glass-overlay: var(--material-base);
     }
 }
 
-@media (prefers-reduced-transparency: reduce) {
-    :root {
-        --glass-filter: none;
-        --glass-tile-filter: none;
-        --glass-backdrop-filter: none;
-        --glass-tile-background: var(--glass-tint);
-        --glass-tint: #123737;
-        --glass-overlay: #0c2629;
-        --glass-fill: var(--glass-tint);
-    }
-}
 
 input {
     width: 100%;
@@ -453,14 +455,6 @@ p {
     margin: 1rem;
 }
 
-.button2 {
-    width: 12rem;
-}
-
-.buttonShadow {
-    box-shadow: var(--box--shadow-button);
-}
-
 ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -469,642 +463,59 @@ p {
 @supports not selector(::-webkit-scrollbar) {
     * {
         scrollbar-width: thin;
-        scrollbar-color: var(--link--color) black;
+        scrollbar-color: var(--glass-edge) transparent;
     }
 }
 
 ::-webkit-scrollbar-track {
-    background: black;
-    /* Hintergrund der Scrollbar-Spur */
+    background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-    background: var(--link--color);
-    /* Farbe des Scrollbalkens */
+    background: var(--glass-edge);
+    border-radius: 1rem;
 }
 
 ::-webkit-scrollbar-thumb:hover {
     background: var(--link--color--hover);
-    /* Farbe des Scrollbalkens beim Hover */
     cursor: pointer;
 }
 .content {
     position: relative;
+    padding: var(--padding--top-bottom) var(--padding--left-right);
+    overflow-x: hidden;
+    color: var(--glass-ink);
 }
 
-/* media query for smart phones and tablets */
-@media (max-width: 500px) {
-    html,
-    body {
-        margin: 0;
-        padding: 0;
-        height: 100%;
-        width: 100%;
-
-        font-family: "Open Sans", serif;
-        font-optical-sizing: auto;
-        font-weight: 300;
-        font-style: normal;
-
-        color: white;
-    }
-
-    :root {
-        --transition--duration: 0.3s;
-
-        --content-background-color: rgba(38, 148, 141, 0.655);
-        --content-background-color2: rgba(0, 0, 0, 0.8);
-        --padding--left-right: 1.2rem;
-        --padding--top-bottom: 0.8rem;
-        --border--radius: 0.6rem;
-        --box--shadow: 0.2rem 0.2rem 0.2rem rgba(0, 0, 0, 0.5);
-        --box--shadow-button: 0.2rem 0.2rem 0.2rem rgba(0, 0, 0, 0.3);
-
-        --sidebar--box--shadow: 0.4rem 0.4rem 0.4rem rgba(0, 0, 0, 0.4);
-
-        --link--color: rgb(5, 150, 105);
-        --link--color--hover: rgb(26, 109, 83);
-    }
-
-    input {
-        width: 100%;
-    }
-
-    h1 {
-        font-size: x-large;
-    }
-
-    ul {
-        list-style: none;
-        width: 100%;
-        height: 100%;
-        padding: 0;
-    }
-
-    a {
-        color: var(--link--color);
-        text-decoration: none;
-        font-weight: bolder;
-    }
-
-    a:hover {
-        text-decoration: underline;
-    }
-
-    p {
-        text-align: justify;
-    }
-
-    .button {
-        margin: 1rem;
-    }
-
-    .button2 {
-        width: 8rem;
-    }
-
-    .buttonShadow {
-        box-shadow: var(--box--shadow-button);
-    }
-
-    .sidebar {
-        width: 100%;
-        height: 100%;
-        background-color: black;
-        padding: var(--padding--top-bottom) var(--padding--left-right);
-    }
-
-    .closedSidebar {
-        height: 4rem;
-        width: 100%;
-        background-color: black;
-        padding: var(--padding--top-bottom) var(--padding--left-right);
-        box-shadow: var(--box--shadow);
-
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
-
-    .content {
-        width: 100%;
-        height: 100%;
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
-        padding-top: var(--padding--top-bottom);
-        padding-bottom: var(--padding--top-bottom);
-        overflow-x: hidden;
-        overflow-y: auto;
-    }
-
-    .mainDIV {
-        margin-top: 4rem;
-        margin-bottom: 15rem;
-    }
-
-    .marginRight {
-        margin-right: 1rem;
-    }
-
-    .login {
-        height: 120%;
-        width: 100%;
-
-        display: flex;
-        justify-content: center;
-    }
-
-    .loginWindow {
-        width: 100%;
-        height: 50%;
-        background-color: rgba(255, 255, 255, 0.8);
-        border-radius: 0.6rem;
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
-    }
-
-    .loginWindow form {
-        height: 100%;
-        width: 100%;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-evenly;
-    }
-
-    .loginWindow form .loginActions {
-        display: block;
-    }
-
-    .loginWindow form .loginActions .marginBottom {
-        margin-bottom: 0.5rem;
-    }
-
-    .register {
-        width: 100%;
-        height: 90%;
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
-        padding-top: 0.5rem;
-        padding-bottom: 0.5rem;
-        background-color: rgba(255, 255, 255, 0.8);
-        box-shadow: 0.4rem 0.4rem 0.4rem rgba(0, 0, 0, 0.5);
-        border-radius: 0.6rem;
-    }
-
-    .register form {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-evenly;
-        width: 100%;
-        height: 100%;
-    }
-
-    .loginWindow div,
-    .p-password {
-        width: 100%;
-    }
-
-    .register .loginActions {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-evenly;
-        height: 8rem;
-    }
-
-    .register .loginActions .button2 {
-        width: 100%;
-    }
-
-    .loginTall {
-        height: 60%;
-    }
-
-    .loginSmall {
-        height: 50%;
-    }
-
-    .userInput {
-        width: 100%;
-    }
-
-    .p-panel {
-        box-shadow: var(--box--shadow);
-        margin-top: 1rem;
-        margin-bottom: 1rem;
-    }
-
-    .error .p-panel {
-        background-color: rgba(227, 17, 63, 0.655);
-        color: white;
-    }
-
-    .error .p-panel-header {
-        color: white;
-    }
-
-    .resCard .p-card {
-        height: 5rem;
-        width: 5rem;
-        margin-bottom: 2rem;
-    }
-
-    .card {
-        width: 100%;
-        height: 3rem;
-        margin-bottom: 1rem;
-        background-color: rgba(0, 0, 0, 0.3);
-        border: 0.1rem solid white;
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
-        display: flex;
-        justify-content: space-evenly;
-        align-items: center;
-
-        transition-duration: var(--transition--duration);
-
-        border-radius: var(--border--radius);
-    }
-
-    .card:hover {
-        background-color: white;
-        color: black;
-        cursor: pointer;
-    }
-
-    .dialog .p-dialog {
-        width: 90%;
-        height: auto;
-    }
-
-    .dialogActions {
-        width: 100%;
-        display: flex;
-        justify-content: flex-end;
-        align-items: center;
-        bottom: 0;
-    }
-
-    .heading {
-        height: 4rem;
-    }
-
-    .heading p {
-        background-color: var(--link--color);
-        box-shadow: var(--box--shadow-button);
-        height: 100%;
-
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
-        padding-top: var(--padding--top-bottom);
-        padding-bottom: var(--padding--top-bottom);
-        width: 10rem;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-    }
-
-    .tracklistActions .p-button {
-        width: 100%;
-        height: 3rem;
-    }
-
-    .createTracklistEpisodeFormDIV form .formAcions .p-button {
-        width: 100%;
-        height: 2.5rem;
-    }
-
-    .userActivitiesTable {
-        width: 100%;
-        margin-bottom: 10rem;
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-    }
-
-    .userActivitesTableDIV {
-        overflow-x: auto;
-        overflow-y: auto;
-        box-shadow: var(--box--shadow);
-    }
-
-    .userActivitiesTable .p-datatable {
-        width: 60rem;
-    }
-
-    .barChartDIV p-chart {
-        display: block !important;
-        width: 30rem !important;
-        height: 100% !important;
-        margin-left: 12rem;
-    }
-
-    .barChartDIV p-chart div {
-        display: block !important;
-        width: 130% !important;
-        height: 100% !important;
-    }
+.p-panel {
+    margin-block: 1rem;
 }
 
-/* media query for smart phones and tablets */
-@media (min-width: 500px) and (max-width: 850px) {
-    html,
-    body {
-        margin: 0;
-        padding: 0;
-        height: 100%;
-        width: 100%;
+body .p-panel.error,
+body .error .p-panel {
+    background: var(--glass-sheen), var(--glass-overlay);
+    color: var(--action-danger);
+    border-color: currentColor;
+    --p-panel-header-color: var(--action-danger);
+}
 
-        font-family: "Open Sans", serif;
-        font-optical-sizing: auto;
-        font-weight: 300;
-        font-style: normal;
+.createTracklistEpisodeFormDIV form .formAcions .p-button {
+    width: 100%;
+    min-height: 2.75rem;
+}
 
-        color: white;
-    }
-
-    :root {
-        --transition--duration: 0.3s;
-
-        --content-background-color: rgba(38, 148, 141, 0.655);
-        --content-background-color2: rgba(0, 0, 0, 0.8);
-        --padding--left-right: 1.2rem;
-        --padding--top-bottom: 0.8rem;
-        --border--radius: 0.6rem;
-        --box--shadow: 0.2rem 0.2rem 0.2rem rgba(0, 0, 0, 0.5);
-        --box--shadow-button: 0.2rem 0.2rem 0.2rem rgba(0, 0, 0, 0.3);
-
-        --sidebar--box--shadow: 0.4rem 0.4rem 0.4rem rgba(0, 0, 0, 0.4);
-
-        --link--color: rgb(5, 150, 105);
-        --link--color--hover: rgb(26, 109, 83);
-    }
-
-    input {
-        width: 100%;
-    }
-
-    h1 {
-        font-size: x-large;
-    }
-
-    ul {
-        list-style: none;
-        width: 100%;
-        height: 100%;
-        padding: 0;
-    }
-
-    a {
-        color: var(--link--color);
-        text-decoration: none;
-        font-weight: bolder;
-    }
-
-    a:hover {
-        text-decoration: underline;
-    }
-
-    p {
-        text-align: justify;
-    }
-
-    .button {
-        margin: 1rem;
-    }
-
-    .button2 {
-        width: 8rem;
-    }
-
-    .buttonShadow {
-        box-shadow: var(--box--shadow-button);
-    }
-
-    .sidebar {
-        width: 100%;
-        height: 100%;
-        background-color: black;
-        padding: var(--padding--top-bottom) var(--padding--left-right);
-    }
-
-    .closedSidebar {
-        height: 4rem;
-        width: 100%;
-        background-color: black;
-        padding: var(--padding--top-bottom) var(--padding--left-right);
-        box-shadow: var(--box--shadow);
-
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
-
-    .content {
-        width: 100%;
-        height: 100%;
-        padding: var(--padding--top-bottom) var(--padding--left-right);
-        overflow-x: hidden;
-        overflow-y: auto;
-    }
-
-    .mainDIV {
-        margin-top: 4rem;
-        margin-bottom: 15rem;
-    }
-
-    .marginRight {
-        margin-right: 1rem;
-    }
-
-    .login {
-        height: 120%;
-        width: 100%;
-
-        display: flex;
-        justify-content: center;
-    }
-
-    .loginWindow {
-        width: 100%;
-        height: 50%;
-        background-color: rgba(255, 255, 255, 0.8);
-        border-radius: 0.6rem;
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
-    }
-
-    .loginWindow form {
-        height: 100%;
-        width: 100%;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-evenly;
-    }
-
-    .loginWindow form .loginActions {
-        display: block;
-    }
-
-    .loginWindow form .loginActions .marginBottom {
-        margin-bottom: 0.5rem;
-    }
-
-    .register {
-        width: 100%;
-        height: 90%;
-        padding: 0.5rem var(--padding--left-right);
-        background-color: rgba(255, 255, 255, 0.8);
-        box-shadow: 0.4rem 0.4rem 0.4rem rgba(0, 0, 0, 0.5);
-        border-radius: 0.6rem;
-    }
-
-    .register form {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-evenly;
-        width: 100%;
-        height: 100%;
-    }
-
-    .loginWindow div,
-    .p-password {
-        width: 100%;
-    }
-
-    .register .loginActions {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-evenly;
-        height: 8rem;
-    }
-
-    .register .loginActions .button2 {
-        width: 100%;
-    }
-
-    .loginTall {
-        height: 60%;
-    }
-
-    .loginSmall {
-        height: 50%;
-    }
-
-    .userInput {
-        width: 100%;
-    }
-
-    .p-panel {
-        box-shadow: var(--box--shadow);
-        margin-top: 1rem;
-        margin-bottom: 1rem;
-    }
-
-    .error .p-panel {
-        background-color: rgba(227, 17, 63, 0.655);
-        color: white;
-    }
-
-    .error .p-panel-header {
-        color: white;
-    }
-
-    .resCard .p-card {
-        height: 5rem;
-        width: 5rem;
-        margin-bottom: 2rem;
-    }
-
-    .card {
-        width: 100%;
-        height: 3rem;
-        margin-bottom: 1rem;
-        background-color: rgba(0, 0, 0, 0.3);
-        border: 0.1rem solid white;
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
-        display: flex;
-        justify-content: space-evenly;
-        align-items: center;
-
-        transition-duration: var(--transition--duration);
-
-        border-radius: var(--border--radius);
-    }
-
-    .card:hover {
-        background-color: white;
-        color: black;
-        cursor: pointer;
-    }
-
-    .dialog .p-dialog {
-        width: 90%;
-        height: auto;
-    }
-
-    .dialogActions {
-        width: 100%;
-        display: flex;
-        justify-content: flex-end;
-        align-items: center;
-        bottom: 0;
-    }
-
-    .heading {
-        height: 4rem;
-    }
-
-    .heading p {
-        background-color: var(--link--color);
-        box-shadow: var(--box--shadow-button);
-        height: 100%;
-
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
-        padding-top: var(--padding--top-bottom);
-        padding-bottom: var(--padding--top-bottom);
-        width: 10rem;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-    }
-
+@media (width <= 850px) {
+    :root { --glass-filter: blur(14px) saturate(155%); }
     .tracklistActions .p-button {
         width: 100%;
-        height: 3rem;
+        min-height: 3rem;
     }
-
-    .createTracklistEpisodeFormDIV form .formAcions .p-button {
-        width: 100%;
-        height: 2.5rem;
-    }
-
-    .userActivitiesTable {
-        width: 100%;
-        margin-bottom: 10rem;
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-    }
-
-    .userActivitesTableDIV {
-        overflow-x: auto;
-        overflow-y: auto;
-        box-shadow: var(--box--shadow);
-    }
-
-    .userActivitiesTable .p-datatable {
-        width: 60rem;
-    }
-
     .barChartDIV p-chart {
         display: block !important;
         width: 30rem !important;
         height: 100% !important;
         margin-left: 2rem;
     }
-
     .barChartDIV p-chart div {
         display: block !important;
         width: 130% !important;
@@ -1112,839 +523,13 @@ p {
     }
 }
 
-@media (min-width: 850px) and (max-width: 940px) {
-    html,
-    body {
-        margin: 0;
-        padding: 0;
-        height: 100%;
-        width: 100%;
-
-        font-family: "Open Sans", serif;
-        font-optical-sizing: auto;
-        font-weight: 300;
-        font-style: normal;
-
-        color: white;
-    }
-
-    :root {
-        --transition--duration: 0.3s;
-
-        --content-background-color: rgba(38, 148, 141, 0.655);
-        --content-background-color2: rgba(0, 0, 0, 0.8);
-        --padding--left-right: 1.2rem;
-        --padding--top-bottom: 0.8rem;
-        --border--radius: 0.6rem;
-        --box--shadow: 0.4rem 0.4rem 0.4rem rgba(0, 0, 0, 0.5);
-        --box--shadow-button: 0.2rem 0.2rem 0.2rem rgba(0, 0, 0, 0.3);
-
-        --sidebar--box--shadow: 0.4rem 0.4rem 0.4rem rgba(0, 0, 0, 0.4);
-
-        --link--color: rgb(5, 150, 105);
-        --link--color--hover: rgb(26, 109, 83);
-    }
-
-    .sidebar {
-        background-color: black;
-        height: 100%;
-        width: 16rem;
-        left: 0;
-        color: white;
-        padding: var(--padding--top-bottom) var(--padding--left-right);
-
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        box-shadow: var(--sidebar--box--shadow);
-    }
-
-    .closedSidebar {
-        width: 4rem;
-        height: 100%;
-
-        background-color: black;
-        box-shadow: var(--sidebar--box--shadow);
-
-        padding-top: var(--padding--top-bottom);
-        padding-bottom: var(--padding--top-bottom);
-    }
-
-    .closedSidebar div {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-    }
-
-    .content {
-        height: 100%;
-        width: calc(100% - 2 * var(--padding--left-right));
-        background: linear-gradient(
-            var(--content-background-color),
-            var(--content-background-color2)
-        );
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
-        padding-top: var(--padding--top-bottom);
-        padding-bottom: var(--padding--top-bottom);
-        color: white;
-
-        overflow-x: hidden;
-        overflow-y: auto;
-    }
-
-    .mainDIV {
-        margin-top: 4rem;
-        margin-bottom: 1rem;
-    }
-
-    .marginRight {
-        margin-right: 1rem;
-    }
-
-    /* specific classes */
-
-    .login {
-        padding-top: var(--padding--top-bottom);
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        width: 100%;
-        height: 120%;
-    }
-
-    .loginWindow {
-        width: 70%;
-        height: 50%;
-        background-color: rgba(255, 255, 255, 0.8);
-        border-radius: 0.6rem;
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
-    }
-
-    .loginWindow form {
-        height: 100%;
-        width: 100%;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-evenly;
-    }
-
-    .register {
-        background-color: rgba(255, 255, 255, 0.8);
-        width: 80%;
-        height: 98%;
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
-        padding-top: var(--padding--top-bottom);
-        padding-bottom: var(--padding--top-bottom);
-
-        border-radius: var(--border--radius);
-        box-shadow: var(--box--shadow);
-    }
-
-    .register form {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-evenly;
-        width: 100%;
-        height: 100%;
-    }
-
-    .loginWindow div,
-    .p-password {
-        width: 100%;
-    }
-
-    .loginTall {
-        height: 60%;
-    }
-
-    .loginSmall {
-        height: 50%;
-    }
-
-    .loginActions {
-        display: flex;
-        justify-content: space-around;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    .userInput {
-        width: 100%;
-    }
-
-    .p-panel {
-        box-shadow: var(--box--shadow);
-        margin-top: 1rem;
-        margin-bottom: 1rem;
-    }
-
-    .error .p-panel {
-        background-color: rgba(227, 17, 63, 0.655);
-        color: white;
-    }
-
-    .error .p-panel-header {
-        color: white;
-    }
-
-    .card {
-        width: 100%;
-        height: 3rem;
-        margin-bottom: 1rem;
-        background-color: rgba(0, 0, 0, 0.3);
-        border: 0.1rem solid white;
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
-        display: flex;
-        justify-content: space-evenly;
-        align-items: center;
-
-        transition-duration: var(--transition--duration);
-
-        border-radius: var(--border--radius);
-    }
-
-    .card:hover {
-        background-color: white;
-        color: black;
-        cursor: pointer;
-    }
-
-    .dialog .p-dialog {
-        width: 80%;
-        height: auto;
-    }
-
-    .dialogActions {
-        width: 100%;
-        display: flex;
-        justify-content: flex-end;
-        align-items: center;
-        bottom: 0;
-    }
-
-    .heading {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
-
-    .heading p {
-        background-color: var(--link--color);
-        box-shadow: var(--box--shadow-button);
-        height: 100%;
-
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
-        padding-top: var(--padding--top-bottom);
-        padding-bottom: var(--padding--top-bottom);
-    }
-
-    .createTracklistEpisodeFormDIV form .formAcions .p-button {
-        width: 100%;
-        height: 3rem;
-    }
-
-    .userActivitiesTable {
-        width: 100%;
-        margin-bottom: 10rem;
-        display: flex;
-        height: 100rem;
-        justify-content: space-between;
-        align-items: flex-start;
-    }
-
-    .userActivitesTableDIV {
-        overflow-x: auto;
-        overflow-y: auto;
-        box-shadow: var(--box--shadow);
-    }
-
-    .userActivitiesTable .p-datatable {
-        width: 60rem;
-        box-shadow: var(--box--shadow);
-    }
-
-    p-chart {
-        display: block !important;
-        width: 100% !important;
-        height: 100% !important;
-    }
-
-    p-chart div {
-        display: block !important;
-        width: 100% !important;
-        height: 100% !important;
-    }
+@media (width <= 480px) {
+    .barChartDIV p-chart { margin-left: 12rem; }
 }
 
-@media (min-width: 940px) and (max-width: 1000px) {
-    html,
-    body {
-        margin: 0;
-        padding: 0;
-        height: 100%;
-        width: 100%;
-
-        font-family: "Open Sans", serif;
-        font-optical-sizing: auto;
-        font-weight: 300;
-        font-style: normal;
-
-        color: white;
-    }
-
-    :root {
-        --transition--duration: 0.3s;
-
-        --content-background-color: rgba(38, 148, 141, 0.655);
-        --content-background-color2: rgba(0, 0, 0, 0.8);
-        --padding--left-right: 1.2rem;
-        --padding--top-bottom: 0.8rem;
-        --border--radius: 0.6rem;
-        --box--shadow: 0.4rem 0.4rem 0.4rem rgba(0, 0, 0, 0.5);
-        --box--shadow-button: 0.2rem 0.2rem 0.2rem rgba(0, 0, 0, 0.3);
-
-        --sidebar--box--shadow: 0.4rem 0.4rem 0.4rem rgba(0, 0, 0, 0.4);
-
-        --link--color: rgb(5, 150, 105);
-        --link--color--hover: rgb(26, 109, 83);
-    }
-
-    .sidebar {
-        background-color: black;
-        height: 100%;
-        width: 16rem;
-        left: 0;
-        color: white;
-        padding: var(--padding--top-bottom) var(--padding--left-right);
-
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        box-shadow: var(--sidebar--box--shadow);
-    }
-
-    .closedSidebar {
-        width: 4rem;
-        height: 100%;
-        background-color: black;
-        box-shadow: var(--sidebar--box--shadow);
-
-        padding-top: var(--padding--top-bottom);
-        padding-bottom: var(--padding--top-bottom);
-    }
-
-    .closedSidebar div {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-    }
-
-    .content {
-        height: 100%;
-        width: calc(100% - 2 * var(--padding--left-right));
-        background: linear-gradient(
-            var(--content-background-color),
-            var(--content-background-color2)
-        );
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
-        padding-top: var(--padding--top-bottom);
-        padding-bottom: var(--padding--top-bottom);
-        color: white;
-
-        overflow-x: hidden;
-        overflow-y: auto;
-    }
-
-    .mainDIV {
-        margin-top: 4rem;
-        margin-bottom: 1rem;
-    }
-
-    .marginRight {
-        margin-right: 1rem;
-    }
-
-    /* specific classes */
-
-    .login {
-        padding-top: var(--padding--top-bottom);
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        width: 100%;
-        height: 115%;
-    }
-
-    .p-message {
-        background-color: white;
-    }
-
-    .loginWindow {
-        width: 50%;
-        height: 50%;
-        background-color: rgba(255, 255, 255, 0.8);
-        border-radius: 0.6rem;
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
-    }
-
-    .loginWindow form {
-        height: 100%;
-        width: 100%;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-evenly;
-    }
-
-    .register {
-        background-color: rgba(255, 255, 255, 0.8);
-        width: 80%;
-        height: 98%;
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
-        padding-top: var(--padding--top-bottom);
-        padding-bottom: var(--padding--top-bottom);
-
-        border-radius: var(--border--radius);
-        box-shadow: var(--box--shadow);
-    }
-
-    .register form {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-evenly;
-        width: 100%;
-        height: 100%;
-    }
-
-    .loginTall {
-        height: 60%;
-    }
-
-    .loginSmall {
-        height: 50%;
-    }
-
-    .loginActions {
-        display: flex;
-        justify-content: space-around;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    .userInput {
-        width: 100%;
-    }
-
-    .loginWindow div,
-    .p-password {
-        width: 100%;
-    }
-
-    .p-panel {
-        box-shadow: var(--box--shadow);
-        margin-top: 1rem;
-        margin-bottom: 1rem;
-    }
-
-    .error .p-panel {
-        background-color: rgba(227, 17, 63, 0.655);
-        color: white;
-    }
-
-    .error .p-panel-header {
-        color: white;
-    }
-
-    .card {
-        width: 100%;
-        height: 3rem;
-        margin-bottom: 1rem;
-        background-color: rgba(0, 0, 0, 0.3);
-        border: 0.1rem solid white;
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
-        display: flex;
-        justify-content: space-evenly;
-        align-items: center;
-
-        transition-duration: var(--transition--duration);
-
-        border-radius: var(--border--radius);
-    }
-
-    .card:hover {
-        background-color: white;
-        color: black;
-        cursor: pointer;
-    }
-
-    .dialog .p-dialog {
-        width: 90%;
-        height: 100%;
-    }
-
-    .dialogActions {
-        width: 100%;
-        display: flex;
-        justify-content: flex-end;
-        align-items: center;
-        bottom: 0;
-    }
-
-    .heading {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        height: 4rem;
-        margin-bottom: 8rem;
-    }
-
-    .heading p {
-        background-color: var(--link--color);
-        box-shadow: var(--box--shadow-button);
-        height: 100%;
-
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
-        padding-top: var(--padding--top-bottom);
-        padding-bottom: var(--padding--top-bottom);
-    }
-
-    .tracklistDialog .p-dialog {
-        width: 90%;
-        height: 90%;
-    }
-
-    .tracklistActions .p-button {
-        width: 10rem;
-    }
-
-    .createTracklistEpisodeFormDIV form .formAcions .p-button {
-        width: 120%;
-        height: 3rem;
-    }
-
-    .userActivitiesTable {
-        border-radius: var(--border--radius);
-        /* background-color: white; */
-        width: 100%;
-        height: 85%;
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        overflow-y: auto;
-    }
-
-    .userActivitesTableDIV {
-        overflow-x: auto;
-        overflow-y: auto;
-        box-shadow: var(--box--shadow);
-        width: 100%;
-    }
-
-    .userActivitiesTable .p-datatable {
-        width: 100%;
-    }
-
-    p-chart {
-        display: block !important;
-        width: 100% !important;
-        height: 100% !important;
-    }
-
-    p-chart div {
-        display: block !important;
-        width: 100% !important;
-        height: 100% !important;
-    }
-}
-
-@media (min-width: 1000px) {
-    html,
-    body {
-        margin: 0;
-        padding: 0;
-        height: 100%;
-        width: 100%;
-
-        font-family: "Open Sans", serif;
-        font-optical-sizing: auto;
-        font-weight: 300;
-        font-style: normal;
-
-        color: white;
-    }
-
-    :root {
-        --transition--duration: 0.3s;
-
-        --content-background-color: rgba(38, 148, 141, 0.655);
-        --content-background-color2: rgba(0, 0, 0, 0.8);
-        --padding--left-right: 1.2rem;
-        --padding--top-bottom: 0.8rem;
-        --border--radius: 0.6rem;
-        --box--shadow: 0.4rem 0.4rem 0.4rem rgba(0, 0, 0, 0.5);
-        --box--shadow-button: 0.2rem 0.2rem 0.2rem rgba(0, 0, 0, 0.3);
-
-        --sidebar--box--shadow: 0.4rem 0.4rem 0.4rem rgba(0, 0, 0, 0.4);
-
-        --link--color: rgb(5, 150, 105);
-        --link--color--hover: rgb(26, 109, 83);
-    }
-
-    .sidebar {
-        background-color: black;
-        height: 100%;
-        width: 16rem;
-        left: 0;
-        color: white;
-        padding: var(--padding--top-bottom) var(--padding--left-right);
-
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        box-shadow: var(--sidebar--box--shadow);
-    }
-
-    .closedSidebar {
-        width: 4rem;
-        height: 100%;
-        background-color: black;
-        box-shadow: var(--sidebar--box--shadow);
-
-        padding-top: var(--padding--top-bottom);
-        padding-bottom: var(--padding--top-bottom);
-    }
-
-    .closedSidebar div {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-    }
-
-    .content {
-        height: 100%;
-        width: calc(100% - 2 * var(--padding--left-right));
-        background: linear-gradient(
-            var(--content-background-color),
-            var(--content-background-color2)
-        );
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
-        padding-top: var(--padding--top-bottom);
-        padding-bottom: var(--padding--top-bottom);
-        color: white;
-
-        overflow-x: hidden;
-        overflow-y: auto;
-    }
-
-    .mainDIV {
-        margin-top: 4rem;
-        margin-bottom: 1rem;
-    }
-
-    .marginRight {
-        margin-right: 1rem;
-    }
-
-    /* specific classes */
-
-    .login {
-        padding-top: var(--padding--top-bottom);
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        width: 100%;
-        height: 115%;
-    }
-
-    .p-message {
-        background-color: white;
-    }
-
-    .loginWindow {
-        width: 50%;
-        height: 50%;
-        background-color: rgba(255, 255, 255, 0.8);
-        border-radius: 0.6rem;
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
-    }
-
-    .loginWindow form {
-        height: 100%;
-        width: 100%;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-evenly;
-    }
-
-    .register {
-        background-color: rgba(255, 255, 255, 0.8);
-        width: 80%;
-        height: 98%;
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
-        padding-top: var(--padding--top-bottom);
-        padding-bottom: var(--padding--top-bottom);
-
-        border-radius: var(--border--radius);
-        box-shadow: var(--box--shadow);
-    }
-
-    .register form {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-evenly;
-        width: 100%;
-        height: 100%;
-    }
-
-    .loginTall {
-        height: 60%;
-    }
-
-    .loginSmall {
-        height: 50%;
-    }
-
-    .loginActions {
-        display: flex;
-        justify-content: space-around;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    .userInput {
-        width: 100%;
-    }
-
-    .loginWindow div,
-    .p-password {
-        width: 100%;
-    }
-
-    .p-panel {
-        box-shadow: var(--box--shadow);
-        margin-top: 1rem;
-        margin-bottom: 1rem;
-    }
-
-    .error .p-panel {
-        background-color: rgba(227, 17, 63, 0.655);
-        color: white;
-    }
-
-    .error .p-panel-header {
-        color: white;
-    }
-
-    .card {
-        width: 100%;
-        height: 3rem;
-        margin-bottom: 1rem;
-        background-color: rgba(0, 0, 0, 0.3);
-        border: 0.1rem solid white;
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
-        display: flex;
-        justify-content: space-evenly;
-        align-items: center;
-
-        transition-duration: var(--transition--duration);
-
-        border-radius: var(--border--radius);
-    }
-
-    .card:hover {
-        background-color: white;
-        color: black;
-        cursor: pointer;
-    }
-
-    .dialog .p-dialog {
-        width: 90%;
-        height: 100%;
-    }
-
-    .dialogActions {
-        width: 100%;
-        display: flex;
-        justify-content: flex-end;
-        align-items: center;
-        bottom: 0;
-    }
-
-    .heading {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        height: 4rem;
-        margin-bottom: 8rem;
-    }
-
-    .heading p {
-        background-color: var(--link--color);
-        box-shadow: var(--box--shadow-button);
-        height: 100%;
-
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
-        padding-top: var(--padding--top-bottom);
-        padding-bottom: var(--padding--top-bottom);
-    }
-
-    .tracklistDialog .p-dialog {
-        width: 90%;
-        height: 90%;
-    }
-
-    .tracklistActions .p-button {
-        width: 10rem;
-    }
-
-    .createTracklistEpisodeFormDIV form .formAcions .p-button {
-        width: 120%;
-        height: 3rem;
-    }
-
-    .userActivitiesTable {
-        border-radius: var(--border--radius);
-        /* background-color: white; */
-        width: 100%;
-        height: 85%;
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        overflow-y: auto;
-    }
-
-    .userActivitesTableDIV {
-        overflow-x: auto;
-        overflow-y: auto;
-        box-shadow: var(--box--shadow);
-        width: 100%;
-    }
-
-    .userActivitiesTable .p-datatable {
-        width: 100%;
-    }
-
-    p-chart {
-        display: block !important;
-        width: 100% !important;
-        height: 100% !important;
-    }
-
-    p-chart div {
+@media (width > 850px) {
+    .tracklistActions .p-button { width: 10rem; }
+    p-chart, p-chart div {
         display: block !important;
         width: 100% !important;
         height: 100% !important;
@@ -1955,24 +540,17 @@ p {
     width: 100%;
 }
 
-.panel .p-accordionpanel {
-    background-color: rgba(255, 255, 255, 0.7);
-}
-
-.panel .p-panel-header {
-    background-color: white;
-}
-
-.userMenuButton .p-button {
-    background-color: transparent;
+.panel .p-accordionpanel, .panel .p-panel-header {
+    background: var(--glass-sheen), var(--glass-tint);
+    color: var(--glass-ink);
 }
 
 .p-dialog {
     width: 90%;
 }
 
-/* for loading state */
-.loadingWrapper {
+.loadingWrapper,
+.serverNotAvailableDIV {
     width: 100%;
     display: flex;
     justify-content: center;
@@ -1980,14 +558,9 @@ p {
 }
 
 .serverNotAvailableDIV {
-    width: 100%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    background-color: rgba(227, 17, 63, 0.655);
-    border: 0.1rem solid white;
-    color: white;
+    background: var(--glass-overlay);
+    color: var(--action-danger);
+    border: 1px solid currentColor;
 }
 
 .serverNotAvailableDIV h1 {
@@ -2011,7 +584,7 @@ p {
     box-shadow: var(--glass-highlight);
 }
 
-@media (min-width: 850px) {
+@media (width > 850px) {
     .p-tablist .p-tablist-tab-list {
         display: grid;
         grid-auto-flow: column;
@@ -2021,7 +594,7 @@ p {
 
 .p-tablist .p-tablist-nav-button {
     background: var(--glass-overlay);
-    color: white;
+    color: var(--glass-ink);
     border-radius: 2rem;
     box-shadow: var(--glass-highlight);
 }
@@ -2041,18 +614,18 @@ p {
     border: 0;
     border-radius: 1.4rem;
     background: transparent;
-    color: white;
+    color: var(--glass-ink);
 }
 
 .p-tablist .p-tab:not(.p-tab-active, .p-disabled):hover {
-    background: rgba(255,255,255,.09);
-    color: white;
+    background: var(--glass-hover);
+    color: var(--glass-ink);
 }
 
 .p-tablist .p-tab.p-tab-active {
-    background: var(--glass-accent);
+    background: var(--tab-active-background);
     box-shadow: var(--glass-accent-edge);
-    color: white;
+    color: var(--tab-active-color);
     font-weight: 700;
 }
 
@@ -2073,7 +646,9 @@ p {
 }
 
 .recCard {
-    background-color: white;
+    background: var(--glass-sheen), var(--glass-tint);
+    color: var(--glass-ink);
+    border: 1px solid var(--glass-line);
     height: 20rem;
     flex: 0 0 12rem;
     border-radius: 0.3rem;
@@ -2088,7 +663,8 @@ p {
 
 .recCard:hover {
     cursor: pointer;
-    background-color: var(--link--color);
+    background-color: var(--glass-overlay);
+    border-color: var(--action-primary);
 }
 
 .recCard img {
@@ -2100,13 +676,13 @@ p {
 .recCard p {
     width: 100%;
     height: 10%;
-    color: black;
-    padding-left: 0.2rem;
-    padding-right: 0.2rem;
+    color: inherit;
+    padding-inline: .2rem;
     text-align: center;
 }
 
-.image-error-fallback {
+.image-error-fallback,
+.image-error-fallback2 {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -2114,13 +690,15 @@ p {
 
     width: 100%;
     height: 100%;
-    aspect-ratio: 16 / 9;
-
-    background-color: #f8f9fa;
-    border: 1px dashed #dee2e6;
-    border-radius: 10px;
-    color: #6c757d;
+    background: var(--glass-sheen), var(--glass-tint);
+    border: 1px dashed var(--glass-edge);
+    color: var(--glass-muted);
     text-align: center;
+}
+
+.image-error-fallback {
+    aspect-ratio: 16 / 9;
+    border-radius: 10px;
     padding: 1rem;
 }
 
@@ -2130,21 +708,10 @@ p {
 }
 
 .image-error-fallback2 {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-
-    width: 100%;
     max-width: 200px;
     aspect-ratio: 2 / 3;
-
-    background-color: #f8f9fa;
-    border: 1px dashed #dee2e6;
     border-radius: 8px;
-    text-align: center;
     padding: 1.5rem;
-    color: #6c757d;
 }
 
 .image-error-fallback2 i {
@@ -2167,7 +734,7 @@ p {
 .p-tieredmenu-overlay.season-action-menu {
     box-sizing: border-box;
     min-width: 0;
-    border-color: var(--p-button-outlined-primary-border-color, var(--link--color));
+    border-color: var(--action-primary);
     overflow-wrap: anywhere;
 }
 
@@ -2177,16 +744,4 @@ p {
         left: anchor(left) !important;
         width: anchor-size(width);
     }
-}
-
-.p-datepicker-buttonbar .p-button.p-button-text {
-    background: var(--p-button-primary-background);
-    border-color: var(--p-button-primary-border-color);
-    color: var(--p-button-primary-color);
-}
-
-.p-datepicker-buttonbar .p-button.p-button-text:not(:disabled):hover {
-    background: var(--p-button-primary-hover-background);
-    border-color: var(--p-button-primary-hover-border-color);
-    color: var(--p-button-primary-hover-color);
 }

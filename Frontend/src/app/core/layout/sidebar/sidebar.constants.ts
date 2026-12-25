@@ -91,6 +91,7 @@ export const SIDEBAR_LEGAL_MENU: SidebarMenuItem[] = [
 ];
 
 export const SIDEBAR_OPTION_MENU: SidebarMenuItem[] = [
+    { label: 'Einstellungen', icon: 'pi pi-cog', routerLink: SIDEBAR_OPTION_URLS.settings },
     {
         label: 'Passwort ändern',
         icon: 'pi pi-user-edit',
