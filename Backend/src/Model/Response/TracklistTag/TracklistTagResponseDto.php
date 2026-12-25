@@ -59,7 +59,7 @@ readonly class TracklistTagResponseDto
         return new self(
             id: $tag->getId() ?? throw new UnexpectedValueException('TracklistTag Id cannot be null'),
             tagName: $tag->getTagName() ?? throw new UnexpectedValueException('TracklistTag name cannot be null'),
-            tracklistCounter: $tag->getTracklistCounter(),
+            tracklistCounter: $tag->getUser()?->isSfwMode() ? count($tracklistDtos) : $tag->getTracklistCounter(),
             tracklistTagType: $tag->getTracklistTagType() ?? throw new UnexpectedValueException('TracklistTag type cannot be null'),
             color: $tag->getColor(),
             description: $tag->getDescription(),

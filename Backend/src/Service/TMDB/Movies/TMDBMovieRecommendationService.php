@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace App\Service\TMDB\Movies;
 
+use App\Entity\User;
 use App\Model\Request\Recommendation\MovieRecommendationDto;
 use App\TmdbApi\Api\RecommendationApi;
 use App\TmdbApi\ApiException;
@@ -36,12 +37,18 @@ readonly class TMDBMovieRecommendationService
      * @return MovieRecommendations200Response
      * @throws ApiException
      */
-    public function getMovieRecommendations(MovieRecommendationDto $params): MovieRecommendations200Response
+    public function getMovieRecommendations(MovieRecommendationDto $params, User $user): MovieRecommendations200Response
     {
-        return $this->recommendationApi->movieRecommendations(
+        $page = $this->recommendationApi->movieRecommendations(
             movie_id: $params->tmdbMovieId,
             language: $params->language,
             page: $params->page,
         );
+        if ($user->isSfwMode()) {
+            $page->setResults(array_values(array_filter(
+                $page->getResults() ?? [], static fn($item) => !$item->getAdult()
+            )));
+        }
+        return $page;
     }
 }

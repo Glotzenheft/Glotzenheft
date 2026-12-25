@@ -71,6 +71,7 @@ describe('TracklistEpisodeFormDialogComponent', () => {
                 tracklistId: 42,
                 tracklistSeasonId: 50,
                 tracklistName: 'My series',
+                mediaAdult: false,
                 episode: createSeriesEpisode(),
                 sighting: edit ? createEpisodeSighting() : undefined,
             },

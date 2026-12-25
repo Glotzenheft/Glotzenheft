@@ -20,14 +20,18 @@ import { MessageService } from '@openng/optimus-ui/api';
 import { provideOptimus } from '@openng/optimus-ui/config';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { page } from 'vitest/browser';
+import { SettingsService } from '../../../../../../core/settings/settings.service';
 import { glassPreset } from '../../../../../../core/layout/glass-preset';
 import { createSeriesEpisode } from '../../../../media/testing/media-detail.fixtures';
+import { TRACKLIST_DIALOG_BREAKPOINTS, TRACKLIST_DIALOG_SIZE } from '../../../tracklist/models/constants/tracklist-dialog.constants';
 import { TracklistEpisodeService } from '../../services/tracklist-episode.service';
 import { TracklistEpisodeFormDialogComponent } from './tracklist-episode-form-dialog.component';
 
 it.each([
     [320, 568],
     [375, 812],
+    [960, 900],
+    [961, 900],
     [1440, 900],
 ])('fits the episode calendar and dialog actions at %i × %i', async (width, height) => {
     await page.viewport(width, height);
@@ -39,19 +43,24 @@ it.each([
             { provide: TracklistEpisodeService, useValue: {} },
         ],
     });
+    TestBed.inject(SettingsService).updateContent({ imageMode: 'cover' });
     const ref = TestBed.inject(DialogService).open(TracklistEpisodeFormDialogComponent, {
         data: {
             tracklistId: 42,
             tracklistSeasonId: 50,
             tracklistName: 'Meine Serie',
-            episode: createSeriesEpisode(),
+            mediaAdult: true,
+            episode: { ...createSeriesEpisode(), stillPath: '/episode.jpg' },
         },
         styleClass: 'glass-dialog',
         header: 'Episode hinzufügen',
         showHeader: true,
         closable: true,
         modal: true,
-        width: width > 640 ? '60vw' : '96vw',
+        width: TRACKLIST_DIALOG_SIZE.width,
+        style: TRACKLIST_DIALOG_SIZE,
+        breakpoints: TRACKLIST_DIALOG_BREAKPOINTS,
+        contentStyle: { overflow: 'auto' },
     })!;
     try {
         await vi.waitFor(() => expect(document.querySelector('.episode-form')).toBeTruthy());
@@ -59,6 +68,10 @@ it.each([
         const close = dialog.querySelector<HTMLElement>('.p-dialog-close-button')!;
         const footer = dialog.querySelector('footer')!;
         await vi.waitFor(() => expect(dialog.getAnimations()).toHaveLength(0));
+        const content = dialog.querySelector('.episode-form-content')!;
+        expect(content.querySelector('img, p-image')).toBeNull();
+        expect(content.querySelector('app-image-cover button')).toBeTruthy();
+        expect(getComputedStyle(content).gridTemplateColumns.split(' ')).toHaveLength(width <= 960 ? 1 : 2);
         expect(close.getBoundingClientRect().width).toBeGreaterThanOrEqual(40);
         expect(close.offsetWidth).toBe(close.offsetHeight);
         expect(getComputedStyle(close).borderRadius).toBe('50%');

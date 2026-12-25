@@ -32,7 +32,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             </button>
         </div>
     </ng-template>
-    @for (group of groups; track group.title) {
+    @for (group of groups(); track group.title) {
         <section [attr.aria-label]="group.title">
             <h3>{{ group.title }}</h3>
             <div class="options" [class.rating]="group.key === 'rating'">

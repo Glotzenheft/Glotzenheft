@@ -73,6 +73,7 @@ readonly class TracklistTracklistTagResponseDto
         Tracklist $tracklist,
         ?int $watchedEpisodes = null,
         bool $includeTags = false,
+        ?array $visibleCounts = null,
     ): self
     {
         $media = $tracklist->getMedia() ?? throw new UnexpectedValueException('Tracklist media cannot be null');
@@ -111,10 +112,7 @@ readonly class TracklistTracklistTagResponseDto
             createdAt: $tracklist->getCreatedAt()?->format('Y-m-d H:i:s'),
             updatedAt: $tracklist->getUpdatedAt()?->format('Y-m-d H:i:s'),
             isRewatching: (bool) $tracklist->isRewatching(),
-            tags: $includeTags ? array_map(
-                TracklistTagLightResponseDto::fromEntity(...),
-                $tracklist->getTracklistTags()->getValues()
-            ) : [],
+            tags: $includeTags ? TracklistTagLightResponseDto::forTracklist($tracklist, $visibleCounts) : [],
         );
     }
 }

@@ -22,6 +22,8 @@ import {
     provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { glassPreset } from '../../../../../../../../../core/layout/glass-preset';
+import { page, userEvent } from 'vitest/browser';
 import { provideOptimus } from '@openng/optimus-ui/config';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
@@ -85,6 +87,7 @@ describe('Bulk episode selection in the series tracklists tab', () => {
                 provideHttpClientTesting(),
                 provideNoopAnimations(),
                 provideOptimus({
+                    theme: { preset: glassPreset },
                     pt: { tieredMenu: { motion: { disabled: true } } },
                 }),
                 MediaDetailStateService,
@@ -178,6 +181,38 @@ describe('Bulk episode selection in the series tracklists tab', () => {
         // At desktop widths, apply the class Optimus UI sets below its breakpoint.
         menu.classList.add('p-tieredmenu-mobile');
         expect(getComputedStyle(menu).position).toBe('absolute');
+    });
+
+    it.each([375, 1440])('joins both halves of each split action on one glass surface at %i px', async width => {
+        await page.viewport(width, 900);
+        await start();
+        const host: HTMLElement = fixture.nativeElement;
+        const controls = host.querySelectorAll('.season-page-action-bar .p-splitbutton');
+        expect(controls).toHaveLength(3);
+        for (const control of controls) {
+            const action = control.querySelector<HTMLButtonElement>('.p-splitbutton-button')!;
+            const trigger = control.querySelector<HTMLButtonElement>('.p-splitbutton-dropdown')!;
+            const frame = getComputedStyle(control);
+            expect(frame.backgroundImage).toContain('gradient');
+            expect(frame.borderTopColor).toBe(frame.color);
+            for (const button of [action, trigger]) {
+                expect(getComputedStyle(button).color).toBe(frame.color);
+                expect(getComputedStyle(button).backgroundImage).toBe('none');
+            }
+            expect(getComputedStyle(trigger).borderLeftWidth).toBe('1px');
+            expect(getComputedStyle(action).borderTopRightRadius).toBe('0px');
+            expect(trigger.getBoundingClientRect().left).toBeCloseTo(action.getBoundingClientRect().right, 0);
+            expect(trigger.offsetHeight).toBe(action.offsetHeight);
+            expect(action.scrollWidth).toBeLessThanOrEqual(action.clientWidth + 1);
+            // Wait until the expanding accordion accepts focus.
+            await vi.waitFor(() => {
+                action.focus();
+                expect(document.activeElement).toBe(action);
+            });
+            await userEvent.keyboard('{Tab}');
+            expect(document.activeElement).toBe(trigger);
+            expect(getComputedStyle(trigger).outlineOffset).toBe('-4px');
+        }
     });
 
     it('keeps both edges of each open action menu aligned as the grid spacing changes', async () => {

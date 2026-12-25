@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { SfwService } from '../../../../../../core/settings/sfw.service';
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormBuilder, FormControl, ReactiveFormsModule, Validators} from '@angular/forms';
@@ -56,6 +57,7 @@ import {MessageService} from '@openng/optimus-ui/api';
     styleUrl: './tracklist-tag-form-dialog.component.css'
 })
 export class TracklistTagFormDialogComponent implements OnInit{
+    readonly sfw = inject(SfwService);
     private readonly fb = inject(FormBuilder);
     private readonly tracklistTagService = inject(TracklistTagService);
     private readonly dialogRef = inject(DynamicDialogRef);

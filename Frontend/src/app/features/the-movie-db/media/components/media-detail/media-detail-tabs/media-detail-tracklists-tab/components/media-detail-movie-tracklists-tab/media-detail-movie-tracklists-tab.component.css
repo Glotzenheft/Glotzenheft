@@ -57,7 +57,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 .empty-tracklists p {
     text-align: center;
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
     .movie-tracklist-grid {
         margin-bottom: 10rem;
     }

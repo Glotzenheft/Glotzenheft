@@ -46,11 +46,15 @@ class TracklistRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder('t')
             ->where('t.user = :user')->setParameter('user', $user);
 
+        if ($user->isSfwMode()) {
+            $qb->join('t.media', 'm')->andWhere('m.adult = false');
+        }
+        $visible = clone $qb;
         $features = array_unique([...$query->features, ...array_intersect($query->exclude, $query::FEATURES)]);
         $usesSeason = array_intersect($features, ['watched', 'customSeason', 'customPart', 'episodeRange', 'poster', 'releaseDate']);
         $usesMedia = $query->search !== '' || $query->mediaType || array_intersect($query->exclude, $query::TYPES)
             || array_intersect($features, ['poster', 'releaseDate', 'runtime', 'adult']);
-        if ($usesMedia || in_array($query->sortBy, ['releaseDate', 'episodeCount', 'mediaName', 'mediaOriginalName', 'mediaRunTime'], true)) {
+        if (!$user->isSfwMode() && ($usesMedia || in_array($query->sortBy, ['releaseDate', 'episodeCount', 'mediaName', 'mediaOriginalName', 'mediaRunTime'], true))) {
             $qb->join('t.media', 'm');
         }
         if ($usesSeason || in_array($query->sortBy, ['releaseDate', 'episodeCount', 'watchedEpisodes'], true)) {
@@ -77,13 +81,13 @@ class TracklistRepository extends ServiceEntityRepository
         $this->filterRatings($qb, $query->rating, false);
         $this->filterRatings($qb, array_intersect($query->exclude, $query::RATINGS), true);
         foreach ($features as $feature) {
-            $condition = $this->featureCondition($feature);
+            $condition = $this->featureCondition($feature, $user);
             $qb->andWhere(in_array($feature, $query->exclude, true) ? "NOT ($condition)" : "($condition)");
         }
 
         $filtered = (int) (clone $qb)->select('COUNT(t.id)')->getQuery()->getSingleScalarResult();
         $total = $query->search !== '' || $query->status || $query->mediaType || $query->rating || $query->features || $query->exclude
-            ? $this->count(['user' => $user]) : $filtered;
+            ? (int) $visible->select('COUNT(t.id)')->getQuery()->getSingleScalarResult() : $filtered;
         $result = ['items' => [], 'total' => $total, 'filtered' => $filtered];
         if ($query->page > ceil($filtered / $query::PAGE_SIZE)) {
             return $result;
@@ -99,7 +103,7 @@ class TracklistRepository extends ServiceEntityRepository
             'mediaRunTime' => 'm.runtime',
             'createdAt' => 't.createdAt',
             'updatedAt' => 'COALESCE(t.updatedAt, t.createdAt)',
-            'tagCount' => 'SIZE(t.tracklistTags)',
+            'tagCount' => $this->tagCount($user, 'sorted'),
             'watchedEpisodes' => 'SIZE(ts.tracklistEpisodes)',
             'tracklistRating' => 't.rating',
             'tracklistStartDateTime' => 't.startDate',
@@ -158,15 +162,26 @@ class TracklistRepository extends ServiceEntityRepository
         $qb->andWhere($exclude ? "NOT ($ratings)" : $ratings);
     }
 
-    private function featureCondition(string $feature): string
+    // Each correlated subquery needs a unique DQL alias when combining filters and sorting.
+    private function tagCount(User $user, string $alias): string
+    {
+        if (!$user->isSfwMode()) {
+            return 'SIZE(t.tracklistTags)';
+        }
+
+        return "(SELECT COUNT($alias.id) FROM App\\Entity\\TracklistTag $alias
+            WHERE $alias MEMBER OF t.tracklistTags AND $alias.isAdult = false)";
+    }
+
+    private function featureCondition(string $feature, User $user): string
     {
         $present = static fn(string $column) => "$column IS NOT NULL AND TRIM($column) <> ''";
         return match ($feature) {
             'language' => $present('t.language') . " AND t.language <> '-'",
             'subtitle' => $present('t.subtitle') . " AND t.subtitle <> '-'",
             'rewatching' => 't.isRewatching = true',
-            'tags' => 'SIZE(t.tracklistTags) > 0',
-            'multipleTags' => 'SIZE(t.tracklistTags) > 1',
+            'tags' => $this->tagCount($user, 'singleTag').' > 0',
+            'multipleTags' => $this->tagCount($user, 'multipleTag').' > 1',
             'comment' => $present('t.comment'),
             'customPoster' => $present('t.customPosterPath'),
             'customAirDate' => 't.customAirDate IS NOT NULL',
@@ -193,7 +208,7 @@ class TracklistRepository extends ServiceEntityRepository
             return [];
         }
 
-        return $this->createQueryBuilder('t')
+        $query = $this->createQueryBuilder('t')
             ->select('m.tmdbID AS tmdbId', 't.id AS id', 't.tracklistName AS name', 't.status AS status',
                 'COALESCE(ts.customSeasonNumber, s.seasonNumber) AS season', 'ts.customPartNumber AS part')
             ->join('t.media', 'm')
@@ -207,7 +222,12 @@ class TracklistRepository extends ServiceEntityRepository
             ->setParameter('ids', $tmdbIds)
             ->orderBy('season', SortDirection::Ascending)
             ->addOrderBy('part', SortDirection::Ascending)
-            ->addOrderBy('t.id', SortDirection::Descending)
+            ->addOrderBy('t.id', SortDirection::Descending);
+        if ($user->isSfwMode()) {
+            $query->andWhere('m.adult = false');
+        }
+
+        return $query
             ->getQuery()
             ->getScalarResult();
     }
@@ -217,11 +237,15 @@ class TracklistRepository extends ServiceEntityRepository
      */
     public function countByRating(User $user): array
     {
-        return $this->createQueryBuilder('tracklist')
+        $query = $this->createQueryBuilder('tracklist');
+        if ($user->isSfwMode()) {
+            $query->join('tracklist.media', 'media', 'WITH', 'media.adult = false');
+        }
+        return $query
             ->select('tracklist.rating AS rating', 'COUNT(tracklist.id) AS ratingCount')
             ->where('tracklist.user = :user')
             ->groupBy('tracklist.rating')
-            ->orderBy('tracklist.rating', 'ASC')
+            ->orderBy('tracklist.rating', SortDirection::Ascending)
             ->setParameter('user', $user)
             ->getQuery()
             ->getScalarResult();
@@ -352,15 +376,19 @@ class TracklistRepository extends ServiceEntityRepository
         User $user
     ): array
     {
-        return $this->createQueryBuilder('tracklist')
+        $query = $this->createQueryBuilder('tracklist')
             ->leftJoin('tracklist.tracklistTags', 'tags')
             ->leftJoin('tracklist.media', 'media')
-            ->addSelect('PARTIAL media.{id, posterPath, type, createdAt, updatedAt}')
+            ->addSelect('PARTIAL media.{id, adult, posterPath, type, createdAt, updatedAt}')
             ->addSelect('PARTIAL tags.{id, tagName, tracklistTagType, color, description, slug, isSpoiler, isAdult, createdAt, updatedAt}')
 
             ->where('tracklist.user = :user')
-            ->setParameter('user', $user)
+            ->setParameter('user', $user);
+        if ($user->isSfwMode()) {
+            $query->andWhere('media.adult = false');
+        }
 
+        return $query
             ->getQuery()
             ->getResult();
     }
@@ -392,6 +420,9 @@ class TracklistRepository extends ServiceEntityRepository
             ->where('t.user = :user')
             ->setParameter('user', $user);
 
+        if ($user->isSfwMode()) {
+            $qb->andWhere('media.adult = false');
+        }
         $qb->andWhere(
             $qb->expr()->orX(
                 $qb->expr()->like('LOWER(t.tracklistName)', ':query'),

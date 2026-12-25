@@ -20,7 +20,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    background: linear-gradient(var(--content-background-color), var(--content-background-color2));
+    background: var(--page-gradient);
 }
 
 app-sidebar { flex: none; z-index: 101; min-height: 0; }
@@ -84,11 +84,12 @@ app-sidebar { flex: none; z-index: 101; min-height: 0; }
     --top-nav-clearance: calc(var(--top-bar-height) + .5rem + var(--media-title-gap) - var(--padding--top-bottom));
 }
 
-@media (max-width: 850px) {
+@media (width <= 850px) {
     .content {
         --mobile-header-space: calc(3.75rem + env(safe-area-inset-top));
         --mobile-sticky-top: var(--mobile-header-space);
-        padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+        --scrolltop-offset: 6rem;
+        padding-bottom: calc(var(--scrolltop-offset) + env(safe-area-inset-bottom));
     }
     /* Keep the initial spacer fixed while the floating header slides out. */
     .content::before {
@@ -105,11 +106,5 @@ app-sidebar { flex: none; z-index: 101; min-height: 0; }
     position: fixed;
     z-index: 90;
     right: calc(1rem + env(safe-area-inset-right));
-    bottom: calc(1rem + env(safe-area-inset-bottom));
-}
-
-@media (max-width: 850px) {
-    .content > p-scrolltop {
-        bottom: calc(6rem + env(safe-area-inset-bottom));
-    }
+    bottom: calc(var(--scrolltop-offset, 1rem) + env(safe-area-inset-bottom));
 }

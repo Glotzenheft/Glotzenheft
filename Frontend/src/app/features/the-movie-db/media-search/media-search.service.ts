@@ -28,9 +28,13 @@ export class MediaSearchService {
     // Keep only the unfiltered first pages for the current search while this route is open.
     private readonly previews = new Map<SearchType, SearchPage<SearchHit>>();
     private term = '';
+    private includeAdult = false;
+    private sfw = false;
 
-    search(type: SearchType, query: SearchQuery): Observable<SearchPage<SearchHit>> {
-        if (this.term !== query.q) {
+    search(type: SearchType, query: SearchQuery, includeAdult: boolean, sfw: boolean): Observable<SearchPage<SearchHit>> {
+        if (this.term !== query.q || this.includeAdult !== includeAdult || this.sfw !== sfw) {
+            this.sfw = sfw;
+            this.includeAdult = includeAdult;
             this.term = query.q;
             this.previews.clear();
         }
@@ -39,7 +43,7 @@ export class MediaSearchService {
         if (cached) return of(cached);
 
         let params = new HttpParams({ fromObject: {
-            q: query.q, page: query.page, language: 'de-DE', include_adult: true,
+            q: query.q, page: query.page, language: 'de-DE', include_adult: includeAdult,
         } });
         if (query.year && type !== 'person') {
             params = params.set(type === 'movie' ? 'primary_release_year' : 'first_air_date_year', query.year);
@@ -47,13 +51,18 @@ export class MediaSearchService {
         const url = type === 'person' ? '/api/search/person' : '/api/search/personal/' + type;
         const page = type === 'person'
             ? this.http.get<SearchPage<PersonResult>>(url, { params }).pipe(
-                map(data => ({ ...data, results: data.results.map(personHit) })))
+                map(data => ({ ...data, results: data.results.map(item => personHit(item, sfw)) })))
             : this.http.get<SearchPage<MovieResult | TvResult>>(url, { params }).pipe(
                 map(data => ({ ...data, results: data.results.map(titleHit) })));
 
-        return page.pipe(tap(data => {
-            if (preview && this.term === query.q) this.previews.set(type, data);
-        }));
+        return page.pipe(
+            map(data => sfw ? { ...data, results: data.results.filter(hit => !hit.adult) } : data),
+            tap(data => {
+                if (preview && this.term === query.q && this.includeAdult === includeAdult && this.sfw === sfw) {
+                    this.previews.set(type, data);
+                }
+            }),
+        );
     }
 
     resolveMediaId(type: 'movie' | 'tv', id: number): Observable<number> {

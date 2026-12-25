@@ -39,7 +39,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 .tracklist-tag-table th,
 .tracklist-tag-table td {
-    border-bottom: 1px solid var(--link--color, var(--p-primary-color));
+    border-bottom: 1px solid var(--table-line);
     padding: 0.5rem;
 }
 

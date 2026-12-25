@@ -26,6 +26,7 @@ import { TableModule } from '@openng/optimus-ui/table';
 import { AccordionModule } from '@openng/optimus-ui/accordion';
 import { TagModule } from '@openng/optimus-ui/tag';
 
+import { getTagTextColor } from '../../utils/tracklist-tag.utils';
 import { TracklistTagLightResponseDto } from '../../models/response/tracklist-tag-light-response.dto';
 import {TracklistTagTypeLabelPipe} from '../../../../../../shared/pipes/tracklist-tags/tracklist-tag-type-label.pipe';
 
@@ -47,6 +48,7 @@ import {TracklistTagTypeLabelPipe} from '../../../../../../shared/pipes/tracklis
     styleUrl: './tracklist-tag-unlink-dialog.component.css'
 })
 export class TracklistTagUnlinkDialogComponent implements OnInit, OnDestroy {
+    readonly tagTextColor = getTagTextColor;
     private dialogRef = inject(DynamicDialogRef);
     private dialogConfig = inject(DynamicDialogConfig);
     private destroy$ = new Subject<void>();

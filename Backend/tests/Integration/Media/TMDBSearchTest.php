@@ -30,20 +30,26 @@ final class TMDBSearchTest extends WebTestCase
 {
     public static function searches(): iterable
     {
-        yield 'movies' => ['movie', ['primary_release_year' => '2024'], ['title' => 'Solaris', 'poster_path' => null, 'release_date' => '2024-01-01']];
-        yield 'tv' => ['tv', ['first_air_date_year' => '2024'], ['name' => 'Solaris', 'first_air_date' => '2024-01-01']];
-        yield 'people' => ['person', [], ['name' => 'Alex', 'profile_path' => '/pic.jpg', 'known_for' => [['id' => 1, 'title' => 'Solaris', 'media_type' => 'movie']]]];
-        yield 'multi' => ['multi', [], ['name' => 'Solaris', 'media_type' => 'tv']];
+        $cases = [
+            'movies' => ['movie', ['primary_release_year' => '2024'], ['title' => 'Solaris', 'poster_path' => null, 'release_date' => '2024-01-01']],
+            'tv' => ['tv', ['first_air_date_year' => '2024'], ['name' => 'Solaris', 'first_air_date' => '2024-01-01']],
+            'people' => ['person', [], ['name' => 'Alex', 'profile_path' => '/pic.jpg', 'known_for' => [['id' => 1, 'title' => 'Solaris', 'media_type' => 'movie']]]],
+            'multi' => ['multi', [], ['name' => 'Solaris', 'media_type' => 'tv']],
+        ];
+        foreach ($cases as $name => $case) {
+            yield $name.' with adult content' => [...$case, true];
+            yield $name.' without adult content' => [...$case, false];
+        }
     }
 
     /** @dataProvider searches */
-    public function testSearch(string $type, array $filters, array $item): void
+    public function testSearch(string $type, array $filters, array $item, bool $includeAdult): void
     {
         $browser = self::createClient();
         $body = ['page' => 2, 'total_pages' => 3, 'total_results' => 50, 'results' => [['id' => 42] + $item]];
         $handler = new MockHandler([new Response(200, ['Content-Type' => 'application/json'], json_encode($body, JSON_THROW_ON_ERROR))]);
         self::getContainer()->set(SearchApi::class, new SearchApi(new Client(['handler' => $handler])));
-        $browser->request('GET', '/api/search/'.$type, ['q' => 'A & B', 'page' => '2', 'include_adult' => 'true', 'language' => 'de-DE'] + $filters);
+        $browser->request('GET', '/api/search/'.$type, ['q' => 'A & B', 'page' => '2', 'include_adult' => $includeAdult ? 'true' : 'false', 'language' => 'de-DE'] + $filters);
         self::assertResponseIsSuccessful();
         $uri = $handler->getLastRequest()->getUri();
         self::assertStringEndsWith('/search/'.$type, $uri->getPath());
@@ -51,7 +57,7 @@ final class TMDBSearchTest extends WebTestCase
         self::assertSame('A & B', $params['query']);
         self::assertSame('de-DE', $params['language']);
         self::assertSame('2', $params['page']);
-        self::assertTrue(filter_var($params['include_adult'], FILTER_VALIDATE_BOOL));
+        self::assertSame($includeAdult, filter_var($params['include_adult'], FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE));
         foreach ($filters as $key => $value) {
             self::assertSame($value, $params[$key]);
         }

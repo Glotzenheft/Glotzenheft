@@ -60,15 +60,19 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                     @if (view() !== 'days') {
                         @for (entry of day.activities; track entry.tracklistId + ':' + entry.eventType) {
                             <div class="columns activity" role="row">
-                                <div class="poster" role="cell">
+                                <div class="poster" role="cell" [appImageGuard]="entry.mediaAdult ? entry.mediaId : null" #guard="imageGuard">
                                     @if (poster(entry); as path) {
-                                        <p-image [src]="imageUrl(path)" [previewImageSrc]="imageUrl(path, true)"
-                                                 [alt]="'Poster von ' + entry.mediaTitle" [preview]="true" appendTo="body">
-                                            <ng-template #image>
-                                                <img [src]="imageUrl(path)" [alt]="'Poster von ' + entry.mediaTitle"
-                                                     width="64" height="96" loading="lazy" (error)="posterFailed(path)" />
-                                            </ng-template>
-                                        </p-image>
+                                        @if (guard.hidden()) {
+                                            <app-image-cover [guard]="guard" [src]="imageUrl(path)" label="18+-Bild anzeigen" />
+                                        } @else {
+                                            <p-image [src]="imageUrl(path)" [previewImageSrc]="imageUrl(path, true)"
+                                                     [alt]="'Poster von ' + entry.mediaTitle" [preview]="true" appendTo="body">
+                                                <ng-template #image>
+                                                    <img [src]="imageUrl(path)" [alt]="'Poster von ' + entry.mediaTitle"
+                                                         width="64" height="96" loading="lazy" (error)="posterFailed(path)" />
+                                                </ng-template>
+                                            </p-image>
+                                        }
                                     } @else {
                                         <span class="placeholder" role="img" aria-label="Kein Poster verfügbar">
                                             <i class="pi pi-image" aria-hidden="true"></i>

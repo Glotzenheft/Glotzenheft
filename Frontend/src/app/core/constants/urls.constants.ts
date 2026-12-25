@@ -64,6 +64,7 @@ export const AUTHENTICATION_URLS = {
 } as const;
 
 export const SIDEBAR_OPTION_URLS = {
+    settings: 'settings',
     resetPassword: `${AUTHENTICATION_PATHS.base}/${AUTHENTICATION_PATHS.resetPassword}`,
     deleteAccount: `${AUTHENTICATION_PATHS.base}/${AUTHENTICATION_PATHS.deleteAccount}`,
     dataBackup: `${BACKUP_PATHS.base}`,

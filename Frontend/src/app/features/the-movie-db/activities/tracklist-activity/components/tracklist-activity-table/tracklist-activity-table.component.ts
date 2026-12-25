@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { ImageCoverComponent, ImageGuardDirective } from '../../../../../../shared/image-guard';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { ActivityTracklistNameComponent } from '../../../shared/components/activity-tracklist-name.component';
 import { RouterLink } from '@angular/router';
@@ -30,7 +31,7 @@ import { EventFilter, EventType, TracklistActivity, TracklistActivityPage, track
 @Component({
     selector: 'app-tracklist-activity-table',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ActivityTracklistNameComponent, Image, RouterLink, TracklistStatusPipe],
+    imports: [ImageCoverComponent, ImageGuardDirective, ActivityTracklistNameComponent, Image, RouterLink, TracklistStatusPipe],
     templateUrl: './tracklist-activity-table.component.html',
     styleUrl: './tracklist-activity-table.component.css',
 })

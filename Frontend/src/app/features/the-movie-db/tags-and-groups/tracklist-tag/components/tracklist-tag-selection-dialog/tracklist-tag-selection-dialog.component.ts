@@ -29,6 +29,7 @@ import { TagModule } from '@openng/optimus-ui/tag';
 import { MessageService } from '@openng/optimus-ui/api';
 
 import { TracklistTagService } from '../../services/tracklist-tag.service';
+import { getTagTextColor } from '../../utils/tracklist-tag.utils';
 import { TracklistTagLightResponseDto } from '../../models/response/tracklist-tag-light-response.dto';
 import {TracklistTagTypeLabelPipe} from '../../../../../../shared/pipes/tracklist-tags/tracklist-tag-type-label.pipe';
 
@@ -51,6 +52,7 @@ import {TracklistTagTypeLabelPipe} from '../../../../../../shared/pipes/tracklis
     styleUrl: './tracklist-tag-selection-dialog.component.css'
 })
 export class TracklistTagSelectionDialogComponent implements OnInit, OnDestroy {
+    readonly tagTextColor = getTagTextColor;
     private tracklistTagService = inject(TracklistTagService);
     private dialogRef = inject(DynamicDialogRef);
     private dialogConfig = inject(DynamicDialogConfig);

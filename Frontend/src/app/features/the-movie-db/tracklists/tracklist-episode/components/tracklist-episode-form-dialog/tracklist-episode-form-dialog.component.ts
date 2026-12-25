@@ -29,6 +29,7 @@ import { FloatLabel } from '@openng/optimus-ui/floatlabel';
 import { Image } from '@openng/optimus-ui/image';
 import { Message } from '@openng/optimus-ui/message';
 import { finalize, Observable } from 'rxjs';
+import { ImageCoverComponent, ImageGuardDirective } from '../../../../../../shared/image-guard';
 import { TMDB_ORIGINAL_IMAGE_PATH, TMDB_POSTER_PATH } from '../../../../../../shared/variables/tmdb-vars';
 import {
     formatTracklistDate,
@@ -45,7 +46,7 @@ import { TracklistEpisodeService } from '../../services/tracklist-episode.servic
     changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-tracklist-episode-form-dialog',
     standalone: true,
-    imports: [Button, ConfirmDialog, DatePipe, DatePicker, FloatLabel, Image, Message, ReactiveFormsModule],
+    imports: [Button, ConfirmDialog, DatePipe, DatePicker, FloatLabel, Image, ImageCoverComponent, ImageGuardDirective, Message, ReactiveFormsModule],
     providers: [ConfirmationService],
     templateUrl: './tracklist-episode-form-dialog.component.html',
     styleUrl: './tracklist-episode-form-dialog.component.css',

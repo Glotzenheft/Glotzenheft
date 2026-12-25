@@ -51,6 +51,7 @@ final readonly class WatchActivityResponseDto
         public ?int $tracklistEpisodeId,
         public ?string $posterPath,
         public ?string $stillPath,
+        public bool $mediaAdult,
     ){
         $this->type = $episodeId === null ? 'movie' : 'episode';
         $this->date = $watchedAt->format('Y-m-d H:i:s');

@@ -173,7 +173,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                     <ng-template pTemplate="content">
                         <div class="movie-tracklist-card-tags-wrapper">
                             @for (tag of tracklist.tags || []; track tag.id) {
-                                <p-tag
+                                <p-tag *appSpoiler="tag"
                                     [value]="tag.tagName"
                                     [style]="{'background-color': tag.color, 'color': getTextColorForBackground(tag.color), 'cursor': 'pointer'}"
                                     [routerLink]="['/' + TRACKLIST_TAG_URLS.detailTracklist(tag.id)]"

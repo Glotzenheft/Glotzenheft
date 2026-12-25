@@ -30,17 +30,20 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     } @else if (viewState.data) {
         @let data = viewState.data;
         @let mediaData = data.media;
-        @if (mediaData.backdropPath) {
+        <ng-container [appImageGuard]="mediaData.adult ? mediaData.id : null" #guard="imageGuard">
+        @if (mediaData.backdropPath && !guard.covered()) {
             <div class="media-detail-backdrop" aria-hidden="true"
                  [class.without-gradients]="!gradientsVisible()"
-                 [style.filter]="filmLooks[filmLook()].filter"
+                 [style.filter]="guard.hidden() ? guard.filter() : filmLooks[filmLook()].filter"
                  [style.--mobile-bg-image]="'url(' + mobileBackdropPath + mediaData.backdropPath + ')'"
                  [style.--bg-image]="'url(' + backdropPath + mediaData.backdropPath + ')'">
             </div>
         }
         <div class="media-detail-meta-container">
             <div class="media-detail-meta-poster">
-                @if (mediaData.posterPath && !imageError()) {
+                @if (guard.hidden() && (mediaData.posterPath || mediaData.backdropPath)) {
+                    <app-image-cover [guard]="guard" [src]="mediaData.posterPath ? posterPath + mediaData.posterPath : null" label="18+-Poster und Hintergrund anzeigen" />
+                } @else if (mediaData.posterPath && !imageError()) {
                     @if (isThumbnailLoading()) {
                         <p-progressSpinner
                             styleClass="w-4rem h-4rem"
@@ -148,7 +151,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                 ></p-button>
                             }
 
-                            @if (mediaData.backdropPath) {
+                            @if (mediaData.backdropPath && (!guard.hidden() || previewActive())) {
                                 <p-button
                                     class="backdrop-preview-trigger"
                                     [icon]="previewActive() ? 'pi pi-eye' : 'pi pi-image'"
@@ -463,6 +466,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             </p-tabs>
         </div>
 
+        </ng-container>
         <router-outlet></router-outlet>
     } @else if(!viewState.loading && !viewState.data) {
         <div>

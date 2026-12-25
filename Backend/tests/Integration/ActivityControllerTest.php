@@ -95,7 +95,7 @@ final class ActivityControllerTest extends WebTestCase
     public function testOwnEventsAreDerivedAndPagedByDate(): void
     {
         $id = random_int(1000000000, 2000000000);
-        $series = (new Media())->setType(MediaType::TV)->setTmdbID($id)->setName('Dark')
+        $series = (new Media())->setType(MediaType::TV)->setTmdbID($id)->setName('Dark')->setAdult(true)
             ->setOriginalName('Dark')->setDescription('')->setPosterPath('/media.jpg');
         $season = (new Season())->setMedia($series)->setTmdbSeasonID($id)->setName('Staffel')
             ->setOverview('')->setSeasonNumber(1)->setEpisodeCount(12)->setPosterPath('/season.jpg');
@@ -133,6 +133,7 @@ final class ActivityControllerTest extends WebTestCase
         self::assertSame('2026-03-28 00:00:00', $all['results'][0]['date']);
         self::assertSame('/custom.jpg', $all['results'][0]['customPosterPath']);
         self::assertSame('/season.jpg', $all['results'][0]['seasonPosterPath']);
+        self::assertTrue($all['results'][0]['mediaAdult']);
         self::assertSame('/media.jpg', $all['results'][0]['mediaPosterPath']);
         self::assertSame(9, $all['results'][0]['rating']);
         self::assertSame(0, $this->get(self::URL.'?media_type=movie')['total_results']);
@@ -165,7 +166,7 @@ final class ActivityControllerTest extends WebTestCase
 
     public function testWatchActivityRoutesReturnTheSameMovieAndDay(): void
     {
-        $movie = (new Media())->setName('Arrival')->setOriginalName('Arrival')->setDescription('')
+        $movie = (new Media())->setName('Arrival')->setAdult(true)->setOriginalName('Arrival')->setDescription('')
             ->setType(MediaType::Movie)->setTmdbID(random_int(1000000000, 2000000000))->setRuntime(116);
         $tag = (new TracklistTag())->setUser($this->owner)->setTracklistTagType(TracklistTagType::OTHER)
             ->setTagName('Test')->setSlug('test')->setIsSpoiler(false)->setIsAdult(false);
@@ -181,6 +182,7 @@ final class ActivityControllerTest extends WebTestCase
         $legacy = $this->get('/api/user-activities');
         self::assertSame([$tracklist->getId()], array_column($legacy['results'], 'tracklistID'));
         self::assertTrue($legacy['results'][0]['isRewatching']);
+        self::assertTrue($legacy['results'][0]['mediaAdult']);
         self::assertSame(116, $legacy['days'][0]['minutes']);
         self::assertSame($legacy, $this->get('/api/activities/watch'));
         self::assertSame($legacy, $this->get('/api/movie/'.$movie->getId().'/activities'));

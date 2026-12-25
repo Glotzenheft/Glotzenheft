@@ -55,7 +55,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     .activity-count { position: absolute; inset-inline-start: calc(100% + .5rem); }
 }
 
-@container (max-width: 82rem) {
+@container (width <= 82rem) {
     .activity-view-select i { display: inline; }
     .activity-view-select span {
         position: absolute;
@@ -66,24 +66,24 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
 }
 
-@container (58rem < width <= 78rem), (max-width: 40rem) {
+@container (58rem < width <= 78rem), (width <= 40rem) {
     .search-group:has(.open) .activity-media-filter i { display: inline; }
     .search-group:has(.open) .activity-media-filter span { display: none; }
 }
 
-@container (max-width: 58rem) {
+@container (width <= 58rem) {
     .activity-toolbar {
         grid-template-columns: minmax(0,1fr) auto;
         grid-template-areas: "search filters" "paging paging";
     }
 }
 
-@container (max-width: 30rem) {
+@container (width <= 30rem) {
     .activity-toolbar { padding: 0.5rem; gap: 0.35rem; }
     .search-group, .activity-filters, .activity-paging { gap: 0.25rem; }
 }
 
-@container (max-width: 24rem) {
+@container (width <= 24rem) {
     .activity-count i, .activity-media-filter i { display: inline; }
     .activity-count span, .activity-media-filter span {
         position: absolute;
@@ -98,7 +98,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
 }
 
-@container (min-width: 30rem) {
+@container (width >= 30rem) {
     :host ::ng-deep .activity-paging .p-paginator-rpp-dropdown .p-select-label::after {
         content: " / Seite";
     }
@@ -140,13 +140,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 }
 .day-group:not(.glass-bubble) { display: grid; gap: var(--bubble-gap); }
 .glass-bubble {
-    border: 1px solid rgba(255,255,255,.16);
-    border-radius: 18px;
-    background: linear-gradient(135deg, rgba(255,255,255,.09), rgba(255,255,255,.035));
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 2px 5px rgba(0,0,0,.1);
+    border: 1px solid var(--table-line);
+    border-radius: 1.15rem;
+    background: var(--glass-sheen);
+    box-shadow: var(--glass-highlight);
 }
 .day-group.glass-bubble > .glass-row + .glass-row {
-    border-top: 1px solid rgba(255,255,255,.1);
+    border-top: 1px solid var(--table-line);
 }
 .day-date { grid-column: 1 / 5; }
 .day-count { grid-column: 5; }
@@ -157,8 +157,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 .runtime { grid-area: runtime; white-space: pre-line; }
 .media { grid-area: media; }
 .tracklist { grid-area: tracklist; }
-.poster img, .poster .image-error-fallback {
-    display: block;
+.poster img { display: block; }
+.poster img, .poster app-image-cover, .poster .image-error-fallback {
     width: 100%;
     max-width: 160px;
     height: auto;
@@ -170,7 +170,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 :host ::ng-deep .poster .p-image { max-width: 100%; }
 .activity-body[aria-busy="true"] { opacity: .65; }
 
-@container (max-width: 42rem) {
+@container (width <= 42rem) {
     .activity-table {
         --row-padding: .45rem;
         --columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
@@ -186,7 +186,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     .day-runtime { grid-column: 3; }
 }
 
-@container (max-width: 32rem) {
+@container (width <= 32rem) {
     .activity-toolbar:has(.open) {
         grid-template-areas: "search search" "media filters" "paging paging";
     }

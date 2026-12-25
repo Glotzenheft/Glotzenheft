@@ -15,17 +15,17 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 -->
 
-<div class="tracklist-tag-selection-dialog-container">
-    <div class="tracklist-tag-selection-dialog-header">
+<div class="tag-picker-container">
+    <div class="tag-picker-header">
         <div class="tracklist-tag-selection-dialog-search-wrapper">
             <div class="tracklist-tag-selection-dialog-search-input-container">
-                <i class="pi pi-search tracklist-tag-selection-dialog-search-icon"></i>
+                <i class="pi pi-search tag-picker-search-icon"></i>
                 <input
                     type="text"
                     pInputText
                     [formControl]="searchControl"
                     placeholder="Suche nach Tag-Namen..."
-                    class="tracklist-tag-selection-dialog-search-input"
+                    class="tag-picker-search-input"
                     id="tracklist-tag-selection-dialog-search-input"
                     autocomplete="off"
                 />
@@ -48,20 +48,20 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         }
     </div>
 
-    <div class="tracklist-tag-selection-dialog-content">
+    <div class="tag-picker-content">
         <p-accordion value="selected-items">
             <p-accordion-panel value="selected-items">
                 <p-accordionheader>Ausgewählte Tags ({{ selectedTags().length }})</p-accordionheader>
                 <p-accordioncontent>
                     @if (selectedTags().length === 0) {
-                        <div class="tracklist-tag-selection-dialog-empty-selection">
+                        <div class="tag-picker-empty-selection">
                             Noch keine Tags ausgewählt.
                         </div>
                     } @else {
-                        <div class="tracklist-tag-selection-dialog-selected-items">
+                        <div class="tag-picker-selected-items">
                             @for (item of selectedTags(); track item.id) {
-                                <div class="tracklist-tag-selection-dialog-selected-item">
-                                    <p-tag [value]="item.tagName" [style]="{'background-color': item.color}"></p-tag>
+                                <div class="tag-picker-selected-item">
+                                    <p-tag [value]="item.tagName" [style.background-color]="item.color" [style.color]="tagTextColor(item.color)"></p-tag>
                                     <p-button icon="pi pi-times" [text]="true" [rounded]="true" severity="secondary"
                                               (onClick)="removeFromSelection(item.id)"></p-button>
                                 </div>
@@ -77,34 +77,36 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             [(selection)]="currentSelection"
             (selectionChange)="onSelectionChange($event)"
             dataKey="id"
-            styleClass="p-datatable-sm tracklist-tag-selection-dialog-table"
+            styleClass="p-datatable-sm tag-picker-table"
         >
             <ng-template pTemplate="header">
                 <tr>
                     <th style="width: 4rem"><p-tableHeaderCheckbox /></th>
                     <th>Tag</th>
-                    <th>Type</th>
+                    <th>Typ</th>
                     <th>Beschreibung</th>
                 </tr>
             </ng-template>
             <ng-template pTemplate="body" let-tag>
                 <tr>
                     <td><p-tableCheckbox [value]="tag" /></td>
-                    <td><p-tag [value]="tag.tagName" [style]="{'background-color': tag.color}"></p-tag></td>
+                    <td><p-tag [value]="tag.tagName" [style.background-color]="tag.color" [style.color]="tagTextColor(tag.color)"></p-tag></td>
                     <td>{{ (tag.tracklistTagType | tracklistTagTypeLabel) || '-' }}</td>
                     <td>{{ tag.description || '-' }}</td>
                 </tr>
             </ng-template>
             <ng-template pTemplate="emptymessage">
-                <tr><td colspan="3">Keine Tags verfügbar oder alle wurden bereits hinzugefügt.</td></tr>
+                <tr><td colspan="4">Keine Tags verfügbar oder alle wurden bereits hinzugefügt.</td></tr>
             </ng-template>
         </p-table>
     </div>
 
-    <div class="tracklist-tag-selection-dialog-footer">
-        <p-button label="Abbrechen" severity="secondary" (onClick)="cancel()"></p-button>
-        <p-button label="Auswahl aufheben" severity="warn" [disabled]="selectedTags().length === 0" (onClick)="selectedTags.set([])"></p-button>
-        <p-button label="Alle auswählen" severity="info" [disabled]="availableTags().length === 0" (onClick)="toggleSelectAll()"></p-button>
-        <p-button label="Verknüpfen" icon="pi pi-link" [disabled]="selectedTags().length === 0" (onClick)="confirmSelection()"></p-button>
-    </div>
+    <footer class="glass-form-footer tracklist-footer">
+        <div class="footer-row">
+            <p-button label="Abbrechen" severity="secondary" (onClick)="cancel()"></p-button>
+            <p-button label="Auswahl aufheben" severity="warn" [disabled]="selectedTags().length === 0" (onClick)="selectedTags.set([])"></p-button>
+            <p-button label="Alle auswählen" severity="info" [disabled]="availableTags().length === 0" (onClick)="toggleSelectAll()"></p-button>
+            <p-button label="Verknüpfen" icon="pi pi-link" [disabled]="selectedTags().length === 0" (onClick)="confirmSelection()"></p-button>
+        </div>
+    </footer>
 </div>

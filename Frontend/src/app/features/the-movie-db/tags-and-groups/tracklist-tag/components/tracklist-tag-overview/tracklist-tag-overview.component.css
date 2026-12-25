@@ -42,6 +42,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 }
 
 .tag-card {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    padding-inline-end: .85rem;
     --accent: var(--tag-color, #95c7d9);
     min-width: 0;
     border-radius: 1.15rem;
@@ -49,9 +53,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     background:
         linear-gradient(115deg, color-mix(in srgb, var(--accent) 22%, transparent), transparent 80%),
         linear-gradient(155deg, rgb(255 255 255 / 8%), transparent 50%),
-        rgb(10 23 38 / 84%);
+        var(--glass-overlay);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 17%), 0 4px 12px rgb(0 0 0 / 12%);
-    backdrop-filter: blur(14px) saturate(145%);
+    backdrop-filter: var(--glass-tile-filter);
     transition: transform .18s ease, border-color .18s ease;
 
     &:hover, &:focus-within {
@@ -63,16 +67,23 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     .tag-card:hover { transform: translateY(-2px); }
 }
 
+.tag-card app-spoiler-placeholder {
+    margin: .75rem 0 .75rem .85rem;
+    min-width: 0;
+}
+
 .tag-link {
     display: flex;
+    flex: 1;
+    min-width: 0;
     align-items: center;
-    gap: .65rem;
-    padding: .75rem .85rem;
+    min-height: 2.1rem;
+    padding: .75rem 0 .75rem .85rem;
     border-radius: inherit;
     text-decoration: none;
-    color: white;
+    color: var(--glass-ink);
 
-    &:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+    &:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
     .tag-name {
         font-weight: 550;
@@ -125,15 +136,15 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     width: 2.75rem;
     height: 2.75rem;
     border-radius: 50%;
-    color: white;
+    color: var(--glass-ink);
     cursor: pointer;
     background: var(--glass-tile-background);
-    border: 1px solid rgba(255,255,255,.32);
+    border: 1px solid var(--glass-edge);
     box-shadow: var(--glass-tile-shadow);
     -webkit-backdrop-filter: var(--glass-tile-filter);
     backdrop-filter: var(--glass-tile-filter);
 
-    &:hover { background-color: rgba(255,255,255,.18); }
+    &:hover { background-color: var(--glass-hover); }
     &:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 }
 
@@ -163,8 +174,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 .tag-toolbar .tag-sort {
     width: auto;
     border-radius: 2rem;
-    --p-select-color: white;
-    --p-select-dropdown-color: white;
+    --p-select-color: var(--glass-ink);
+    --p-select-dropdown-color: var(--glass-ink);
     --p-select-dropdown-width: 2rem;
     --p-select-padding-x: .65rem;
 }
@@ -209,7 +220,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
 }
 
-@media (max-width: 640px) {
+@media (width <= 640px) {
     .tag-toolbar {
         padding: .5rem;
         gap: .25rem;
@@ -243,7 +254,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     padding: .25rem;
     box-sizing: border-box;
     border-radius: 50%;
-    background: color-mix(in srgb, var(--accent) 25%, #101d2b);
+    background: color-mix(in srgb, var(--accent) 25%, var(--material-base));
     border: 1px solid color-mix(in srgb, var(--accent) 70%, white);
     box-shadow: inset 0 1px 3px rgb(255 255 255 / 28%),
                 0 0 12px color-mix(in srgb, var(--accent) 55%, transparent);
@@ -288,7 +299,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     gap: .55rem;
     min-height: 2.75rem;
     font-variant-numeric: tabular-nums;
-    color: white;
+    color: var(--glass-ink);
 
     > span:not(.empty-scale) {
         min-width: var(--digits);
@@ -298,8 +309,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     p-slider, .empty-scale {
         flex: 1;
         margin-inline: .65rem;
-        --p-slider-track-background: rgb(255 255 255 / 28%);
-        --p-slider-range-background: #89f0df;
+        --p-slider-track-background: var(--glass-edge);
+        --p-slider-range-background: var(--action-primary);
         --p-slider-handle-background: white;
         --p-slider-handle-content-background: white;
     }
@@ -307,13 +318,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     .empty-scale {
         height: .25rem;
         border-radius: 1rem;
-        background: rgb(255 255 255 / 28%);
+        background: var(--glass-edge);
     }
 }
 
 .mobile-range { display: none; }
 
-@media (max-width: 850px) {
+@media (width <= 850px) {
     .desktop-range { display: none; }
     .mobile-range {
         display: block;

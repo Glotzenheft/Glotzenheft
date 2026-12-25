@@ -22,6 +22,7 @@ import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { provideAppTesting } from '../testing/app-test-providers';
+import { SettingsService } from './core/settings/settings.service';
 import { AppComponent } from './app.component';
 import { MediaDetailComponent } from './features/the-movie-db/media/components/media-detail/media-detail.component';
 import { MediaDetailService } from './features/the-movie-db/media/services/media-detail.service';
@@ -56,6 +57,20 @@ async function renderMovie(media: ReturnType<typeof createMediaDetailResponse>) 
 
     return fixture;
 }
+
+it('withholds both poster and backdrop previews until reveal', async () => {
+    const fixture = await renderMovie(createMediaDetailResponse([], {
+        backdropPath: '/fixture.jpg', posterPath: '/poster.jpg', adult: true,
+    }));
+    TestBed.inject(SettingsService).updateContent({ imageMode: 'cover' });
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    expect(host.querySelector('.media-detail-backdrop, .backdrop-preview-trigger, .media-detail-meta-poster img')).toBeNull();
+    host.querySelector<HTMLButtonElement>('app-image-cover button')!.click();
+    fixture.detectChanges();
+    expect(host.querySelector('.media-detail-backdrop')).not.toBeNull();
+    expect(host.querySelector('.media-detail-meta-poster img')).not.toBeNull();
+});
 
 it.each([375, 1440])('scrolls the routed content back to the top at %i px', async (width) => {
     await page.viewport(width, 812);
@@ -156,12 +171,16 @@ it.each([900, 1440])('aligns the poster and info panel with the sidebar at %i px
     expect(content.scrollWidth).toBe(content.clientWidth);
 });
 
-async function renderExpandedSeason() {
+async function renderExpandedSeason(adult = false) {
     const media = createSeriesMedia(
         [createSeriesTracklist()],
         [createSeriesSeason({ overview: 'Eine lange Beschreibung. '.repeat(60) })],
     );
     media.media.backdropPath = '/fixture.jpg';
+    media.media.adult = adult;
+    if (adult) {
+        for (const episode of media.media.seasons[0].episodes) episode.stillPath = '/episode.jpg';
+    }
     await TestBed.configureTestingModule({
         imports: [AppComponent],
         providers: [
@@ -186,6 +205,33 @@ async function renderExpandedSeason() {
     fixture.detectChanges();
     return { fixture, root };
 }
+
+it.each([850, 851])('keeps selected navigation and tab labels white in dark mode at %i px', async width => {
+    await page.viewport(width, 850);
+    const { root } = await renderExpandedSeason();
+    // Media details have no matching navigation entry. Style a real destination as selected.
+    const destination = root.querySelector<HTMLElement>('.nav-bar .links .destination')!;
+    destination.classList.add('active');
+    const tab = root.querySelector<HTMLElement>('.p-tablist .p-tab-active')!;
+    const html = document.documentElement;
+    const wasDark = html.classList.contains('app-dark');
+    try {
+        for (const dark of [true, false]) {
+            html.classList.toggle('app-dark', dark);
+            // Check the final theme color even when Chromium throttles background test frames.
+            for (const animation of tab.getAnimations()) {
+                if (animation instanceof CSSTransition && animation.transitionProperty === 'color') animation.finish();
+            }
+            const expected = dark ? 'rgb(255, 255, 255)' : 'rgb(4, 37, 30)';
+            await vi.waitFor(() => {
+                expect(getComputedStyle(destination).color).toBe(expected);
+                expect(getComputedStyle(tab).color).toBe(expected);
+            });
+        }
+    } finally {
+        html.classList.toggle('app-dark', wasDark);
+    }
+});
 
 it('keeps the expanded season and scrollbar in place during backdrop preview', async () => {
     await page.viewport(1280, 650);
@@ -258,6 +304,19 @@ it('keeps the expanded season and scrollbar in place during backdrop preview', a
     expect(style.filter).toBe('none');
     expect([style.backgroundImage, style.maskImage]).toEqual(original);
     expect(layout()).toEqual(before);
+});
+
+it('hides an adult episode still until explicitly revealed in the season list', async () => {
+    const { fixture, root } = await renderExpandedSeason(true);
+    TestBed.inject(SettingsService).updateContent({ imageMode: 'cover' });
+    root.querySelector<HTMLButtonElement>('.episode-title-container')!.click();
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(document.querySelector('.episode-details-image')).toBeTruthy());
+    const container = document.querySelector('.episode-details-image')!;
+    expect(container.querySelector('img, p-image')).toBeNull();
+    container.querySelector<HTMLButtonElement>('app-image-cover button')!.click();
+    fixture.detectChanges();
+    expect(container.querySelector('p-image')).not.toBeNull();
 });
 
 it('keeps long season details and mobile tabs scrollable within the page', async () => {

@@ -42,7 +42,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 />
                 <span class="activity-count" pTooltip="Gesamtaktivitäten" tooltipPosition="bottom">
                     <i class="pi pi-history" aria-hidden="true"></i>
-                    {{ result?.total_results ?? '–' }} <span>Aktivitäten</span>
+                    {{ result?.total_results ?? '–' }} <span>{{ result?.total_results === 1 ? 'Aktivität' : 'Aktivitäten' }}</span>
                 </span>
             </div>
 
@@ -70,7 +70,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                     <span class="day-runtime" role="columnheader">Laufzeit</span>
                 } @else {
                     <span class="poster" role="columnheader">Vorschau</span>
-                    <span class="date" role="columnheader">Datum/Uhrzeit</span>
+                    <span class="date" role="columnheader">Datum/<wbr>Uhrzeit</span>
                     <span class="episode" role="columnheader">Episode</span>
                     <span class="runtime" role="columnheader">Laufzeit</span>
                     <span class="media" role="columnheader">Film/Serie</span>
@@ -105,15 +105,19 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                     @if (state.view() !== 'days') {
                         @for (activity of day.activities; track activity; let index = $index) {
                             <div class="activity-row glass-row" role="row" [class.glass-bubble]="state.view() === 'activities'">
-                                <div class="poster" role="cell">
+                                <div class="poster" role="cell" [appImageGuard]="activity.mediaAdult ? activity.mediaID : null" #guard="imageGuard">
                                     @if (activity.stillPath ?? activity.posterPath; as picture) {
-                                        <p-image [src]="originalPosterPath + picture" [preview]="true"
-                                                 [alt]="'Cover von ' + activity.mediaTitle" appendTo="body" loading="lazy">
-                                            <ng-template #image>
-                                                <img [ngSrc]="posterPath + picture" [alt]="'Poster von ' + activity.mediaTitle"
-                                                     [priority]="firstDay && index < 2" width="160" height="90" />
-                                            </ng-template>
-                                        </p-image>
+                                        @if (guard.hidden()) {
+                                            <app-image-cover [guard]="guard" [src]="posterPath + picture" label="18+-Bild anzeigen" />
+                                        } @else {
+                                            <p-image [src]="originalPosterPath + picture" [preview]="true"
+                                                     [alt]="'Cover von ' + activity.mediaTitle" appendTo="body" loading="lazy">
+                                                <ng-template #image>
+                                                    <img [ngSrc]="posterPath + picture" [alt]="'Poster von ' + activity.mediaTitle"
+                                                         [priority]="firstDay && index < 2" width="160" height="90" />
+                                                </ng-template>
+                                            </p-image>
+                                        }
                                     } @else {
                                         <div class="image-error-fallback"><i class="pi pi-image" aria-hidden="true"></i></div>
                                     }

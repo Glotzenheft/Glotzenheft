@@ -39,26 +39,30 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                     }}</p-accordion-header>
                     <p-accordion-content>
                         <div class="season-page-information-area">
-                            <div class="season-page-season-poster">
+                            <div class="season-page-season-poster" [appImageGuard]="data()?.media?.adult ? panel.season.id : null" #guard="imageGuard">
                                 @if (panel.season.posterPath && !posterErrors().has(panel.season.id)) {
-                                    <p-image
-                                        [src]="imageUrl(panel.season.posterPath)"
-                                        [previewImageSrc]="imageUrl(panel.season.posterPath, true)"
-                                        [alt]="'Poster für ' + panel.season.name"
-                                        [preview]="true"
-                                        appendTo="body"
-                                    >
-                                        <ng-template #image>
-                                            <img
-                                                [src]="imageUrl(panel.season.posterPath)"
-                                                [alt]="'Poster für ' + panel.season.name"
-                                                width="200"
-                                                height="300"
-                                                loading="lazy"
-                                                (error)="markPosterError(panel.season.id)"
-                                            />
-                                        </ng-template>
-                                    </p-image>
+                                    @if (guard.hidden()) {
+                                        <app-image-cover [guard]="guard" [src]="imageUrl(panel.season.posterPath)" label="18+-Bild anzeigen" />
+                                    } @else {
+                                        <p-image
+                                            [src]="imageUrl(panel.season.posterPath)"
+                                            [previewImageSrc]="imageUrl(panel.season.posterPath, true)"
+                                            [alt]="'Poster für ' + panel.season.name"
+                                            [preview]="true"
+                                            appendTo="body"
+                                        >
+                                            <ng-template #image>
+                                                <img
+                                                    [src]="imageUrl(panel.season.posterPath)"
+                                                    [alt]="'Poster für ' + panel.season.name"
+                                                    width="200"
+                                                    height="300"
+                                                    loading="lazy"
+                                                    (error)="markPosterError(panel.season.id)"
+                                                />
+                                            </ng-template>
+                                        </p-image>
+                                    }
                                 } @else {
                                     <div class="season-poster-fallback">
                                         <i class="pi pi-image" aria-hidden="true"></i>
@@ -237,7 +241,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                 />
                             </div>
                         }
-                        <div class="season-page-action-bar glass-button">
+                        <div class="season-page-action-bar">
                             @if (panel.tracklist; as tracklist) {
                                 <p-splitbutton
                                     #tracklistActions
@@ -302,7 +306,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                     <div class="tracklist-tag-content">
                                         <div class="inline-tags">
                                             @for (tag of tracklist.tags; track tag.id) {
-                                                <a [routerLink]="['/' + tagUrls.detailTracklist(tag.id)]">
+                                                <a *appSpoiler="tag" [routerLink]="['/' + tagUrls.detailTracklist(tag.id)]">
                                                     <p-tag
                                                         [value]="tag.tagName"
                                                         [style.background-color]="tag.color"
@@ -403,7 +407,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 <p>
                     Staffel {{ entry.seasonNumber }}{{ entry.seasonMissing ? ' fehlt bei TMDB' : '' }}
                     · {{ statusLabels[entry.tracklist.status] }}
-                    @for (tag of entry.tracklist.tags; track tag.id) { · {{ tag.tagName }} }
+                    @for (tag of entry.tracklist.tags; track tag.id) { · <span *appSpoiler="tag">{{ tag.tagName }}</span> }
                 </p>
                 @if (entry.sightings.length) {
                     <ul>
@@ -450,25 +454,29 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         appendTo="body"
     >
         <div class="episode-details-content">
-            <div class="episode-details-image">
+            <div class="episode-details-image" [appImageGuard]="data()?.media?.adult ? details.episode.id : null" #episodeGuard="imageGuard">
                 @if (details.episode.stillPath && !episodeImageError()) {
-                    <p-image
-                        [src]="imageUrl(details.episode.stillPath)"
-                        [previewImageSrc]="imageUrl(details.episode.stillPath, true)"
-                        [alt]="details.episode.name"
-                        [preview]="true"
-                        [style]="{ width: '100%', height: '100%' }"
-                        appendTo="body"
-                    >
-                        <ng-template #image
-                            ><img
-                                [src]="imageUrl(details.episode.stillPath)"
-                                [alt]="details.episode.name"
-                                width="300"
-                                height="169"
-                                (error)="episodeImageError.set(true)"
-                        /></ng-template>
-                    </p-image>
+                    @if (episodeGuard.hidden()) {
+                        <app-image-cover [guard]="episodeGuard" [src]="imageUrl(details.episode.stillPath)" label="18+-Episodenbild anzeigen" />
+                    } @else {
+                        <p-image
+                            [src]="imageUrl(details.episode.stillPath)"
+                            [previewImageSrc]="imageUrl(details.episode.stillPath, true)"
+                            [alt]="details.episode.name"
+                            [preview]="true"
+                            [style]="{ width: '100%', height: '100%' }"
+                            appendTo="body"
+                        >
+                            <ng-template #image
+                                ><img
+                                    [src]="imageUrl(details.episode.stillPath)"
+                                    [alt]="details.episode.name"
+                                    width="300"
+                                    height="169"
+                                    (error)="episodeImageError.set(true)"
+                            /></ng-template>
+                        </p-image>
+                    }
                 } @else {
                     <div class="episode-image-fallback">
                         <i class="pi pi-image" aria-hidden="true"></i>

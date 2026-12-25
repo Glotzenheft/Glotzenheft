@@ -15,6 +15,8 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { SfwService } from '../../core/settings/sfw.service';
+import { SettingsService } from '../../core/settings/settings.service';
 import { clearAccountData } from '../../core/constants/device-preferences';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Inject, Injectable, PLATFORM_ID } from '@angular/core';
@@ -79,6 +81,8 @@ export class R_UserHTTP implements I_UserRepository {
     private USER_LOGIN_LIMIT: number = 3;
 
     constructor(
+        private readonly settings: SettingsService,
+        private readonly sfw: SfwService,
         private http: HttpClient,
         @Inject(PLATFORM_ID) private platformId: Object,
         private messageService: MessageService,
@@ -130,6 +134,8 @@ export class R_UserHTTP implements I_UserRepository {
         if (isUserLoggedIn()) {
             if (isPlatformBrowser(this.platformId)) {
                 clearAccountData();
+                this.sfw.reset();
+                this.settings.reloadContent();
             }
             this.isSearchBarVisible.next(false);
             this.visibleUserName.next('');

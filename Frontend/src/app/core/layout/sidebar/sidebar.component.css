@@ -16,18 +16,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 :host {
-    --nav-ink: #153536;
-    --nav-line: rgba(21, 64, 63, .22);
-    --nav-active: #c6ebe3;
+    --nav-line: var(--glass-line);
+    --glass-fill: var(--navigation-fill);
     display: block;
-    color: var(--nav-ink);
-}
-@media (prefers-color-scheme: dark) {
-    :host {
-        --nav-ink: #edf8f7;
-        --nav-line: rgba(220, 251, 245, .23);
-        --nav-active: #21564f;
-    }
+    color: var(--glass-ink);
 }
 button, a, .measure .destination {
     display: inline-flex;
@@ -35,6 +27,7 @@ button, a, .measure .destination {
     justify-content: center;
     gap: .55rem;
     color: inherit;
+    text-shadow: var(--clear-shadow, none);
     background: transparent;
     border: 0;
     border-radius: 1.4rem;
@@ -47,10 +40,9 @@ button, a, .measure .destination {
 }
 button:hover, a:hover { background-color: color-mix(in srgb, currentColor 9%, transparent); }
 :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
-.destination.active { background: var(--nav-active); font-weight: 700; }
+.destination.active { text-shadow: none; color: var(--tab-active-color); background: var(--nav-active); font-weight: 700; }
 :is(.rail, .top) .destination.active {
-    color: white;
-    background: var(--glass-accent);
+    background: var(--tab-active-background);
     box-shadow: var(--glass-accent-edge);
 }
 [hidden] { display: none !important; }
@@ -59,6 +51,10 @@ button:hover, a:hover { background-color: color-mix(in srgb, currentColor 9%, tr
 .brand { font-size: 1.2rem; font-weight: 700; }
 .choices, .foot { flex-direction: column; }
 .choices button, .foot button { justify-content: flex-start; }
+.rail, .top {
+    -webkit-backdrop-filter: var(--navigation-filter);
+    backdrop-filter: var(--navigation-filter);
+}
 .mobile-head .brand, .mobile .links, .search-row,
 :is(.rail, .mobile) .search-toggle, .close {
     background: var(--glass-tile-background);
@@ -67,7 +63,12 @@ button:hover, a:hover { background-color: color-mix(in srgb, currentColor 9%, tr
     -webkit-backdrop-filter: var(--glass-tile-filter);
     backdrop-filter: var(--glass-tile-filter);
 }
-.mobile-head .brand:hover, .rail :is(.search-toggle, .close):hover { background-color: rgba(255,255,255,.18); }
+.mobile-head :is(.brand, .action-tile), .mobile :is(.links, .search-toggle, .search-row) {
+    background: var(--glass-sheen), var(--navigation-fill);
+    -webkit-backdrop-filter: var(--navigation-filter);
+    backdrop-filter: var(--navigation-filter);
+}
+.rail :is(.search-toggle, .close):hover { background-color: rgba(255,255,255,.18); }
 .rail :is(.switch, .search-toggle, .close) { border-radius: 50%; height: 2.75rem; }
 .rail .action-tile { align-self: center; }
 :host(.side-mode) { margin: var(--sidebar-margin); }
@@ -94,7 +95,6 @@ button:hover, a:hover { background-color: color-mix(in srgb, currentColor 9%, tr
 @keyframes reveal { from { clip-path: inset(0 100% 0 0 round 2rem); } to { clip-path: inset(0 round 2rem); } }
 :host(.top-mode) { margin: .5rem .65rem; }
 .top {
-    color: white;
     pointer-events: auto;
     box-sizing: border-box;
     width: max-content;
@@ -183,8 +183,10 @@ button:hover, a:hover { background-color: color-mix(in srgb, currentColor 9%, tr
 .mobile .search-row { flex: 1; }
 .mobile .close {
     order: -1;
-    color: white;
-    background: linear-gradient(145deg, rgba(255,255,255,.15), transparent 60%), rgba(3,35,40,.72);
+    color: var(--glass-ink);
+    background: var(--glass-sheen), var(--navigation-fill);
+    -webkit-backdrop-filter: var(--navigation-filter);
+    backdrop-filter: var(--navigation-filter);
 }
 @media (prefers-reduced-motion: reduce) {
     .rail .search-row { animation: none; }
@@ -203,4 +205,17 @@ button:hover, a:hover { background-color: color-mix(in srgb, currentColor 9%, tr
     border: 0;
     border-radius: 1rem;
     box-shadow: 0 6px 24px rgba(0,0,0,.24);
+}
+
+#quick-appearance {
+    --glass-fill: var(--glass-overlay);
+    position: fixed;
+    inset: auto auto 1rem calc(var(--sidebar-width) + 1.5rem);
+    width: 20rem;
+    max-height: calc(100dvh - 2rem);
+    overflow: auto;
+    margin: 0;
+    padding: 1rem;
+    color: var(--glass-ink);
+    box-sizing: border-box;
 }

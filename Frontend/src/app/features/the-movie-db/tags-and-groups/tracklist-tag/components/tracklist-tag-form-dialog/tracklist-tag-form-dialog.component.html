@@ -49,7 +49,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         <label for="color">Farbe</label>
 
         <div class="custom-color-group">
-            <span
+            <button type="button" aria-label="Farbe auswählen"
                 class="color-preview"
                 [style.background-color]="form.controls.color.value || 'transparent'"
                 (click)="nativeColorInput.click()"
@@ -57,7 +57,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 @if (!form.controls.color.value) {
                     <i class="pi pi-palette empty-color-icon"></i>
                 }
-            </span>
+            </button>
 
             <input
                 #nativeColorInput
@@ -78,6 +78,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             <p-button
                 icon="pi pi-times"
                 severity="danger"
+                type="button"
+                styleClass="glass-clear"
+                ariaLabel="Farbe entfernen"
+                [rounded]="true"
+                [outlined]="true"
                 (onClick)="clearColor()"
                 [disabled]="!form.controls.color.value"
                 pTooltip="Farbe entfernen">
@@ -87,21 +92,25 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
     @if (!isUpdateMode()) {
         <div class="form-field">
-            <label for="tracklist_id">Verknüpfte Tracklist Id</label>
+            <label for="tracklist_id">Verknüpfte Tracklisten-ID</label>
             <div class="custom-input-group">
                 <p-inputNumber
-                    id="tracklist_id"
+                    inputId="tracklist_id"
                     formControlName="tracklist_id"
                     [useGrouping]="false"
-                    placeholder="Keine Tracklist Id zugewiesen"
+                    placeholder="Keine Tracklisten-ID zugewiesen"
                     styleClass="full-width-element">
                 </p-inputNumber>
                 <p-button
                     icon="pi pi-times"
                     severity="danger"
                     [outlined]="true"
+                    type="button"
+                    styleClass="glass-clear"
+                    ariaLabel="Tracklisten-ID entfernen"
+                    [rounded]="true"
                     (onClick)="clearTracklistId()"
-                    pTooltip="Tracklist Id entfernen"
+                    pTooltip="Tracklisten-ID entfernen"
                     [disabled]="!form.controls.tracklist_id.value">
                 </p-button>
             </div>
@@ -126,29 +135,33 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             <p-checkbox formControlName="is_spoiler" [binary]="true" inputId="is_spoiler"></p-checkbox>
             <label for="is_spoiler">Spoiler</label>
         </div>
-        <div class="checkbox-wrapper">
-            <p-checkbox formControlName="is_adult" [binary]="true" inputId="is_adult"></p-checkbox>
-            <label for="is_adult">18+</label>
+        @if (!sfw.restricted()) {
+            <div class="checkbox-wrapper">
+                <p-checkbox formControlName="is_adult" [binary]="true" inputId="is_adult"></p-checkbox>
+                <label for="is_adult">18+</label>
+            </div>
+        }
+    </div>
+
+    <footer class="glass-form-footer tracklist-footer">
+        <div class="footer-row">
+            <p-button
+                label="Abbrechen"
+                icon="pi pi-times"
+                severity="secondary"
+                [raised]="false"
+                (onClick)="cancel()"
+                type="button">
+            </p-button>
+
+            <p-button
+                [label]="isUpdateMode() ? 'Aktualisieren' : 'Erstellen'"
+                icon="pi pi-check"
+                type="submit"
+                [raised]="true"
+                [loading]="isSaving()">
+            </p-button>
         </div>
-    </div>
-
-    <div class="form-actions">
-        <p-button
-            label="Abbrechen"
-            icon="pi pi-times"
-            severity="secondary"
-            [raised]="false"
-            (onClick)="cancel()"
-            type="button">
-        </p-button>
-
-        <p-button
-            [label]="isUpdateMode() ? 'Aktualisieren' : 'Erstellen'"
-            icon="pi pi-check"
-            type="submit"
-            [raised]="true"
-            [loading]="isSaving()">
-        </p-button>
-    </div>
+    </footer>
 
 </form>

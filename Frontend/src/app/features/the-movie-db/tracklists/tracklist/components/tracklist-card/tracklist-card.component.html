@@ -25,16 +25,20 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         </div>
     </ng-template>
     <div class="tracklist-content">
-        <div class="poster-container">
+        <div class="poster-container" [appImageGuard]="tracklist.mediaAdult ? tracklist.mediaId : null" #guard="imageGuard">
             @if (posterPath; as path) {
                 @let src = imageUrl(path);
-                <p-image [src]="src" [previewImageSrc]="imageUrl(path, true)"
-                    [alt]="'Poster für ' + tracklist.mediaName" [preview]="true" appendTo="body">
-                    <ng-template #image>
-                        <img [src]="src" [alt]="'Poster für ' + tracklist.mediaName" width="176" height="250"
-                            loading="lazy" (error)="posterFailed(path)" />
-                    </ng-template>
-                </p-image>
+                @if (guard.hidden()) {
+                    <app-image-cover [guard]="guard" [src]="src" label="18+-Bild anzeigen" />
+                } @else {
+                    <p-image [src]="src" [previewImageSrc]="imageUrl(path, true)"
+                        [alt]="'Poster für ' + tracklist.mediaName" [preview]="true" appendTo="body">
+                        <ng-template #image>
+                            <img [src]="src" [alt]="'Poster für ' + tracklist.mediaName" width="176" height="250"
+                                loading="lazy" (error)="posterFailed(path)" />
+                        </ng-template>
+                    </p-image>
+                }
             } @else {
                 <div class="poster-placeholder" role="img" aria-label="Kein Poster verfügbar"><i class="pi pi-image" aria-hidden="true"></i></div>
             }
@@ -80,7 +84,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         <div class="tag-row">
             <nav class="tag-scroll" tabindex="0" aria-label="Tags der Trackliste, horizontal scrollbar">
                 @for (tag of tracklist.tags; track tag.id) {
-                    <a [routerLink]="['/' + tagUrls.detailTracklist(tag.id)]"><p-tag [value]="tag.tagName" [style.background-color]="tag.color" [style.color]="tagTextColor(tag.color)" /></a>
+                    <a *appSpoiler="tag" [routerLink]="['/' + tagUrls.detailTracklist(tag.id)]"><p-tag [value]="tag.tagName" [style.background-color]="tag.color" [style.color]="tagTextColor(tag.color)" /></a>
                 } @empty { <span class="no-tags">Keine Tags</span> }
             </nav>
             <div class="tag-toolbar glass-button">

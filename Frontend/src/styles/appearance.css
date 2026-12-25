@@ -1,0 +1,168 @@
+/*
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+:root {
+    --gradient-direction: to bottom;
+    color-scheme: light;
+    --material-base: #f3fffd;
+    --glass-ink: #103332;
+    --glass-muted: #345451;
+    --action-primary: #00632e;
+    --primary-contrast: #fff;
+    --primary-hover: #004332;
+    --primary-active: #003328;
+    --action-danger: #b00022;
+    --action-warning: #744000;
+    --action-info: #004e78;
+    --action-help: #592887;
+    --table-line: rgb(5 50 50 / 38%);
+    --rating-color: #835000;
+    --nav-active: #c6ebe3;
+    --tab-active-color: #04251e;
+    --tab-active-background: var(--glass-accent);
+    /* Below 50%, reduce the white mix as well as darkening the page. */
+    --color-boost: max(0%, (50 - var(--brightness)) * .46%);
+    --petrol-start: color-mix(in srgb, #008678 var(--color-boost), #93d9ce);
+    --petrol-end: color-mix(in srgb, #009678 var(--color-boost), #c3e9de);
+    --background-mix: white;
+    --brightness: var(--light-brightness, 50);
+    --lighten: 1%;
+    --darken: .12%;
+    --background-strength: calc(29% + var(--color-boost));
+    --background-fade: calc(17% + var(--color-boost));
+    --glass-tint: color-mix(in srgb, var(--material-base) var(--surface-opacity), transparent);
+    --navigation-fill: color-mix(in srgb, var(--material-base) var(--navigation-opacity), transparent);
+    --glass-overlay: color-mix(in srgb, var(--material-base) var(--overlay-opacity), transparent);
+}
+html:root:where(:not(.app-dark)) {
+    --surface-opacity: calc(100% - 22% * var(--tint-progress) - 48% * var(--clarity));
+    --navigation-opacity: calc(100% - 14% * var(--tint-progress) - 60% * var(--clarity));
+    --overlay-opacity: calc(100% - 6% * var(--tint-progress) - 30% * var(--clarity));
+    /* Lift shadows behind dark text on media artwork. */
+    --light-backdrop: contrast(calc(1 - .55 * var(--clarity))) brightness(calc(1 + .38 * var(--clarity)));
+    --navigation-filter: var(--clear-filter) var(--light-backdrop);
+    --glass-filter: blur(calc(14px - 8px * var(--clarity))) saturate(145%);
+    --glass-tile-filter: blur(calc(16px - 10px * var(--clarity))) saturate(140%);
+    --glass-backdrop-filter: blur(2px) var(--light-backdrop) saturate(calc(115% + 65% * var(--clarity)));
+    --mobile-media-shade: linear-gradient(rgb(243 255 253 / 38%), rgb(243 255 253 / 20%));
+    --media-text-shadow: 0 1px 2px rgb(255 255 255 / 85%);
+    --glass-action-tint: color-mix(in srgb, currentColor calc(5% * var(--clarity)), transparent);
+    --glass-line: rgb(5 50 50 / 20%);
+    --glass-edge: rgb(5 50 50 / 35%);
+    --glass-hover: rgb(5 50 50 / 10%);
+    /* Keep highlights at the rim as the centre becomes clear. */
+    --glass-sheen: linear-gradient(135deg, rgb(255 255 255 / calc(35% - 23% * var(--clarity))),
+        rgb(118 203 192 / 9%) 65%);
+    --glass-highlight: inset 0 1px 1px rgb(255 255 255 / 85%), inset 0 -1px 1px rgb(6 77 76 / 14%);
+    --glass-tile-background: linear-gradient(165deg,
+        rgb(255 255 255 / calc(76% - 35% * var(--clarity))),
+        rgb(255 255 255 / calc(49% - 40% * var(--clarity))) 42%,
+        rgb(6 96 88 / 9%) 78%, rgb(255 255 255 / 40%));
+    --glass-tile-shadow: inset 0 2px 2px rgb(255 255 255 / 90%), inset 0 -2px 3px rgb(6 77 76 / 20%),
+        inset 0 0 0 1px rgb(255 255 255 / 45%), 0 3px 8px rgb(5 50 50 / 16%);
+    --glass-shadow: 0 8px 26px rgb(5 50 50 / 14%), var(--glass-highlight);
+}
+:root.app-dark {
+    color-scheme: dark;
+    --material-base: #051d20;
+    --glass-ink: #edf8f7;
+    --glass-muted: rgb(236 255 250 / 85%);
+    --action-primary: #6ee7b7;
+    --primary-contrast: #04251e;
+    --primary-hover: #99f6d2;
+    --primary-active: #c1ffe4;
+    --action-danger: #fca5a5;
+    --action-warning: #fcd34d;
+    --action-info: #a4d9ff;
+    --action-help: #dac2ff;
+    --table-line: rgb(225 255 250 / 25%);
+    --rating-color: #ffda73;
+    --nav-active: #21564f;
+    --tab-active-color: #fff;
+    --tab-active-background: linear-gradient(135deg, rgb(5 111 78 / 96%), rgb(3 82 66 / 92%));
+    --petrol-start: rgba(38, 148, 141, .655);
+    --petrol-end: rgba(0, 0, 0, .8);
+    --background-mix: #080e14;
+    --brightness: var(--dark-brightness, 50);
+    --lighten: .12%;
+    --darken: 1%;
+    --background-strength: 36%;
+    --background-fade: 9%;
+}
+
+/* The application and swatches use the same gradient, including in system mode. */
+:root, .background-preview {
+    --content-background-color: var(--petrol-start);
+    --content-background-color2: var(--petrol-end);
+    --tint-light: rgb(255 255 255 / max(0%, (var(--brightness) - 50) * var(--lighten)));
+    --tint-dark: rgb(0 0 0 / max(0%, (50 - var(--brightness)) * var(--darken)));
+    --gradient-stops: var(--custom-stops, var(--content-background-color), var(--content-background-color2));
+    --base-gradient: linear-gradient(var(--gradient-direction), var(--gradient-stops));
+    --page-gradient: linear-gradient(var(--tint-light), var(--tint-light)),
+        linear-gradient(var(--tint-dark), var(--tint-dark)),
+        var(--base-gradient);
+}
+:root.radial-background, :root.radial-background .background-preview {
+    --base-gradient: radial-gradient(ellipse at center, var(--gradient-stops));
+}
+.colored-background {
+    --content-background-color: color-mix(in srgb, var(--background-seed) var(--background-strength), var(--background-mix));
+    --content-background-color2: color-mix(in srgb, var(--background-seed) var(--background-fade), var(--background-mix));
+}
+/* Interpolate from opaque to tinted (0–50), then from tinted to clear (50–100). */
+:root {
+    --tint-progress: min(1, var(--transparency, 85) / 50);
+    --clarity: max(0, var(--transparency, 85) / 50 - 1);
+    --clear-filter: blur(calc(18px * var(--tint-progress) - 12px * var(--clarity))) saturate(160%);
+}
+:root:where(.app-dark) {
+    --overlay-opacity: calc(100% - 6% * var(--tint-progress) - 22% * var(--clarity));
+    --extra-clarity: max(0, (var(--clarity) - .7) / .3);
+    --navigation-opacity: calc(100% - 14% * var(--tint-progress) - 68% * var(--clarity) - 8% * var(--extra-clarity));
+    --surface-opacity: calc(100% - 22% * var(--tint-progress) - 24% * var(--clarity) - 14% * var(--extra-clarity));
+    --clear-shadow-color: rgb(0 10 16 / var(--extra-clarity));
+    --clear-shadow: 0 0 1px var(--clear-shadow-color), 0 0 2px var(--clear-shadow-color),
+        0 1px 4px var(--clear-shadow-color);
+    --navigation-filter: var(--clear-filter) brightness(calc(1 - .64 * var(--clarity) + .30 * var(--extra-clarity)));
+}
+:root.glass-reduced {
+    --glass-action-tint: var(--material-base);
+    --surface-opacity: 100%;
+    --navigation-opacity: 100%;
+    --overlay-opacity: 100%;
+    --navigation-filter: none;
+    --glass-filter: none;
+    --glass-tile-filter: none;
+    --glass-backdrop-filter: none;
+    --glass-tile-background: var(--material-base);
+    --glass-fill: var(--material-base);
+}
+@media (prefers-reduced-transparency: reduce) {
+    html:root {
+        --glass-action-tint: var(--material-base);
+        --clear-shadow: none;
+        --surface-opacity: 100%;
+        --navigation-opacity: 100%;
+        --overlay-opacity: 100%;
+        --navigation-filter: none;
+        --glass-filter: none;
+        --glass-tile-filter: none;
+        --glass-backdrop-filter: none;
+        --glass-tile-background: var(--material-base);
+        --glass-fill: var(--material-base);
+    }
+}

@@ -67,9 +67,7 @@ readonly class TracklistLightResponseDto
             $mediaDto = MediaLightDetailResponseDto::fromEntity($media);
         }
 
-        $tagDtos = $tagDtos ?? $tracklist->getTracklistTags()->map(
-            fn($tag) => TracklistTagLightResponseDto::fromEntity($tag)
-        )->toArray();
+        $tagDtos ??= TracklistTagLightResponseDto::forTracklist($tracklist);
 
         return new self(
             id: $tracklist->getId() ?? throw new UnexpectedValueException('Tracklist Id cannot be null'),

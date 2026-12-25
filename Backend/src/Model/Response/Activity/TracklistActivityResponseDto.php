@@ -42,5 +42,6 @@ final readonly class TracklistActivityResponseDto
         public ?string $customPosterPath,
         public ?string $seasonPosterPath,
         public ?string $mediaPosterPath,
+        public bool $mediaAdult,
     ) {}
 }

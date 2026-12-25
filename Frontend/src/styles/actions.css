@@ -1,0 +1,112 @@
+/*
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+/* Labelled actions only. Leave icon controls and internal navigation alone. */
+body .p-button:has(.p-button-label):not(.p-splitbutton-button, .glass-button, .p-button-icon-only, .p-button-text, .p-button-link),
+.p-datepicker-buttonbar :is(.p-button, .calendar-action) {
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    border-radius: 2rem;
+    background: var(--glass-tile-background);
+    background-color: var(--glass-action-tint, transparent);
+    border: 1px solid currentColor;
+    box-shadow: var(--glass-tile-shadow);
+    color: var(--action-color, var(--action-primary));
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+.p-button-info { --action-color: var(--action-info); }
+.p-button-warn { --action-color: var(--action-warning); }
+.p-button-help { --action-color: var(--action-help); }
+.p-button-contrast { --action-color: var(--glass-ink); }
+.p-button-secondary { --action-color: var(--glass-ink); }
+.p-button-danger, .p-datepicker-clear-button, .calendar-action.clear { --action-color: var(--action-danger); }
+.p-datepicker-today-button, .calendar-action.today { --action-color: var(--action-primary); }
+body .p-datepicker-buttonbar :is(.p-button, .calendar-action) {
+    background: var(--glass-sheen), color-mix(in srgb, currentColor 14%, transparent);
+}
+body :is(.p-button:has(.p-button-label), .calendar-action):enabled:hover {
+    background-color: var(--glass-hover);
+}
+body :is(.p-button, button.action-tile):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+body .p-button:disabled { opacity: .55; cursor: default; }
+.tracklist-footer .footer-row { flex-wrap: wrap; }
+.tracklist-footer p-button:has(button[type="submit"]) {
+    order: 1;
+    margin-inline-start: auto;
+}
+
+/* Split actions share one continuous surface, including the menu trigger. */
+body .p-splitbutton:not(.p-splitbutton-text) {
+    align-items: stretch;
+    box-sizing: border-box;
+    gap: 0;
+    padding: 0;
+    min-height: 2.75rem;
+    color: var(--action-primary);
+    background: var(--glass-tile-background);
+    background-color: var(--glass-action-tint, transparent);
+    border: 1px solid currentColor;
+    border-radius: 2rem;
+    box-shadow: var(--glass-tile-shadow);
+}
+body .p-splitbutton:not(.p-splitbutton-text) > .p-button {
+    margin: 0;
+    background: transparent;
+    border: 0;
+    color: inherit;
+    box-shadow: none;
+    font-weight: 600;
+    transition-property: background-color;
+    justify-content: center;
+}
+body .p-splitbutton > .p-button.p-splitbutton-button {
+    flex: 1;
+    min-width: 0;
+    border-radius: 2rem 0 0 2rem;
+}
+body .p-splitbutton > .p-button.p-splitbutton-dropdown {
+    flex: 0 0 2.75rem;
+    border-inline-start: 1px solid currentColor;
+    border-radius: 0 2rem 2rem 0;
+}
+body .p-splitbutton > .p-button:enabled:is(:hover, [aria-expanded="true"]) {
+    background: color-mix(in srgb, currentColor 14%, transparent);
+}
+body .p-splitbutton > .p-button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -4px;
+}
+
+body .p-button.glass-clear {
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    color: var(--action-danger);
+    background: var(--glass-tile-background);
+    background-color: var(--glass-action-tint, transparent);
+    box-shadow: var(--glass-tile-shadow);
+}
+body .p-button.glass-clear:enabled:hover {
+    background-color: color-mix(in srgb, currentColor 14%, transparent);
+}

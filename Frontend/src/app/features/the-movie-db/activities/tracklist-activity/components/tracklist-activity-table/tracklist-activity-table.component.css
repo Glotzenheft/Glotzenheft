@@ -65,13 +65,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 }
 
 .day-group, .body > :not(.day-group) > .activity {
-    border: 1px solid var(--glass-line);
+    border: 1px solid var(--table-line);
     border-radius: 1.15rem;
     background: var(--glass-sheen);
     box-shadow: var(--glass-highlight);
 }
 
-.day-group > .activity { border-top: 1px solid var(--glass-line); }
+.day-group > .activity { border-top: 1px solid var(--table-line); }
 
 .day-row {
     display: grid;
@@ -98,7 +98,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     .days-only .day-total span { display: none; }
 }
 
-@container (max-width: 55rem) {
+@container (width <= 55rem) {
     .day-group .day-row {
         display: flex;
         flex-wrap: wrap;
@@ -107,13 +107,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     .day-row strong { margin-inline-end: auto; }
 }
 
-@container (max-width: 40rem) {
+@container (width <= 40rem) {
     .day-row strong { flex-basis: 100%; }
     .day-total { font-size: .8rem; }
 }
 
-.poster img, .placeholder {
-    display: block;
+.poster img { display: block; }
+.poster img, .poster app-image-cover, .placeholder {
     border-radius: .55rem;
     width: var(--poster-width);
     height: auto;
@@ -141,15 +141,15 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     opacity: .8;
 }
 
-.media a { color: var(--p-emerald-200, #a7f3d0); }
-.rating i { color: #ffda73; }
+.media a { color: var(--action-primary); }
+.rating i { color: var(--action-warning); }
 .rating { text-align: center; }
 
 .badge {
     display: inline-flex;
     align-items: center;
     gap: .4rem;
-    border: 1px solid var(--glass-line);
+    border: 1px solid var(--table-line);
     border-radius: 2rem;
     padding: .35rem .65rem;
     font-size: .86rem;
@@ -157,15 +157,15 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 }
 
 .badge i { font-size: .85em; }
-[data-status="pausing"] { color: #ffda73; }
-[data-status="plan to watch"] { color: #dac2ff; }
-[data-status="skipping"] { color: #cbd5e1; }
-[data-status="watching"], [data-event="started"] { color: #a4d9ff; }
-[data-status="completed"], [data-event="completed"] { color: #8dffc4; }
-[data-status="dropped"], [data-event="dropped"] { color: #ffb1b1; }
+[data-status="pausing"] { color: var(--action-warning); }
+[data-status="plan to watch"] { color: var(--action-help); }
+[data-status="skipping"] { color: var(--glass-muted); }
+[data-status="watching"], [data-event="started"] { color: var(--action-info); }
+[data-status="completed"], [data-event="completed"] { color: var(--action-primary); }
+[data-status="dropped"], [data-event="dropped"] { color: var(--action-danger); }
 .mobile-label { display: none; }
 
-@container (max-width: 55rem) {
+@container (width <= 55rem) {
     .header {
         position: absolute;
         width: 1px;
@@ -190,7 +190,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     .mobile-label { display: block; }
 }
 
-@container (max-width: 30rem) {
+@container (width <= 30rem) {
     .activity {
         --poster-width: 3.5rem;
         padding: .55rem;
@@ -202,12 +202,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     .badge { padding: .25rem .5rem; font-size: .8rem; }
 }
 
-@media (max-width: 850px) {
+@media (width <= 850px) {
     .sticky-stack {
         top: calc(var(--mobile-sticky-top, .35rem) - var(--padding--top-bottom, 0px));
     }
 }
 
-@media (max-width: 850px) and (prefers-reduced-motion: no-preference) {
+@media (width <= 850px) and (prefers-reduced-motion: no-preference) {
     .sticky-stack { transition: top 160ms ease-out; }
 }

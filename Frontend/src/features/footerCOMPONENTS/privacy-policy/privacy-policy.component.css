@@ -16,16 +16,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 .privacyPolicy {
-    padding-left: var(--padding--left-right);
-    padding-right: var(--padding--left-right);
-    padding-top: var(--padding--top-bottom);
-    padding-bottom: var(--padding--top-bottom);
+    padding: var(--padding--top-bottom) var(--padding--left-right);
 }
 
 .privacyPolicy ul {
     list-style: circle;
-    padding-left: var(--padding--left-right);
-    padding-right: var(--padding--left-right);
+    padding-inline: var(--padding--left-right);
 }
 
 p,

@@ -418,7 +418,10 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
             {},
             { tracklistEpisodes: [sighting] },
         );
-        load([tracklist]);
+        const data = createSeriesMedia([tracklist]);
+        data.media.adult = true;
+        state.setMedia(data);
+        component.mediaData = data;
 
         // Act
         component.trackEpisode(tracklist, createSeriesEpisode());
@@ -429,7 +432,7 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
         expect(dialogs.open).toHaveBeenCalledWith(
             expect.any(Function),
             expect.objectContaining({
-                data: expect.objectContaining({ sighting }),
+                data: expect.objectContaining({ sighting, mediaAdult: true }),
             }),
         );
         expect(component.panels()[0].episodes[0].sighting).toBeUndefined();

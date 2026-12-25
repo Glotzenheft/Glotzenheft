@@ -16,7 +16,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 -->
 
 <form role="search" aria-label="Mediensuche" (submit)="submit($event, query.value)">
-    <input #query pInputText aria-label="Filme und Serien suchen" type="text"
+    <input #query aria-label="Filme und Serien suchen" type="text"
            autocomplete="off" enterkeyhint="search" placeholder="Titel oder Name"
            (focus)="showHistory()" (click)="!entries().length && showHistory()"
            (input)="onInput(query.value)" />

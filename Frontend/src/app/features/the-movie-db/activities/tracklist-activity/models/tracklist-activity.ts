@@ -41,6 +41,7 @@ export interface TracklistActivity extends TracklistPosters {
     isRewatching: boolean;
     mediaId: number;
     mediaTitle: string;
+    mediaAdult?: boolean;
     mediaType: MediaType;
 }
 

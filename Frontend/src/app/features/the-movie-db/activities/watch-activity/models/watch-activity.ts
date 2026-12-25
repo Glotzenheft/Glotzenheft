@@ -36,6 +36,7 @@ export interface WatchActivity {
     episodeNumber: number | null;
     mediaID: number;
     mediaTitle: string;
+    mediaAdult?: boolean;
     posterPath: string | null;
     runtime: number | null;
     seasonID: number | null;

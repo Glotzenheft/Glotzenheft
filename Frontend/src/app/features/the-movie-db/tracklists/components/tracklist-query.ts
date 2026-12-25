@@ -15,10 +15,10 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { inject } from '@angular/core';
+import { SfwService } from '../../../../core/settings/sfw.service';
+import { computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, CanActivateFn, ParamMap, Router } from '@angular/router';
-import { map } from 'rxjs';
 import { accountStorageKey, TRACKLIST_OVERVIEW_PREFIX } from '../../../../core/constants/device-preferences';
 import { MediaType } from '../../media/models/enums/media-type.enum';
 import { TracklistStatusEnum } from '../tracklist/models/enums/tracklist-status.enum';
@@ -45,8 +45,9 @@ function selected<T extends string>(value: string | null, options: T[]): T[] {
     return [...new Set(value?.split(',').filter((item): item is T => options.includes(item as T)))];
 }
 
-function readQuery(params: Pick<ParamMap, 'get'>): TracklistQuery {
-    const exclude = selected(params.get('exclude'), filterValues);
+function readQuery(params: Pick<ParamMap, 'get'>, sfw: boolean): TracklistQuery {
+    const visible = (value: string) => !sfw || value !== 'adult';
+    const exclude = selected(params.get('exclude'), filterValues).filter(visible);
     const included = <T extends string>(key: string, values: T[]) =>
         selected(params.get(key), values).filter((value) => !exclude.includes(value));
     return {
@@ -55,14 +56,16 @@ function readQuery(params: Pick<ParamMap, 'get'>): TracklistQuery {
         sortOrder: params.get('sortOrder') === 'desc' ? 'desc' : 'asc',
         status: included('status', Object.values(TracklistStatusEnum)),
         mediaType: included('mediaType', Object.values(MediaType)),
-        features: included('features', featureValues),
+        features: included('features', featureValues).filter(visible),
         exclude,
         rating: included('rating', ['rated', 'unrated', ...scores]),
     };
 }
 
 export function injectTracklistQuery() {
-    return toSignal(inject(ActivatedRoute).queryParamMap.pipe(map(readQuery)), { requireSync: true });
+    const sfw = inject(SfwService);
+    const params = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
+    return computed(() => readQuery(params(), sfw.restricted()));
 }
 
 function preferences(query: TracklistQuery): Record<string, string> {
@@ -81,7 +84,8 @@ function preferences(query: TracklistQuery): Record<string, string> {
 export const restoreTracklistPreferences: CanActivateFn = (route, state) => {
     const fields = ['search', 'status', 'mediaType', 'rating', 'features', 'exclude', 'sortBy', 'sortOrder'];
     if (fields.some((field) => route.queryParamMap.has(field))) return true;
-    const key = accountStorageKey(TRACKLIST_OVERVIEW_PREFIX);
+    const sfw = inject(SfwService).restricted();
+    const key = accountStorageKey(TRACKLIST_OVERVIEW_PREFIX, sfw);
     if (!key) return true;
 
     let saved: string | null;
@@ -91,15 +95,15 @@ export const restoreTracklistPreferences: CanActivateFn = (route, state) => {
         return true;
     }
     if (!saved) return true;
-    const params = preferences(readQuery(new URLSearchParams(saved)));
+    const params = preferences(readQuery(new URLSearchParams(saved), sfw));
     if (!Object.keys(params).length) return true;
     const url = inject(Router).parseUrl(state.url);
     Object.assign(url.queryParams, params);
     return url;
 };
 
-export function saveTracklistPreferences(query: TracklistQuery): void {
-    const key = accountStorageKey(TRACKLIST_OVERVIEW_PREFIX);
+export function saveTracklistPreferences(query: TracklistQuery, sfw: boolean): void {
+    const key = accountStorageKey(TRACKLIST_OVERVIEW_PREFIX, sfw);
     if (!key) return;
     const saved = new URLSearchParams(preferences(query)).toString();
     try {

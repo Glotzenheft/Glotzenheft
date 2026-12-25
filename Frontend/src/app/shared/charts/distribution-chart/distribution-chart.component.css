@@ -92,7 +92,7 @@ p {
     text-align: center;
     opacity: 0.8;
 }
-@container (min-width: 28rem) {
+@container (width >= 28rem) {
     .distribution {
         grid-template-columns: minmax(11rem, 1fr) minmax(15rem, 1.15fr);
     }

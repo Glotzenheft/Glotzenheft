@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { SpoilerDirective } from '../../../../../../shared/spoiler.directive';
 import {
     afterRenderEffect, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed,
     effect, ElementRef, inject, OnInit, signal, viewChild
@@ -29,6 +30,7 @@ import { TracklistTagService } from '../../services/tracklist-tag.service';
 import { FormsModule } from '@angular/forms';
 import { InputText } from '@openng/optimus-ui/inputtext';
 import { DialogModule } from '@openng/optimus-ui/dialog';
+import { SfwService } from '../../../../../../core/settings/sfw.service';
 import { accountStorageKey, TAG_OVERVIEW_PREFIX } from '../../../../../../core/constants/device-preferences';
 import { MultiSelect } from '@openng/optimus-ui/multiselect';
 import { Slider } from '@openng/optimus-ui/slider';
@@ -56,6 +58,7 @@ function normalizeTagName(name: string): string {
     selector: 'app-tracklist-tag-overview',
     standalone: true,
     imports: [
+        SpoilerDirective,
         CommonModule, FormsModule, InputText, Select, MultiSelect, Slider, DialogModule,
         RouterModule,
         TracklistTagTypeLabelPipe,
@@ -67,6 +70,7 @@ function normalizeTagName(name: string): string {
     styleUrl: './tracklist-tag-overview.component.css'
 })
 export class TracklistTagOverviewComponent implements OnInit {
+    readonly sfw = inject(SfwService);
     private tracklistTagService = inject(TracklistTagService);
     private dialogService: DialogService = inject(DialogService);
     readonly getTagDetailUrl = TRACKLIST_TAG_URLS.detail;
@@ -131,7 +135,7 @@ export class TracklistTagOverviewComponent implements OnInit {
     })));
 
     constructor() {
-        const key = accountStorageKey(TAG_OVERVIEW_PREFIX);
+        const key = accountStorageKey(TAG_OVERVIEW_PREFIX, this.sfw.restricted());
         if (key) this.syncPreferences(key);
 
         // All categories share the same auto-fill grid. Measure its actual column count.
@@ -155,7 +159,7 @@ export class TracklistTagOverviewComponent implements OnInit {
                 this.selectedCategories.set(Object.values(TracklistTagType).filter(type => saved.categories.includes(type)));
             }
             if (typeof saved?.spoiler === 'boolean') this.spoiler.set(saved.spoiler);
-            if (typeof saved?.adult === 'boolean') this.adult.set(saved.adult);
+            if (!this.sfw.restricted() && typeof saved?.adult === 'boolean') this.adult.set(saved.adult);
             if (saved?.sortBy === 'count') this.sortBy.set('count');
             if (Number.isSafeInteger(saved?.minCount)) this.minCount.set(saved.minCount);
             if (Number.isSafeInteger(saved?.maxCount)) this.maxCount.set(saved.maxCount);
@@ -241,7 +245,7 @@ export class TracklistTagOverviewComponent implements OnInit {
     readonly groupedTags = computed(() => {
         const query = this.searchQuery();
         const spoiler = this.spoiler();
-        const adult = this.adult();
+        const adult = this.sfw.restricted() ? false : this.adult();
         const min = this.minCount();
         const max = this.maxCount();
         const categories = this.selectedCategories();

@@ -21,11 +21,15 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
+import { SfwService } from '../../../core/settings/sfw.service';
+import { signal } from '@angular/core';
+import { SettingsService } from '../../../core/settings/settings.service';
 import { MediaSearchComponent } from './media-search.component';
 
 describe('MediaSearchComponent', () => {
     let http: HttpTestingController;
     let harness: RouterTestingHarness;
+    const restricted = signal(false);
     const url = '/media/multi-search?q=Solaris';
     const storageKey = 'glotzenheft.search.view.v1';
     const movie = { id: 42, title: 'Solaris', release_date: '1972-01-01', vote_count: 0, genres: [], tracklists: [] };
@@ -42,8 +46,10 @@ describe('MediaSearchComponent', () => {
     }
 
     beforeEach(async () => {
+        restricted.set(false);
         TestBed.configureTestingModule({
             providers: [
+                { provide: SfwService, useValue: { restricted } },
                 provideRouter([{ path: 'media/multi-search', component: MediaSearchComponent }]),
                 provideHttpClient(), provideHttpClientTesting(),
             ],
@@ -56,6 +62,67 @@ describe('MediaSearchComponent', () => {
         localStorage.removeItem(storageKey);
         vi.restoreAllMocks();
         http.verify();
+    });
+
+    it.each(['movie', 'tv', 'person'])('refreshes %s results and previews when adult content changes', async type => {
+        const settings = TestBed.inject(SettingsService);
+        const page = { page: 1, total_pages: 0, total_results: 0, results: [] };
+        await visit(url + '&type=' + type);
+        const initial = request(type);
+        expect(initial.request.params.get('include_adult')).toBe('false');
+        initial.flush(page);
+        for (const includeAdult of [true, false]) {
+            settings.updateContent({ includeAdult });
+            harness.detectChanges();
+            const next = await vi.waitFor(() => request(type));
+            expect(next.request.params.get('include_adult')).toBe(String(includeAdult));
+            next.flush(page);
+        }
+    });
+
+    it('refreshes cached hits on SFW changes even if the local search already excludes adult content', async () => {
+        await visit(url + '&type=movie');
+        const results = { page: 1, total_pages: 1, total_results: 2, results: [
+            { ...movie, adult: true, title: 'Private' }, { ...movie, id: 43, adult: false },
+        ] };
+        request('movie').flush(results);
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        expect(harness.routeNativeElement!.textContent).toContain('Private');
+        restricted.set(true);
+        harness.detectChanges();
+        const next = await vi.waitFor(() => request('movie'));
+        expect(next.request.params.get('include_adult')).toBe('false');
+        next.flush(results);
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        expect(harness.routeNativeElement!.textContent).not.toContain('Private');
+        expect(harness.routeNativeElement!.querySelectorAll('article')).toHaveLength(1);
+    });
+
+    it('protects only marked images and resets a reveal when protection changes', async () => {
+        const settings = TestBed.inject(SettingsService);
+        settings.updateContent({ imageMode: 'cover' });
+        const page = await visit(url + '&type=movie');
+        page.setView('detailed');
+        request('movie').flush({ page: 1, total_pages: 1, total_results: 2, results: [
+            { ...movie, adult: true, poster_path: '/hidden.jpg', backdrop_path: '/bg.jpg' },
+            { ...movie, id: 43, adult: false, poster_path: '/visible.jpg' },
+        ] });
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        const [marked, regular] = harness.routeNativeElement!.querySelectorAll('article');
+        expect(regular.querySelector('img')?.src).toContain('/visible.jpg');
+        expect(marked.querySelector('img')).toBeNull();
+        marked.querySelector<HTMLButtonElement>('app-image-cover button')!.click();
+        harness.detectChanges();
+        expect(marked.querySelectorAll('img')).toHaveLength(2);
+        settings.updateContent({ imageMode: 'blur', imageStrength: 50 });
+        harness.detectChanges();
+        for (const image of marked.querySelectorAll('img')) expect(image.style.filter).toContain('blur(18px)');
+        settings.updateContent({ imageMode: 'dim' });
+        harness.detectChanges();
+        expect(marked.querySelector<HTMLImageElement>('.poster img')!.style.filter).toContain('brightness');
     });
 
     it('uses the selected view for placeholders until each result group settles', async () => {

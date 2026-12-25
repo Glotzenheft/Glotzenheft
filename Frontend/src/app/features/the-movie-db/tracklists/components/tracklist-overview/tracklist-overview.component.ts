@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { SfwService } from '../../../../../core/settings/sfw.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
@@ -56,6 +57,7 @@ export class TracklistOverviewComponent {
     private readonly api = inject(TracklistService);
     private readonly forms = inject(TracklistFormDialogService);
     private readonly destroyRef = inject(DestroyRef);
+    private readonly sfw = inject(SfwService);
     readonly criteria = injectTracklistQuery();
     readonly results = signal<TracklistOverviewPage>({ items: [], filtered: 0, total: 0 });
     readonly loading = signal(true);
@@ -68,7 +70,7 @@ export class TracklistOverviewComponent {
     constructor() {
         effect((onCleanup) => {
             const query = this.criteria();
-            saveTracklistPreferences(query);
+            saveTracklistPreferences(query, this.sfw.restricted());
             this.reload(query);
             onCleanup(() => this.request?.unsubscribe());
         });

@@ -23,6 +23,7 @@ namespace App\Repository;
 use App\Entity\TracklistTag;
 use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -35,6 +36,17 @@ class TracklistTagRepository extends ServiceEntityRepository
         parent::__construct($registry, TracklistTag::class);
     }
 
+    private function visibleTags(User $user): QueryBuilder
+    {
+        $query = $this->createQueryBuilder('tag')
+            ->where('tag.user = :user')->setParameter('user', $user);
+        if ($user->isSfwMode()) {
+            $query->andWhere('tag.isAdult = false');
+        }
+
+        return $query;
+    }
+
     /**
      * @param User $user
      * @param int $id
@@ -42,7 +54,7 @@ class TracklistTagRepository extends ServiceEntityRepository
      */
     public function findTagWithTracklistsByIdAndUser(User $user, int $id): ?TracklistTag
     {
-        return $this->createQueryBuilder('tag')
+        return $this->visibleTags($user)
             ->addSelect('tracklists')
             ->leftJoin('tag.tracklists', 'tracklists')
             ->addSelect('linkedTags')
@@ -58,9 +70,7 @@ class TracklistTagRepository extends ServiceEntityRepository
             ->leftJoin('tracklistSeason.season', 'season')
 
             ->andWhere('tag.id = :id')
-            ->andWhere('tag.user = :user')
             ->setParameter('id', $id)
-            ->setParameter('user', $user)
 
             ->getQuery()
             ->getOneOrNullResult();
@@ -72,16 +82,12 @@ class TracklistTagRepository extends ServiceEntityRepository
      */
     public function findAllTagsWithTracklistsByUser(User $user): array
     {
-        return $this->createQueryBuilder('tag')
+        return $this->visibleTags($user)
             ->addSelect('tracklists')
             ->leftJoin('tag.tracklists', 'tracklists')
 
-            ->addSelect('partial media.{id, originalName, name, posterPath, type}')
+            ->addSelect('partial media.{id, adult, originalName, name, posterPath, type}')
             ->leftJoin('tracklists.media', 'media')
-
-            ->andWhere('tag.user = :user')
-            ->setParameter('user', $user)
-
             ->getQuery()
             ->getResult();
     }
@@ -93,12 +99,10 @@ class TracklistTagRepository extends ServiceEntityRepository
      */
     public function findLightTagByIdAndUser(User $user, int $id): ?TracklistTag
     {
-        return $this->createQueryBuilder('tag')
+        return $this->visibleTags($user)
             ->select('partial tag.{id, tagName, tracklistCounter, tracklistTagType, color, description, slug, isSpoiler, isAdult, createdAt, updatedAt}')
             ->andWhere('tag.id = :id')
-            ->andWhere('tag.user = :user')
             ->setParameter('id', $id)
-            ->setParameter('user', $user)
             ->getQuery()
             ->getOneOrNullResult();
     }
@@ -109,12 +113,26 @@ class TracklistTagRepository extends ServiceEntityRepository
      */
     public function findAllLightTagsByUser(User $user): array
     {
-        return $this->createQueryBuilder('tag')
+        return $this->visibleTags($user)
             ->select('partial tag.{id, tagName, tracklistCounter, tracklistTagType, color, description, slug, isSpoiler, isAdult, createdAt, updatedAt}')
-            ->andWhere('tag.user = :user')
-            ->setParameter('user', $user)
             ->getQuery()
             ->getResult();
+    }
+
+    /** @return array<int, int> */
+    public function visibleTracklistCounts(User $user): array
+    {
+        $rows = $this->createQueryBuilder('tag')
+            ->select('tag.id AS id', 'COUNT(t.id) AS amount')
+            ->join('tag.tracklists', 't')
+            ->join('t.media', 'm')
+            ->where('tag.user = :user AND t.user = :user')
+            ->andWhere('tag.isAdult = false AND m.adult = false')
+            ->setParameter('user', $user)
+            ->groupBy('tag.id')
+            ->getQuery()->getArrayResult();
+
+        return array_column($rows, 'amount', 'id');
     }
 
     public function adjustTracklistCounter(int $tagId, int $delta): void

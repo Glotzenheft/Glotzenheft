@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-@media (max-width: 850px) {
+@media (width <= 960px) {
     .filmDetailsWrapper {
         height: 75rem;
         width: 100%;
@@ -61,7 +61,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
 }
 
-@media (min-width: 950px) {
+@media (width > 960px) {
     .filmDetailsWrapper {
         height: 55rem;
         width: 100%;

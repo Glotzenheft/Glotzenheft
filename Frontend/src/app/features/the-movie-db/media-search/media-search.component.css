@@ -41,7 +41,7 @@ a, button {
     text-decoration: none;
 }
 a { padding: .5rem .85rem; }
-:is(a, button):hover { background: rgba(255,255,255,.15); }
+:is(a, button):hover { background: var(--glass-hover); }
 [aria-current], [aria-pressed=true] {
     background: linear-gradient(135deg, #147858, #096747);
     color: white;
@@ -49,10 +49,10 @@ a { padding: .5rem .85rem; }
 }
 input { width: 10rem; border-radius: 2rem; }
 .views { margin-inline-start: auto; }
-@media (min-width: 851px) {
+@media (width > 850px) {
     h1 { margin-bottom: 0; }
 }
-@media (max-width: 850px) {
+@media (width <= 850px) {
     .toolbar {
         top: calc(var(--mobile-sticky-top) - var(--padding--top-bottom));
         transition: top 160ms ease-out;

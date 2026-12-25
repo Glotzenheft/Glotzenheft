@@ -42,6 +42,8 @@ Die genauen Versionen stehen in package.json und composer.json.
   toISOString() um.
 
 ### Glasdesign und Bedienung
+- Die gemeinsamen Stile, Farbschemata und Breakpoints sind in
+  [docs/design-system.md](docs/design-system.md) dokumentiert.
 - Gestalte neue und geänderte Menüs, Dialoge, Buttons, Dropdowns,
   Eingabefelder und Toolbars durchgängig im Glasdesign. Berücksichtige
   auch die geöffneten Auswahlmenüs und die Zustände für Fokus, Hover,

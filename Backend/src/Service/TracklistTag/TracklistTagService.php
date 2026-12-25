@@ -58,9 +58,13 @@ readonly class TracklistTagService
     /** @param TracklistTracklistTagResponseDto[]|null $tracklists */
     private function tagResponse(TracklistTag $tag, ?array $tracklists = null): TracklistTagResponseDto
     {
-        $tracklists ??= $tag->getTracklists()->map(
-            fn(Tracklist $tracklist) => TracklistTracklistTagResponseDto::fromEntity($tracklist)
-        )->toArray();
+        if ($tracklists === null) {
+            $lists = $tag->getTracklists();
+            if ($tag->getUser()?->isSfwMode()) {
+                $lists = $lists->filter(static fn(Tracklist $list) => !$list->getMedia()->isAdult());
+            }
+            $tracklists = array_map(TracklistTracklistTagResponseDto::fromEntity(...), $lists->getValues());
+        }
 
         return TracklistTagResponseDto::fromEntity($tag, $tracklists, $this->statistics->summarize($tracklists));
     }
@@ -89,7 +93,7 @@ readonly class TracklistTagService
             throw new NotFoundHttpException(message: 'Tag not found or access denied.');
         }
 
-        return TracklistTagLightResponseDto::fromEntity($tag);
+        return TracklistTagLightResponseDto::fromEntity($tag, $this->counters->visibleCounts($user));
     }
 
     public function getTagOverview(User $user): TracklistTagOverviewResponseDto
@@ -105,10 +109,8 @@ readonly class TracklistTagService
     {
         $tags = $this->tracklistTagRepository->findAllLightTagsByUser(user: $user);
 
-        return array_map(
-            fn(TracklistTag $tag) => TracklistTagLightResponseDto::fromEntity($tag),
-            $tags
-        );
+        $counts = $this->counters->visibleCounts($user);
+        return array_map(static fn(TracklistTag $tag) => TracklistTagLightResponseDto::fromEntity($tag, $counts), $tags);
     }
 
     /**
@@ -132,10 +134,14 @@ readonly class TracklistTagService
         }
 
         $tracklists = $tag->getTracklists();
+        if ($user->isSfwMode()) {
+            $tracklists = $tracklists->filter(static fn(Tracklist $list) => !$list->getMedia()->isAdult());
+        }
         $tracklistDtos = [];
 
         if (!$tracklists->isEmpty())
         {
+            $counts = $this->counters->visibleCounts($user);
             $tracklistIds = $tracklists->map(fn(Tracklist $t) => $t->getId())->toArray();
 
             $watchedEpisodesCountMap = $this->tracklistRepository->findWatchedEpisodesCountForTracklists($tracklistIds);
@@ -143,7 +149,7 @@ readonly class TracklistTagService
             foreach ($tracklists as $tracklist)
             {
                 $count = $watchedEpisodesCountMap[$tracklist->getId()] ?? 0;
-                $tracklistDtos[] = TracklistTracklistTagResponseDto::fromEntity($tracklist, $count, includeTags: true);
+                $tracklistDtos[] = TracklistTracklistTagResponseDto::fromEntity($tracklist, $count, includeTags: true, visibleCounts: $counts);
             }
         }
 

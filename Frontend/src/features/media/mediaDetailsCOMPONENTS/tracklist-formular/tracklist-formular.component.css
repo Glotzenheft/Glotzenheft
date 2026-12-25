@@ -23,8 +23,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     flex-direction: column;
     justify-content: center;
     gap: 1.5rem;
-    padding-top: 1rem;
-    padding-bottom: 1rem;
+    padding-block: 1rem;
 }
 
 .ratingDIV {
@@ -37,8 +36,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     justify-content: space-evenly;
     align-items: center;
 
-    margin-top: 1rem;
-    margin-bottom: 1rem;
+    margin-block: 1rem;
 
     border-radius: var(--border--radius);
 }
@@ -74,12 +72,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 }
 
 .optional-season-data-grid p {
-    margin-top: 0;
-    margin-bottom: 0.5rem;
+    margin-block: 0 0.5rem;
     text-shadow: 0 0 10px black;
 }
 
-@media (max-width: 850px) {
+@media (width <= 850px) {
     .create-tracklist-wrapper {
         width: 100%;
         height: auto;
@@ -102,8 +99,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
         background-color: rgba(255, 255, 255, 0.8);
 
-        padding-left: calc(0.5 * var(--padding--left-right));
-        padding-right: calc(0.5 * var(--padding--left-right));
+        padding-inline: calc(0.5 * var(--padding--left-right));
 
         border-radius: var(--border--radius);
     }
@@ -121,20 +117,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     .ratingDIV {
         height: auto;
         padding: 1rem 0;
-
-        background-color: white;
-        color: black;
-
-        display: flex;
         flex-direction: column;
-
         justify-content: center;
-        align-items: center;
         gap: 0.5rem;
-
-        margin-top: 1rem;
-        margin-bottom: 1rem;
-        border-radius: var(--border--radius);
     }
 
     .ratingDIV p {
@@ -148,7 +133,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
 }
 
-@media (min-width: 850px) {
+@media (width > 850px) {
     .create-tracklist-wrapper {
         width: 100%;
         height: 100%;
@@ -178,8 +163,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         min-height: 80%;
         background-color: rgba(255, 255, 255, 0.8);
 
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
+        padding-inline: var(--padding--left-right);
         border-radius: var(--border--radius);
     }
 
@@ -190,6 +174,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         justify-content: space-evenly;
     }
 
+    .language-select-wrapper,
     .date-picker-wrapper {
         flex-direction: row;
     }
@@ -199,18 +184,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         min-width: 0;
     }
 
-    .language-select-wrapper {
-        flex-direction: row;
-    }
 }
 
-@media (min-width: 2000px) {
+@media (width >= 2000px) {
     .create-tracklist-wrapper {
         width: 100%;
         min-height: 80%;
         height: auto;
-        overflow-x: hidden;
-        overflow-y: hidden;
+        overflow: hidden;
         padding-bottom: var(--padding--top-bottom);
     }
 
@@ -218,10 +199,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         max-width: 1200px;
         height: 90%;
         overflow: hidden;
-        background-color: rgba(255, 255, 255, 0.8);
-        padding-left: var(--padding--left-right);
-        padding-right: var(--padding--left-right);
-        border-radius: var(--border--radius);
     }
 
     .create-tracklist-window h1 {
@@ -237,8 +214,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 .rewatching-checkbox {
     background-color: white;
     color: black;
-    padding-left: var(--padding--left-right);
-    padding-right: var(--padding--left-right);
+    padding-inline: var(--padding--left-right);
     border-radius: var(--border--radius);
     height: 3rem;
     width: 100%;

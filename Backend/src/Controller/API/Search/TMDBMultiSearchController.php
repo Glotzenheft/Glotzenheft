@@ -21,6 +21,8 @@ declare(strict_types=1);
 namespace App\Controller\API\Search;
 
 use App\API\TheMovieDB\MultiSearch\TMDBMultiSearchService;
+use App\Entity\User;
+use App\Security\IsAuthenticated;
 use Exception;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -43,8 +45,9 @@ class TMDBMultiSearchController extends AbstractController
      * @return JsonResponse
      */
     #[\Deprecated('Use GET /api/search/multi instead.')]
+    #[IsAuthenticated(optional: true)]
     #[Route('/api/multi-search', methods: ['GET'])]
-    public function multiSearch(Request $request): JsonResponse
+    public function multiSearch(Request $request, ?User $user = null): JsonResponse
     {
         $q = $request->query->get('q', '');
         $page = (int) $request->query->get('page', 1);
@@ -57,14 +60,14 @@ class TMDBMultiSearchController extends AbstractController
 
         try
         {
-            $result = $this->multiSearchService->multiSearch($q, $page, $language);
+            $result = $this->multiSearchService->multiSearch($q, $page, $language, $user);
 
             return $this->json([
                 'page' => $page,
                 'results' => $result['results'] ?? [],
                 'total_results' => $result['total_results'] ?? 0,
                 'total_pages' => $result['total_pages'] ?? 0,
-            ], 200, [], ['groups' => ['search']]);
+            ], 200, ['Cache-Control' => 'private, no-store'], ['groups' => ['search']]);
         } catch (Exception $e)
         {
             $this->logger->error('Error while using multi search: ' . $e->getMessage());

@@ -44,19 +44,29 @@ class WatchActivityRepository extends ServiceEntityRepository
         parent::__construct($registry, WatchActivity::class);
     }
 
+    private function visibleActivities(User $user): QueryBuilder
+    {
+        $query = $this->createQueryBuilder('activity')
+            ->join('activity.media', 'media')
+            ->where('activity.user = :user')
+            ->setParameter('user', $user);
+        if ($user->isSfwMode()) {
+            $query->andWhere('media.adult = false');
+        }
+
+        return $query;
+    }
+
     /** @return list<array{day: string|null, minutes: int|string|null}> */
     public function sumWatchTimeByDay(User $user, DateTimeImmutable $start, DateTimeImmutable $end): array
     {
-        return $this->createQueryBuilder('activity')
+        return $this->visibleActivities($user)
             ->select('WATCH_DATE(activity.watchedAt) AS day')
             ->addSelect('SUM(CASE WHEN episode.id IS NULL THEN media.runtime ELSE episode.runtime END) AS minutes')
-            ->join('activity.media', 'media')
             ->leftJoin('activity.episode', 'episode')
-            ->where('activity.user = :user')
             ->andWhere('(activity.watchedAt BETWEEN :start AND :end OR activity.watchedAt IS NULL)')
             ->groupBy('day')
-            ->orderBy('day', 'DESC')
-            ->setParameter('user', $user)
+            ->orderBy('day', SortDirection::Descending)
             ->setParameter('start', $start, Types::DATETIME_IMMUTABLE)
             ->setParameter('end', $end, Types::DATETIME_IMMUTABLE)
             ->getQuery()
@@ -103,7 +113,8 @@ class WatchActivityRepository extends ServiceEntityRepository
                     tracklistSeason.id,
                     tracklistEpisode.id,
                     CASE WHEN episode.id IS NULL THEN media.posterPath ELSE season.posterPath END,
-                    CASE WHEN episode.id IS NULL THEN media.backdropPath ELSE episode.stillPath END
+                    CASE WHEN episode.id IS NULL THEN media.backdropPath ELSE episode.stillPath END,
+                    media.adult
                 )
                 DQL)
             ->leftJoin('activity.episode', 'episode')
@@ -144,12 +155,9 @@ class WatchActivityRepository extends ServiceEntityRepository
 
     private function datedActivities(User $user, ?MediaType $type, ?int $mediaId, string $search, ?TracklistTag $tag): QueryBuilder
     {
-        $query = $this->createQueryBuilder('activity')
-            ->join('activity.media', 'media')
+        $query = $this->visibleActivities($user)
             ->join('activity.tracklist', 'tracklist')
-            ->where('activity.user = :user')
-            ->andWhere('activity.watchedAt IS NOT NULL')
-            ->setParameter('user', $user);
+            ->andWhere('activity.watchedAt IS NOT NULL');
 
         if ($search !== '') {
             $query->andWhere('(LOCATE(LOWER(:search), LOWER(media.name)) > 0 OR LOCATE(LOWER(:search), LOWER(tracklist.tracklistName)) > 0)')

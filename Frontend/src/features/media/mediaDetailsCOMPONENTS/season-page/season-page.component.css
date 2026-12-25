@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-@media (max-width: 950px) {
+@media (width <= 960px) {
     img {
         height: 100%;
     }
@@ -152,7 +152,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
 }
 
-@media (min-width: 950px) {
+@media (width > 960px) {
     img {
         height: 100%;
     }
@@ -334,7 +334,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     display: block;
     margin: 0 0 0.5rem;
     border: 0.005rem solid var(--link--color);
-    padding: 0.5rem 0.5rem 0 0.5rem;
+    padding: 0.5rem 0.5rem 0;
     width: 100%;
     box-sizing: border-box;
     border-radius: var(--border--radius);

@@ -287,7 +287,7 @@ describe('TracklistSeasonEpisodesDialogComponent', () => {
                         const back = getComputedStyle(buttons[0]);
                         const reset = getComputedStyle(buttons[1]);
                         expect(back.backgroundImage).toContain('gradient');
-                        expect(back.color).toBe('rgb(255, 255, 255)');
+                        expect(back.color).toBe(getComputedStyle(document.body).color);
                         expect(reset.backgroundImage).toContain('gradient');
                         expect(reset.color).not.toBe(back.color);
                         expect(reset.borderTopColor).toBe(reset.color);

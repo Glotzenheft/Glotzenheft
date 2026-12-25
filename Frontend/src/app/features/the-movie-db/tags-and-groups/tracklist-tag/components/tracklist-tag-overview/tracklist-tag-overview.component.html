@@ -90,9 +90,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 <label for="tag-spoiler">Spoiler</label>
                 <p-select inputId="tag-spoiler" placeholder="Alle" [options]="spoilerOptions"
                           optionLabel="label" optionValue="value" [showClear]="true" [(ngModel)]="spoiler" appendTo="body" />
-                <label for="tag-adult">18+</label>
-                <p-select inputId="tag-adult" placeholder="Alle" [options]="adultOptions"
-                          optionLabel="label" optionValue="value" [showClear]="true" [(ngModel)]="adult" appendTo="body" />
+                @if (!sfw.restricted()) {
+                    <label for="tag-adult">18+</label>
+                    <p-select inputId="tag-adult" placeholder="Alle" [options]="adultOptions"
+                              optionLabel="label" optionValue="value" [showClear]="true" [(ngModel)]="adult" appendTo="body" />
+                }
                 <fieldset class="count-range">
                     <legend>Anzahl der Tracklisten</legend>
                     <div class="mobile-range">
@@ -132,13 +134,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 <div #grid class="tag-grid">
                     @for (tag of (isExpanded ? group.tags : group.tags.slice(0, previewLimit())); track tag.id) {
                         <article class="tag-card" [style.--tag-color]="tag.color">
-                            <a [routerLink]="['/' + getTagDetailUrl(tag.id)]" class="tag-link" [title]="tag.tagName">
+                            <a *appSpoiler="tag" [routerLink]="['/' + getTagDetailUrl(tag.id)]" class="tag-link"
+                               [title]="tag.tagName" [attr.aria-describedby]="'tag-count-' + tag.id">
                                 <span class="tag-name">{{ tag.tagName }}</span>
-                                <span class="tracklist-count" pTooltip="Zugeordnete Tracklisten">
-                                    {{ tag.tracklistCounter }}
-                                    <span class="visually-hidden">{{ tag.tracklistCounter === 1 ? 'Trackliste' : 'Tracklisten' }}</span>
-                                </span>
                             </a>
+                            <span class="tracklist-count" [id]="'tag-count-' + tag.id" pTooltip="Zugeordnete Tracklisten">
+                                {{ tag.tracklistCounter }}
+                                <span class="visually-hidden">{{ tag.tracklistCounter === 1 ? 'Trackliste' : 'Tracklisten' }}</span>
+                            </span>
                         </article>
                     } @empty {
                         <div class="no-tags-hint">Noch keine Tags in dieser Kategorie vorhanden.</div>

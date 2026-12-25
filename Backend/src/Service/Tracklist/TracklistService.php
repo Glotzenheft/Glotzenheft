@@ -32,6 +32,7 @@ use App\Model\Response\Tracklist\Search\TracklistSearchResponseDto;
 use App\Model\Response\Tracklist\Search\TracklistSearchPaginatedResponseDto;
 use App\Model\Response\Tracklist\TracklistLightResponseDto;
 use App\Model\Response\Tracklist\TracklistResponseDto;
+use App\Model\Response\TracklistTag\TracklistTagLightResponseDto;
 use App\Model\Response\TracklistTag\TracklistTracklistTagResponseDto;
 use App\Repository\SeasonRepository;
 use App\Repository\TracklistRepository;
@@ -56,15 +57,22 @@ readonly class TracklistService
         private TracklistTagCounterService $tagCounters,
     ){}
 
+    private function tracklistResponse(Tracklist $tracklist, User $user): TracklistResponseDto
+    {
+        $tags = TracklistTagLightResponseDto::forTracklist($tracklist, $this->tagCounters->visibleCounts($user));
+        return TracklistResponseDto::fromEntity($tracklist, tagDtos: $tags);
+    }
+
     public function getOverview(User $user, TracklistOverviewRequestDto $query): array
     {
         $page = $this->tracklistRepository->findOverviewPage($user, $query);
         $counts = $this->tracklistRepository->findWatchedEpisodesCountForTracklists(
             array_map(static fn(Tracklist $row) => $row->getId(), $page['items'])
         );
+        $tagCounts = $this->tagCounters->visibleCounts($user);
         $page['items'] = array_map(
             static fn(Tracklist $row) => TracklistTracklistTagResponseDto::fromEntity(
-                $row, $counts[$row->getId()] ?? 0, includeTags: true
+                $row, $counts[$row->getId()] ?? 0, includeTags: true, visibleCounts: $tagCounts
             ),
             $page['items']
         );
@@ -84,8 +92,11 @@ readonly class TracklistService
             user: $user
         );
 
+        $counts = $this->tagCounters->visibleCounts($user);
         return array_map(
-            fn(Tracklist $tracklist) => TracklistLightResponseDto::fromEntity(tracklist: $tracklist),
+            fn(Tracklist $tracklist) => TracklistLightResponseDto::fromEntity(
+                $tracklist, tagDtos: TracklistTagLightResponseDto::forTracklist($tracklist, $counts)
+            ),
             $tracklists
         );
     }
@@ -109,7 +120,7 @@ readonly class TracklistService
             tracklistRepository: $this->tracklistRepository
         );
 
-        return TracklistResponseDto::fromEntity($tracklist);
+        return $this->tracklistResponse($tracklist, $user);
     }
 
     /**
@@ -128,7 +139,7 @@ readonly class TracklistService
         $media = $this->entityManager
             ->getRepository(Media::class)
             ->find($dto->mediaId);
-        if (!$media)
+        if (!$media || ($user->isSfwMode() && $media->isAdult()))
         {
             throw new NotFoundHttpException(message: 'Media not found');
         }
@@ -187,7 +198,7 @@ readonly class TracklistService
         $this->entityManager->persist($tracklist);
         $this->watchActivitySynchronizer->flush(tracklist: $tracklist);
 
-        return TracklistResponseDto::fromEntity($tracklist);
+        return $this->tracklistResponse($tracklist, $user);
     }
 
     /**
@@ -293,7 +304,7 @@ readonly class TracklistService
         }
 
         $this->watchActivitySynchronizer->flush(tracklist: $tracklist);
-        return TracklistResponseDto::fromEntity($tracklist);
+        return $this->tracklistResponse($tracklist, $user);
     }
 
     /**

@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { ChangeDetectorRef, Component, computed, effect, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, computed, effect, DestroyRef, ElementRef, inject, isDevMode, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { fromEvent, merge } from 'rxjs';
@@ -23,17 +23,19 @@ import { MenuItem } from '@openng/optimus-ui/api';
 import { DialogModule } from '@openng/optimus-ui/dialog';
 import { FullscreenButtonComponent } from './fullscreen-button.component';
 import { MenuModule } from '@openng/optimus-ui/menu';
+import { AppearanceControlsComponent } from '../../../features/settings/appearance-controls.component';
 import { GlobalMediaSearchComponent } from '../../../features/the-movie-db/global-media-search/global-media-search.component';
 import { MOBILE_TAB_KEY } from '../../constants/device-preferences';
 import { AUTHENTICATION_URLS, EXTERNAL_URLS } from '../../constants/urls.constants';
 import { SidebarMenuItem } from '../../models/sidebar.models';
+import { MOBILE_NAVIGATION_MAX_WIDTH } from '../../constants/breakpoints';
 import { UC_IsSearchBarVisible } from '../../use-cases/user/get-is-search-bar-visible.use-case';
 import { UC_LogoutOfAccount } from '../../use-cases/user/log-out-of-account.use-case';
 import { SIDEBAR_MAIN_MENU, SIDEBAR_GUEST_MENU, SIDEBAR_OPTION_MENU, SIDEBAR_LEGAL_MENU } from './sidebar.constants';
 
 @Component({
     selector: 'app-sidebar',
-    imports: [FullscreenButtonComponent, MenuModule, DialogModule, RouterLink, GlobalMediaSearchComponent],
+    imports: [AppearanceControlsComponent, FullscreenButtonComponent, MenuModule, DialogModule, RouterLink, GlobalMediaSearchComponent],
     providers: [UC_IsSearchBarVisible, UC_LogoutOfAccount],
     templateUrl: './sidebar.component.html',
     styleUrl: './sidebar.component.css',
@@ -45,12 +47,13 @@ import { SIDEBAR_MAIN_MENU, SIDEBAR_GUEST_MENU, SIDEBAR_OPTION_MENU, SIDEBAR_LEG
     },
 })
 export class SidebarComponent {
+    readonly development = isDevMode();
     private readonly router = inject(Router);
     private readonly logout = inject(UC_LogoutOfAccount);
     private readonly changes = inject(ChangeDetectorRef);
     readonly signedIn = toSignal(inject(UC_IsSearchBarVisible).observe());
     readonly width = signal(typeof window === 'undefined' ? 1280 : window.innerWidth);
-    readonly mobile = computed(() => this.width() <= 850);
+    readonly mobile = computed(() => this.width() <= MOBILE_NAVIGATION_MAX_WIDTH);
     readonly headerHidden = signal(false);
     private scrollAnchor = 0;
     readonly sidebar = signal(true);

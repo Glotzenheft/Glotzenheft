@@ -63,7 +63,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         </div>
     </ng-template>
 </p-picklist>
-<footer>
+<footer class="glass-form-footer tracklist-footer">
     <p-button [label]="showOriginal() ? 'Lokale Titel' : 'Originaltitel'" severity="secondary" [outlined]="true"
         (onClick)="showOriginal.set(!showOriginal())" />
     <p-button [label]="descending() ? 'Z–A' : 'A–Z'"
@@ -75,8 +75,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     @if (query() && delta.removed.length) {
         <p-button [text]="true" label="Entfernte anzeigen" (onClick)="search('')" />
     }
-    <div class="actions">
-        <p-button label="Abbrechen" severity="secondary" [text]="true" [disabled]="assignment.saving()" (onClick)="assignment.cancel()" />
+    <div class="actions footer-row">
+        <p-button label="Abbrechen" severity="secondary" [disabled]="assignment.saving()" (onClick)="assignment.cancel()" />
         <p-button label="Speichern" [loading]="assignment.saving()" [disabled]="!assignment.partiallySaved && !delta.added.length && !delta.removed.length" (onClick)="assignment.submit(delta, 'Tracklisten')" />
     </div>
 </footer>

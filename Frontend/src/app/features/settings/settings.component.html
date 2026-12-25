@@ -1,0 +1,97 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+<h1>Einstellungen</h1>
+<section class="glass-surface">
+    <h2>Erscheinungsbild</h2>
+    <app-appearance-controls />
+</section>
+<section class="glass-surface">
+    <h2>Suche und Tags</h2>
+    <div class="preference sfw">
+        @if (sfw.status() === 'saveError' || sfw.status() === 'loadError') {
+            <strong>SFW-Modus</strong>
+            <p-button type="button" label="Erneut laden" icon="pi pi-refresh" (onClick)="sfw.load()" />
+            <p role="alert">{{ sfw.status() === 'saveError' ? 'Die Änderung konnte nicht bestätigt werden.' :
+                'Der SFW-Modus konnte nicht geladen werden.' }} Lade die Einstellung erneut, um den aktuellen Stand zu prüfen.</p>
+        } @else {
+            <label for="sfw-mode">SFW-Modus</label>
+            <p-toggleswitch inputId="sfw-mode" [ngModel]="sfw.enabled()" [disabled]="sfw.busy()"
+                            (ngModelChange)="changeSfw($event)" />
+            <p role="status">
+                @if (sfw.busy()) {
+                    {{ sfw.status() === 'saving' ? 'Wird gespeichert …' : 'Wird geladen …' }}
+                } @else {
+                    {{ sfw.enabled() ? 'Aktiv' : 'Aus' }} · Gilt für dein Konto auf allen Geräten.
+                }
+            </p>
+        }
+        <p>Blendet als 18+ markierte Medien und Tags auch in deinen Tracklisten und Aktivitäten aus.
+            Der lokale Suchverlauf pausiert. Deine bisherigen Einstellungen bleiben erhalten.</p>
+    </div>
+    @if (!sfw.restricted()) {
+        <div class="preference">
+            <label for="include-adult">18+-Inhalte in der Suche</label>
+            <p-toggleswitch inputId="include-adult" [ngModel]="settings.includeAdult()"
+                            (ngModelChange)="settings.updateContent({ includeAdult: $event })" />
+            <p>Auch Filme, Serien und Personen anzeigen, die TMDB als Inhalte für Erwachsene kennzeichnet.</p>
+        </div>
+        <div class="preference images">
+            <label for="image-mode">18+-Bilder</label>
+            <p-select inputId="image-mode" [options]="imageModes" optionLabel="label" optionValue="value"
+                      appendTo="body" [ngModel]="settings.imageMode()"
+                      (ngModelChange)="settings.updateContent({ imageMode: $event })" />
+            <p>Für markierte Poster, Episodenbilder und Hintergründe in der Suche, auf Mediendetailseiten, in Tracklisten und Aktivitäten.
+                Du kannst die Bilder einzeln aufdecken, auch wenn die Suche ohne 18+-Inhalte eingestellt ist.</p>
+            @if (settings.imageMode() === 'blur' || settings.imageMode() === 'dim') {
+                <div class="sample" aria-hidden="true">
+                    <div [style.filter]="settings.imageFilter()"><i class="pi pi-image"></i></div>
+                </div>
+                <strong>Stärke</strong><output>{{ settings.imageStrength() }} %</output>
+                <p-slider ariaLabel="Stärke des Bildschutzes" [min]="0" [max]="100"
+                          [ngModel]="settings.imageStrength()"
+                          (ngModelChange)="settings.updateContent({ imageStrength: $event })" />
+                <p>@if (settings.imageMode() === 'blur' && settings.imageStrength() === 0) {
+                    Bei 0 % bleibt das Bild scharf.
+                } @else {
+                    Details können erkennbar bleiben.
+                }
+                Mit „Verdecken“ wird das Bild erst beim Aufdecken geladen.</p>
+            }
+        </div>
+    }
+    <div class="preference">
+        <label for="hide-spoilers">Spoiler-Tags verdecken</label>
+        <p-toggleswitch inputId="hide-spoilers" [ngModel]="settings.hideSpoilers()"
+                        (ngModelChange)="settings.updateContent({ hideSpoilers: $event })" />
+        <p>Als Spoiler markierte Tags erst nach einem Klick anzeigen.</p>
+    </div>
+    @if (!sfw.restricted()) {
+        <div class="preference">
+            <label for="hide-adult-tags">18+-Tags verdecken</label>
+            <p-toggleswitch inputId="hide-adult-tags" [ngModel]="settings.hideAdultTags()"
+                            (ngModelChange)="settings.updateContent({ hideAdultTags: $event })" />
+            <p>Als 18+ markierte Tags einzeln aufdecken. Diese Einstellung ist unabhängig von der Suche.</p>
+        </div>
+        <p>Auf der Tag-Detailseite und beim Verwalten bleiben die Namen sichtbar.</p>
+    }
+    @if (settings.contentStorageError()) {
+        <small role="alert">Diese Auswahl konnte nur für die aktuelle Sitzung übernommen werden.</small>
+    } @else {
+        <small>Die übrigen Optionen werden für dein Konto in diesem Browser gespeichert.</small>
+    }
+</section>

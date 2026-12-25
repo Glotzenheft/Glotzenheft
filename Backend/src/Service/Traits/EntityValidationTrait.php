@@ -46,7 +46,7 @@ trait EntityValidationTrait
             'user' => $user,
         ]);
 
-        if (!$tracklist instanceof Tracklist)
+        if (!$tracklist instanceof Tracklist || ($user->isSfwMode() && $tracklist->getMedia()?->isAdult()))
         {
             throw new NotFoundHttpException(message: 'Tracklist not found or access denied.');
         }
@@ -65,7 +65,7 @@ trait EntityValidationTrait
             'user' => $user,
         ]);
 
-        if (!$tag instanceof TracklistTag)
+        if (!$tag instanceof TracklistTag || ($user->isSfwMode() && $tag->isAdult()))
         {
             throw new NotFoundHttpException(message: 'Tag not found or access denied.');
         }

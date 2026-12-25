@@ -37,7 +37,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     font-size: 0.95rem;
 }
 .pi-star-fill {
-    color: #facc15;
+    color: var(--rating-color);
 }
 .status {
     padding: 0.25em 0.6em;

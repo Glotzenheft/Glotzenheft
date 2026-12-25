@@ -1,0 +1,50 @@
+/*
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+.login,
+.deleteAccountWrapper {
+    display: flex;
+    justify-content: center;
+    padding-block: var(--padding--top-bottom);
+}
+.loginWindow,
+.register,
+.deleteAccountWindow {
+    box-sizing: border-box;
+    width: min(100%, 34rem);
+    padding: clamp(1rem, 3vw, 2rem);
+    background: var(--glass-sheen), var(--glass-overlay);
+    color: var(--glass-ink);
+    border: 1px solid var(--glass-line);
+    border-radius: var(--glass-radius);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+}
+:is(.loginWindow, .register, .deleteAccountWindow) form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+}
+.loginActions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .75rem;
+}
+.loginActions > * { flex: 1 1 10rem; }
+.loginActions .p-button, .userInput, .p-password { width: 100%; }

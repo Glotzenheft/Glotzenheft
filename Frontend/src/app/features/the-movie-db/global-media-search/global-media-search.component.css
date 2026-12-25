@@ -19,8 +19,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 :host([hidden]) { display: none; }
 form {
     height: 2.75rem;
-    color: white;
-    background: rgba(3, 35, 40, .72);
+    color: var(--glass-ink);
     display: flex;
     align-items: center;
     border-radius: 2rem;
@@ -31,9 +30,10 @@ input {
     flex: 1;
     color: inherit;
     border: none;
-    border-radius: 2rem;
+    height: 100%;
     background: transparent;
     padding-inline: .75rem 0;
+    font: inherit;
     font-size: 1rem;
 }
 input::placeholder { color: inherit; opacity: .8; }
@@ -47,9 +47,10 @@ button {
     align-self: stretch;
     border-radius: inherit;
 }
-:is(input, button):focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+input:focus-visible { outline: none; }
+form:has(input:focus-visible), button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 
-button:hover { background-color: rgba(255,255,255,.12); }
+button:hover { background-color: var(--glass-hover); }
 .history {
     position: absolute;
     top: calc(100% + .5rem);
@@ -60,11 +61,11 @@ button:hover { background-color: rgba(255,255,255,.12); }
     flex-direction: column;
     box-sizing: border-box;
     overflow: hidden;
-    background: linear-gradient(135deg, rgba(20,65,66,.96), rgba(13,31,37,.96));
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
-    color: white;
-    border: 1px solid rgba(255,255,255,.26);
+    background: var(--glass-overlay);
+    -webkit-backdrop-filter: var(--glass-tile-filter);
+    backdrop-filter: var(--glass-tile-filter);
+    color: var(--glass-ink);
+    border: 1px solid var(--glass-edge);
     border-radius: 1.25rem;
     box-shadow: inset 0 1px rgba(255,255,255,.15), 0 8px 24px rgba(0,0,0,.24);
 }
@@ -72,11 +73,11 @@ button:hover { background-color: rgba(255,255,255,.12); }
 .history-head {
     justify-content: space-between;
     padding: .2rem .35rem .2rem .85rem;
-    border-bottom: 1px solid rgba(255,255,255,.14);
+    border-bottom: 1px solid var(--glass-line);
     font-size: .85rem;
 }
 .history button { min-height: 2.6rem; font: inherit; border-radius: 1rem; }
-.history-head button { color: #a4ffda; }
+.history-head button { color: var(--action-primary); }
 .entries { overflow-y: auto; overscroll-behavior: contain; padding: .25rem; }
 .repeat {
     display: flex;
@@ -89,7 +90,7 @@ button:hover { background-color: rgba(255,255,255,.12); }
 }
 .repeat span { overflow-wrap: anywhere; }
 .entry i { opacity: .8; font-size: .85rem; }
-@media (max-width: 850px) {
+@media (width <= 850px) {
     .history {
         top: auto;
         bottom: calc(100% + .5rem);

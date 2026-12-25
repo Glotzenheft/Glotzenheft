@@ -90,6 +90,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
     @if (sideMode()) {
         <div class="foot">
+            @if (development) {
+                <button type="button" popovertarget="quick-appearance">
+                    <i class="pi pi-palette" aria-hidden="true"></i> Erscheinungsbild
+                </button>
+            }
             <button type="button" aria-haspopup="menu" (click)="account.toggle($event)"><i aria-hidden="true" class="pi pi-user"></i> Profil</button>
             <button type="button" aria-haspopup="menu" (click)="website.toggle($event)"><i aria-hidden="true" class="pi pi-info-circle"></i> Über diese Website</button>
         </div>
@@ -125,3 +130,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         }
     </div>
 </p-dialog>
+
+@if (development && sideMode()) {
+    <div popover="auto" id="quick-appearance" class="glass-surface" aria-label="Erscheinungsbild">
+        <app-appearance-controls class="quick" [compact]="true" />
+    </div>
+}

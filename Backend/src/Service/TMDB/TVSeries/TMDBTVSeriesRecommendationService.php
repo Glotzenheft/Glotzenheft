@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace App\Service\TMDB\TVSeries;
 
+use App\Entity\User;
 use App\Model\Request\Recommendation\TVSeriesRecommendationDto;
 use App\TmdbApi\Api\RecommendationApi;
 use App\TmdbApi\ApiException;
@@ -36,12 +37,18 @@ readonly class TMDBTVSeriesRecommendationService
      * @return TvSeriesRecommendations200Response
      * @throws ApiException
      */
-    public function getTVSeriesRecommendations(TVSeriesRecommendationDto $params): TvSeriesRecommendations200Response
+    public function getTVSeriesRecommendations(TVSeriesRecommendationDto $params, User $user): TvSeriesRecommendations200Response
     {
-        return $this->recommendationApi->tvSeriesRecommendations(
+        $page = $this->recommendationApi->tvSeriesRecommendations(
             series_id: $params->tmdbSeriesId,
             language: $params->language,
             page: $params->page,
         );
+        if ($user->isSfwMode()) {
+            $page->setResults(array_values(array_filter(
+                $page->getResults() ?? [], static fn($item) => !$item->getAdult()
+            )));
+        }
+        return $page;
     }
 }

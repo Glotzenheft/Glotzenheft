@@ -49,7 +49,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 @if (item.customAirDate) { <p>Eigenes Ausstrahlungsdatum: {{ item.customAirDate | date:'dd.MM.yyyy' }}</p> }
                 @if (item.customPosterPath) { <p>Eigenes Poster: {{ item.customPosterPath }}</p> }
                 @if (item.tags.length) {
-                    <p>Tags: @for (tag of item.tags; track tag.id) { {{ tag.name }}{{ $last ? '' : ',' }} }</p>
+                    <p>Tags: @for (tag of item.tags; track tag.id) { <span *appSpoiler="tag">{{ tag.name }}</span>{{ $last ? '' : ',' }} }</p>
                 }
                 @if (item.sightings.length) {
                     <h4>Sichtungen</h4>

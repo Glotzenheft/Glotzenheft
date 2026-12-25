@@ -23,6 +23,7 @@ namespace App\Controller\API\Tracklist;
 use App\Entity\User;
 use App\Repository\ArchivedSeasonRepository;
 use App\Security\IsAuthenticated;
+use App\Service\Media\ArchiveVisibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,9 +34,10 @@ final class ArchivedSeasonController extends AbstractController
 {
     #[IsAuthenticated]
     #[Route('', methods: ['GET'])]
-    public function list(User $user, ArchivedSeasonRepository $archive): JsonResponse
+    public function list(User $user, ArchivedSeasonRepository $archive, ArchiveVisibility $visibility): JsonResponse
     {
-        return $this->json($archive->findBy(['user' => $user], ['archivedAt' => 'DESC', 'id' => 'DESC']));
+        $entries = $archive->findBy(['user' => $user], ['archivedAt' => 'DESC', 'id' => 'DESC']);
+        return $this->json($visibility->visibleEntries($user, $entries));
     }
 
     #[IsAuthenticated]

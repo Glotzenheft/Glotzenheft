@@ -15,6 +15,8 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { ImageCoverComponent, ImageGuardDirective } from '../../../../../../shared/image-guard';
+import { SpoilerDirective } from '../../../../../../shared/spoiler.directive';
 import { TracklistViewPreferences } from '../../../components/tracklist-view-preferences';
 import { TracklistPosterSummaryComponent } from '../tracklist-poster-summary/tracklist-poster-summary.component';
 import { formatSeasonLabel } from '../../utils/tracklist-season-label';
@@ -48,7 +50,7 @@ import { LanguageNamePipe } from '../../../../../../shared/pipes/language-name/l
 import { MediaTypePipe } from '../../../../../../shared/pipes/media-type/media-type.pipe';
 import { tracklistPosterPath, tracklistPosterUrl } from '../../utils/tracklist-poster';
 import { TracklistTagFormDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-form-dialog/tracklist-tag-form-dialog.component';
-import { TAG_ASSIGNMENT_DIALOG_OPTIONS } from '../../models/constants/tracklist-dialog.constants';
+import { TRACKLIST_DIALOG_BREAKPOINTS, TAG_ASSIGNMENT_DIALOG_OPTIONS } from '../../models/constants/tracklist-dialog.constants';
 import { TracklistTagAssignmentDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-assignment-dialog/tracklist-tag-assignment-dialog.component';
 import { TracklistTagTableDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-table-dialog/tracklist-tag-table-dialog.component';
 import { TracklistTagLightResponseDto } from '../../../../tags-and-groups/tracklist-tag/models/response/tracklist-tag-light-response.dto';
@@ -70,6 +72,8 @@ export function totalEpisodes(row: TracklistCardResponseDto): number | null {
     selector: 'app-tracklist-card',
     standalone: true,
     imports: [
+        ImageCoverComponent, ImageGuardDirective,
+        SpoilerDirective,
         Button,
         Card,
         DatePipe,
@@ -337,7 +341,7 @@ export class TracklistCardComponent {
             style: { maxWidth: '64rem', maxHeight: 'calc(100dvh - 1rem)' },
             contentStyle: { overflow: 'auto' },
             ...(component === TracklistTagAssignmentDialogComponent ? TAG_ASSIGNMENT_DIALOG_OPTIONS : {}),
-            breakpoints: { '1200px': '75vw', '960px': '90vw', '640px': '96vw' },
+            breakpoints: TRACKLIST_DIALOG_BREAKPOINTS,
         });
         if (!ref) return EMPTY;
         this.openRefs.add(ref);

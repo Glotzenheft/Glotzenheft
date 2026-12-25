@@ -1,0 +1,71 @@
+/*
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+:host {
+    display: block;
+    max-width: 42rem;
+    margin-inline: auto;
+    padding: 1rem .5rem 6rem;
+}
+section { --glass-fill: var(--glass-overlay); padding: clamp(.75rem, 3vw, 2rem); }
+h2 { margin-top: 0; font-size: 1.25rem; }
+section + section { margin-top: 1rem; }
+.preference {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .25rem .75rem;
+    margin-bottom: 1rem;
+    padding: .85rem;
+    border-radius: 1.125rem;
+    background: var(--glass-tile-background);
+    box-shadow: var(--glass-tile-shadow);
+    border: 1px solid var(--glass-line);
+}
+.preference:focus-within { outline: 2px solid var(--action-primary); outline-offset: 2px; }
+label { font-weight: 600; cursor: pointer; }
+p { grid-column: 1 / -1; margin: 0; font-size: .9rem; text-align: start; }
+p, small { color: var(--glass-muted); }
+p-toggleswitch {
+    --p-toggleswitch-background: var(--glass-muted);
+    --p-toggleswitch-hover-background: var(--glass-ink);
+    --p-toggleswitch-checked-background: var(--action-primary);
+    --p-toggleswitch-checked-hover-background: var(--primary-hover);
+    --p-toggleswitch-handle-background: var(--material-base);
+    --p-toggleswitch-handle-hover-background: var(--material-base);
+    --p-toggleswitch-handle-checked-background: var(--primary-contrast);
+    --p-toggleswitch-handle-checked-hover-background: var(--primary-contrast);
+}
+
+.sfw p-button { grid-column: 1 / -1; }
+.sfw [role="alert"] { color: var(--action-danger); }
+.images { row-gap: .75rem; }
+.images :is(label, p-select, p-slider, .sample) { grid-column: 1 / -1; min-width: 0; }
+.images p-slider {
+    margin: .5rem .75rem;
+    --p-slider-track-background: var(--glass-edge);
+    --p-slider-range-background: var(--action-primary);
+    --p-slider-handle-background: var(--action-primary);
+}
+.sample { overflow: hidden; border-radius: .75rem; background: var(--material-base); }
+.sample div {
+    display: grid;
+    place-items: center;
+    height: 5rem;
+    background: linear-gradient(125deg, #006758, #153754 50%, #be573a);
+}
+.sample i { font-size: 2rem; color: white; }
