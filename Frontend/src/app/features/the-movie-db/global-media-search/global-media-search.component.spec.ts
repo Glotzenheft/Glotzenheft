@@ -15,10 +15,12 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { Router } from '@angular/router';
 import { clearAccountData, MOBILE_TAB_KEY } from '../../../core/constants/device-preferences';
+import { SfwService } from '../../../core/settings/sfw.service';
 import { SearchHistoryService } from './search-history.service';
 import { GlobalMediaSearchComponent } from './global-media-search.component';
 
@@ -122,6 +124,29 @@ describe('Local search history', () => {
         expect(root.querySelector('.history')).toBeNull();
         expect(new SearchHistoryService().read()).toEqual([]);
         expect(navigate).toHaveBeenCalledTimes(3);
+    });
+
+    it('clears the previous query and pauses history without deleting it in SFW mode', () => {
+        const restricted = signal(false);
+        TestBed.overrideProvider(SfwService, { useValue: { restricted } });
+        const history = new SearchHistoryService();
+        history.remember('Solaris');
+        const fixture = TestBed.createComponent(GlobalMediaSearchComponent);
+        fixture.detectChanges();
+        const field: HTMLInputElement = fixture.nativeElement.querySelector('input');
+        field.value = 'Solaris';
+        field.focus();
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.history')).toBeTruthy();
+        restricted.set(true);
+        fixture.detectChanges();
+        expect(field.value).toBe('');
+        field.click();
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.history')).toBeNull();
+        field.value = 'Test';
+        field.form!.requestSubmit();
+        expect(history.read()).toEqual(['Solaris']);
     });
 
     it('dismisses the history on Escape and outside pointer events', () => {

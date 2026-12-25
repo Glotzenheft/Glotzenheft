@@ -16,6 +16,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
+import { SfwService } from './core/settings/sfw.service';
 import { SettingsService } from './core/settings/settings.service';
 import { KEY_LOCAL_STORAGE_LAST_AUTH_TOKEN } from './shared/variables/local-storage-keys';
 import { CONTENT_SETTINGS_PREFIX } from './core/constants/device-preferences';
@@ -47,14 +48,16 @@ export class AppComponent implements OnInit, OnDestroy {
 
     constructor(
         private readonly settings: SettingsService,
+        private readonly sfw: SfwService,
         public messageService: MessageService,
         public getShowToastUseCase: UC_GetShowToast,
     ) {}
 
     protected onStorageChange({ key }: StorageEvent): void {
-        if (key === null || key === KEY_LOCAL_STORAGE_LAST_AUTH_TOKEN || key.startsWith(CONTENT_SETTINGS_PREFIX)) {
-            this.settings.reloadContent();
-        }
+        const accountChange = key === null || key === KEY_LOCAL_STORAGE_LAST_AUTH_TOKEN;
+        if (accountChange || key.startsWith(CONTENT_SETTINGS_PREFIX)) this.settings.reloadContent();
+        // Recreate routed views and overlays only when their account or visibility has changed.
+        if (accountChange || this.sfw.isNotification(key)) this.sfw.refreshTab();
     }
 
     ngOnInit(): void {

@@ -2,6 +2,7 @@ import {
     afterNextRender, Component, computed, Directive, effect, inject, Injector, input, output,
     TemplateRef, untracked, ViewContainerRef,
 } from '@angular/core';
+import { SfwService } from '../core/settings/sfw.service';
 import { SettingsService } from '../core/settings/settings.service';
 
 @Component({
@@ -37,6 +38,7 @@ class SpoilerPlaceholderComponent {
 @Directive({ selector: '[appSpoiler]' })
 export class SpoilerDirective {
     readonly appSpoiler = input.required<{ id: number; isSpoiler?: boolean; isAdult?: boolean }>();
+    private readonly sfw = inject(SfwService);
     private readonly settings = inject(SettingsService);
     private readonly container = inject(ViewContainerRef);
     private readonly template = inject(TemplateRef);
@@ -52,9 +54,11 @@ export class SpoilerDirective {
 
     constructor() {
         effect(() => {
+            const suppress = this.sfw.restricted() && this.appSpoiler().isAdult;
             const hidden = this.protection();
             untracked(() => {
                 this.container.clear();
+                if (suppress) return;
                 if (hidden) {
                     const placeholder = this.container.createComponent(SpoilerPlaceholderComponent);
                     placeholder.setInput('label', hidden.label);

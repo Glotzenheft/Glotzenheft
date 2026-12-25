@@ -15,7 +15,8 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output, signal } from '@angular/core';
+import { SfwService } from '../../../../../core/settings/sfw.service';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { Dialog } from '@openng/optimus-ui/dialog';
 import { TRACKLIST_DIALOG_BREAKPOINTS, TRACKLIST_DIALOG_SIZE } from '../../tracklist/models/constants/tracklist-dialog.constants';
 import { filterGroups, FilterSelection, scores } from '../tracklist-filters';
@@ -36,7 +37,10 @@ export class TracklistFilterDialogComponent {
     readonly selection = input.required<FilterSelection>();
     readonly apply = output<FilterSelection>();
     readonly cancel = output<void>();
-    readonly groups = filterGroups;
+    private readonly sfw = inject(SfwService);
+    readonly groups = computed(() => this.sfw.restricted()
+        ? filterGroups.map(group => ({ ...group, options: group.options.filter(option => option.value !== 'adult') }))
+        : filterGroups);
     readonly draft = linkedSignal(() => new Map(this.selection()));
 
     readonly included = computed(() => [...this.draft().values()].filter(mode => mode === 'include').length);

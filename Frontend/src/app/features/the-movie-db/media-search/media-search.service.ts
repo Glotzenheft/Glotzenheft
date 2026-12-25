@@ -29,9 +29,11 @@ export class MediaSearchService {
     private readonly previews = new Map<SearchType, SearchPage<SearchHit>>();
     private term = '';
     private includeAdult = false;
+    private sfw = false;
 
-    search(type: SearchType, query: SearchQuery, includeAdult: boolean): Observable<SearchPage<SearchHit>> {
-        if (this.term !== query.q || this.includeAdult !== includeAdult) {
+    search(type: SearchType, query: SearchQuery, includeAdult: boolean, sfw: boolean): Observable<SearchPage<SearchHit>> {
+        if (this.term !== query.q || this.includeAdult !== includeAdult || this.sfw !== sfw) {
+            this.sfw = sfw;
             this.includeAdult = includeAdult;
             this.term = query.q;
             this.previews.clear();
@@ -49,13 +51,18 @@ export class MediaSearchService {
         const url = type === 'person' ? '/api/search/person' : '/api/search/personal/' + type;
         const page = type === 'person'
             ? this.http.get<SearchPage<PersonResult>>(url, { params }).pipe(
-                map(data => ({ ...data, results: data.results.map(personHit) })))
+                map(data => ({ ...data, results: data.results.map(item => personHit(item, sfw)) })))
             : this.http.get<SearchPage<MovieResult | TvResult>>(url, { params }).pipe(
                 map(data => ({ ...data, results: data.results.map(titleHit) })));
 
-        return page.pipe(tap(data => {
-            if (preview && this.term === query.q && this.includeAdult === includeAdult) this.previews.set(type, data);
-        }));
+        return page.pipe(
+            map(data => sfw ? { ...data, results: data.results.filter(hit => !hit.adult) } : data),
+            tap(data => {
+                if (preview && this.term === query.q && this.includeAdult === includeAdult && this.sfw === sfw) {
+                    this.previews.set(type, data);
+                }
+            }),
+        );
     }
 
     resolveMediaId(type: 'movie' | 'tv', id: number): Observable<number> {

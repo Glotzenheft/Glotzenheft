@@ -5,7 +5,8 @@ Der `SettingsService` speichert die Darstellung unter `glotzenheft.appearance.v1
 
 ## Suche und Tags
 
-Die Auswahl unter „Suche und Tags“ gilt pro Konto im aktuellen Browser.
+Der [SFW-Modus](sfw-mode.md) gilt für das gesamte Konto.
+Die übrigen Optionen unter „Suche und Tags“ gelten pro Konto im aktuellen Browser.
 `accountStorageKey` bildet den Schlüssel `glotzenheft.content.v1.<Konto-ID>`.
 Anmeldung, Abmeldung und Änderungen in anderen Tabs laden die Einstellungen neu.
 

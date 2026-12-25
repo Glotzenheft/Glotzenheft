@@ -25,6 +25,7 @@ import {provideRouter, TitleStrategy, withComponentInputBinding} from '@angular/
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideOptimus } from '@openng/optimus-ui/config';
 import { glassPreset } from './core/layout/glass-preset';
+import { SfwService } from './core/settings/sfw.service';
 import { ThemeService } from './core/settings/theme.service';
 
 import { routes } from './app.routes';
@@ -47,6 +48,7 @@ registerLocaleData(localeDe);
 export const appConfig: ApplicationConfig = {
     providers: [
         provideAppInitializer(() => { inject(ThemeService); }),
+        provideAppInitializer(() => inject(SfwService).load()),
         provideZoneChangeDetection({ eventCoalescing: true }),
         provideRouter(routes, withComponentInputBinding()),
         { provide: TitleStrategy, useClass: CustomTitleStrategy },

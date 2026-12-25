@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import type { SettingsComponent } from './features/settings/settings.component';
 import { Routes } from '@angular/router';
 import { WelcomeComponent } from './features/welcome/welcome.component';
 import { LoginComponent } from '../features/start/login/login.component';
@@ -111,6 +112,7 @@ export const routes: Routes = [
         path: SIDEBAR_OPTION_URLS.settings,
         loadComponent: () => import("./features/settings/settings.component").then(m => m.SettingsComponent),
         canActivate: [authGuard],
+        canDeactivate: [(component: SettingsComponent) => component.canLeave()],
         title: "Einstellungen",
     },
     {

@@ -18,6 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import { ImageCoverComponent, ImageGuardDirective } from '../../../shared/image-guard';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { SfwService } from '../../../core/settings/sfw.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -44,17 +45,22 @@ export class SearchResultsComponent {
     readonly view = input.required<SearchView>();
     readonly labels = { movie: 'Filme', tv: 'Serien', person: 'Personen' };
     readonly images = TMDB_IMAGE_URLS;
+    private readonly sfw = inject(SfwService);
     private readonly settings = inject(SettingsService);
     private readonly service = inject(MediaSearchService);
     private readonly router = inject(Router);
     private readonly route = inject(ActivatedRoute);
     private readonly destroyRef = inject(DestroyRef);
     readonly page = rxResource({
-        params: () => ({ type: this.type(), query: this.query(), includeAdult: this.settings.includeAdult() }),
-        stream: ({ params }) => this.service.search(params.type, params.query, params.includeAdult),
+        params: () => ({
+            type: this.type(), query: this.query(),
+            includeAdult: !this.sfw.restricted() && this.settings.includeAdult(),
+            sfw: this.sfw.restricted(),
+        }),
+        stream: ({ params }) => this.service.search(params.type, params.query, params.includeAdult, params.sfw),
     });
-    readonly selected = linkedSignal<boolean, SearchHit | null>({
-        source: this.settings.includeAdult,
+    readonly selected = linkedSignal<readonly boolean[], SearchHit | null>({
+        source: () => [this.settings.includeAdult(), this.sfw.restricted()],
         computation: () => null,
     });
     readonly opening = signal<number | null>(null);

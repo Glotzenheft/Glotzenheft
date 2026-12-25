@@ -135,10 +135,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             <p-checkbox formControlName="is_spoiler" [binary]="true" inputId="is_spoiler"></p-checkbox>
             <label for="is_spoiler">Spoiler</label>
         </div>
-        <div class="checkbox-wrapper">
-            <p-checkbox formControlName="is_adult" [binary]="true" inputId="is_adult"></p-checkbox>
-            <label for="is_adult">18+</label>
-        </div>
+        @if (!sfw.restricted()) {
+            <div class="checkbox-wrapper">
+                <p-checkbox formControlName="is_adult" [binary]="true" inputId="is_adult"></p-checkbox>
+                <label for="is_adult">18+</label>
+            </div>
+        }
     </div>
 
     <footer class="glass-form-footer tracklist-footer">

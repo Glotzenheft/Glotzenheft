@@ -34,6 +34,8 @@ p-toggleswitch {
     --p-toggleswitch-handle-checked-hover-background: var(--primary-contrast);
 }
 
+.sfw p-button { grid-column: 1 / -1; }
+.sfw [role="alert"] { color: var(--action-danger); }
 .images { row-gap: .75rem; }
 .images :is(label, p-select, p-slider, .sample) { grid-column: 1 / -1; min-width: 0; }
 .images p-slider {

@@ -1,3 +1,6 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { SfwService } from '../../core/settings/sfw.service';
 import { TestBed } from '@angular/core/testing';
 import { page } from 'vitest/browser';
 import { provideOptimus } from '@openng/optimus-ui/config';
@@ -192,7 +195,7 @@ describe('Content preferences', () => {
     const signIn = (sub: number) => localStorage.setItem('token', 'header.' + btoa(JSON.stringify({ sub })) + '.test');
 
     beforeEach(() => {
-        TestBed.configureTestingModule({ providers: [provideOptimus({ theme: { preset: glassPreset } })] });
+        TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideOptimus({ theme: { preset: glassPreset } })] });
         class MemoryStorage {
             [key: string]: unknown;
             getItem(key: string) { return this[key] ?? null; }
@@ -204,6 +207,73 @@ describe('Content preferences', () => {
     });
 
     afterEach(() => vi.unstubAllGlobals());
+
+    const url = '/api/user/settings/sfw';
+
+    it('saves the account mode and restores local choices after switching it off', async () => {
+        await page.viewport(320, 800);
+        const fixture = TestBed.createComponent(SettingsComponent);
+        const host: HTMLElement = fixture.nativeElement;
+        const { sfw, settings } = fixture.componentInstance;
+        const http = TestBed.inject(HttpTestingController);
+        settings.updateContent({ includeAdult: true, imageMode: 'blur', hideAdultTags: false });
+        const settle = async () => {
+            fixture.detectChanges();
+            await fixture.whenStable();
+            fixture.detectChanges();
+        };
+        await settle();
+        const toggle = host.querySelector<HTMLInputElement>('#sfw-mode')!;
+        for (const enabled of [true, false]) {
+            expect(toggle.disabled).toBe(false);
+            expect(sfw.status()).toBe('ready');
+            toggle.click();
+            fixture.detectChanges();
+            const request = http.expectOne({ method: 'PUT', url });
+            expect(request.request.body).toEqual({ sfwMode: enabled });
+            expect(sfw.busy()).toBe(true);
+            const leave = fixture.componentInstance.canLeave();
+            request.flush({ sfwMode: enabled });
+            expect(await leave).toBe(true);
+            expect(sfw.busy()).toBe(false);
+            await settle();
+            expect(toggle.checked).toBe(enabled);
+            expect(host.querySelectorAll('#include-adult, #hide-adult-tags, #image-mode')).toHaveLength(enabled ? 0 : 3);
+            expect(host.querySelector('#hide-spoilers')).toBeTruthy();
+            expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth);
+        }
+        expect(settings.includeAdult()).toBe(true);
+        expect(settings.imageMode()).toBe('blur');
+        expect(settings.hideAdultTags()).toBe(false);
+        http.verify();
+    });
+
+    it('ignores a late response from a previous login and fails closed until retry', async () => {
+        const sfw = TestBed.inject(SfwService);
+        const http = TestBed.inject(HttpTestingController);
+        const previous = sfw.load();
+        const old = http.expectOne({ method: 'GET', url });
+        signIn(18);
+        const current = sfw.load();
+        expect(sfw.restricted()).toBe(true);
+        http.expectOne(url).flush({ sfwMode: true });
+        await current;
+        old.flush({ sfwMode: false });
+        await previous;
+        expect(sfw.enabled()).toBe(true);
+        const failed = sfw.save(false);
+        http.expectOne(url).flush({}, { status: 500, statusText: 'Error' });
+        await failed;
+        expect(sfw.status()).toBe('saveError');
+        expect(sfw.restricted()).toBe(true);
+        const retry = sfw.load();
+        http.expectOne(url).flush({ sfwMode: false });
+        await retry;
+        expect(sfw.restricted()).toBe(false);
+        clearAccountData();
+        await sfw.load();
+        http.verify();
+    });
 
     it.each([320, 1440])('keeps content choices separate per account at %i px', async width => {
         await page.viewport(width, 800);

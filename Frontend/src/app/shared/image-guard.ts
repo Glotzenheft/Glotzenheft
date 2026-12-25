@@ -1,4 +1,5 @@
 import { Component, computed, Directive, inject, input, linkedSignal } from '@angular/core';
+import { SfwService } from '../core/settings/sfw.service';
 import { SettingsService } from '../core/settings/settings.service';
 
 // Each occurrence has its own reveal state, including reused search and tracklist rows.
@@ -6,12 +7,15 @@ import { SettingsService } from '../core/settings/settings.service';
 export class ImageGuardDirective {
     readonly appImageGuard = input.required<number | string | null>();
     private readonly settings = inject(SettingsService);
+    private readonly sfw = inject(SfwService);
+    readonly suppressed = computed(() => this.appImageGuard() !== null && this.sfw.restricted());
     readonly revealed = linkedSignal({
-        source: () => [this.appImageGuard(), this.settings.imageMode(), this.settings.imageStrength()],
+        source: () => [this.suppressed(), this.appImageGuard(), this.settings.imageMode(), this.settings.imageStrength()],
         computation: () => false,
     });
-    readonly hidden = computed(() => this.appImageGuard() !== null && this.settings.imageMode() !== 'off' && !this.revealed());
-    readonly covered = computed(() => this.hidden() && this.settings.imageMode() === 'cover');
+    readonly hidden = computed(() => this.suppressed() ||
+        (this.appImageGuard() !== null && this.settings.imageMode() !== 'off' && !this.revealed()));
+    readonly covered = computed(() => this.suppressed() || (this.hidden() && this.settings.imageMode() === 'cover'));
     readonly filter = computed(() => this.hidden() ? this.settings.imageFilter() : '');
 }
 
@@ -22,10 +26,12 @@ export class ImageGuardDirective {
         @if (src() && !guard().covered()) {
             <img [src]="src()" [style.filter]="guard().filter()" loading="lazy" alt="">
         }
-        <button type="button" class="action-tile" (click)="guard().revealed.set(true)"
-                [attr.aria-label]="label()" [title]="label()">
-            <i class="pi pi-eye-slash" aria-hidden="true"></i><span>18+ anzeigen</span>
-        </button>
+        @if (!guard().suppressed()) {
+            <button type="button" class="action-tile" (click)="guard().revealed.set(true)"
+                    [attr.aria-label]="label()" [title]="label()">
+                <i class="pi pi-eye-slash" aria-hidden="true"></i><span>18+ anzeigen</span>
+            </button>
+        }
     `,
     styles: `
         :host {

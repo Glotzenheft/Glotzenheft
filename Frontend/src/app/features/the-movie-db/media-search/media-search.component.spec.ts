@@ -21,12 +21,15 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
+import { SfwService } from '../../../core/settings/sfw.service';
+import { signal } from '@angular/core';
 import { SettingsService } from '../../../core/settings/settings.service';
 import { MediaSearchComponent } from './media-search.component';
 
 describe('MediaSearchComponent', () => {
     let http: HttpTestingController;
     let harness: RouterTestingHarness;
+    const restricted = signal(false);
     const url = '/media/multi-search?q=Solaris';
     const storageKey = 'glotzenheft.search.view.v1';
     const movie = { id: 42, title: 'Solaris', release_date: '1972-01-01', vote_count: 0, genres: [], tracklists: [] };
@@ -43,8 +46,10 @@ describe('MediaSearchComponent', () => {
     }
 
     beforeEach(async () => {
+        restricted.set(false);
         TestBed.configureTestingModule({
             providers: [
+                { provide: SfwService, useValue: { restricted } },
                 provideRouter([{ path: 'media/multi-search', component: MediaSearchComponent }]),
                 provideHttpClient(), provideHttpClientTesting(),
             ],
@@ -73,6 +78,26 @@ describe('MediaSearchComponent', () => {
             expect(next.request.params.get('include_adult')).toBe(String(includeAdult));
             next.flush(page);
         }
+    });
+
+    it('refreshes cached hits on SFW changes even if the local search already excludes adult content', async () => {
+        await visit(url + '&type=movie');
+        const results = { page: 1, total_pages: 1, total_results: 2, results: [
+            { ...movie, adult: true, title: 'Private' }, { ...movie, id: 43, adult: false },
+        ] };
+        request('movie').flush(results);
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        expect(harness.routeNativeElement!.textContent).toContain('Private');
+        restricted.set(true);
+        harness.detectChanges();
+        const next = await vi.waitFor(() => request('movie'));
+        expect(next.request.params.get('include_adult')).toBe('false');
+        next.flush(results);
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        expect(harness.routeNativeElement!.textContent).not.toContain('Private');
+        expect(harness.routeNativeElement!.querySelectorAll('article')).toHaveLength(1);
     });
 
     it('protects only marked images and resets a reveal when protection changes', async () => {

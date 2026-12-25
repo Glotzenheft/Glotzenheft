@@ -90,7 +90,7 @@ export interface PersonResult {
     original_name?: string;
     profile_path?: string | null;
     known_for_department?: string;
-    known_for?: { title?: string; name?: string }[];
+    known_for?: { title?: string; name?: string; adult?: boolean }[];
 }
 
 export interface SearchHit {
@@ -135,8 +135,8 @@ const departments: Record<string, string> = {
     'Visual Effects': 'Visuelle Effekte', 'Costume & Make-Up': 'Kostüm und Maske',
 };
 
-export function personHit(item: PersonResult): SearchHit {
-    const works = item.known_for?.map(work => work.title || work.name).filter(Boolean).join(' · ');
+export function personHit(item: PersonResult, sfw = false): SearchHit {
+    const works = item.known_for?.filter(work => !sfw || !work.adult).map(work => work.title || work.name).filter(Boolean).join(' · ');
     return {
         id: item.id,
         adult: item.adult === true,

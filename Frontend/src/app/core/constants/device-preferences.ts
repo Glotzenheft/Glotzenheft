@@ -26,12 +26,12 @@ export const MOBILE_TAB_KEY = 'glotzenheft.mobileTab';
 export const SEARCH_HISTORY_PREFIX = 'glotzenheft.search.history.v1.';
 
 // The subject only namespaces local data. Authentication stays on the server.
-export function accountStorageKey(prefix: string): string | null {
+export function accountStorageKey(prefix: string, sfw = false): string | null {
     try {
         const payload = localStorage.getItem(KEY_LOCAL_STORAGE_LAST_AUTH_TOKEN)?.split('.')[1];
         if (!payload) return null;
         const { sub } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
-        return Number.isSafeInteger(sub) && sub > 0 ? prefix + sub : null;
+        return Number.isSafeInteger(sub) && sub > 0 ? prefix + sub + (sfw ? '.sfw' : '') : null;
     } catch {
         return null;
     }

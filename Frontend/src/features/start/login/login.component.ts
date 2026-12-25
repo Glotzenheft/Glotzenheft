@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { SfwService } from '../../../app/core/settings/sfw.service';
 import { SettingsService } from '../../../app/core/settings/settings.service';
 import { clearAccountData } from '../../../app/core/constants/device-preferences';
 import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
@@ -86,6 +87,7 @@ export class LoginComponent implements OnInit {
 
     constructor(
         private readonly settings: SettingsService,
+        private readonly sfw: SfwService,
         public navigateToUserStartUseCase: UC_NavigateToUserStart,
         public navigateToStartPageUseCase: UC_NavigateToStartPage,
         private formBuilder: FormBuilder,
@@ -146,12 +148,13 @@ export class LoginComponent implements OnInit {
         this.increaseLoginTriesUseCase.execute();
 
         this.loginIntoAccountUseCase.execute(loginData).subscribe({
-            next: (res: LoginAndMessageResponse) => {
+            next: async (res: LoginAndMessageResponse) => {
                 clearAccountData();
                 localStorage.setItem('token', res.token);
                 this.settings.reloadContent();
                 localStorage.setItem('username', this.userName);
-                this.navigateToUserStartUseCase.execute();
+                await this.sfw.load();
+                if (localStorage.getItem('token') === res.token) this.navigateToUserStartUseCase.execute();
             },
             error: (err) => {
                 if (err.status === 401) {

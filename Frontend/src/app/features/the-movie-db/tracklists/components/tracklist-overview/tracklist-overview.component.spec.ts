@@ -24,6 +24,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { page } from 'vitest/browser';
 import { vi } from 'vitest';
 import { createTracklistResponse } from '../../../media/testing/media-detail.fixtures';
+import { SfwService } from '../../../../../core/settings/sfw.service';
 import { restoreTracklistPreferences } from '../tracklist-query';
 import { clearAccountData } from '../../../../../core/constants/device-preferences';
 import { TracklistOverviewComponent } from './tracklist-overview.component';
@@ -201,6 +202,30 @@ describe('TracklistOverviewComponent', () => {
         return (sub: number) =>
             localStorage.setItem('token', 'header.' + btoa(JSON.stringify({ sub })) + '.signature');
     }
+
+    it('excludes adult filters from queries, saved preferences and the SFW dialog', async () => {
+        stubAccountStorage()(17);
+        const key = 'glotzenheft.tracklists.overview.v1.17';
+        localStorage.setItem(key, 'features=adult');
+        const sfw = TestBed.inject(SfwService);
+        const loading = sfw.load();
+        http.expectOne('/api/user/settings/sfw').flush({ sfwMode: true });
+        await loading;
+        const harness = await RouterTestingHarness.create('/tracklists?features=adult,poster&exclude=adult');
+        const first = request(1);
+        expect(first.request.params.getAll('features[]')).toEqual(['poster']);
+        expect(first.request.params.has('exclude[]')).toBe(false);
+        first.flush({ items: [], total: 1, filtered: 0 });
+        harness.detectChanges();
+        harness.routeNativeElement!.querySelector<HTMLButtonElement>('.filter-toggle')!.click();
+        harness.detectChanges();
+        await harness.fixture.whenStable();
+        const dialog = document.querySelector('.tracklist-filter-dialog')!;
+        expect(dialog.querySelector('[data-value="poster"]')).not.toBeNull();
+        expect(dialog.querySelector('[data-value="adult"]')).toBeNull();
+        expect(localStorage.getItem(key)).toBe('features=adult');
+        expect(localStorage.getItem(key + '.sfw')).toBe('features=poster');
+    });
 
     it('remembers card view settings separately per account without reloading the results', async () => {
         const login = stubAccountStorage();
