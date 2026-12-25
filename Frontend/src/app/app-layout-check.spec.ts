@@ -218,6 +218,10 @@ it.each([850, 851])('keeps selected navigation and tab labels white in dark mode
     try {
         for (const dark of [true, false]) {
             html.classList.toggle('app-dark', dark);
+            // Check the final theme color even when Chromium throttles background test frames.
+            for (const animation of tab.getAnimations()) {
+                if (animation instanceof CSSTransition && animation.transitionProperty === 'color') animation.finish();
+            }
             const expected = dark ? 'rgb(255, 255, 255)' : 'rgb(4, 37, 30)';
             await vi.waitFor(() => {
                 expect(getComputedStyle(destination).color).toBe(expected);
