@@ -19,6 +19,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 namespace App\API\TheMovieDB\MultiSearch;
 
 use Psr\Log\LoggerInterface;
+use App\Entity\User;
 use RuntimeException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
@@ -38,7 +39,7 @@ readonly class TMDBMultiSearchService implements TMDBMultiSearchInterface
         private LoggerInterface $logger
     ){}
 
-    public function multiSearch(string $q, int $page = 1, $language = 'de-DE'): array
+    public function multiSearch(string $q, int $page = 1, $language = 'de-DE', ?User $user = null): array
     {
         try
         {
@@ -47,7 +48,7 @@ readonly class TMDBMultiSearchService implements TMDBMultiSearchInterface
                     'query' => $q,
                     'page' => $page,
                     'language' => $language,
-                    'include_adult' => 'true'
+                    'include_adult' => $user?->isSfwMode() ? 'false' : 'true'
                 ],
                 'headers' => [
                     'Authorization' => 'Bearer ' . $this->tmdbToken,
@@ -59,6 +60,16 @@ readonly class TMDBMultiSearchService implements TMDBMultiSearchInterface
             if (!isset($decodedResponse['results']))
             {
                 throw new RuntimeException('Unerwartetes API-Antwortformat.');
+            }
+
+            if ($user?->isSfwMode()) {
+                $visible = static fn(array $item): bool => empty($item['adult']);
+                $decodedResponse['results'] = array_values(array_filter($decodedResponse['results'], $visible));
+                foreach ($decodedResponse['results'] as $index => $item) {
+                    if (isset($item['known_for'])) {
+                        $decodedResponse['results'][$index]['known_for'] = array_values(array_filter($item['known_for'], $visible));
+                    }
+                }
             }
 
             return $decodedResponse;

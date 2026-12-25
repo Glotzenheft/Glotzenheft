@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace App\Service\Media;
 
 use App\Entity\Media;
+use App\Entity\User;
 use App\Entity\TMDBGenre;
 use App\Enum\MediaType;
 use App\Message\Media\ArchiveConfirmedEpisode;
@@ -53,6 +54,16 @@ readonly class MediaService
         private MoviesApi $moviesApi,
         private MessageBusInterface $messageBus,
     ){}
+
+    public function visibleMediaId(MediaIdDto $params, User $user): int
+    {
+        $media = $this->findOrCreateMedia($params);
+        if ($user->isSfwMode() && $media->isAdult()) {
+            throw new NotFoundHttpException('Media not found.');
+        }
+
+        return $media->getId();
+    }
 
     /**
      * @param MediaIdDto $params

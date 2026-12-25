@@ -93,10 +93,11 @@ class TVSeriesController extends AbstractController
         stateless: true,
     )]
     public function tvSeriesRecommendationsEndpoint(
+        User $user,
         #[MapQueryString] TVSeriesRecommendationDto $dto
     ): JsonResponse
     {
-        $response = $this->recommendationService->getTVSeriesRecommendations($dto);
+        $response = $this->recommendationService->getTVSeriesRecommendations($dto, $user);
 
         return $this->json(new RecommendationsResponseDto($response));
     }
@@ -114,12 +115,13 @@ class TVSeriesController extends AbstractController
         stateless: true,
     )]
     public function getTVSeasonDetails(
+        User $user,
         #[MapQueryString]
         TVSeasonDetailDto $dto
     ): JsonResponse
     {
         return $this->json(
-            $this->seasonService->getSeasonDetails($dto)
+            $this->seasonService->getSeasonDetails($dto, $user)
         );
     }
 

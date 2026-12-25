@@ -54,6 +54,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     private array $roles = [];
 
+    #[ORM\Column(name: 'sfw_mode', options: ['default' => false])]
+    private bool $sfwMode = false;
+
     /**
      * @var string|null The hashed password
      */
@@ -103,6 +106,16 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function isSfwMode(): bool
+    {
+        return $this->sfwMode;
+    }
+
+    public function setSfwMode(bool $enabled): void
+    {
+        $this->sfwMode = $enabled;
     }
 
     public function getUsername(): ?string

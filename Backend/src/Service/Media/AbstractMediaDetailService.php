@@ -28,6 +28,8 @@ use App\Model\Request\Media\MediaIdDto;
 use App\Model\Response\Media\MediaDetailDataDto;
 use App\Model\Response\Media\MediaResponseDto;
 use App\Model\Response\Tracklist\TracklistResponseDto;
+use App\Model\Response\TracklistTag\TracklistTagLightResponseDto;
+use App\Service\TracklistTag\TracklistTagCounterService;
 use App\Repository\MediaRepository;
 use App\Repository\TracklistRepository;
 use App\TmdbApi\ApiException;
@@ -42,6 +44,7 @@ abstract class AbstractMediaDetailService
         protected MediaService           $mediaService,
         protected TracklistRepository    $tracklistRepository,
         protected MediaRepository        $mediaRepository,
+        private readonly TracklistTagCounterService $tagCounters,
     ){}
 
     /**
@@ -76,17 +79,24 @@ abstract class AbstractMediaDetailService
             language: $dto->getLanguage()
         );
 
+        if ($user->isSfwMode() && $media->isAdult()) {
+            throw new NotFoundHttpException('Media not found.');
+        }
+
         $tracklists = $this->tracklistRepository->findTracklistsByUserAndMediaWithSeasonsEpisodesAndTags(
             user: $user,
             media: $media
         );
 
         $mediaDto = MediaDetailDataDto::fromEntity($media);
+        $counts = $tracklists ? $this->tagCounters->visibleCounts($user) : null;
 
         return new MediaResponseDto(
             media: $mediaDto,
             tracklists: array_map(
-                fn($tracklist) => TracklistResponseDto::fromEntity($tracklist),
+                fn($tracklist) => TracklistResponseDto::fromEntity(
+                    $tracklist, tagDtos: TracklistTagLightResponseDto::forTracklist($tracklist, $counts)
+                ),
                 $tracklists
             )
         );

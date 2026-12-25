@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace App\Controller\API\Media;
 
 use App\Model\Request\Media\MediaIdDto;
+use App\Entity\User;
 use App\Security\IsAuthenticated;
 use App\Service\Media\MediaService;
 use App\TmdbApi\ApiException;
@@ -52,11 +53,12 @@ class MediaIDController extends AbstractController
         stateless: true,
     )]
     public function mediaIdEndpoint(
+        User $user,
         #[MapQueryString] MediaIdDto $params
     ): JsonResponse
     {
         return $this->json([
-            'media_id' => $this->mediaService->findOrCreateMedia(params: $params)->getId(),
+            'media_id' => $this->mediaService->visibleMediaId($params, $user),
         ]);
     }
 }

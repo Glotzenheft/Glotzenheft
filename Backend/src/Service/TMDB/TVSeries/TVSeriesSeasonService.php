@@ -23,6 +23,9 @@ namespace App\Service\TMDB\TVSeries;
 use App\Entity\Episode;
 use App\Entity\Media;
 use App\Entity\Season;
+use App\Entity\User;
+use App\Enum\MediaType;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use App\Message\Media\ArchiveConfirmedEpisode;
 use App\Message\Media\ArchiveConfirmedSeason;
 use App\Message\Media\VerifyMissingTmdbItem;
@@ -52,8 +55,18 @@ readonly class TVSeriesSeasonService
      * @return TvSeasonDetails200Response
      * @throws ApiException
      */
-    public function getSeasonDetails(TVSeasonDetailDto $dto): TvSeasonDetails200Response
+    public function getSeasonDetails(TVSeasonDetailDto $dto, User $user): TvSeasonDetails200Response
     {
+        if ($user->isSfwMode()) {
+            $series = $this->entityManager->getRepository(Media::class)->findOneBy([
+                'type' => MediaType::TV, 'tmdbID' => $dto->tmdbId,
+            ]);
+            $adult = $series?->isAdult() ?? $this->tvApi->tvSeriesDetails($dto->tmdbId)->getAdult();
+            if ($adult !== false) {
+                throw new NotFoundHttpException('Media not found.');
+            }
+        }
+
         return $this->tvApi->tvSeasonDetails(
             series_id: $dto->tmdbId,
             season_number: $dto->seasonNumber,

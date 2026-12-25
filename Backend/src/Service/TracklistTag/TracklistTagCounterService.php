@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace App\Service\TracklistTag;
 
 use App\Entity\Tracklist;
+use App\Entity\User;
 use App\Entity\TracklistTag;
 use App\Repository\TracklistTagRepository;
 use Doctrine\DBAL\LockMode;
@@ -32,6 +33,12 @@ final readonly class TracklistTagCounterService
         private EntityManagerInterface $em,
         private TracklistTagRepository $tags,
     ) {}
+
+    /** @return array<int, int>|null Null uses the persisted counters. */
+    public function visibleCounts(User $user): ?array
+    {
+        return $user->isSfwMode() ? $this->tags->visibleTracklistCounts($user) : null;
+    }
 
     /**
      * The caller validates ownership of all entities before starting a batch.

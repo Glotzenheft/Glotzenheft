@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\Media;
+use App\Enum\MediaType;
 use Closure;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Query;
@@ -35,6 +36,22 @@ class MediaRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Media::class);
+    }
+
+    /** @param list<int> $ids
+     *  @return list<int>
+     */
+    public function nonAdultSeriesIds(array $ids): array
+    {
+        if (!$ids) {
+            return [];
+        }
+        return $this->createQueryBuilder('media')
+            ->select('media.id')
+            ->where('media.id IN (:ids) AND media.adult = false AND media.type = :type')
+            ->setParameter('ids', $ids)
+            ->setParameter('type', MediaType::TV)
+            ->getQuery()->getSingleColumnResult();
     }
 
     /**

@@ -20,7 +20,10 @@ declare(strict_types=1);
 
 namespace App\Controller\API\User;
 
+use App\Entity\User;
+use App\Model\Request\User\SfwSettingsRequestDto;
 use App\Security\IsAuthenticated;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use App\Service\User\UserService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -32,6 +35,23 @@ class UserController extends AbstractController
     public function __construct(
         private readonly UserService $userService
     ){}
+
+    #[IsAuthenticated]
+    #[Route('/api/user/settings/sfw', methods: ['GET'], stateless: true)]
+    public function sfwSettings(User $user): JsonResponse
+    {
+        return $this->json(['sfwMode' => $user->isSfwMode()], headers: ['Cache-Control' => 'private, no-store']);
+    }
+
+    #[IsAuthenticated]
+    #[Route('/api/user/settings/sfw', methods: ['PUT'], stateless: true)]
+    public function updateSfwSettings(
+        User $user,
+        #[MapRequestPayload(acceptFormat: 'json')] SfwSettingsRequestDto $settings,
+    ): JsonResponse {
+        $this->userService->updateSfwMode($user, $settings->sfwMode);
+        return $this->sfwSettings($user);
+    }
 
     /**
      * @example DELETE /api/user

@@ -24,7 +24,6 @@ use Exception;
 use Firebase\JWT\ExpiredException;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
-use ReflectionException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -32,7 +31,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Entity\User;
-use ReflectionMethod;
 
 readonly class JwtAuthenticator
 {
@@ -46,7 +44,10 @@ readonly class JwtAuthenticator
 
     public function onKernelController(ControllerEvent $event): void
     {
-        if (!$this->isAuthenticationRequired($event->getController())) return;
+        $auth = $event->getAttributes(IsAuthenticated::class)[0] ?? null;
+        if (!$auth || ($auth->optional && !$event->getRequest()->headers->has('Authorization'))) {
+            return;
+        }
 
         $jwt = $this->extractToken($event->getRequest());
         if (!$jwt)
@@ -79,30 +80,6 @@ readonly class JwtAuthenticator
             return;
         }
 
-        $controller = $event->getController();
-
-        if (is_array($controller))
-        {
-            [$controllerInstance, $method] = $controller;
-        }
-        else
-        {
-            return;
-        }
-
-        try
-        {
-            $reflection = new ReflectionMethod($controllerInstance, $method);
-            if (!$reflection->getAttributes(IsAuthenticated::class)) return;
-        }
-        catch (ReflectionException $e)
-        {
-            $event->setController(fn () => new JsonResponse(
-                ['error' => 'Internal error: ' . $e->getMessage()],
-                Response::HTTP_INTERNAL_SERVER_ERROR
-            ));
-        }
-
         $user = $this->entityManager->getRepository(User::class)->find($decoded->sub);
         if (!$user)
         {
@@ -112,25 +89,6 @@ readonly class JwtAuthenticator
 
         $event->getRequest()->attributes->set('user_id', $user->getId());
         $event->getRequest()->attributes->set('username', $user->getUsername());
-    }
-
-    /**
-     * @param callable|object $controller
-     * @return bool
-     */
-    private function isAuthenticationRequired(callable|object $controller): bool
-    {
-        if (!is_array($controller)) return false;
-
-        try
-        {
-            $reflection = new ReflectionMethod($controller[0], $controller[1]);
-            return count($reflection->getAttributes(IsAuthenticated::class)) > 0;
-        }
-        catch (ReflectionException)
-        {
-            return false;
-        }
     }
 
     /**

@@ -23,7 +23,7 @@ namespace App\Security;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_METHOD)]
-class IsAuthenticated
+final readonly class IsAuthenticated
 {
-
+    public function __construct(public bool $optional = false) {}
 }

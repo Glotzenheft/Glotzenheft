@@ -73,9 +73,7 @@ readonly class TracklistResponseDto
             $mediaDto = MediaLightDetailResponseDto::fromEntity($media);
         }
 
-        $tagDtos = $tagDtos ?? $tracklist->getTracklistTags()->map(
-            fn($tag) => TracklistTagLightResponseDto::fromEntity($tag)
-        )->toArray();
+        $tagDtos ??= TracklistTagLightResponseDto::forTracklist($tracklist);
 
         $mediaType = $media->getType() ?? throw new UnexpectedValueException('Media Type cannot be null');
         if ($mediaType === MediaType::TV && $tracklistSeasonDto === null)

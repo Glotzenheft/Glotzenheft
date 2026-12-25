@@ -90,10 +90,11 @@ class MovieController extends AbstractController
         stateless: true,
     )]
     public function movieRecommendationsEndpoint(
+        User $user,
         #[MapQueryString] MovieRecommendationDto $dto
     ): JsonResponse
     {
-        $response = $this->recommendationService->getMovieRecommendations($dto);
+        $response = $this->recommendationService->getMovieRecommendations($dto, $user);
 
         return $this->json(new RecommendationsResponseDto($response));
     }

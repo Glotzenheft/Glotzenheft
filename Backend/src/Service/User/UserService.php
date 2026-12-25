@@ -35,6 +35,12 @@ class UserService
         private readonly UserPasswordHasherInterface $passwordHasher
     ){}
 
+    public function updateSfwMode(User $user, bool $enabled): void
+    {
+        $user->setSfwMode($enabled);
+        $this->entityManager->flush();
+    }
+
     /**
      * @param Request $request
      * @return array

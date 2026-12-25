@@ -57,7 +57,7 @@ class TracklistSeasonRepository extends ServiceEntityRepository
 
     private function ownedSeasons(User $user): QueryBuilder
     {
-        return $this->createQueryBuilder('ts')
+        $query = $this->createQueryBuilder('ts')
             ->addSelect('s', 'te', 'e')
             ->innerJoin('ts.tracklist', 't')
             ->innerJoin('ts.season', 's')
@@ -67,6 +67,11 @@ class TracklistSeasonRepository extends ServiceEntityRepository
             ->setParameter('user', $user)
             ->orderBy('ts.id', 'ASC')
             ->addOrderBy('e.episodeNumber', 'ASC');
+        if ($user->isSfwMode()) {
+            $query->join('t.media', 'media')->andWhere('media.adult = false');
+        }
+
+        return $query;
     }
 
     public function findOneByBackupHashAndUser(string $backupHash, User $user): ?TracklistSeason

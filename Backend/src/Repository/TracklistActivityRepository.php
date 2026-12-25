@@ -118,6 +118,9 @@ final readonly class TracklistActivityRepository
             ->innerJoin('t', 'media', 'm', 'm.id = t.media_id')
             ->setParameter('owner', $user->getId());
 
+        if ($user->isSfwMode()) {
+            $query->andWhere('m.adult = 0');
+        }
         if ($request->eventType !== null) {
             $query->andWhere('e.event_type = :event')->setParameter('event', $request->eventType->value);
         }
