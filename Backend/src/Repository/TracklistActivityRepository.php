@@ -47,7 +47,7 @@ final readonly class TracklistActivityRepository
             ->select(
                 'e.event_type', 'e.event_date', 't.id', 't.tracklist_name', 't.status',
                 't.start_date', 't.finish_date', 't.rating', 't.is_rewatching',
-                'm.id AS media_id', 'm.name', 'm.type', 't.custom_poster_path',
+                'm.id AS media_id', 'm.adult', 'm.name', 'm.type', 't.custom_poster_path',
                 's.poster_path AS season_poster', 'm.poster_path AS media_poster',
             )
             ->leftJoin('t', 'tracklist_season', 'ts', 'ts.tracklist_id = t.id')
@@ -75,6 +75,7 @@ final readonly class TracklistActivityRepository
             $row['custom_poster_path'],
             $row['season_poster'],
             $row['media_poster'],
+            (bool) $row['adult'],
         ), $rows);
     }
 

@@ -103,7 +103,8 @@ class WatchActivityRepository extends ServiceEntityRepository
                     tracklistSeason.id,
                     tracklistEpisode.id,
                     CASE WHEN episode.id IS NULL THEN media.posterPath ELSE season.posterPath END,
-                    CASE WHEN episode.id IS NULL THEN media.backdropPath ELSE episode.stillPath END
+                    CASE WHEN episode.id IS NULL THEN media.backdropPath ELSE episode.stillPath END,
+                    media.adult
                 )
                 DQL)
             ->leftJoin('activity.episode', 'episode')
