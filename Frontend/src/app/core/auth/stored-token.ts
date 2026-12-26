@@ -15,20 +15,11 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { TestBed } from '@angular/core/testing';
-import { CanActivateFn } from '@angular/router';
+import { KEY_LOCAL_STORAGE_LAST_AUTH_TOKEN } from '../../shared/variables/local-storage-keys';
 
-import { authGuard } from './auth.guard';
+export function storedToken(): string | null {
+    return typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY_LOCAL_STORAGE_LAST_AUTH_TOKEN)?.trim() || null;
+}
 
-describe('authGuard', () => {
-    const executeGuard: CanActivateFn = (...guardParameters) =>
-        TestBed.runInInjectionContext(() => authGuard(...guardParameters));
-
-    beforeEach(() => {
-        TestBed.configureTestingModule({});
-    });
-
-    it('should be created', () => {
-        expect(executeGuard).toBeTruthy();
-    });
-});
+// Local UI hint only. The guard checks the token with the API.
+export const isUserLoggedIn = (): boolean => !!storedToken();

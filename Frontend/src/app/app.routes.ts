@@ -20,7 +20,7 @@ import { Routes } from '@angular/router';
 import { WelcomeComponent } from './features/welcome/welcome.component';
 import { LoginComponent } from '../features/start/login/login.component';
 import { RegisterComponent } from '../features/start/register/register.component';
-import { authGuard } from '../guards/auth.guard';
+import { authGuard } from './core/auth/auth.guard';
 import { ResetPasswordComponent } from '../features/start/reset-password/reset-password.component';
 import { ImpressumComponent } from '../features/footerCOMPONENTS/impressum/impressum.component';
 import { AboutComponent } from '../features/footerCOMPONENTS/about/about.component';

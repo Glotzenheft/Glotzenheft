@@ -15,7 +15,6 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
     MediaIDResponse,
@@ -36,7 +35,6 @@ import {
 } from '../../features/the-movie-db/tracklists/tracklist/models/response/tracklist-response.dto';
 
 export interface I_MediaRepository {
-    getHeader: () => HttpHeaders | null;
     getAllFilms: () => Observable<MediaResponse[]>;
     getMediaIdForMedia: (
         tmdbId: number,

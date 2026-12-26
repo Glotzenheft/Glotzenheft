@@ -18,20 +18,15 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { UC_GetHeader } from '../../../../../core/use-cases/media/get-header.use-case';
 import { ActivityPageRequestDto } from '../../shared/models/activity-page';
 import { ActivityScope, WatchActivitiesResponse } from '../models/watch-activity';
 
 @Injectable({ providedIn: 'root' })
 export class WatchActivityService {
     private readonly http = inject(HttpClient);
-    private readonly getHeader = inject(UC_GetHeader);
 
     getPage(request: ActivityPageRequestDto, scope?: ActivityScope): Observable<WatchActivitiesResponse> | null {
-        const headers = this.getHeader.execute();
-        if (!headers) return null;
-
         const url = scope ? `/api/${scope.type}/${scope.id}/activities` : '/api/activities/watch';
-        return this.http.get<WatchActivitiesResponse>(url, { headers, params: { ...request } });
+        return this.http.get<WatchActivitiesResponse>(url, { params: { ...request } });
     }
 }

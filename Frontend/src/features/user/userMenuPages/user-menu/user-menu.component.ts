@@ -22,7 +22,7 @@ import { Router } from '@angular/router';
 import { MessageService } from '@openng/optimus-ui/api';
 import { TooltipModule } from '@openng/optimus-ui/tooltip';
 import { UserMenuList } from '../../../../app/shared/interfaces/user-interfaces';
-import { isUserLoggedIn } from '../../../../guards/auth.guard';
+import { isUserLoggedIn } from '../../../../app/core/auth/stored-token';
 import { ROUTES_LIST } from '../../../../app/shared/variables/routes-list';
 import { getMessageObject } from '../../../../app/shared/variables/message-vars';
 import { UC_IsSearchBarVisible } from '../../../../app/core/use-cases/user/get-is-search-bar-visible.use-case';

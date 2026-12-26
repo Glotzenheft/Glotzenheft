@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { isUserLoggedIn } from '../../core/auth/stored-token';
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { I_AuthRepository } from '../../core/interfaces/auth.repository';
@@ -34,6 +35,6 @@ export class R_Auth implements I_AuthRepository {
     };
 
     public isUserLoggedIn = (): boolean => {
-        return !!localStorage.getItem('authToken');
+        return isUserLoggedIn();
     };
 }

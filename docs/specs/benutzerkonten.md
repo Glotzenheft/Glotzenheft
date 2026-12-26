@@ -13,8 +13,9 @@ Arbeitsplan für Angular 22 und Symfony 8.2.2. Die Zeitwerte sind Vorschläge. J
 
 ## 1. Bestehende Anmeldung absichern
 
-- [ ] Routenliste aus Symfony mit den Kategorien öffentlich, optional personalisiert und geschützt abgleichen. Insbesondere die optionale TMDB-Suche und die öffentlichen Einstiegsseiten erfassen. Für jede Kategorie Integrationstests ergänzen.
-- [ ] In Angular die manuell gesetzten Authorization-Header und den Interceptor zusammenführen. Zugangsdaten ausschließlich an den konfigurierten API-Ursprung und dessen API-Pfad schicken. Guard beim Start über den Server prüfen lassen. Bei 401 die Anmeldung beenden, bei 403 die Sitzung behalten. Netzfehler getrennt behandeln.
+- [x] 68 API-Routen abgeglichen. Login und Registrierung sind öffentlich, fünf TMDB-Suchrouten optional personalisiert und 61 Routen geschützt. `ApiAccessTest` prüft alle drei Kategorien und verlangt für neue API-Routen standardmäßig HTTP 401 ohne Anmeldung.
+- [x] Angular setzt den Bearer-Header zentral für den API-Ursprung und den Pfad `/api/`. Login und Registrierung bleiben ausgenommen. Der Guard prüft gespeicherte Tokens über `/api/auth/check`. Bei 401 endet die Anmeldung, bei 403 und Netzfehlern bleibt sie erhalten. Der Backup-Service behält bis zur separaten Überarbeitung seine eigene Header-Erzeugung.
+- [x] Im Browser Anmeldung, Neuladen einer geschützten Seite, Navigation, Abmeldung und erneuten Direktaufruf prüfen. Automatisiert sind 451 Angular-Tests erfolgreich.
 - [ ] Login und Registrierung auf validierte DTOs umstellen. Passwortlänge und Eingabegrenzen serverseitig prüfen, Passwortmanager und Einfügen zulassen. Eindeutigkeit des Nutzernamens auch bei paralleler Registrierung absichern. Anmeldeversuche pro IP und Konto begrenzen, mit anfrageübergreifendem Speicher. Einheitliche Fehlermeldungen für unbekannte Konten und falsche Passwörter.
 - [ ] Passwortänderung und Löschung durch erneute Passwortprüfung schützen. Sicherheitsfragen aus neuen Formularen entfernen, Spalten zunächst optional machen. Alte Clients koordiniert ablösen. Bei Passwortänderung alte Anmeldungen widerrufen, solange JWT genutzt werden etwa über eine geprüfte Sitzungsversion.
 - [ ] Abnahme mit gültigem, fehlendem, abgelaufenem und ungültigem Token, fremder Ziel-URL, falschem Passwort, wiederholten Fehlversuchen und zwei verschiedenen Nutzern.

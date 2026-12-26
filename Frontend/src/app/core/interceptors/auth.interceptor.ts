@@ -15,30 +15,47 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { HttpInterceptorFn } from '@angular/common/http';
-import { inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { inject, Injector, PLATFORM_ID } from '@angular/core';
+import { Router } from '@angular/router';
+import { catchError, EMPTY, throwError } from 'rxjs';
+import { API_ROUTE, ROUTE_CHECK_USER_AUTH, ROUTE_LOGIN, ROUTE_REGISTER } from '../../shared/variables/api-routes';
+import { storedToken } from '../auth/stored-token';
+import { AUTHENTICATION_URLS } from '../constants/urls.constants';
+import { IT_USER_REPOSITORY } from '../interfaces/user.repository';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-    const platformId = inject(PLATFORM_ID);
+    if (!isPlatformBrowser(inject(PLATFORM_ID))) return next(req);
 
-    if (req.headers.has('Authorization')) {
-        return next(req); // Request unverändert ans Backend schicken
+    const url = URL.parse(req.url, document.baseURI);
+    const api = new URL(API_ROUTE, document.baseURI);
+    if (!url || url.origin !== api.origin || !url.pathname.startsWith(api.pathname)
+        || url.pathname === new URL(ROUTE_LOGIN, document.baseURI).pathname
+        || url.pathname === new URL(ROUTE_REGISTER, document.baseURI).pathname) {
+        return next(req);
     }
 
-    if (isPlatformBrowser(platformId)) {
-        const token = localStorage.getItem('token');
+    const token = storedToken();
+    if (!token) return next(req);
+    const authorization = 'Bearer ' + token;
+    if (req.headers.has('Authorization') && req.headers.get('Authorization') !== authorization) return next(req);
 
-        if (token) {
-            const clonedReq = req.clone({
-                setHeaders: {
-                    Authorization: `Bearer ${token}`
+    const injector = inject(Injector);
+    const authenticated = req.clone({ setHeaders: { Authorization: authorization } });
+    return next(authenticated).pipe(
+        catchError((error: HttpErrorResponse) => {
+            if (error.status === 401) {
+                // A late response from a previous login must not log out the new account.
+                if (storedToken() !== token) return EMPTY;
+                injector.get(IT_USER_REPOSITORY).logoutOfAccount();
+                const router = injector.get(Router);
+                // The guard handles its own redirect, including initial navigation.
+                if (router.navigated && url.pathname !== new URL(ROUTE_CHECK_USER_AUTH, document.baseURI).pathname) {
+                    void router.navigateByUrl('/' + AUTHENTICATION_URLS.logIn, { replaceUrl: true });
                 }
-            });
-
-            return next(clonedReq);
-        }
-    }
-
-    return next(req);
+            }
+            return throwError(() => error);
+        }),
+    );
 };

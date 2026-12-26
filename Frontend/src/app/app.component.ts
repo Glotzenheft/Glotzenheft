@@ -41,7 +41,7 @@ import { SidebarComponent} from "./core/layout/sidebar/sidebar.component";
     ],
     templateUrl: './app.component.html',
     styleUrl: './app.component.css',
-    providers: [MessageService, UC_GetShowToast],
+    providers: [UC_GetShowToast],
 })
 export class AppComponent implements OnInit, OnDestroy {
     public toastSubscription!: Subscription;

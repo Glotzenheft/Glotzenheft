@@ -17,7 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
-import { HttpHeaders, provideHttpClient } from '@angular/common/http';
+import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { NavigationEnd, provideRouter, Router, withComponentInputBinding } from '@angular/router';
@@ -28,7 +28,6 @@ import { glassPreset } from '../../../../core/layout/glass-preset';
 import { MessageService } from '@openng/optimus-ui/api';
 import { filter, firstValueFrom, of } from 'rxjs';
 import { IT_USER_REPOSITORY } from '../../../../core/interfaces/user.repository';
-import { UC_GetHeader } from '../../../../core/use-cases/media/get-header.use-case';
 import { MediaType } from '../../media/models/enums/media-type.enum';
 import { TracklistResponseDto } from '../../tracklists/tracklist/models/response/tracklist-response.dto';
 import { TracklistFormDialogService } from '../../tracklists/tracklist/services/tracklist-form-dialog.service';
@@ -51,7 +50,6 @@ describe('Activities page routing', () => {
                 provideHttpClientTesting(),
                 MessageService,
                 { provide: IT_USER_REPOSITORY, useValue: {} },
-                { provide: UC_GetHeader, useValue: { execute: () => new HttpHeaders() } },
             ],
         });
         http = TestBed.inject(HttpTestingController);

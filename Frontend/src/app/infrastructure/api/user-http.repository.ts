@@ -31,7 +31,7 @@ import {
 import { isPlatformBrowser } from '@angular/common';
 import { MessageService } from '@openng/optimus-ui/api';
 import { Router } from '@angular/router';
-import { isUserLoggedIn } from '../../../guards/auth.guard';
+import { isUserLoggedIn } from '../../core/auth/stored-token';
 import {
     LoginAndMessageResponse,
     LoginCredentials,
@@ -61,7 +61,6 @@ import {
 } from '../../shared/statistic-interfaces';
 import { DeleteUserRequest } from '../../shared/interfaces/user-interfaces';
 import { I_UserRepository } from '../../core/interfaces/user.repository';
-import { UC_GetHeader } from '../../core/use-cases/media/get-header.use-case';
 
 @Injectable({
     providedIn: 'root',
@@ -87,7 +86,6 @@ export class R_UserHTTP implements I_UserRepository {
         @Inject(PLATFORM_ID) private platformId: Object,
         private messageService: MessageService,
         private router: Router,
-        private getHeaderUseCase: UC_GetHeader,
     ) {}
 
     // functions -----------------------------------------------------------------------
@@ -123,7 +121,6 @@ export class R_UserHTTP implements I_UserRepository {
                     this.isSearchBarVisible.next(true);
                     this.visibleUserName.next(registerData.username);
                 }),
-
                 catchError((error: HttpErrorResponse) => {
                     return throwError(() => error);
                 }),
@@ -145,9 +142,7 @@ export class R_UserHTTP implements I_UserRepository {
     public resetPassword = (
         resetPasswordCredentials: ResetPasswordCredentials,
     ): Observable<any> | null => {
-        const header = this.getHeaderUseCase.execute();
-
-        if (!header) {
+        if (!isUserLoggedIn()) {
             return null;
         }
 
@@ -155,7 +150,6 @@ export class R_UserHTTP implements I_UserRepository {
             .post<any>(
                 ROUTE_RESET_PASSWORD,
                 JSON.stringify(resetPasswordCredentials),
-                { headers: header },
             )
             .pipe(
                 catchError((error: HttpErrorResponse) => {
@@ -242,9 +236,7 @@ export class R_UserHTTP implements I_UserRepository {
     public deleteUserAccount = (
         userData: DeleteUserRequest,
     ): Observable<any> | null => {
-        const header = this.getHeaderUseCase.execute();
-
-        if (!header) {
+        if (!isUserLoggedIn()) {
             return null;
         }
 
@@ -254,7 +246,6 @@ export class R_UserHTTP implements I_UserRepository {
                     security_question: userData.security_question,
                     security_answer: userData.security_answer,
                 }),
-                headers: header,
             })
             .pipe(
                 shareReplay(1),
@@ -294,18 +285,13 @@ export class R_UserHTTP implements I_UserRepository {
      */
     public getUserStatisticWatchTime =
         (): Observable<WatchTimeStatistic> | null => {
-            const header = this.getHeaderUseCase.execute();
-
-            if (!header) {
+            if (!isUserLoggedIn()) {
                 return null;
             }
 
             return this.http
                 .get<WatchTimeStatistic>(
                     ROUTE_STATISTIC_GET_WATCHTIME_PER_DAY,
-                    {
-                        headers: header,
-                    },
                 )
                 .pipe(
                     shareReplay(1),
@@ -316,15 +302,12 @@ export class R_UserHTTP implements I_UserRepository {
         };
 
     public getUserRatings = (): Observable<RatingStatistic> | null => {
-        const header = this.getHeaderUseCase.execute();
-        if (!header) {
+        if (!isUserLoggedIn()) {
             return null;
         }
 
         return this.http
-            .get<RatingStatistic>(ROUTE_STATISTICS_GET_USER_RATINGS, {
-                headers: header,
-            })
+            .get<RatingStatistic>(ROUTE_STATISTICS_GET_USER_RATINGS)
             .pipe(
                 shareReplay(1),
                 catchError((error: HttpErrorResponse) => {
