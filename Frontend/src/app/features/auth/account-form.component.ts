@@ -15,13 +15,15 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { passkeysSupported, passkeyProof, PasskeyOptions } from '../../core/auth/passkeys';
 import { Component, computed, DestroyRef, inject, input, NgZone, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MessageService } from '@openng/optimus-ui/api';
 import { DialogModule } from '@openng/optimus-ui/dialog';
 import { ConfirmActionService } from '../../core/auth/confirm-action.service';
+import { AccountUsernameDirective } from '../../core/auth/account-username.directive';
 import { CheckboxModule } from '@openng/optimus-ui/checkbox';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { PasswordModule } from '@openng/optimus-ui/password';
@@ -47,7 +49,7 @@ const titles = {
 @Component({
     selector: 'app-account-form',
     host: { '(document:keydown.escape)': 'confirming() && cancelConfirmation()' },
-    imports: [FormsModule, RouterLink, InputTextModule, PasswordModule, CheckboxModule, DialogModule, TooltipModule],
+    imports: [FormsModule, RouterLink, InputTextModule, PasswordModule, CheckboxModule, DialogModule, TooltipModule, AccountUsernameDirective],
     providers: [UC_IsValidUserName, UC_LoginIntoAccount, UC_RegisterAccount, UC_ResetPassword, UC_DeleteUserAccount, UC_LogoutOfAccount],
     templateUrl: './account-form.component.html',
 })
@@ -70,6 +72,8 @@ export class AccountFormComponent {
     private readonly sfw = inject(SfwService);
     private readonly validName = inject(UC_IsValidUserName);
     private readonly login = inject(UC_LoginIntoAccount);
+    private readonly http = inject(HttpClient);
+    readonly passkeysSupported = passkeysSupported;
     private readonly register = inject(UC_RegisterAccount);
     private readonly change = inject(UC_ResetPassword);
     private readonly remove = inject(UC_DeleteUserAccount);
@@ -193,10 +197,20 @@ export class AccountFormComponent {
         }
     }
 
-    async submit(fromDialog = false): Promise<void> {
+    private async passkeyLogin() {
+        const start = await firstValueFrom(this.http.post<PasskeyOptions<PublicKeyCredentialRequestOptionsJSON>>(
+            '/api/login/passkey/options', {}));
+        const credential = await navigator.credentials.get({
+            publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(start.options),
+        });
+        if (this.destroyRef.destroyed) throw new DOMException('Cancelled', 'AbortError');
+        return { ...passkeyProof(start.token, credential), remember: this.remember };
+    }
+
+    async submit(fromDialog = false, passkey = false): Promise<void> {
         if (this.busy() || fromDialog !== this.confirming()) return;
         if (this.challenge() && this.mode() === 'register') return this.confirmRegistration();
-        this.error.set(this.validate());
+        this.error.set(passkey ? '' : this.validate());
         if (this.error()) return;
         if (!this.guest() && !fromDialog) {
             this.confirming.set(true);
@@ -211,7 +225,8 @@ export class AccountFormComponent {
             const mode = this.mode();
             if (mode === 'login') {
                 const challenge = this.loginChallenge();
-                const result = await firstValueFrom(this.login.execute(challenge ? { challenge, code: this.code.trim() } : {
+                const result = await firstValueFrom(this.login.execute(passkey ? await this.passkeyLogin() :
+                    challenge ? { challenge, code: this.code.trim() } : {
                     username: this.username, password: this.current, remember: this.remember,
                 }));
                 this.current = this.code = '';
@@ -269,6 +284,10 @@ export class AccountFormComponent {
             this.messages.add({ severity: 'success', summary: success[mode] });
             await this.router.navigateByUrl('/' + this.auth.logIn, { replaceUrl: true });
         } catch (error) {
+            if (passkey && (!(error instanceof HttpErrorResponse) || error.status === 401)) {
+                this.error.set('Passkey-Anmeldung abgebrochen oder fehlgeschlagen. Versuche es erneut oder nutze dein Passwort.');
+                return;
+            }
             if (this.loginChallenge()) {
                 this.code = '';
                 if (error instanceof HttpErrorResponse && error.status === 401) {

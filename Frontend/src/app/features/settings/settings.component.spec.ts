@@ -277,6 +277,109 @@ describe('Content preferences', () => {
         expect(platform.scrollWidth).toBeLessThanOrEqual(platform.clientWidth);
     });
 
+    it.each([320, 1440])('adds and removes a passkey at %i px', async width => {
+        await page.viewport(width, 800);
+        TestBed.inject(CurrentAccountService).account.set({ id: 17, username: 'test', roles: ['ROLE_USER'], status: 'active' });
+        const fixture = TestBed.createComponent(SettingsComponent);
+        const http = TestBed.inject(HttpTestingController);
+        const url = '/api/auth/passkeys';
+        const settle = async () => {
+            fixture.detectChanges();
+            await fixture.whenStable();
+            fixture.detectChanges();
+        };
+        const enter = (id: string, value: string) => {
+            const input = document.getElementById(id) as HTMLInputElement;
+            input.value = value;
+            input.dispatchEvent(new Event('input'));
+        };
+        fixture.detectChanges();
+        fixture.nativeElement.querySelector('.passkeys-button').click();
+        fixture.detectChanges();
+        http.expectOne(url).flush({ keys: [], mfa: true, requirePasskeyCode: true });
+        await settle();
+        const dialog = document.querySelector<HTMLElement>('.passkeys-dialog')!;
+        const click = (selector: string) => dialog.querySelector<HTMLButtonElement>(selector)!.click();
+        const fits = () => {
+            for (const area of dialog.querySelectorAll<HTMLElement>('.glass-form-footer, .p-dialog-content, .key-row')) {
+                expect(area.scrollWidth).toBeLessThanOrEqual(area.clientWidth);
+            }
+        };
+        fits();
+        click('#pk-extra');
+        await settle();
+        expect(dialog.textContent).toContain('Zusätzlichen Code ausschalten');
+        enter('pk-password', 'test-only');
+        enter('pk-code', '123456');
+        await settle();
+        click('.footer-primary');
+        const policy = http.expectOne(url + '/manage');
+        expect(policy.request.body).toEqual({ requirePasskeyCode: false, password: 'test-only', code: '123456' });
+        policy.flush({});
+        await Promise.resolve();
+        http.expectOne(url).flush({ keys: [], mfa: true, requirePasskeyCode: false });
+        await settle();
+        expect(dialog.querySelector<HTMLInputElement>('#pk-extra')!.checked).toBe(false);
+        click('.footer-primary');
+        await settle();
+        fits();
+        const username = dialog.querySelector<HTMLInputElement>('#passkey-form input[autocomplete="username"]')!;
+        expect(username.value).toBe('test');
+        expect(username.hidden).toBe(true);
+        expect(dialog.querySelector<HTMLInputElement>('#pk-name')!.form).toBeNull();
+        const invalid = () => [...dialog.querySelectorAll('input[aria-invalid="true"]')].map(field => field.id);
+        expect(invalid()).toEqual([]);
+        click('.footer-primary');
+        await settle();
+        expect(invalid()).toEqual(['pk-name', 'pk-password', 'pk-code']);
+        expect(document.activeElement?.id).toBe('pk-name');
+        enter('pk-name', '   ');
+        enter('pk-password', 'test-only');
+        enter('pk-code', '012345');
+        await settle();
+        expect(invalid()).toEqual(['pk-name']);
+        fits();
+        http.expectNone(url + '/manage');
+        const label = 'A'.repeat(60);
+        enter('pk-name', label);
+        await settle();
+        expect(invalid()).toEqual([]);
+        expect(dialog.querySelector('[role=alert]')).toBeNull();
+        const create = vi.spyOn(navigator.credentials, 'create').mockResolvedValue({ type: 'public-key' } as Credential);
+        try {
+            click('.footer-primary');
+            const setup = http.expectOne(url + '/manage');
+            expect(setup.request.body).toEqual({ label, password: 'test-only', code: '012345' });
+            setup.flush({ token: 'pending', options: { rp: { name: 'localhost' }, challenge: 'YWJj',
+                user: { id: 'YWJj', name: 'test', displayName: 'test' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }] } });
+            await vi.waitFor(() => expect(create).toHaveBeenCalled());
+            const confirm = http.expectOne(url + '/confirm');
+            expect(confirm.request.body).toEqual({ token: 'pending', credential: '{"type":"public-key"}' });
+            confirm.flush({});
+            await Promise.resolve();
+            http.expectOne(url).flush({ keys: [{ id: 'id', label }], mfa: true, requirePasskeyCode: false });
+            await settle();
+            fits();
+            click('.key-row button');
+            await settle();
+            fits();
+            enter('pk-password', 'test-only');
+            enter('pk-code', '123456');
+            await settle();
+            click('.footer-danger');
+            const remove = http.expectOne(url + '/manage');
+            expect(remove.request.body.remove).toBe('id');
+            remove.flush({});
+            await Promise.resolve();
+            http.expectOne(url).flush({ keys: [], mfa: true, requirePasskeyCode: false });
+            await settle();
+            expect(dialog.textContent).toContain('Passkey entfernt');
+            http.verify();
+        } finally {
+            create.mockRestore();
+        }
+    });
+
     it.each([320, 1440])('enrolls an authenticator and displays codes only once at %i px', async width => {
         await page.viewport(width, 800);
         TestBed.inject(CurrentAccountService).account.set({ id: 17, username: 'test', roles: ['ROLE_USER'], status: 'active' });
@@ -302,6 +405,7 @@ describe('Content preferences', () => {
         primary();
         await settle();
         enter('mfa-password', 'test-only');
+        expect(dialog.querySelector<HTMLInputElement>('input[autocomplete="username"]')?.value).toBe('test');
         await settle();
         primary();
         const setup = http.expectOne('/api/auth/mfa/manage');
@@ -396,6 +500,8 @@ describe('Content preferences', () => {
         http.expectOne(root).flush({ address, protected: true, purpose: null, retryAfter: 0 });
         await settle();
         const host: HTMLElement = fixture.nativeElement.querySelector('app-account-email');
+        expect(parseFloat(getComputedStyle(host.closest('.account-summary')!).paddingLeft))
+            .toBeLessThanOrEqual(parseFloat(getComputedStyle(document.documentElement).fontSize));
         expect(host.querySelectorAll('input[type=radio]:disabled')).toHaveLength(2);
         for (const radio of host.querySelectorAll<HTMLInputElement>('input[type=radio]')) {
             const row = radio.closest('label')!;

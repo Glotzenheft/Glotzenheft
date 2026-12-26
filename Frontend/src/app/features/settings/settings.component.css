@@ -24,7 +24,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 section { --glass-fill: var(--glass-overlay); padding: clamp(.75rem, 3vw, 2rem); }
 h2 { margin-top: 0; font-size: 1.25rem; }
 p-tabpanels { display: block; padding: 1rem 0 0; }
-.account-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }
+.account-summary { padding: var(--account-panel-padding); }
+.account-summary h2 { margin-bottom: .75rem; }
+.account-actions { display: flex; flex-wrap: wrap; gap: .625rem; margin-top: .875rem; }
 .account-actions .action-tile { padding: .75rem 1rem; gap: .6rem; overflow-wrap: anywhere; }
 .account-summary dl {
     display: grid;

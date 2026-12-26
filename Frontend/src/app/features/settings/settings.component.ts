@@ -29,13 +29,14 @@ import { TabsModule } from '@openng/optimus-ui/tabs';
 import { IMAGE_MODES, SettingsService } from '../../core/settings/settings.service';
 import { AccountEmailComponent } from './account-email.component';
 import { MfaComponent } from './mfa.component';
+import { PasskeysComponent } from './passkeys.component';
 import { SecurityHistoryComponent } from './security-history.component';
 import { DeviceSessionsComponent } from './device-sessions.component';
 import { AppearanceControlsComponent } from './appearance-controls.component';
 
 @Component({
     selector: 'app-settings',
-    imports: [TabsModule, AccountEmailComponent, MfaComponent, SecurityHistoryComponent, DeviceSessionsComponent, Button, AppearanceControlsComponent, FormsModule, ToggleSwitch, Select, SliderModule],
+    imports: [TabsModule, AccountEmailComponent, MfaComponent, PasskeysComponent, SecurityHistoryComponent, DeviceSessionsComponent, Button, AppearanceControlsComponent, FormsModule, ToggleSwitch, Select, SliderModule],
     templateUrl: './settings.component.html',
     styleUrl: './settings.component.css',
 })
@@ -45,6 +46,7 @@ export class SettingsComponent {
     readonly mailTest = signal<'idle' | 'sending' | 'sent' | 'limited' | 'unavailable' | 'error'>('idle');
     readonly emailOpen = signal(false);
     readonly mfaOpen = signal(false);
+    readonly passkeysOpen = signal(false);
     readonly historyOpen = signal(false);
     readonly devicesOpen = signal(false);
     readonly account = inject(CurrentAccountService).account.asReadonly();

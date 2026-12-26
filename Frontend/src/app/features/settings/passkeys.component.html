@@ -1,0 +1,100 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+<p-dialog header="Passkeys" styleClass="glass-dialog passkeys-dialog" appendTo="body"
+          [visible]="true" [modal]="true" [draggable]="false" [resizable]="false"
+          [closable]="!busy()" [closeOnEscape]="!busy()" (onHide)="closed.emit()"
+          [style]="{ width: 'min(34rem, 96vw)' }" [contentStyle]="{ paddingBottom: '.5rem' }">
+    @if (action(); as task) {
+        @if (task === 'add') {
+            <div class="key-label">
+                <label for="pk-name">Name des Passkeys</label>
+                <input pInputText id="pk-name" name="passkey-label" autocomplete="off" placeholder="z. B. Mein Laptop"
+                       [invalid]="attempted() && !label.trim()" [attr.aria-invalid]="attempted() && !label.trim()"
+                       maxlength="60" required [(ngModel)]="label" [readonly]="busy()" />
+            </div>
+        }
+        <form id="passkey-form" (ngSubmit)="submit()">
+            @if (task === 'add') {
+                <p>Bestätige die Einrichtung anschließend auf deinem Gerät, etwa mit PIN oder Fingerabdruck.</p>
+            } @else if (task === 'policy') {
+                <strong>{{ state()?.requirePasskeyCode ? 'Zusätzlichen Code ausschalten?' : 'Zusätzlichen Code einschalten?' }}</strong>
+                <p>{{ state()?.requirePasskeyCode
+                    ? 'Für alle deine Passkeys genügt dann die Bestätigung am Gerät. Beim Passwort bleibt der zweite Faktor Pflicht.'
+                    : 'Nach der Bestätigung am Gerät brauchst du zusätzlich einen App- oder Wiederherstellungscode.' }}</p>
+            } @else {
+                <strong>„{{ task.label }}“ entfernen?</strong>
+                <p>Damit ist dieser Passkey für dein Konto ungültig. Den Eintrag im Passwortmanager kannst du danach selbst löschen.</p>
+            }
+            <p>Die Änderung meldet alle anderen Geräte ab.</p>
+            <label for="pk-password">Aktuelles Passwort</label>
+            <input appAccountUsername />
+            <input pInputText type="password" autocomplete="current-password" name="password" id="pk-password"
+                   [invalid]="attempted() && !password" [attr.aria-invalid]="attempted() && !password"
+                   required [(ngModel)]="password" [readonly]="busy()" />
+            @if (state()?.mfa) {
+                <label for="pk-code">App- oder Wiederherstellungscode</label>
+                <input pInputText id="pk-code" autocomplete="one-time-code" name="code" maxlength="32"
+                       [invalid]="attempted() && !code.trim()" [attr.aria-invalid]="attempted() && !code.trim()"
+                       required [(ngModel)]="code" [readonly]="busy()" />
+                @if (task === 'add') { <small>Der Code wird bereits vor der Gerätebestätigung verbraucht.</small> }
+            }
+        </form>
+    } @else if (state(); as data) {
+        <p>Mit einem Passkey bestätigst du die Anmeldung auf deinem Gerät, etwa per PIN oder Fingerabdruck.</p>
+        @if (data.mfa) {
+            <div class="policy">
+                <label for="pk-extra">Zusätzlicher Code bei Passkey-Anmeldung</label>
+                <p-toggleswitch inputId="pk-extra" [ngModel]="data.requirePasskeyCode" [disabled]="busy()"
+                                (ngModelChange)="select('policy')" />
+                <small>Gilt für alle deine Passkeys. Bei der Anmeldung mit Passwort bleibt der Code Pflicht.</small>
+            </div>
+        }
+        @for (key of data.keys; track key.id) {
+            <div class="key-row">
+                <strong>{{ key.label }}</strong>
+                <button type="button" class="action-tile" [attr.aria-label]="key.label + ' entfernen'"
+                        [disabled]="busy()" (click)="select(key)">Entfernen</button>
+            </div>
+        } @empty { <p>Noch kein Passkey eingerichtet.</p> }
+        @if (!supported) { <p>Zum Hinzufügen brauchst du einen aktuellen Browser auf localhost oder über HTTPS.</p> }
+    } @else if (busy()) { <p role="status">Passkeys werden geladen …</p> }
+    @if (notice()) { <p role="status">{{ notice() }}</p> }
+    <ng-template #footer>
+        <footer class="glass-form-footer tracklist-footer">
+            @if (attempted() && firstMissing) { <p role="alert">Fülle bitte die markierten Felder aus.</p> }
+            @if (error()) { <p role="alert">{{ error() }}</p> }
+            <div class="footer-row">
+                @if (action(); as task) {
+                    <button type="button" class="action-tile" [disabled]="busy()" (click)="select(null)">Abbrechen</button>
+                    <button type="submit" form="passkey-form" class="action-tile" [disabled]="busy()"
+                            [class.footer-primary]="task === 'add' || task === 'policy'"
+                            [class.footer-danger]="task !== 'add' && task !== 'policy'">
+                        {{ busy() ? 'Bitte warten …' : task === 'add' ? 'Weiter' : task === 'policy' ? 'Speichern' : 'Entfernen' }}
+                    </button>
+                } @else {
+                    <button type="button" class="action-tile" (click)="closed.emit()">Schließen</button>
+                    @if (!state()) {
+                        <button type="button" class="action-tile footer-primary" [disabled]="busy()" (click)="load()">Erneut laden</button>
+                    } @else if (supported) {
+                        <button type="button" class="action-tile footer-primary" [disabled]="busy()" (click)="select('add')">Hinzufügen</button>
+                    }
+                }
+            </div>
+        </footer>
+    </ng-template>
+</p-dialog>

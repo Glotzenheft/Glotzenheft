@@ -157,14 +157,21 @@ Konten ohne bestätigte Adresse können keine E-Mail-Wiederherstellung nutzen. D
 - [x] Phase 10 lokal mit Authenticator-App, Ersatzcode, Mailpit und Zweitgerät abgenommen.
 - [ ] Vor einer MFA-Pflicht einen sicheren administrativen Ablauf für den Verlust aller Faktoren festlegen. Aktuell gibt es keinen Umgehungsweg über E-Mail.
 
-## 11. Passkeys
+## 11. Passkeys (lokal abgenommen)
 
-- [ ] Hinzufügen und Entfernen von Passkeys im Sicherheitsprotokoll erfassen.
-
-- [ ] Passkeys über WebAuthn separat ergänzen. Mehrere Schlüssel je Konto, einmalige Challenges, feste erlaubte Origins und RP-ID, Benutzerverifikation verlangen. Für die spätere Domain neue Schlüssel registrieren.
-- [ ] Abnahme mit verlorenem Gerät, verbrauchtem Ersatzcode, Passwort-Reset bei aktiver MFA und direktem API-Aufruf während der zweiten Stufe.
+- [x] Einstellungen → Mein Konto → Passkeys: Mehrere benannte Schlüssel je Konto. Hinzufügen und Entfernen erfordern das aktuelle Passwort und bei aktiver MFA einen frischen App- oder Wiederherstellungscode. Dieser wird schon vor dem Gerätedialog verbraucht. Änderungen melden andere Geräte ab, erscheinen im Sicherheitsprotokoll und lösen bei bestätigter Adresse eine E-Mail aus.
+- [x] Migration `Version20261226000009` legt `account_passkey` an. WebAuthn-Prüfung über `web-auth/webauthn-lib`, private Schlüssel verbleiben beim Authenticator. Einmalige, browsergebundene Challenges (120 Sekunden), bei der Einrichtung zusätzlich an Konto, Gerät und Sitzungsversion gebunden. Benutzerverifikation und auffindbare Passkeys erforderlich.
+- [x] Browser-Anmeldung ohne Nutzernamen und Passwort über „Mit Passkey anmelden“. Ein Passkey setzt kein Passwort zurück. Die Grundfunktion wurde lokal abgenommen.
+- [x] Migration `Version20261226000010`: Bei aktiver MFA ist „Zusätzlicher Code bei Passkey-Anmeldung“ standardmäßig eingeschaltet (HTTP 202). Ausschalten gilt für alle Passkeys des Kontos und nur nach erfolgreicher WebAuthn-Benutzerverifikation. Passwortanmeldung, mobile API und Passkey-Verwaltung verlangen bei aktiver MFA weiterhin einen Code. Umschalten erfordert Passwort und frischen Code, widerruft andere Sitzungen und wird protokolliert. Nach Deaktivierung und Neueinrichtung von MFA gilt wieder der Standard.
+- [x] Der Passkey-Name steht außerhalb des Passwortformulars. Bestätigungsformulare kennzeichnen den Kontonamen für Passwortmanager separat.
+- [x] Lokale Origin ausschließlich `http://localhost:4200`, RP-ID `localhost`. Nicht über die IP-Adresse öffnen. Bei Umstellung auf die spätere HTTPS-Domain Origin und RP-ID anpassen und Schlüssel neu registrieren.
+- [x] Lokale Abnahme der Passkey-Funktion und der Designanpassungen an Anmeldung, Registrierung und Kontoeinstellungen. Fehlende Pflichtfelder im Passkey-Dialog werden einzeln markiert.
+- [x] Automatisierte Tests für beide Schalterstellungen, mehrere Passkeys, Widerruf, verbrauchte Ersatzcodes, Passwort-Reset bei aktiver MFA und direkten API-Aufruf während der zweiten Stufe.
+- [ ] Vor Veröffentlichung die Zuordnung im Chrome-Passwortmanager und den Verlust eines echten Geräts nochmals manuell prüfen.
 
 ## 12. Google über Symfony OpenID Connect und 13. Discord über OAuth2
+
+Beide Phasen sind vorerst zurückgestellt. Als Nächstes wird Phase 14 geplant.
 
 - [ ] Zuerst Google über OpenID Connect, danach bei Bedarf Discord über OAuth2 und die Benutzer-API. Authorization Code Flow im Backend, state, PKCE soweit unterstützt, bei OIDC nonce und ID-Token prüfen. Minimale Scopes und feste Callback-URLs je Umgebung.
 - [ ] Anbieter und stabile externe Nutzer-ID eindeutig verknüpfen. Keine automatische Zusammenführung anhand der E-Mail. Bestehende Konten erst nach erneuter Anmeldung verbinden. Nutzungsbedingungen und Nutzernamen auch bei externer Registrierung erfassen.

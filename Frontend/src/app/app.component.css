@@ -103,12 +103,14 @@ app-sidebar { flex: none; z-index: 101; min-height: 0; }
 }
 
 /* Sticky actions start at the padded edge. Only reserve the mobile navigation here. */
-.content:has(> app-settings app-account-email) {
+.content:has(> app-account-form, > app-settings app-account-email) {
     padding-bottom: env(safe-area-inset-bottom, 0px);
+    scroll-padding-bottom: 6rem;
 }
 @media (width <= 850px) {
-    .content:has(> app-settings app-account-email) {
+    .content:has(> app-account-form, > app-settings app-account-email) {
         padding-bottom: calc(3.875rem + env(safe-area-inset-bottom, 0px));
+        scroll-padding-bottom: 10rem;
     }
 }
 

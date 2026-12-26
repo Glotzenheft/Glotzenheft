@@ -73,6 +73,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     } @else {
     <form (ngSubmit)="submit()" [attr.aria-busy]="busy()">
         <h1 id="account-title">{{ title() }}</h1>
+        @if (mode() === 'login' && passkeysSupported()) {
+            <button type="button" class="action-tile passkey-login" [disabled]="busy()" (click)="submit(false, true)">
+                <i class="pi pi-key" aria-hidden="true"></i> Mit Passkey anmelden
+            </button>
+        }
         @if (guest()) {
             <div class="account-field">
                 <label for="username">Nutzername</label>
@@ -92,6 +97,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             </div>
         }
         @if (mode() === 'change') {
+            <input appAccountUsername />
             <p>Nach der Änderung wirst du auf allen Geräten abgemeldet.</p>
         }
         @if (mode() === 'delete') {
@@ -166,6 +172,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
               [closeOnEscape]="false"
               [style]="{ width: 'min(28rem, 96vw)' }">
         <form (ngSubmit)="submit(true)" [attr.aria-busy]="busy()">
+            <input appAccountUsername />
             <p id="confirmation-hint">
                 {{ mode() === 'delete'
                     ? 'Gib dein aktuelles Passwort ein, um dein Konto endgültig zu löschen.'

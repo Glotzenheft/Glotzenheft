@@ -20,6 +20,7 @@ import { Component, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from '@openng/optimus-ui/dialog';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { AccountUsernameDirective } from '../../core/auth/account-username.directive';
 import { firstValueFrom } from 'rxjs';
 
 interface Status { enabled: boolean; remaining: number }
@@ -29,7 +30,7 @@ type Result = Setup | { codes: string[] } | { enabled: false };
 
 @Component({
     selector: 'app-mfa',
-    imports: [FormsModule, DialogModule, InputTextModule],
+    imports: [FormsModule, DialogModule, InputTextModule, AccountUsernameDirective],
     templateUrl: './mfa.component.html',
     styleUrl: './mfa.component.css',
 })

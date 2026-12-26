@@ -19,6 +19,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, NgZone, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { InputText } from '@openng/optimus-ui/inputtext';
+import { AccountUsernameDirective } from '../../core/auth/account-username.directive';
 import { firstValueFrom } from 'rxjs';
 
 type Purpose = 'add' | 'authorize_change' | 'change' | 'remove' | 'relax';
@@ -34,7 +35,7 @@ interface EmailState {
 
 @Component({
     selector: 'app-account-email',
-    imports: [FormsModule, InputText],
+    imports: [FormsModule, InputText, AccountUsernameDirective],
     template: `
         <h3>{{ state() && !state()?.address ? 'E-Mail-Adresse verknüpfen' : 'E-Mail-Adresse' }}</h3>
         @if (state(); as info) {
@@ -83,6 +84,7 @@ interface EmailState {
                     }
                     @if (info.protected && task !== 'relax') { <p>Wir senden einen Code an {{ info.address }}.</p> }
                     <label for="email-password">Aktuelles Passwort</label>
+                    <input appAccountUsername />
                     <input pInputText type="password" id="email-password" name="password" autocomplete="current-password"
                            [(ngModel)]="password" required [readonly]="busy()" />
                     <div class="glass-form-footer tracklist-footer"><div class="footer-row">
@@ -114,9 +116,10 @@ interface EmailState {
         <p role="status">{{ message() }}</p>
     `,
     styles: `
-        :host { display: block; margin-top: 1rem; overflow-wrap: anywhere; }
+        :host { display: block; margin-top: .875rem; overflow-wrap: anywhere; }
+        h3 { margin: 0 0 .625rem; }
         form, fieldset { display: grid; gap: .65rem; grid-template-columns: minmax(0, 1fr); }
-        fieldset { min-width: 0; margin: 1rem 0; border: 0; padding: 0; gap: .5rem; }
+        fieldset { min-width: 0; margin: .75rem 0; border: 0; padding: 0; gap: .5rem; }
         legend { padding: 0; margin-bottom: .65rem; font-weight: 600; }
         fieldset label {
             display: flex; align-items: center; gap: .65rem; min-height: 2.75rem;
@@ -134,7 +137,7 @@ interface EmailState {
         input[type=radio] { flex: none; width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--action-primary); }
         form input { width: 100%; min-width: 0; background: var(--glass-tile-background); border: 1px solid var(--glass-line); }
         form input:focus-visible { outline: 2px solid var(--action-primary); }
-        .glass-form-footer { bottom: .375rem; margin-top: .5rem; width: 100%; }
+        .glass-form-footer { bottom: var(--account-footer-inset); margin-top: .5rem; width: 100%; }
         [role=status]:empty { display: none; }
         .footer-row { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; }
         .action-tile { padding: .7rem 1rem; white-space: normal; }

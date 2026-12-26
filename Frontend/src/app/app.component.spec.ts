@@ -17,6 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import { provideAppTesting } from '../testing/app-test-providers';
 import { TestBed } from '@angular/core/testing';
+import { ViewContainerRef } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
@@ -26,6 +27,7 @@ import { SettingsService } from './core/settings/settings.service';
 import { SidebarComponent } from './core/layout/sidebar/sidebar.component';
 import { UC_IsSearchBarVisible } from './core/use-cases/user/get-is-search-bar-visible.use-case';
 import { AppComponent } from './app.component';
+import { AccountFormComponent } from './features/auth/account-form.component';
 
 describe('AppComponent', () => {
     beforeEach(async () => {
@@ -58,6 +60,31 @@ describe('AppComponent', () => {
         const compiled = fixture.nativeElement as HTMLElement;
         expect(compiled.querySelector('app-sidebar')).toBeTruthy();
         expect(compiled.querySelector('.content router-outlet')).toBeTruthy();
+    });
+
+    it.each([320, 1440])('keeps account actions near the usable bottom at %i px', async width => {
+        await page.viewport(width, 400);
+        const shell = TestBed.createComponent(AppComponent);
+        shell.detectChanges();
+        const content: HTMLElement = shell.nativeElement.querySelector('.content');
+        const outlet = shell.debugElement.query(By.css('router-outlet')).injector.get(ViewContainerRef);
+        const form = outlet.createComponent(AccountFormComponent);
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        for (const mode of ['login', 'register']) {
+            form.setInput('mode', mode);
+            shell.detectChanges();
+            await shell.whenStable();
+            content.scrollTop = 0;
+            const panel = content.querySelector<HTMLElement>('.account-panel')!;
+            const footer = panel.querySelector<HTMLElement>('.glass-form-footer')!;
+            expect(parseFloat(getComputedStyle(panel).paddingLeft)).toBeLessThanOrEqual(rem);
+            expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth);
+            const gap = content.getBoundingClientRect().bottom - footer.getBoundingClientRect().bottom;
+            expect(gap).toBeCloseTo((width <= 850 ? 4.25 : .375) * rem, 0);
+            content.scrollTop = content.scrollHeight;
+            const links = panel.querySelectorAll('a');
+            expect(links[links.length - 1].getBoundingClientRect().bottom).toBeLessThanOrEqual(footer.getBoundingClientRect().top);
+        }
     });
 
     it('keeps the mobile search button square beside four tabs in a narrow bar', () => {

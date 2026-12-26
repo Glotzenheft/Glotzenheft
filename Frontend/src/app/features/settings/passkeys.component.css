@@ -1,0 +1,41 @@
+/*
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+form, .key-label { display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr); }
+.key-label, .policy { margin-bottom: .75rem; }
+.policy { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem; align-items: center;
+    padding: .9rem; border-radius: 1rem; background: var(--glass-tile-background); border: 1px solid var(--glass-line); }
+.policy label { cursor: pointer; overflow-wrap: anywhere; }
+.policy small { grid-column: 1 / -1; line-height: 1.45; }
+p { text-align: start; line-height: 1.45; margin: 0 0 .75rem; }
+form p { margin: 0; }
+label { font-weight: 600; }
+small { color: var(--glass-muted); }
+input { width: 100%; min-width: 0; background: var(--glass-tile-background); border: 1px solid var(--glass-line); }
+:is(input, button):focus-visible { outline: 2px solid var(--action-primary); outline-offset: 2px; }
+input[aria-invalid="true"] {
+    border-color: var(--action-danger);
+    outline-color: var(--action-danger);
+    box-shadow: 0 0 0 1px var(--action-danger);
+}
+.key-row { display: flex; gap: .6rem; align-items: center; justify-content: space-between; padding: .7rem 0; border-top: 1px solid var(--glass-line); }
+strong { overflow-wrap: anywhere; min-width: 0; }
+.key-row button { min-height: 2.75rem; padding: .65rem .85rem; }
+.key-row button, [role=alert] { color: var(--action-danger); }
+footer { width: 100%; }
+.footer-row { flex-wrap: wrap; }
+.footer-row button:last-child:not(:first-child) { margin-inline-start: auto; }

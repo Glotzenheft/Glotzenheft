@@ -89,7 +89,8 @@ export class R_UserHTTP implements I_UserRepository {
 
     // functions -----------------------------------------------------------------------
     loginIntoAccount = (loginData: LoginCredentials): Observable<LoginAndMessageResponse> =>
-        this.http.post<LoginAndMessageResponse>('challenge' in loginData ? ROUTE_LOGIN + '/mfa' : ROUTE_LOGIN, loginData).pipe(
+        this.http.post<LoginAndMessageResponse>(ROUTE_LOGIN + ('challenge' in loginData ? '/mfa' :
+            'credential' in loginData ? '/passkey' : ''), loginData).pipe(
             tap(result => {
                 if ('id' in result) this.rememberAccount(result.id, result.username);
             }),

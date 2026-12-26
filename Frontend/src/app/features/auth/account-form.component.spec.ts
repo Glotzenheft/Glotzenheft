@@ -33,6 +33,7 @@ describe('Account forms', () => {
     });
 
     afterEach(() => {
+        vi.restoreAllMocks();
         vi.useRealTimers();
         http.verify();
         localStorage.removeItem('glotzenheft.account');
@@ -54,6 +55,30 @@ describe('Account forms', () => {
         if (mode === 'login') {
             expect(fixture.nativeElement.querySelector('a[href="/auth/forgot-password"]')?.textContent).toContain('Passwort vergessen?');
         }
+    });
+
+    it('uses a discoverable passkey without password and waits for MFA', async () => {
+        const form = create('login');
+        const get = vi.spyOn(navigator.credentials, 'get').mockResolvedValue({
+            type: 'public-key', id: 'example', toJSON: () => ({ type: 'public-key', id: 'example' }),
+        } as unknown as Credential);
+        const login = form.submit(false, true);
+        http.expectOne('/api/login/passkey/options').flush({ token: 'a', options: { challenge: 'YWJj', userVerification: 'required' } });
+        await vi.waitFor(() => expect(get).toHaveBeenCalled());
+        expect(get.mock.calls[0][0]?.publicKey?.challenge).toBeInstanceOf(ArrayBuffer);
+        const req = http.expectOne('/api/login/passkey');
+        expect(req.request.body).toEqual({ token: 'a', remember: false, credential: '{"type":"public-key","id":"example"}' });
+        req.flush({ challenge: 'second' }, { status: 202, statusText: 'Accepted' });
+        await login;
+        expect(form.loginChallenge()).toBe('second');
+        expect(TestBed.inject(Router).navigateByUrl).not.toHaveBeenCalled();
+        form.resetFactor(true);
+        get.mockRejectedValue(new DOMException('Cancelled', 'NotAllowedError'));
+        const cancelled = form.submit(false, true);
+        http.expectOne('/api/login/passkey/options').flush({ token: 'b', options: { challenge: 'YWJj' } });
+        await cancelled;
+        expect(form.error()).toContain('abgebrochen');
+        expect(form.busy()).toBe(false);
     });
 
     it('creates an account immediately without an email address', async () => {
