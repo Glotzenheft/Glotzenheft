@@ -17,19 +17,92 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import { provideAppTesting } from '../testing/app-test-providers';
 import { TestBed } from '@angular/core/testing';
-import { ViewContainerRef } from '@angular/core';
+import { Component, ViewContainerRef } from '@angular/core';
 import { By } from '@angular/platform-browser';
-import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { CONTENT_SETTINGS_PREFIX } from './core/constants/device-preferences';
 import { SettingsService } from './core/settings/settings.service';
 import { SidebarComponent } from './core/layout/sidebar/sidebar.component';
-import { UC_IsSearchBarVisible } from './core/use-cases/user/get-is-search-bar-visible.use-case';
 import { AppComponent } from './app.component';
 import { AccountFormComponent } from './features/auth/account-form.component';
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
+import { HttpTestingController } from '@angular/common/http/testing';
+import { SiteService } from './core/settings/site.service';
+import { CurrentAccountService } from './core/auth/current-account.service';
+import { authGuard } from './core/auth/auth.guard';
+import { ADMIN_ROUTES } from './features/admin/admin.routes';
+
+@Component({template:'Startseite'})
+class Landing {}
+
+it.each([false,true])('allows only login or administration during maintenance (admin: %s)', async admin => {
+    TestBed.configureTestingModule({providers:[...provideAppTesting(),provideRouter([
+        {path:'',component:Landing},
+        {path:'auth/login',component:AccountFormComponent,data:{mode:'login'},canActivate:[authGuard]},
+        {path:'admin',children:ADMIN_ROUTES,canActivate:[authGuard]},
+    ],withComponentInputBinding())]});
+    const router = TestBed.inject(Router);
+    const http = TestBed.inject(HttpTestingController);
+    TestBed.inject(SiteService).maintenance();
+    const fixture = TestBed.createComponent(AppComponent);
+    const host: HTMLElement = fixture.nativeElement;
+    const tick = async () => {
+        await new Promise(resolve=>setTimeout(resolve,0));
+        fixture.detectChanges();
+    };
+    try {
+        fixture.detectChanges();
+        await router.navigateByUrl('/');
+        await tick();
+        expect(host.textContent).toContain('Glotzenheft wird gewartet');
+        expect(host.querySelector('app-sidebar')).toBeNull();
+        expect(host.textContent).not.toContain('Startseite');
+        const access = router.navigateByUrl('/admin');
+        for (let i=0;i<2;i++) {
+            await tick();
+            http.expectOne('/api/auth/me').flush({},{status:401,statusText:'Unauthorized'});
+        }
+        await access;
+        await tick();
+        expect(host.textContent).toContain('Einloggen');
+        expect(host.textContent).not.toContain('Passwort vergessen');
+        const login: AccountFormComponent = fixture.debugElement.query(By.directive(AccountFormComponent)).componentInstance;
+        login.username = 'Ada';
+        login.current = 'Beispiel';
+        const submitted = login.submit();
+        http.expectOne('/api/login').flush({id:17,username:'Ada'});
+        await tick();
+        http.expectOne('/api/auth/me').flush({id:17,username:'Ada',status:'active',roles:admin ? ['ROLE_ADMIN'] : ['ROLE_USER']});
+        await submitted;
+        await tick();
+        if (admin) {
+            http.expectOne('/api/user/settings/sfw').flush({sfwMode:true});
+            http.expectOne('/api/admin/access').flush({until:0});
+            await tick();
+            expect(host.textContent).toContain('Adminbereich freigeben');
+        } else {
+            expect(host.textContent).toContain('Abmelden');
+            expect(host.querySelector('app-sidebar,app-account-form,app-admin')).toBeNull();
+            http.expectNone('/api/user/settings/sfw');
+            const refresh = TestBed.inject(SiteService).refresh();
+            http.expectOne('/api/site').flush({maintenance:false,registration:'open',notice:'',rememberDays:30});
+            await tick();
+            http.expectOne('/api/user/settings/sfw').flush({sfwMode:true});
+            await refresh;
+            await tick();
+            expect(host.textContent).toContain('Startseite');
+            expect(host.querySelector('app-sidebar')).toBeTruthy();
+        }
+        http.verify();
+    } finally {
+        localStorage.removeItem('glotzenheft.account');
+        localStorage.removeItem('username');
+    }
+});
 
 describe('AppComponent', () => {
+    afterEach(() => localStorage.removeItem('glotzenheft.account'));
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             providers: provideAppTesting(),
@@ -42,6 +115,24 @@ describe('AppComponent', () => {
         fixture.detectChanges();
         const app = fixture.componentInstance;
         expect(app).toBeTruthy();
+    });
+
+    it('shows a dedicated sidebar entry only to administrators', async () => {
+        await page.viewport(1440,850);
+        localStorage.setItem('glotzenheft.account','17.current');
+        const fixture = TestBed.createComponent(AppComponent);
+        const account = TestBed.inject(CurrentAccountService).account;
+        const user = {id:17,username:'Ada',status:'active' as const,roles:['ROLE_USER']};
+        const link = () => fixture.nativeElement.querySelector('.rail a[href="/admin"]');
+        account.set(user);
+        fixture.detectChanges();
+        expect(link()).toBeNull();
+        account.set({...user,roles:['ROLE_USER','ROLE_ADMIN']});
+        fixture.detectChanges();
+        expect(link()?.textContent).toContain('Administration');
+        account.set(null);
+        fixture.detectChanges();
+        expect(link()).toBeNull();
     });
 
     it('refreshes content preferences on sign-in and changes in another tab', () => {
@@ -88,8 +179,9 @@ describe('AppComponent', () => {
     });
 
     it('keeps the mobile search button square beside four tabs in a narrow bar', () => {
-        TestBed.overrideProvider(UC_IsSearchBarVisible, { useValue: { observe: () => of(true) } });
+        localStorage.setItem('glotzenheft.account','17.current');
         const fixture = TestBed.createComponent(AppComponent);
+        fixture.detectChanges();
         const sidebar = fixture.debugElement.query(By.directive(SidebarComponent));
         sidebar.injector.get(SidebarComponent).width.set(320);
         fixture.detectChanges();
@@ -127,7 +219,7 @@ describe('AppComponent', () => {
 
     it.each([320, 850, 851, 1440])('keeps navigation and search inside the viewport at %i px', async width => {
         await page.viewport(width, 800);
-        TestBed.overrideProvider(UC_IsSearchBarVisible, { useValue: { observe: () => of(true) } });
+        localStorage.setItem('glotzenheft.account','17.current');
         const fixture = TestBed.createComponent(AppComponent);
         fixture.detectChanges();
         const sidebar = fixture.debugElement.query(By.directive(SidebarComponent));

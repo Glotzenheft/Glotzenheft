@@ -72,7 +72,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             <div class="options">
                 <button class="action-tile" type="button" (click)="select('replace')">Authenticator wechseln</button>
                 <button class="action-tile" type="button" (click)="select('renew')">Wiederherstellungscodes erneuern</button>
-                <button class="action-tile danger" type="button" (click)="select('disable')">Zwei-Faktor-Anmeldung deaktivieren</button>
+                @if (account()?.roles?.includes('ROLE_ADMIN')) {
+                    <p>Für Administratoren ist die Zwei-Faktor-Anmeldung verpflichtend.</p>
+                } @else {
+                    <button class="action-tile danger" type="button" (click)="select('disable')">Zwei-Faktor-Anmeldung deaktivieren</button>
+                }
             </div>
         } @else {
             <p>Schütze dein Konto bei der Anmeldung zusätzlich mit einem Einmalcode aus einer Authenticator-App.</p>

@@ -1,0 +1,150 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+@if (data.hasValue()) {
+    @let detail = data.value();
+    @let u = detail.user;
+    @let activateLabel = u.status === 'suspended' ? 'Entsperren' : 'Reaktivieren';
+    @let own = u.id === account()?.id;
+    <section class="stack">
+        <div class="row">
+            <a routerLink="/admin/users" class="action-tile" aria-label="Alle Benutzer"><i class="pi pi-arrow-left"></i></a>
+            <h2>{{u.username}} · #{{u.id}}</h2>
+            <span class="badge" [class.off]="u.status!=='active'">{{names[u.status]}}</span>
+        </div>
+        <div class="row">
+            @for (name of tabs; track name) {
+                <button class="action-tile" [class.chosen]="tab===name" [attr.aria-pressed]="tab===name" (click)="tab=name">{{name}}</button>
+            }
+        </div>
+        @if (own) { <p>Das eigene Konto ist hier schreibgeschützt. Verwende für persönliche Änderungen die Einstellungen.</p> }
+        @if (message()) { <p role="status">{{message()}}</p> }
+        <article class="glass-surface sheet">
+            @switch (tab) {
+                @case ('Übersicht') {
+                    <h3>Kontodaten</h3>
+                    <p>Erstellt: {{(accountDate(u.createdAt) | date:'dd.MM.yyyy') || 'Unbekannt'}} · Letzte Anmeldung: {{(accountDate(u.lastLogin) | date:'dd.MM.yyyy, HH:mm') || 'Noch nie'}}</p>
+                    <p>Rolle: {{u.admin ? 'Administrator' : 'Benutzer'}} · {{detail.devices.length}} aktive Sitzungen</p>
+                    @if (u.status==='suspended') {
+                        <p>{{u.suspendedUntil ? 'Gesperrt bis ' + (u.suspendedUntil*1000 | date:'dd.MM.yyyy, HH:mm') + ' Uhr' : 'Unbefristet gesperrt. Nur eine manuelle Reaktivierung hebt die Sperre auf.'}}</p>
+                    } @else if (u.status==='deactivated') {
+                        <p>Das Konto ist stillgelegt. Die Daten bleiben erhalten. Nur ein Administrator kann es reaktivieren.</p>
+                    }
+                    @if (!own) {
+                        <div class="row">
+                            @if (u.status==='active') {
+                                <button class="action-tile danger" (click)="open('suspend')">Sperren</button>
+                                <button class="action-tile danger" (click)="open('deactivate')">Deaktivieren</button>
+                            } @else if (u.status==='suspended' || u.status==='deactivated') {
+                                <button class="action-tile" (click)="open('activate')">{{activateLabel}}</button>
+                            }
+                        </div>
+                        @if (u.status==='active') {
+                            <small><strong>Sperren:</strong> Zugang befristet oder unbefristet entziehen, optional mit einer Nachricht beim Login.</small>
+                            <small><strong>Deaktivieren:</strong> Konto ohne Frist stilllegen. Keine Daten werden gelöscht. Nur ein Administrator kann das Konto reaktivieren.</small>
+                        }
+                    }
+                }
+                @case ('Sicherheit') {
+                    <h3>Anmeldeverfahren</h3>
+                    <p>E-Mail: {{u.verified ? 'Bestätigt' : 'Nicht bestätigt'}} · TOTP: {{u.mfa ? 'Aktiv' : 'Aus'}} · Passkeys: {{u.passkeys}}</p>
+                    <p>Nur der Kontoinhaber kann das Passwort über einen Link an seine bestätigte Adresse ändern. Zwei-Faktor-Anmeldung und Passkeys bleiben erhalten.</p>
+                    @if (!own && u.verified && u.status==='active') {
+                        <button class="action-tile" (click)="open('reset')">Passwort-Reset anfordern</button>
+                    }
+                }
+                @case ('Geräte') {
+                    @for (d of detail.devices; track d.id) {
+                        <div class="row line"><strong>{{d.label}}</strong> Zuletzt aktiv: {{d.lastActive*1000 | date:'dd.MM.yyyy, HH:mm'}}
+                            @if (!own) { <button class="action-tile end" (click)="open('device',d.id)">Abmelden</button> }
+                        </div>
+                    } @empty { <p>Keine aktiven Sitzungen.</p> }
+                    @if (!own) { <button class="action-tile danger" (click)="open('revoke')">Überall neu anmelden lassen</button> }
+                }
+                @case ('Rollen') {
+                    <h3>{{u.admin ? 'Administrator und Benutzer' : 'Benutzer'}}</h3>
+                    @if (!own) {
+                        @if (u.admin) { <button class="action-tile danger" (click)="open('demote')">Adminrechte entziehen</button> }
+                        @else if (u.mfa && u.status==='active') { <button class="action-tile" (click)="open('promote')">Adminrechte vergeben</button> }
+                        @else { <p>Nur aktive Konten mit eingerichteter Authenticator-App können Administrator werden.</p> }
+                    }
+                }
+                @case ('Verlauf') {
+                    <h3>Letzte Verwaltungsaktionen</h3>
+                    <app-audit-list [items]="detail.history" />
+                    <h3>Sicherheitsereignisse</h3>
+                    @for (e of detail.events; track $index) {
+                        <div class="row line">{{events[e.type] || e.type}}<time class="end">{{e.occurredAt*1000 | date:'dd.MM.yyyy, HH:mm'}}</time></div>
+                    } @empty { <p>Keine Einträge.</p> }
+                }
+            }
+        </article>
+    </section>
+    @if (action) {
+        <p-dialog [header]="action==='activate' ? activateLabel : actions[action]" styleClass="glass-dialog admin-dialog" appendTo="body" [style]="{width:canUsePasskey ? 'min(36rem,96vw)' : 'min(32rem,96vw)'}"
+            [visible]="true" [modal]="true" [closable]="!busy()" [closeOnEscape]="!busy()" [draggable]="false" [resizable]="false"
+            (onHide)="action='';password=''">
+            <form id="admin-action" class="stack" (ngSubmit)="submit()" [attr.inert]="busy() ? '' : null">
+                <p>Konto: <strong>{{u.username}} (#{{u.id}})</strong></p>
+                @if (action==='reset') { <p>Der Link ist 15 Minuten gültig. Du erhältst keinen Zugriff auf den Link oder das Passwort.</p> }
+                @else if (action==='device') { <p>Nur diese Sitzung wird beendet.</p> }
+                @else if (action==='activate') {
+                    <p>{{u.status==='suspended' ? 'Die Sperre wird sofort aufgehoben.' : 'Das Konto wird wieder aktiviert.'}} Der Nutzer kann sich anschließend wieder anmelden.</p>
+                }
+                @else if (action==='deactivate') {
+                    <p>Alle Sitzungen enden. Das Konto bleibt mit allen Daten erhalten und kann nur manuell reaktiviert werden. Beim Login erscheint der Hinweis „Dein Konto ist deaktiviert“.</p>
+                }
+                @else { <p>Diese Änderung beendet alle bestehenden Sitzungen des Kontos.</p> }
+                @if (action==='suspend') {
+                    <label>Dauer in Tagen (0 = unbefristet)
+                        <input pInputText name="days" type="number" [(ngModel)]="days" min="0" max="365" required
+                               [invalid]="!!attempted && (days === null || days < 0 || days > 365 || days % 1 !== 0)" />
+                    </label>
+                    <label>Nachricht an den Nutzer (optional)
+                        <textarea name="publicMessage" rows="3" maxlength="500" [(ngModel)]="publicMessage"></textarea>
+                    </label>
+                    <small>Wird bei der Anmeldung nach erfolgreicher Prüfung der Zugangsdaten angezeigt.</small>
+                }
+                <input appAccountUsername />
+                <label>Interne Begründung für das Protokoll
+                    <input pInputText name="reason" autocomplete="off" required maxlength="300" [(ngModel)]="reason"
+                           [invalid]="!!attempted && !reason.trim()" />
+                </label>
+                <small>Keine Passwörter, Codes oder persönlichen Daten eintragen.</small>
+                <label>Dein Admin-Passwort{{canUsePasskey ? ' (entfällt bei Passkey)' : ''}}
+                    <input pInputText name="password" type="password" autocomplete="current-password" [required]="!canUsePasskey"
+                           [invalid]="attempted==='password' && !password" [(ngModel)]="password" />
+                </label>
+                @if (error()) { <p role="alert">{{error()}}</p> }
+            </form>
+            <ng-template #footer>
+                <footer class="glass-form-footer tracklist-footer"><div class="footer-row" [class.proof-actions]="canUsePasskey">
+                    <button class="action-tile" [disabled]="busy()" (click)="action='';password=''">Abbrechen</button>
+                    @if (canUsePasskey) {
+                        <button type="button" class="action-tile passkey-action" [class.footer-primary]="action==='activate'"
+                                [class.footer-danger]="action!=='activate'" [disabled]="busy()" (click)="submit(true)">
+                            <i class="pi pi-key" aria-hidden="true"></i>Mit Passkey
+                        </button>
+                    }
+                    <button type="submit" form="admin-action" class="action-tile" [class.footer-primary]="action==='activate' || action==='reset'"
+                            [class.footer-danger]="action!=='activate' && action!=='reset'" [disabled]="busy()">{{canUsePasskey ? 'Mit Passwort' : 'Bestätigen'}}</button>
+                </div></footer>
+            </ng-template>
+        </p-dialog>
+    }
+} @else if (data.error()) { <p role="alert">Konto nicht gefunden oder nicht verfügbar.</p><a class="action-tile" routerLink="/admin/users">Zur Benutzerliste</a> }
+@else { <p>Konto wird geladen …</p> }

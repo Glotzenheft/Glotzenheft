@@ -21,6 +21,7 @@ import { FormsModule } from '@angular/forms';
 import { DialogModule } from '@openng/optimus-ui/dialog';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { AccountUsernameDirective } from '../../core/auth/account-username.directive';
+import { CurrentAccountService } from '../../core/auth/current-account.service';
 import { firstValueFrom } from 'rxjs';
 
 interface Status { enabled: boolean; remaining: number }
@@ -35,6 +36,7 @@ type Result = Setup | { codes: string[] } | { enabled: false };
     styleUrl: './mfa.component.css',
 })
 export class MfaComponent {
+    readonly account = inject(CurrentAccountService).account;
     private readonly http = inject(HttpClient);
     private readonly url = '/api/auth/mfa';
     readonly closed = output<void>();

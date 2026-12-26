@@ -16,7 +16,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 -->
 
 <section class="glass-surface account-panel" aria-labelledby="account-title">
-    @if (mode() === 'login' && loginChallenge()) {
+    @if (mode() === 'register' && (site().registration === 'closed' || site().maintenance)) {
+        <div class="registration-closed">
+            <h1 id="account-title">Registrierung geschlossen</h1>
+            <p>Derzeit können keine neuen Konten erstellt werden.</p>
+            <a class="action-tile" [routerLink]="'/' + auth.logIn"><i class="pi pi-sign-in" aria-hidden="true"></i>Zur Anmeldung</a>
+        </div>
+    } @else if (mode() === 'login' && loginChallenge()) {
         <form (ngSubmit)="submit()" [attr.aria-busy]="busy()">
             <h1 id="account-title">Anmeldung bestätigen</h1>
             <p>{{ useRecovery() ? 'Jeder Wiederherstellungscode kann nur einmal verwendet werden.' :
@@ -90,10 +96,16 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         }
         @if (mode() === 'register') {
             <div class="account-field">
-                <label for="signup-email">E-Mail-Adresse (optional)</label>
+                <label for="signup-email">E-Mail-Adresse{{ needsEmail() ? '' : ' (optional)' }}</label>
                 <input pInputText id="signup-email" type="email" name="email" autocomplete="email" maxlength="254"
-                       [(ngModel)]="email" [disabled]="busy()" />
+                       [(ngModel)]="email" [disabled]="busy()" [required]="needsEmail()" />
+                @if (site().registration === 'invite') {
+                    <small>Gib die für dich freigeschaltete E-Mail-Adresse ein.</small>
+                } @else if (needsEmail()) {
+                    <small>Die Bestätigung der Adresse ist erforderlich.</small>
+                } @else {
                 <small>Du kannst deine Adresse auch später in den Einstellungen ergänzen. Ohne bestätigte Adresse kannst du dein Passwort nicht per E-Mail zurücksetzen.</small>
+                }
             </div>
         }
         @if (mode() === 'change') {
@@ -113,7 +125,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             <div class="account-confirm">
                 <p-checkbox inputId="remember" name="remember" [binary]="true" [(ngModel)]="remember" [disabled]="busy()" />
                 <div>
-                    <label for="remember">30 Tage angemeldet bleiben</label>
+                    <label for="remember">{{site().rememberDays}} {{site().rememberDays === 1 ? 'Tag' : 'Tage'}} angemeldet bleiben</label>
                     <small>Nur auf einem privaten Gerät verwenden.</small>
                 </div>
             </div>
@@ -144,7 +156,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 }
             </div>
         }
-        @if (guest()) {
+        @if (guest() && !site().maintenance) {
             <a [routerLink]="'/' + (mode() === 'login' ? auth.register : auth.logIn)">
                 {{ mode() === 'login' ? 'Neues Konto erstellen' : 'Mit bestehendem Konto einloggen' }}
             </a>

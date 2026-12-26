@@ -1,0 +1,58 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+<header class="admin-head">
+    <h1>Administration</h1>
+    @if (remaining()) {
+        <button class="action-tile" type="button" (click)="lock()">
+            <i class="pi pi-lock" aria-hidden="true"></i>Sperren · {{ clock() }}
+        </button>
+    }
+</header>
+@if (remaining()) {
+    <nav class="glass-surface admin-links" aria-label="Administration">
+        @for (page of pages; track page[0]) {
+            <a [routerLink]="'/admin'+page[0]" routerLinkActive="chosen" [routerLinkActiveOptions]="{exact:!page[0]}"
+               ariaCurrentWhenActive="page"><i [class]="'pi pi-'+page[2]" aria-hidden="true"></i>{{ page[1] }}</a>
+        }
+    </nav>
+    <router-outlet />
+} @else {
+    <form class="glass-surface sheet narrow" (ngSubmit)="unlock()">
+        <h2>Adminbereich freigeben</h2>
+        <p>Die Freigabe gilt höchstens 15 Minuten. Deine normale Anmeldung bleibt bestehen.</p>
+        @if (supported) {
+            <button class="action-tile" [disabled]="busy()" type="button" (click)="unlock(true)">
+                <i class="pi pi-key" aria-hidden="true"></i>Mit Passkey freigeben
+            </button>
+            <strong>Oder mit Passwort und neuem App-Code</strong>
+        }
+        <input appAccountUsername />
+        <label>Passwort
+            <input pInputText type="password" name="password" autocomplete="current-password" required
+                   [(ngModel)]="password" [disabled]="busy()" [invalid]="passwordAttempt && !!error() && !password" />
+        </label>
+        <label>Authenticator-Code
+            <input pInputText type="text" name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="6"
+                   [(ngModel)]="code" [disabled]="busy()" [invalid]="passwordAttempt && !!error() && code.length !== 6" />
+        </label>
+        @if (error()) { <p role="alert">{{error()}}</p> }
+        <footer class="glass-form-footer tracklist-footer"><div class="footer-row">
+            <button class="action-tile footer-primary" [disabled]="busy()">Freigeben</button>
+        </div></footer>
+    </form>
+}

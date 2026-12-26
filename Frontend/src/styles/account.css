@@ -34,6 +34,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     gap: 1.1rem;
 }
 .account-panel form { gap: .875rem; }
+.registration-closed { display:grid; gap:1rem; }
+.registration-closed a.action-tile {
+    min-height:2.9rem; justify-content:center; gap:.6rem; padding:.65rem 1.2rem;
+    text-decoration:none; font-weight:650; border-color:currentColor;
+}
+.registration-closed a.action-tile:hover { background-color:var(--glass-hover); }
 :is(.account-panel, .account-confirmation) .account-field { gap: .45rem; }
 :is(.account-panel, .account-confirmation) :is(h1, p) { margin: 0; line-height: 1.45; }
 :is(.account-panel, .account-confirmation) h1 { font-size: clamp(1.35rem, 4vw, 1.75rem); }

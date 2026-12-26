@@ -1,0 +1,105 @@
+/*
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+.admin-area {
+    display:block; max-width: 88rem; margin:auto; padding:clamp(.6rem,2vw,1.6rem);
+    color:var(--glass-ink); container-type:inline-size; overflow-wrap:anywhere;
+}
+:is(.admin-area,.admin-dialog) :is(h1,h2,h3,p) { text-align:start; margin:0; line-height:1.4; }
+.admin-area h1 { font-size:clamp(1.45rem,3vw,2.1rem); letter-spacing:-.03em; }
+.admin-area h2 { font-size:1.24rem; }
+.admin-area h3 { font-size:1.06rem; }
+.admin-area .admin-head, .admin-area .row, .admin-area .admin-links, .admin-dialog .row {
+    display:flex; flex-wrap:wrap; gap:.6rem; align-items:center;
+}
+.admin-area .admin-head { justify-content:space-between; margin-bottom:1rem; }
+.admin-area .admin-links { padding:.5rem; margin-bottom:1.25rem; gap:.3rem; }
+.admin-area .admin-links a { display:flex; flex:1 1 auto; justify-content:center; gap:.5rem; align-items:center;
+    text-decoration:none; color:inherit; border-radius:2rem; padding:.8rem .6rem; }
+.admin-area .admin-links a:hover { background:var(--glass-hover); }
+.admin-area .admin-links a.chosen, .admin-area button.chosen { background:var(--glass-selected); box-shadow:var(--glass-highlight); font-weight:700; }
+.admin-area .sheet, .admin-area .stack, .admin-dialog .stack {
+    display:grid; grid-template-columns:minmax(0,1fr); gap:1rem; align-content:start; min-width:0;
+}
+.admin-area .sheet { padding:clamp(.8rem,2.2cqi,1.4rem); }
+.admin-area .narrow { max-width:34rem; margin:3rem auto; }
+.admin-area .pair { display:grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); gap:1rem; align-items:start; }
+.admin-area .end { margin-inline-start:auto; }
+.admin-area .muted, .admin-dialog small { opacity:.78; font-size:.9rem; }
+.admin-area .line { padding-block:.8rem; border-bottom:1px solid var(--glass-line); }
+.admin-area .line:last-child { border:0; }
+:is(.admin-area,.admin-dialog) label { display:grid; gap:.45rem; min-width:0; font-weight:550; }
+:is(.admin-area,.admin-dialog) label.toggle { display:flex; gap:.75rem; align-items:center; }
+:is(.admin-area,.admin-dialog) :is(input.p-inputtext,textarea,.p-select) {
+    width:100%; min-width:0; min-height:2.75rem; color:inherit; border-radius:1rem;
+    background:var(--glass-tile-background); box-shadow:var(--glass-tile-shadow); border:1px solid var(--glass-edge);
+    --p-select-color:currentColor; --p-select-dropdown-color:currentColor;
+}
+:is(.admin-area,.admin-dialog) .p-select { align-items:center; }
+:is(.admin-area,.admin-dialog) textarea { padding:.8rem; resize:vertical; font:inherit; }
+:is(.admin-area,.admin-dialog) :is(button,a).action-tile {
+    min-height:2.75rem; padding:.5rem .9rem; gap:.5rem; justify-content:center; color:inherit; cursor:pointer; font:inherit; text-decoration:none;
+}
+:is(.admin-area,.admin-dialog) :is(button,a).action-tile:hover { background-color:var(--glass-hover); }
+:is(.admin-area,.admin-dialog) :is(button,a,input,textarea,summary):focus-visible,
+:is(.admin-area,.admin-dialog) .p-select:focus-within { outline:2px solid currentColor; outline-offset:2px; }
+:is(.admin-area,.admin-dialog) button:disabled { opacity:.5; cursor:not-allowed; }
+:is(.admin-area,.admin-dialog) :is([role=alert],.danger) { color:var(--action-danger); }
+:is(.admin-area,.admin-dialog) :is(.p-invalid,.ng-submitted .ng-invalid) { outline:2px solid var(--action-danger); }
+:is(.admin-area,.admin-dialog) .footer-row { flex-wrap:wrap; }
+:is(.admin-area,.admin-dialog) .tracklist-footer .footer-primary { color:var(--action-primary); }
+:is(.admin-area,.admin-dialog) .tracklist-footer .footer-danger { color:var(--action-danger); margin-inline-start:auto; }
+.admin-dialog .stack { padding:.2rem; }
+.admin-dialog .p-dialog-footer > .glass-form-footer { width:100%; min-width:0; flex:1 1 100%; }
+.admin-dialog .footer-row { display:flex; width:100%; justify-content:space-between; }
+.admin-dialog .footer-row button { max-width:100%; }
+.admin-dialog .proof-actions button:is(.footer-danger,.footer-primary):last-child { margin-inline-start:0; }
+@container (width <= 28rem) {
+    .admin-dialog .footer-row.proof-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .admin-dialog .proof-actions button:first-child { grid-column:1/-1; }
+    .admin-dialog .proof-actions button.action-tile { margin:0; width:100%; padding-inline:.3rem; white-space:normal; }
+}
+.admin-area :is(.system-cards,.dashboard-charts) { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; }
+.admin-area app-admin-system .end + .footer-primary { margin-inline-start:0; }
+@container (width <= 38rem) {
+    .admin-area app-admin-system .footer-row button { width:100%; flex:1 1 100%; }
+}
+.admin-area .dashboard-charts article { grid-template-rows:auto minmax(0,1fr); }
+.admin-area .dashboard-charts app-time-series { display:flex; flex-direction:column; }
+.admin-area .dashboard-charts app-time-series [echarts] { flex:1 1 auto; min-height:14rem; height:auto; }
+@media (width > 850px) {
+    .admin-area:has(app-admin-system) {
+        padding-bottom:var(--sidebar-margin,.5rem); box-sizing:border-box;
+        min-height:100%; display:flex; flex-direction:column;
+    }
+    .admin-area app-admin-system { display:flex; flex:1; flex-direction:column; }
+    .admin-area app-admin-system form { flex:1; grid-template-rows:auto auto 1fr; }
+    .admin-area app-admin-system footer { align-self:end; bottom:var(--sidebar-margin,.5rem); }
+}
+.admin-area .badge { border-radius:1rem; background:var(--glass-selected); padding:.25rem .6rem; font-size:.88rem; }
+.admin-area .badge.off { background:var(--glass-hover); }
+.admin-area summary { cursor:pointer; }
+.admin-area .pager { display:flex; align-items:center; gap:.55rem; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.admin-area button.square { padding:0; width:2.75rem; flex:none; }
+@container (max-width: 48rem) {
+    .admin-area .pair { grid-template-columns:minmax(0,1fr); }
+    .admin-area .admin-links { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); font-size:.86rem; }
+    .admin-area .admin-links a { flex-direction:column; padding:.55rem .1rem; border-radius:1rem; }
+}
+@container (max-width: 21rem) {
+    .admin-area .admin-links { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}

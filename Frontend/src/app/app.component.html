@@ -15,16 +15,35 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 -->
 
-<div class="appwrapper">
-    <app-sidebar #navigation />
-
-    <div #content class="content" [style.--top-bar-height.px]="navigation.topBarHeight()" (scroll)="navigation.onContentScroll(content)">
-        <router-outlet></router-outlet>
-        <p-scrolltop
-            target="parent"
-            styleClass="action-tile"
-            [buttonProps]="{ rounded: true, ariaLabel: 'Nach oben' }"
-        ></p-scrolltop>
+@let restricted = site.info().maintenance && !profile.account()?.roles?.includes('ROLE_ADMIN');
+<div [class.appwrapper]="!restricted">
+    @if (!restricted) { <app-sidebar /> }
+    <div #content [class.content]="!restricted" [class.maintenance-screen]="restricted"
+         [style.--top-bar-height.px]="navigation()?.topBarHeight()" (scroll)="navigation()?.onContentScroll(content)">
+        @if (restricted && !loginPage()) {
+            <section class="glass-surface" aria-labelledby="maintenance-title">
+                <i class="pi pi-wrench" aria-hidden="true"></i>
+                <h1 id="maintenance-title">Glotzenheft wird gewartet</h1>
+                <p>{{ site.info().notice || 'Die Website ist vorübergehend nicht verfügbar. Bitte versuche es später noch einmal.' }}</p>
+                @if (profile.account()) {
+                    <button class="action-tile" type="button" (click)="logout.endSession()">Abmelden</button>
+                } @else {
+                    <a class="action-tile" routerLink="/admin">Zur Anmeldung</a>
+                }
+            </section>
+        } @else {
+            @if (!restricted && (site.info().maintenance || site.info().notice)) {
+                <aside class="glass-surface site-notice" role="status">
+                    @if (site.info().maintenance) { <strong>Wartungsmodus aktiv. Nur Administratoren können die Website nutzen. </strong> }
+                    {{ site.info().notice }}
+                </aside>
+            }
+            <router-outlet />
+            @if (!restricted) {
+                <p-scrolltop target="parent" styleClass="action-tile"
+                    [buttonProps]="{ rounded: true, ariaLabel: 'Nach oben' }" />
+            }
+        }
     </div>
 </div>
 <p-toast></p-toast>

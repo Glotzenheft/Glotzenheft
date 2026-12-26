@@ -121,9 +121,9 @@ Der Backup-Dienst bleibt auf ausdrücklichen Wunsch unverändert. Ohne das früh
 - [x] Phase 8c lokal abgenommen, einschließlich der überarbeiteten Schutzauswahl und des Abstands der schwebenden Aktionen.
 - [ ] Parallele Bestätigung und Versandfehler gesondert prüfen.
 
-### 8d: Administrative Wiederherstellung (zurückgestellt)
+### 8d: Administrative Wiederherstellung (siehe 14e)
 
-Konten ohne bestätigte Adresse können keine E-Mail-Wiederherstellung nutzen. Die administrative Wiederherstellung samt Protokollierung wird erst mit dem künftigen Adminbereich geplant. Vorerst kein Konsolenbefehl.
+Konten ohne bestätigte Adresse können keine E-Mail-Wiederherstellung nutzen. Der Adminbereich kann den bestehenden Reset für aktive Konten mit bestätigter Adresse anstoßen. Es gibt keinen Konsolenbefehl zum Setzen fremder Passwörter.
 
 ## 9. Passwort vergessen
 
@@ -171,17 +171,56 @@ Konten ohne bestätigte Adresse können keine E-Mail-Wiederherstellung nutzen. D
 
 ## 12. Google über Symfony OpenID Connect und 13. Discord über OAuth2
 
-Beide Phasen sind vorerst zurückgestellt. Als Nächstes wird Phase 14 geplant.
+Beide Phasen sind vorerst zurückgestellt.
 
 - [ ] Zuerst Google über OpenID Connect, danach bei Bedarf Discord über OAuth2 und die Benutzer-API. Authorization Code Flow im Backend, state, PKCE soweit unterstützt, bei OIDC nonce und ID-Token prüfen. Minimale Scopes und feste Callback-URLs je Umgebung.
 - [ ] Anbieter und stabile externe Nutzer-ID eindeutig verknüpfen. Keine automatische Zusammenführung anhand der E-Mail. Bestehende Konten erst nach erneuter Anmeldung verbinden. Nutzungsbedingungen und Nutzernamen auch bei externer Registrierung erfassen.
 - [ ] Abnahme mit abgebrochenem Login, bereits belegter Identität, aktiver lokaler MFA und Versuch, die letzte Anmeldemethode zu entfernen.
 
-## 14. Adminbereich und 15. Feature Flags und Abonnements
+## 14. Administration (lokal abgenommen)
+
+### Ersteinrichtung
+
+1. Im Verzeichnis `Backend` mit `php bin/console doctrine:migrations:migrate` ausstehende Migrationen ausführen. `Version20261226000011` ergänzt die Sperrfrist sowie die Tabellen `admin_audit` und `site_policy`. `Version20261226000012` ergänzt die optionale Sperrnachricht sowie die Ursache und den Kanal von Fehlanmeldungen. Keine der Migrationen vergibt Rechte.
+2. Für das bestehende aktive Konto unter Einstellungen die Authenticator-App einrichten und Wiederherstellungscodes außerhalb des Browsers sicher aufbewahren. Ein zusätzlicher Passkey und eine bestätigte E-Mail sind empfehlenswert.
+3. Nur solange noch kein Administrator existiert: `php bin/console app:admin:promote BENUTZERNAME`. Den Platzhalter durch den exakten Glotzenheft-Nutzernamen ersetzen. Dies beendet alle Sitzungen dieses Kontos. Weitere Rechte werden im Adminbereich vergeben.
+4. Erneut anmelden. In der Sidebar **Administration** öffnen oder `/admin` aufrufen. Der Eintrag erscheint nur für Administratoren. Für die Freigabe genügt ein frisch verifizierter Passkey ohne Passwort. Alternativ das Passwort und einen neuen, noch nicht für den Login verwendeten App-Code eingeben. Ein Wiederherstellungscode ist kein Nachweis für die Admin-Freigabe.
+
+### 14a: Zugang
+
+- [x] Angular lädt die Adminrouten separat. Symfony prüft unter `/api/admin/` die Rolle und für Verwaltungsdaten zusätzlich die Freigabe über den Voter. Administrationsrechte sind unabhängig von Tarifen und Feature Flags.
+- [x] Die Freigabe ist an Konto, Sitzung, Gerät und Sitzungsversion gebunden. Sie gilt standardmäßig 15 Minuten ohne gleitende Verlängerung. Eine erneute Geräteanmeldung übernimmt keine Freigabe. **Sperren** beendet nur die Admin-Freigabe.
+- [x] Eine interne Begründung ist für Benutzeraktionen und Systemänderungen Pflicht. Sperren, Entsperren, Deaktivieren, Reaktivieren und Systemänderungen können mit dem eigenen Passwort oder einem Passkey bestätigt werden. Andere Benutzeraktionen erfordern weiterhin das Passwort.
+- [x] Derselbe Passkey und dieselbe Begründung können beliebig oft verwendet werden. Jeder Vorgang erfordert eine neue Bestätigung. Sie gilt einmalig für das gewählte Konto und die konkrete Aktion einschließlich Frist, Nachricht und Begründung bzw. für die konkreten Systemeinstellungen einschließlich Revision und Begründung.
+- [x] Administrative Schreibvorgänge werden serialisiert und die Berechtigung wird unter Sperre neu geprüft. Das eigene Konto ist hier schreibgeschützt. Admins können weder ihre MFA deaktivieren noch ihr Konto löschen.
+
+### 14b bis 14d: Übersicht und Kontoverwaltung
+
+- [x] `/admin`: Konten, Status, Registrierungen der letzten 7 und 30 Berliner Kalendertage, Geräte, Tracklisten, Filme, Serien und letzte Aktionen. Die Kennzahlen, das Liniendiagramm und das Verteilungsdiagramm in `Frontend/src/app/shared/charts` kennen keine Admin-API. Apache ECharts wird modular nachgeladen.
+- [x] `/admin/users`: Suche per Name oder ID, Filter für Status, Rolle und Anmeldeverfahren, Sortierung, 25 Konten pro Seite und Spaltenauswahl. `/admin/users/:id`: Übersicht, Sicherheit, Geräte, Rollen und Verlauf. Keine privaten Listen, Passwort-Hashes, Faktoren oder Wiederherstellungscodes.
+- [x] Sperren, deaktivieren, reaktivieren, Rechte vergeben und entziehen sowie einzelne Browser- oder Mobilgeräte abmelden oder alle Sitzungen entwerten. Sperren sind unbefristet oder für 1 bis 365 mal 24 Stunden möglich. Die nächste Login-, Admin-, Profil- oder Passwort-Reset-Anfrage berücksichtigt abgelaufene Sperren; es ist kein Hintergrundjob nötig.
+- [x] **Sperren** entzieht den Zugang befristet oder unbefristet. Bei der Anmeldung erscheint die Frist oder der Hinweis auf die unbefristete Sperre sowie optional eine Nachricht mit bis zu 500 Zeichen. Entsperrung und Fristablauf löschen die Nachricht.
+- [x] **Deaktivieren** legt das Konto ohne Frist still. Bei der Anmeldung erscheint ein fester Hinweis zur Reaktivierung durch die Administration. Wie bei einer unbefristeten Sperre muss ein Administrator das Konto manuell reaktivieren. Beide Aktionen beenden bestehende Sitzungen, ohne Kontodaten zu löschen.
+- [x] Nur bei gültigem Passwort oder verifiziertem Passkey liefert die Anmeldung HTTP 403 mit `account_suspended` bzw. `account_deactivated`. Es entsteht keine Sitzung. Die interne Begründung wird nicht ausgegeben. Bei falschen Anmeldedaten bleibt die Antwort unspezifisch.
+- [x] `/admin/roles` zeigt die Rechte und führt zur Benutzerverwaltung. `/admin/security` zählt die in den begrenzten Kontoverläufen vorhandenen Fehlanmeldungen der letzten 24 Stunden und zeigt bis zu 100 davon mit Konto, Zeitpunkt, Kanal und Ursache. Historische Ereignisse ohne aufgezeichnete Ursache sind entsprechend gekennzeichnet.
+
+### 14e und 14f: Wiederherstellung und Protokoll
+
+- [x] Der Passwort-Reset unter **Sicherheit** nutzt den Versand aus Phase 9. Die Zustellung ist an das ausgewählte Konto und seine bestätigte Adresse gebunden. Der Inhaber muss den Link aus dem Postfach verwenden. Er gilt einmalig für 15 Minuten. Versandlimits gelten weiterhin, eine bestätigte Anforderung ist keine Zustellgarantie. Nach dem Reset folgen Sitzungswiderruf und Benachrichtigung. MFA und Passkeys bleiben erhalten.
+- [x] `/admin/audit`: Nur lesbar über die Anwendung. Protokolliert Akteur, Ziel, Zeitpunkt, Aktion, Begründung und relevante Zustandsänderungen. Abgelehnte Freigaben und fachlich abgelehnte Änderungen werden getrennt ausgewiesen. Einladungsliste und Hinweistext werden nicht in den Änderungsverlauf kopiert. Keine Geheimnisse oder personenbezogenen Details in Freitext eintragen.
+- [ ] Für den Verlust sämtlicher Nachweise existiert kein automatischer Ersatz. Vor öffentlichem Betrieb ein unabhängiges Verfahren zur Identitätsprüfung und einen Notfallprozess für den einzigen Admin festlegen. Kein Zurücksetzen von MFA allein aufgrund einer E-Mail.
+
+### 14g: System
+
+- [x] `/admin/system` steuert Registrierung (offen, E-Mail-Bestätigung erforderlich, Adressfreigabe oder geschlossen), Wartungsmodus, öffentlichen Hinweis, Admin-Frist, Inaktivitätsgrenze und Dauer neuer gespeicherter Browseranmeldungen. Bestehende Geräte behalten ihre Ablaufzeit. Mobillaufzeiten bleiben unverändert.
+- [x] Bei Einladungen die Adresse eintragen und den Registrierungslink selbst weitergeben. Kein automatischer Einladungsversand. Nur freigegebene Adressen erhalten den Bestätigungscode. Die Freigabeliste bleibt bis zur Bearbeitung bestehen.
+- [x] Im Wartungsmodus sehen Gäste und normale Konten statt der Anwendung die Wartungsseite. Nur Anmeldung einschließlich MFA und Passkey, Abmeldung, öffentlicher Betriebsstatus und Sitzungsprüfung bleiben für sie erreichbar. Symfony blockiert die übrigen API-Aufrufe mit HTTP 503. Über `/admin` können sich Administratoren weiterhin anmelden. Der Status wird beim Start, bei Rückkehr zum Tab und bei Wartungsantworten aktualisiert. Die Entwicklungsumgebung kann eine feste Testmail an Mailpit schicken; es werden keine Transportgeheimnisse ausgegeben.
+- [x] Lokale Abnahme des Adminbereichs einschließlich der nachgebesserten Kontostatus-Dialoge. Sperren, Entsperren, Deaktivieren und Reaktivieren mit Passkey wurden bestätigt.
+- [ ] Vor Veröffentlichung die mobile Navigation und die Dialoge auf einem echten Smartphone prüfen. Gerätewiderruf, Rollenwechsel, Reset über Mailpit, Protokoll und Rückkehr zum Normalbetrieb in den abschließenden Gesamttest aufnehmen.
+
+## 15. Feature Flags und Abonnements (zurückgestellt)
 
 - [ ] ROLE_USER und ROLE_ADMIN nutzen. ROLE_MODERATOR erst mit konkreten Befugnissen einführen. Beta-Zugang per Feature-Flag und bezahlte Funktionen über serverseitig geprüfte Berechtigungen mit Gültigkeitszeitraum abbilden. Rollen nie aus Registrierungs- oder Profilfeldern übernehmen.
-- [ ] Ersten Admin per Konsolenbefehl ernennen. MFA verpflichtend machen. Sperren, Rollenwechsel und Sitzungswiderruf protokollieren. Letzten aktiven Admin schützen. Keine pauschale Einsicht in private Listen.
-- [ ] Abnahme mit Rechteentzug bei laufender Sitzung, abgelaufener Freischaltung und direktem Zugriff ohne passende Berechtigung.
 
 ## 16. Vor öffentlicher Freigabe
 

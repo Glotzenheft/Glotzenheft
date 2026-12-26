@@ -147,6 +147,11 @@ export const routes: Routes = [
         title: 'Account löschen'
     },
     {
+        path: 'admin',
+        canActivate: [authGuard],
+        loadChildren: () => import('./features/admin/admin.routes').then(m => m.ADMIN_ROUTES),
+    },
+    {
         // rest
         path: '**',
         redirectTo: '/',

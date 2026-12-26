@@ -28,6 +28,7 @@ import { SfwService } from '../settings/sfw.service';
 import { IT_USER_REPOSITORY } from '../interfaces/user.repository';
 import { SessionNoticeService } from './session-notice.service';
 import { sessionHint } from './session-hint';
+import { SiteService } from '../settings/site.service';
 
 export const authGuard: CanActivateFn = (route) => {
     const router = inject(Router);
@@ -35,10 +36,13 @@ export const authGuard: CanActivateFn = (route) => {
     const toast = inject(UC_TriggerToast);
     const account = inject(CurrentAccountService).account;
     const path = route.routeConfig?.path;
+    const maintenance = inject(SiteService).info().maintenance;
     const guestPage = path === AUTHENTICATION_URLS.logIn || path === AUTHENTICATION_URLS.register;
     const anonymous = () => {
         account.set(null);
         if (guestPage) return true;
+        if (path === 'admin') return router.parseUrl('/' + AUTHENTICATION_URLS.logIn + '?admin=1');
+        if (maintenance) return router.parseUrl('/');
         if (!notice.recentlyEnded) toast.execute();
         return router.parseUrl('/' + AUTHENTICATION_URLS.logIn);
     };
@@ -55,11 +59,16 @@ export const authGuard: CanActivateFn = (route) => {
             if (!Number.isSafeInteger(profile?.id) || profile.id < 1 || !profile.username || !Array.isArray(profile.roles) || profile.status !== 'active') {
                 throw new Error('Invalid account response');
             }
-            if (Number(hint?.split('.')[0]) !== profile.id) {
-                users.rememberAccount(profile.id, profile.username);
-                void sfw.load();
-            }
+            const restored = Number(hint?.split('.')[0]) !== profile.id;
+            const admin = profile.roles.includes('ROLE_ADMIN');
+            const firstMaintenanceAccess = maintenance && admin && account()?.id !== profile.id;
+            if (restored) users.rememberAccount(profile.id, profile.username);
             account.set(profile);
+            if (maintenance && !admin) return router.parseUrl('/');
+            if (restored || firstMaintenanceAccess) void sfw.load();
+            if (guestPage && route.queryParamMap?.get('admin') === '1' && admin) {
+                return router.parseUrl('/admin');
+            }
             return guestPage ? router.parseUrl('/' + TMDB_SIDEBAR_URLS.dashboard) : true;
         }),
         catchError((error: HttpErrorResponse) => {

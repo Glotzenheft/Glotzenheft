@@ -21,7 +21,7 @@ import { Component, inject, OnInit, output, signal } from '@angular/core';
 import { DialogModule } from '@openng/optimus-ui/dialog';
 import { firstValueFrom } from 'rxjs';
 
-const labels = {
+export const labels = {
     browser_login: 'Im Browser angemeldet',
     mobile_login: 'In der mobilen App angemeldet',
     login_failed: 'Anmeldung fehlgeschlagen',

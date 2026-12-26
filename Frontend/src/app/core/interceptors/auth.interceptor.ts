@@ -23,6 +23,7 @@ import { catchError, EMPTY, throwError } from 'rxjs';
 import { API_ROUTE, ROUTE_CURRENT_ACCOUNT, ROUTE_LOGIN, ROUTE_REGISTER } from '../../shared/variables/api-routes';
 import { SessionNoticeService } from '../auth/session-notice.service';
 import { sessionHint } from '../auth/session-hint';
+import { SiteService } from '../settings/site.service';
 import { AUTHENTICATION_URLS } from '../constants/urls.constants';
 import { IT_USER_REPOSITORY } from '../interfaces/user.repository';
 
@@ -46,13 +47,14 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     if (navigator.userActivation?.isActive) headers['X-User-Activity'] = '1';
     const request = req.clone({ setHeaders: headers, transferCache: false });
     const hint = sessionHint();
-    if (!hint || [ROUTE_LOGIN, ROUTE_LOGIN + '/mfa', ROUTE_LOGIN + '/passkey', ROUTE_LOGIN + '/passkey/options',
-        ROUTE_REGISTER, ROUTE_REGISTER + '/confirm', '/api/logout'].includes(url.pathname)) return next(request);
+    const checkSession = hint && ![ROUTE_LOGIN, ROUTE_LOGIN + '/mfa', ROUTE_LOGIN + '/passkey', ROUTE_LOGIN + '/passkey/options',
+        ROUTE_REGISTER, ROUTE_REGISTER + '/confirm', '/api/logout'].includes(url.pathname);
 
     const injector = inject(Injector);
     return next(request).pipe(
         catchError((error: HttpErrorResponse) => {
-            if (error.status === 401) {
+            if (error.status === 503 && error.error?.error === 'maintenance') injector.get(SiteService).maintenance();
+            if (checkSession && error.status === 401) {
                 if (sessionHint() !== hint) return EMPTY;
                 injector.get(IT_USER_REPOSITORY).logoutOfAccount();
                 injector.get(SessionNoticeService).ended();

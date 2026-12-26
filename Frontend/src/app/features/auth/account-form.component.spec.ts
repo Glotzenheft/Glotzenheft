@@ -188,6 +188,36 @@ describe('Account forms', () => {
         expect(host.textContent).toContain('nicht mehr gültig');
     });
 
+    it('distinguishes deactivation from a wrong password without disclosing the internal reason', async () => {
+        const form = create('login');
+        form.username = 'Marie';
+        form.current = 'test';
+        const submitted = form.submit();
+        http.expectOne('/api/login').flush({error:'account_deactivated',reason:'Nur intern'},
+            {status:403,statusText:'Forbidden'});
+        await submitted;
+        expect(form.error()).toContain('Dein Konto ist deaktiviert');
+        expect(form.error()).not.toContain('Nur intern');
+        expect(form.error()).not.toContain('falsch');
+        expect(localStorage.getItem('glotzenheft.account')).toBeNull();
+    });
+
+    it.each([10, 0])('shows the public suspension notice after valid credentials (%i days)', async days => {
+        const form = create('login');
+        form.username = 'Marie';
+        form.current = 'test';
+        const submitted = form.submit();
+        http.expectOne('/api/login').flush({
+            error:'account_suspended', until:days ? Math.floor(Date.now()/1000)+days*86400 : null,
+            message:'Bitte melde dich beim Team.', reason:'Nur intern',
+        }, {status:403,statusText:'Forbidden'});
+        await submitted;
+        expect(form.error()).toContain(days ? '10 Tage' : 'unbefristet');
+        expect(form.error()).toContain('Bitte melde dich beim Team.');
+        expect(form.error()).not.toContain('Nur intern');
+        expect(localStorage.getItem('glotzenheft.account')).toBeNull();
+    });
+
     it.each([false, true])('only requests a persistent login when selected (%s)', async remember => {
         const form = create('login');
         expect(form.remember).toBe(false);

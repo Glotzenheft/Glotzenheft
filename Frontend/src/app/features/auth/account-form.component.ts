@@ -32,6 +32,7 @@ import { firstValueFrom } from 'rxjs';
 import { sessionHint } from '../../core/auth/session-hint';
 import { AUTHENTICATION_URLS, LEGAL_URLS, SIDEBAR_OPTION_URLS, TMDB_SIDEBAR_URLS } from '../../core/constants/urls.constants';
 import { SfwService } from '../../core/settings/sfw.service';
+import { SiteService } from '../../core/settings/site.service';
 import { UC_IsValidUserName } from '../../core/use-cases/security/check-valid-user-name.use-case';
 import { UC_DeleteUserAccount } from '../../core/use-cases/user/delete-user-account.use-case';
 import { UC_LogoutOfAccount } from '../../core/use-cases/user/log-out-of-account.use-case';
@@ -57,6 +58,8 @@ export class AccountFormComponent {
     readonly mode = input.required<keyof typeof titles>();
     readonly title = computed(() => titles[this.mode()]);
     readonly guest = computed(() => this.mode() === 'login' || this.mode() === 'register');
+    readonly site = inject(SiteService).info;
+    readonly needsEmail = computed(() => ['invite','verified'].includes(this.site().registration));
     readonly createsPassword = computed(() => this.mode() === 'register' || this.mode() === 'change');
     readonly confirming = signal(false);
     private readonly confirmation = inject(ConfirmActionService);
@@ -131,6 +134,7 @@ export class AccountFormComponent {
             if (this.password !== this.repeat) return 'Die Passwörter stimmen nicht überein.';
         }
         if (this.mode() === 'register' && !this.accepted) return 'Bitte akzeptiere die Nutzungsbedingungen.';
+        if (this.mode() === 'register' && this.needsEmail() && !this.email.trim()) return 'Bitte gib eine E-Mail-Adresse ein.';
         if (this.mode() === 'register' && this.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email.trim())) {
             return 'Bitte gib eine gültige E-Mail-Adresse ein.';
         }
@@ -236,8 +240,9 @@ export class AccountFormComponent {
                 }
                 this.loginChallenge.set('');
                 const hint = sessionHint();
-                await this.sfw.load();
-                if (hint && sessionHint() === hint) await this.router.navigateByUrl('/' + TMDB_SIDEBAR_URLS.dashboard);
+                if (!this.site().maintenance) await this.sfw.load();
+                const admin = this.site().maintenance || this.router.parseUrl(this.router.url).queryParams['admin'] === '1';
+                if (hint && sessionHint() === hint) await this.router.navigateByUrl(admin ? '/admin' : '/' + TMDB_SIDEBAR_URLS.dashboard);
                 return;
             }
 
@@ -303,9 +308,23 @@ export class AccountFormComponent {
 
     private errorMessage(error: unknown): string {
         if (error instanceof HttpErrorResponse) {
+            if (error.status === 403 && error.error?.error === 'account_deactivated') {
+                return 'Dein Konto ist deaktiviert. Bitte wende dich an die Administration, um es wieder aktivieren zu lassen.';
+            }
+            if (error.status === 403 && error.error?.error === 'account_suspended') {
+                const {until, message} = error.error;
+                const end = until ? new Intl.DateTimeFormat('de-DE', {
+                    day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit',
+                }).format(until * 1000) : '';
+                const days = Math.max(1, Math.ceil((until * 1000 - Date.now()) / 86400000));
+                const text = end ? 'Dein Konto ist bis zum ' + end + ' Uhr gesperrt (noch ' + days + (days === 1 ? ' Tag).' : ' Tage).')
+                    : 'Dein Konto ist unbefristet gesperrt.';
+                return message ? text + ' Grund: ' + message : text;
+            }
             if (error.status === 403 && error.error?.error === 'reauthentication_required') {
                 return 'Die Bestätigung ist abgelaufen. Bitte gib dein Passwort erneut ein.';
             }
+            if (error.status === 403 && this.mode() === 'register') return 'Eine Registrierung ist mit diesen Angaben derzeit nicht möglich.';
             switch (error.status) {
                 case 0: return 'Der Server ist nicht erreichbar. Bitte prüfe deine Verbindung.';
                 case 401: return 'Nutzername oder Passwort ist falsch.';

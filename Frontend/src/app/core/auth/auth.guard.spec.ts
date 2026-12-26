@@ -29,6 +29,7 @@ import { authInterceptor } from '../interceptors/auth.interceptor';
 import { CurrentAccountService } from './current-account.service';
 import { SessionNoticeService } from './session-notice.service';
 import { authGuard } from './auth.guard';
+import { SiteService } from '../settings/site.service';
 
 describe('API authentication', () => {
     let http: HttpTestingController;
@@ -61,6 +62,24 @@ describe('API authentication', () => {
         ));
         return isObservable(result) ? firstValueFrom(result) : Promise.resolve(result);
     }
+
+    it('switches to maintenance on an API response and preserves the login entry for administrators', async () => {
+        localStorage.removeItem('glotzenheft.account');
+        const site = TestBed.inject(SiteService);
+        client.get('/api/media').subscribe({error:()=>{}});
+        http.expectOne('/api/media').flush({error:'maintenance'},{status:503,statusText:'Unavailable'});
+        expect(site.info().maintenance).toBe(true);
+        const guest = activate('admin');
+        http.expectOne('/api/auth/me').flush({}, {status:401,statusText:'Unauthorized'});
+        expect(String(await guest)).toBe('/auth/login?admin=1');
+        const member = activate('admin');
+        http.expectOne('/api/auth/me').flush(profile);
+        expect(String(await member)).toBe('/');
+        http.expectNone('/api/user/settings/sfw');
+        const admin = activate('admin');
+        http.expectOne('/api/auth/me').flush({...profile,roles:['ROLE_USER','ROLE_ADMIN']});
+        expect(await admin).toBe(true);
+    });
 
     it('protects mutations including login and logout with a matching CSRF cookie and header', () => {
         for (const url of ['/api/register', '/api/login', '/api/logout', '/api/user']) {

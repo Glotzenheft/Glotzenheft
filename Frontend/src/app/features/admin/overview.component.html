@@ -1,0 +1,79 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+@if (data.hasValue()) {
+    @let info = data.value();
+    <div class="stack">
+        @if (view()==='roles') {
+            <section class="pair">
+                <article class="glass-surface sheet">
+                    <h2>Administrator · {{ info.counts['admins'] }}</h2>
+                    <p>Zusätzlich zur Benutzerrolle. TOTP muss aktiv sein. Für die Freigabe genügt ein verifizierter Passkey oder das Passwort mit einem neuen App-Code.</p>
+                    @for (right of info.rights; track right) { <span><i class="pi pi-check"></i> {{rights[right]}}</span> }
+                    <a class="action-tile" routerLink="/admin/users" [queryParams]="{role:'admin'}">Administratoren anzeigen</a>
+                </article>
+                <article class="glass-surface sheet">
+                    <h2>Benutzer · {{info.counts['total']}}</h2>
+                    <p>Grundrolle für alle Konten. Sie erlaubt die Nutzung des eigenen Kontos, aber keinen Zugriff auf die Administration.</p>
+                    <a class="action-tile" routerLink="/admin/users">Rollen am Konto verwalten</a>
+                </article>
+            </section>
+        } @else {
+            @if (view()==='security') {
+                <app-metric-grid [items]="metrics()" />
+                <article class="glass-surface sheet">
+                    <h2>Fehlanmeldungen der letzten 24 Stunden</h2>
+                    <small>Bis zu 100 aktuelle Einträge aus den gespeicherten Kontoverläufen.</small>
+                    @for (event of info.failures; track event.id) {
+                        <div class="row line">
+                            <a class="action-tile" [routerLink]="['/admin/users',event.userId]">{{event.username}}</a>
+                            <strong>{{failures[event.failure || ''] || 'Anmeldung fehlgeschlagen · Ursache nicht erfasst'}}</strong>
+                            @if (event.channel) { <span>{{channels[event.channel]}}</span> }
+                            <time class="end">{{event.occurredAt*1000 | date:'dd.MM.yyyy, HH:mm:ss'}}</time>
+                        </div>
+                    } @empty { <p>Keine Fehlanmeldungen in diesem Zeitraum.</p> }
+                    <div class="row">
+                        <a class="action-tile" routerLink="/admin/users" [queryParams]="{security:'none'}">Konten ohne TOTP</a>
+                        <a class="action-tile" routerLink="/admin/users" [queryParams]="{security:'passkey'}">Konten mit Passkey</a>
+                    </div>
+                </article>
+            } @else {
+                <div class="pair dashboard-charts">
+                    <article class="glass-surface sheet">
+                        <h2>Kontostatus</h2>
+                        <app-distribution-chart [entries]="entries()" [value]="''+info.counts['total']" label="Konten" emptyText="Keine Konten" />
+                    </article>
+                    <article class="glass-surface sheet">
+                        <h2>Registrierungen · 30 Tage</h2>
+                        <app-time-series label="Neue Konten" [points]="points()" />
+                    </article>
+                </div>
+                <app-metric-grid [items]="metrics()" />
+                <app-metric-grid [items]="library()" />
+                <div class="row">
+                    <a class="action-tile" routerLink="/admin/security">TOTP: {{info.counts['mfa']}} · Passkeys: {{info.counts['passkeys']}} · Fehlanmeldungen (24 h): {{info.counts['failed']}}</a>
+                </div>
+            }
+            <article class="glass-surface sheet">
+                <div class="row"><h2>Letzte Aktionen</h2><a class="action-tile end" routerLink="/admin/audit">Alle anzeigen</a></div>
+                <app-audit-list [items]="info.recent" />
+            </article>
+        }
+    </div>
+} @else if (data.error()) {
+    <button class="action-tile" (click)="data.reload()">Übersicht erneut laden</button>
+} @else { <p>Übersicht wird geladen …</p> }
