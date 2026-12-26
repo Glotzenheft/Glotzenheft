@@ -52,6 +52,21 @@ class LoginTest extends WebTestCase
         echo PHP_EOL . 'User login successful.' . PHP_EOL;
     }
 
+    public function testBearerAuthenticationIsStatelessAndOnlyUsesTheHeader(): void
+    {
+        $this->loginUser();
+        $this->client->request('GET', '/api/auth/check', server: $this->getAuthHeaders());
+        self::assertResponseIsSuccessful();
+        self::assertFalse($this->client->getRequest()->attributes->has('user_id'));
+        self::assertFalse($this->client->getRequest()->attributes->has('username'));
+        self::assertSame([], $this->client->getResponse()->headers->getCookies());
+
+        $this->client->request('GET', '/api/auth/check');
+        self::assertResponseStatusCodeSame(401);
+        $this->client->request('GET', '/api/auth/check', ['access_token' => $this->token]);
+        self::assertResponseStatusCodeSame(401);
+    }
+
     public function testLoginWithInvalidCredentials(): void
     {
         // Arrange

@@ -20,10 +20,6 @@ services:
             - '../src/Entity/'
             - '../src/Kernel.php'
 
-    App\Security\JwtAuthenticator:
-        tags:
-            - { name: kernel.event_listener, event: kernel.controller, priority: 10 }
-
     App\TmdbApi\:
         resource: '../openapi/src/TmdbApi/lib/'
         autowire: true

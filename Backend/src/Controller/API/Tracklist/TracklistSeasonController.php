@@ -23,7 +23,6 @@ namespace App\Controller\API\Tracklist;
 use App\Controller\API\Traits\ConditionalResponseTrait;
 use App\Entity\User;
 use App\Model\Request\TracklistSeason\PatchTracklistSeasonEpisodesDto;
-use App\Security\IsAuthenticated;
 use App\Service\Tracklist\TracklistSeasonService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -31,6 +30,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 class TracklistSeasonController extends AbstractController
 {
@@ -38,19 +38,17 @@ class TracklistSeasonController extends AbstractController
 
     public function __construct(private readonly TracklistSeasonService $service) {}
 
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tracklist-seasons',
         name: 'get_tracklist_seasons',
         methods: ['GET'],
         stateless: true,
     )]
-    public function getTracklistSeasons(User $user): JsonResponse
+    public function getTracklistSeasons(#[CurrentUser] User $user): JsonResponse
     {
         return $this->json($this->service->getTracklistSeasons($user));
     }
 
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tracklist-seasons/{tracklistSeasonId}',
         name: 'get_tracklist_season',
@@ -58,12 +56,11 @@ class TracklistSeasonController extends AbstractController
         methods: ['GET'],
         stateless: true,
     )]
-    public function getTracklistSeason(int $tracklistSeasonId, User $user): JsonResponse
+    public function getTracklistSeason(int $tracklistSeasonId, #[CurrentUser] User $user): JsonResponse
     {
         return $this->json($this->service->getTracklistSeason($tracklistSeasonId, $user));
     }
 
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tracklist-seasons/{tracklistSeasonId}/episodes',
         name: 'patch_tracklist_season_episodes',
@@ -74,7 +71,7 @@ class TracklistSeasonController extends AbstractController
     public function patchEpisodes(
         int $tracklistSeasonId,
         #[MapRequestPayload] PatchTracklistSeasonEpisodesDto $dto,
-        User $user,
+        #[CurrentUser] User $user,
         Request $request,
     ): Response
     {

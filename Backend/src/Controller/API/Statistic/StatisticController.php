@@ -22,7 +22,6 @@ namespace App\Controller\API\Statistic;
 
 use App\Entity\User;
 use App\Model\Request\Statistic\WatchTimePerDayRequestDto;
-use App\Security\IsAuthenticated;
 use App\Service\Statistic\StatisticService;
 use DateMalformedStringException;
 use Doctrine\DBAL\Exception as DatabaseException;
@@ -31,6 +30,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 class StatisticController extends AbstractController
 {
@@ -38,7 +38,6 @@ class StatisticController extends AbstractController
         private readonly StatisticService $statisticService,
     ){}
 
-    #[IsAuthenticated]
     #[Route(
         path:'/api/statistic/watchtime-per-day',
         name: 'watch_time_per_day',
@@ -46,7 +45,7 @@ class StatisticController extends AbstractController
         stateless: true,
     )]
     public function getWatchTimePerDay(
-        User $user,
+        #[CurrentUser] User $user,
         #[MapQueryString(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)]
         WatchTimePerDayRequestDto $request = new WatchTimePerDayRequestDto(),
     ): JsonResponse
@@ -62,14 +61,13 @@ class StatisticController extends AbstractController
         return $this->json($response->toArray());
     }
 
-    #[IsAuthenticated]
     #[Route(
         path:'/api/statistic/user-ratings',
         name: 'user_ratings',
         methods: ['GET'],
         stateless: true,
     )]
-    public function getUserRatings(User $user): JsonResponse
+    public function getUserRatings(#[CurrentUser] User $user): JsonResponse
     {
         try {
             $response = $this->statisticService->getUserRatings($user);

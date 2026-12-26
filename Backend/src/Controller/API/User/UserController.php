@@ -24,12 +24,13 @@ use App\Entity\User;
 use App\Model\Request\User\ChangePasswordRequestDto;
 use App\Model\Request\User\DeleteAccountRequestDto;
 use App\Model\Request\User\SfwSettingsRequestDto;
-use App\Security\IsAuthenticated;
 use App\Service\User\UserService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class UserController extends AbstractController
 {
@@ -37,27 +38,25 @@ class UserController extends AbstractController
         private readonly UserService $userService
     ){}
 
-    #[IsAuthenticated]
     #[Route('/api/user/settings/sfw', methods: ['GET'], stateless: true)]
-    public function sfwSettings(User $user): JsonResponse
+    public function sfwSettings(#[CurrentUser] User $user): JsonResponse
     {
         return $this->json(['sfwMode' => $user->isSfwMode()], headers: ['Cache-Control' => 'private, no-store']);
     }
 
-    #[IsAuthenticated]
     #[Route('/api/user/settings/sfw', methods: ['PUT'], stateless: true)]
     public function updateSfwSettings(
-        User $user,
+        #[CurrentUser] User $user,
         #[MapRequestPayload(acceptFormat: 'json')] SfwSettingsRequestDto $settings,
     ): JsonResponse {
         $this->userService->updateSfwMode($user, $settings->sfwMode);
         return $this->sfwSettings($user);
     }
 
-    #[IsAuthenticated]
+    #[IsGranted('IS_AUTHENTICATED_FULLY')]
     #[Route('/api/user', name: 'user_delete', methods: ['DELETE'], format: 'json')]
     public function deleteUser(
-        User $user,
+        #[CurrentUser] User $user,
         #[MapRequestPayload(acceptFormat: 'json')] DeleteAccountRequestDto $data,
     ): JsonResponse {
         if (!$this->userService->deleteUser($user, $data->current_password)) {
@@ -67,10 +66,10 @@ class UserController extends AbstractController
         return $this->json('User deleted successfully');
     }
 
-    #[IsAuthenticated]
+    #[IsGranted('IS_AUTHENTICATED_FULLY')]
     #[Route('/api/user', name: 'user_change_password', methods: ['POST'], format: 'json')]
     public function changePassword(
-        User $user,
+        #[CurrentUser] User $user,
         #[MapRequestPayload(acceptFormat: 'json')] ChangePasswordRequestDto $data,
     ): JsonResponse {
         if (!$this->userService->changePassword($user, $data->current_password, $data->new_password)) {

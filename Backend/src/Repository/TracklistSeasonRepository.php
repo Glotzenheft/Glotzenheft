@@ -24,6 +24,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<TracklistSeason>
@@ -65,8 +66,8 @@ class TracklistSeasonRepository extends ServiceEntityRepository
             ->leftJoin('te.episode', 'e')
             ->andWhere('t.user = :user')
             ->setParameter('user', $user)
-            ->orderBy('ts.id', 'ASC')
-            ->addOrderBy('e.episodeNumber', 'ASC');
+            ->orderBy('ts.id', SortDirection::Ascending)
+            ->addOrderBy('e.episodeNumber', SortDirection::Ascending);
         if ($user->isSfwMode()) {
             $query->join('t.media', 'media')->andWhere('media.adult = false');
         }

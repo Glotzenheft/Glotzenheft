@@ -58,6 +58,8 @@ final class ApiAccessTest extends WebTestCase
                 $client->request($method, $router->generate($name, $params));
                 self::assertSame($name, $client->getRequest()->attributes->get('_route'), $endpoint);
                 self::assertSame(401, $client->getResponse()->getStatusCode(), $endpoint);
+                self::assertResponseHeaderSame('WWW-Authenticate', 'Bearer');
+                self::assertResponseHeaderSame('Content-Type', 'application/json');
                 $checked[] = $endpoint;
             }
         }
@@ -72,6 +74,10 @@ final class ApiAccessTest extends WebTestCase
             [$method, $path] = explode(' ', $endpoint);
             $client->jsonRequest($method, $path, []);
             self::assertResponseStatusCodeSame(422, $endpoint);
+
+            // A stale header must not prevent a new login or registration.
+            $client->jsonRequest($method, $path, [], ['HTTP_AUTHORIZATION' => 'Bearer invalid']);
+            self::assertResponseStatusCodeSame(422, $endpoint);
         }
     }
 
@@ -80,8 +86,12 @@ final class ApiAccessTest extends WebTestCase
         $client = self::createClient();
         foreach (self::OPTIONAL_ENDPOINTS as $endpoint) {
             [$method, $path] = explode(' ', $endpoint);
-            $client->request($method, $path, server: ['HTTP_AUTHORIZATION' => 'Bearer invalid']);
-            self::assertResponseStatusCodeSame(401, $endpoint);
+            foreach (['Bearer invalid', 'Basic invalid', 'Bearer'] as $header) {
+                $client->request($method, $path, server: ['HTTP_AUTHORIZATION' => $header]);
+                self::assertResponseStatusCodeSame(401, $endpoint);
+                self::assertResponseHeaderSame('WWW-Authenticate', 'Bearer error="invalid_token"');
+                self::assertJsonStringEqualsJsonString('{"error":"Invalid token"}', $client->getResponse()->getContent());
+            }
 
             // Empty input reaches validation without making a TMDB request.
             if ($path !== '/api/multi-search') {

@@ -153,6 +153,42 @@ final class MediaDetailLookupTest extends KernelTestCase
         }
     }
 
+    public function testPrivateTracklistSeasonAndSightingOnlyAcceptTheirOwner(): void
+    {
+        $this->refreshSeries($this->mockTmdb(), [['id' => 42, 'season_number' => 1]], [
+            'id' => 42, 'season_number' => 1, 'episodes' => [['id' => 81, 'episode_number' => 1, 'name' => 'Pilot']],
+        ]);
+        $season = $this->series->getSeasons()->first();
+        $owner = $this->user;
+        $other = (new User())->setUsername(uniqid('other-'))
+            ->setTermsAccepted(true)->setTermsAcceptedAt(new DateTimeImmutable());
+        $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
+        foreach ([$owner, $other] as $user) {
+            $user->setPassword($hasher->hashPassword($user, 'test-password'));
+            $this->entityManager->persist($user);
+        }
+        $list = $this->plannedTracklist($season);
+        $sighting = (new TracklistEpisode())->setEpisode($season->getEpisodes()->first());
+        $list->getTracklistSeason()->addTracklistEpisode($sighting);
+        $this->plannedTracklist($season)->setUser($other);
+        $this->entityManager->flush();
+
+        $kernel = self::getContainer()->get('http_kernel');
+        $ownerHeaders = ['HTTP_AUTHORIZATION' => 'Bearer '.$this->loginForUser($owner)];
+        $otherHeaders = ['HTTP_AUTHORIZATION' => 'Bearer '.$this->loginForUser($other)];
+        $listUrl = '/api/tracklists/'.$list->getId();
+        $seasonUrl = '/api/tracklist-seasons/'.$list->getTracklistSeason()->getId();
+        $episodeUrl = '/api/tracklist-episodes/'.$sighting->getId();
+        foreach ([['GET', $listUrl], ['GET', $seasonUrl], ['DELETE', $episodeUrl], ['DELETE', $listUrl]] as [$method, $url]) {
+            $response = $kernel->handle(Request::create($url, $method, server: $otherHeaders));
+            self::assertSame(404, $response->getStatusCode(), $method.' '.$url);
+        }
+
+        self::assertSame(200, $kernel->handle(Request::create($listUrl, server: $ownerHeaders))->getStatusCode());
+        self::assertSame(200, $kernel->handle(Request::create($seasonUrl, server: $ownerHeaders))->getStatusCode());
+        self::assertSame(204, $kernel->handle(Request::create($episodeUrl, 'DELETE', server: $ownerHeaders))->getStatusCode());
+    }
+
     public function testTmdbIdSharedByMovieAndSeriesResolvesByType(): void
     {
         $movie = MediaDetailLookupTest::getContainer()->get(MovieDetailService::class)

@@ -22,7 +22,6 @@ namespace App\Controller\API\Authorization;
 
 use App\Model\Request\User\LoginRequestDto;
 use App\Model\Request\User\RegisterRequestDto;
-use App\Security\IsAuthenticated;
 use App\Service\Authorization\AuthorizationService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -61,7 +60,6 @@ class AuthorizationController extends AbstractController
         return $this->json(['message' => 'Login successful', 'token' => $token], headers: ['Cache-Control' => 'no-store']);
     }
 
-    #[IsAuthenticated]
     #[Route('/api/auth/check', name: 'check_auth_token', methods: ['GET'])]
     public function checkAuthenticationEndpoint(): JsonResponse
     {

@@ -26,7 +26,6 @@ use App\Model\Request\Activity\ActivityPageRequestDto;
 use App\Model\Request\Movie\MovieDetailDto;
 use App\Model\Request\Recommendation\MovieRecommendationDto;
 use App\Model\Response\Media\RecommendationsResponseDto;
-use App\Security\IsAuthenticated;
 use App\Service\Activity\WatchActivityService;
 use App\Service\TMDB\Movies\MovieDetailService;
 use App\Service\TMDB\Movies\TMDBMovieRecommendationService;
@@ -36,6 +35,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 class MovieController extends AbstractController
 {
@@ -54,7 +54,6 @@ class MovieController extends AbstractController
      * @return JsonResponse
      * @throws ApiException
      */
-    #[IsAuthenticated]
     #[Route(
         path: '/api/movie',
         name: 'get_movie_details',
@@ -62,7 +61,7 @@ class MovieController extends AbstractController
         stateless: true,
     )]
     public function getMovieDetails(
-        User $user,
+        #[CurrentUser] User $user,
         #[MapQueryString] MovieDetailDto $dto,
     ): JsonResponse
     {
@@ -82,7 +81,6 @@ class MovieController extends AbstractController
      * @return JsonResponse
      * @throws ApiException
      */
-    #[IsAuthenticated]
     #[Route(
         path: '/api/movie/recommendations',
         name: 'get_movie_recommendations',
@@ -90,7 +88,7 @@ class MovieController extends AbstractController
         stateless: true,
     )]
     public function movieRecommendationsEndpoint(
-        User $user,
+        #[CurrentUser] User $user,
         #[MapQueryString] MovieRecommendationDto $dto
     ): JsonResponse
     {
@@ -99,10 +97,9 @@ class MovieController extends AbstractController
         return $this->json(new RecommendationsResponseDto($response));
     }
 
-    #[IsAuthenticated]
     #[Route('/api/movie/{mediaId}/activities', name: 'get_movie_activities', requirements: ['mediaId' => '[1-9]\d*'], methods: ['GET'], stateless: true)]
     public function getActivities(
-        User $user,
+        #[CurrentUser] User $user,
         int $mediaId,
         #[MapQueryString(validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
         ActivityPageRequestDto $request = new ActivityPageRequestDto(),

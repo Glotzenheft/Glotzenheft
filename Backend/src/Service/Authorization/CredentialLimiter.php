@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace App\Service\Authorization;
 
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\RateLimiter\LimiterInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
@@ -27,8 +28,11 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 final readonly class CredentialLimiter
 {
     public function __construct(
+        #[Target('login_ip')]
         private RateLimiterFactoryInterface $loginIpLimiter,
+        #[Target('registration_ip')]
         private RateLimiterFactoryInterface $registrationIpLimiter,
+        #[Target('account_password')]
         private RateLimiterFactoryInterface $accountPasswordLimiter,
     ) {}
 

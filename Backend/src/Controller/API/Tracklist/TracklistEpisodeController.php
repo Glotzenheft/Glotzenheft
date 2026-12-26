@@ -27,7 +27,6 @@ use App\Model\Request\TracklistEpisode\CreateBulkTracklistEpisodeRequestDto;
 use App\Model\Request\TracklistEpisode\UpdateTracklistEpisodeRequestDto;
 use App\Model\Request\TracklistEpisode\DeleteBulkTracklistEpisodeRequestDto;
 use App\Model\Request\TracklistEpisode\UpdateBulkTracklistEpisodeRequestDto;
-use App\Security\IsAuthenticated;
 use App\Service\Tracklist\TracklistEpisodeService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -36,6 +35,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 class TracklistEpisodeController extends AbstractController
 {
@@ -51,7 +51,6 @@ class TracklistEpisodeController extends AbstractController
      * @param Request $request
      * @return Response
      */
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tracklist-episodes',
         name: 'create_tracklist_episode',
@@ -60,7 +59,7 @@ class TracklistEpisodeController extends AbstractController
     )]
     public function createTracklistEpisode(
         #[MapRequestPayload] CreateTracklistEpisodeRequestDto $dto,
-        User $user,
+        #[CurrentUser] User $user,
         Request $request
     ): Response
     {
@@ -82,7 +81,6 @@ class TracklistEpisodeController extends AbstractController
      * @param Request $request
      * @return Response
      */
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tracklist-episodes/bulk',
         name: 'create_tracklist_episodes',
@@ -91,7 +89,7 @@ class TracklistEpisodeController extends AbstractController
     )]
     public function createTracklistEpisodes(
         #[MapRequestPayload] CreateBulkTracklistEpisodeRequestDto $dto,
-        User $user,
+        #[CurrentUser] User $user,
         Request $request
     ): Response
     {
@@ -107,7 +105,6 @@ class TracklistEpisodeController extends AbstractController
         );
     }
 
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tracklist-episodes/bulk',
         name: 'update_tracklist_episodes',
@@ -117,7 +114,7 @@ class TracklistEpisodeController extends AbstractController
     public function updateTracklistEpisodes(
         #[MapRequestPayload(serializationContext: [AbstractNormalizer::REQUIRE_ALL_PROPERTIES => true])]
         UpdateBulkTracklistEpisodeRequestDto $dto,
-        User $user,
+        #[CurrentUser] User $user,
         Request $request,
     ): Response
     {
@@ -126,7 +123,6 @@ class TracklistEpisodeController extends AbstractController
         return $this->createConditionalResponse($request, $episodes, Response::HTTP_OK);
     }
 
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tracklist-episodes/bulk',
         name: 'delete_tracklist_episodes',
@@ -135,7 +131,7 @@ class TracklistEpisodeController extends AbstractController
     )]
     public function deleteTracklistEpisodes(
         #[MapRequestPayload] DeleteBulkTracklistEpisodeRequestDto $dto,
-        User $user,
+        #[CurrentUser] User $user,
     ): Response
     {
         $this->tracklistEpisodeService->deleteBulkTracklistEpisodes($dto->tracklistEpisodeIds, $user);
@@ -143,7 +139,6 @@ class TracklistEpisodeController extends AbstractController
         return new Response(status: Response::HTTP_NO_CONTENT);
     }
 
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tracklist-episodes/{tracklistEpisodeId}',
         name: 'update_tracklist_episode',
@@ -154,7 +149,7 @@ class TracklistEpisodeController extends AbstractController
     public function updateTracklistEpisode(
         int $tracklistEpisodeId,
         #[MapRequestPayload] UpdateTracklistEpisodeRequestDto $dto,
-        User $user,
+        #[CurrentUser] User $user,
         Request $request
     ): Response|JsonResponse
     {
@@ -177,7 +172,6 @@ class TracklistEpisodeController extends AbstractController
      * @param User $user
      * @return JsonResponse
      */
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tracklist-episodes/{tracklistEpisodeId}',
         name: 'delete_tracklist_episode',
@@ -187,7 +181,7 @@ class TracklistEpisodeController extends AbstractController
     )]
     public function deleteTracklistEpisode(
         int $tracklistEpisodeId,
-        User $user,
+        #[CurrentUser] User $user,
     ): JsonResponse
     {
         $this->tracklistEpisodeService->deleteTracklistEpisode(
