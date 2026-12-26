@@ -1,0 +1,93 @@
+<?php
+/*
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+declare(strict_types=1);
+
+namespace App\Tests\Integration\AuthorizationController;
+
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Routing\RouterInterface;
+
+final class ApiAccessTest extends WebTestCase
+{
+    private const PUBLIC_ENDPOINTS = ['POST /api/login', 'POST /api/register'];
+    private const OPTIONAL_ENDPOINTS = [
+        'GET /api/multi-search',
+        'GET /api/search/multi',
+        'GET /api/search/movie',
+        'GET /api/search/tv',
+        'GET /api/search/person',
+    ];
+
+    public function testAnonymousRequestsRequireAuthenticationOutsideExplicitExceptions(): void
+    {
+        $client = self::createClient();
+        $router = self::getContainer()->get(RouterInterface::class);
+        $exceptions = array_merge(self::PUBLIC_ENDPOINTS, self::OPTIONAL_ENDPOINTS);
+        $checked = [];
+
+        foreach ($router->getRouteCollection() as $name => $route) {
+            if (!str_starts_with($route->getPath(), '/api/')) {
+                continue;
+            }
+
+            $methods = $route->getMethods();
+            self::assertNotEmpty($methods, $name);
+            $params = array_fill_keys($route->compile()->getPathVariables(), 1);
+            foreach ($methods as $method) {
+                $endpoint = $method.' '.$route->getPath();
+                if (in_array($endpoint, $exceptions, true)) {
+                    continue;
+                }
+
+                $client->request($method, $router->generate($name, $params));
+                self::assertSame($name, $client->getRequest()->attributes->get('_route'), $endpoint);
+                self::assertSame(401, $client->getResponse()->getStatusCode(), $endpoint);
+                $checked[] = $endpoint;
+            }
+        }
+
+        self::assertContains('GET /api/auth/check', $checked);
+    }
+
+    public function testAnonymousLoginAndRegistrationReachInputValidation(): void
+    {
+        $client = self::createClient();
+        foreach (self::PUBLIC_ENDPOINTS as $endpoint) {
+            [$method, $path] = explode(' ', $endpoint);
+            $client->jsonRequest($method, $path, []);
+            self::assertResponseStatusCodeSame(400, $endpoint);
+        }
+    }
+
+    public function testOptionalSearchRejectsInvalidCredentialsWithoutFallingBackToAnonymous(): void
+    {
+        $client = self::createClient();
+        foreach (self::OPTIONAL_ENDPOINTS as $endpoint) {
+            [$method, $path] = explode(' ', $endpoint);
+            $client->request($method, $path, server: ['HTTP_AUTHORIZATION' => 'Bearer invalid']);
+            self::assertResponseStatusCodeSame(401, $endpoint);
+
+            // Empty input reaches validation without making a TMDB request.
+            if ($path !== '/api/multi-search') {
+                $client->request($method, $path, ['q' => '']);
+                self::assertResponseStatusCodeSame(422, $endpoint);
+            }
+        }
+    }
+}
