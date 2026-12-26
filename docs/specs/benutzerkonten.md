@@ -29,7 +29,7 @@ Arbeitsplan für Angular 22 und Symfony 8.2.2. Die Zeitwerte sind Vorschläge. J
 - [x] 131 Backend-Tests mit 1.204 Assertions bestanden. Geprüft sind auch die Zugriffsregeln aller 68 API-Routen, getrennte Einstellungen, zwei Konten mit derselben Serie und unabhängiger Fortschritt pro Trackliste. Browserablauf mit temporärem Konto auf der Testdatenbank einschließlich Passwortwechsel und Kontolöschung erfolgreich.
 - [x] Mit bestehendem Konto in WSL manuell getestet und abgenommen.
 
-## 3. Benutzer und Rollen
+## 3. Benutzer und Rollen (abgeschlossen)
 
 - [x] Rollen im vorhandenen JSON-Array mit `UserRole` typisieren. Jedes Konto hat `ROLE_USER`, zusätzlich ist `ROLE_ADMIN` möglich. Tarif und Beta-Zugang bleiben getrennt. Bestehende Eigentümerfilter bleiben erhalten. Eigene Voter folgen bei komplexeren Freigaberegeln.
 - [x] `AccountStatus` separat speichern. Neue und bestehende Konten sind aktiv. Unbestätigte, gesperrte und deaktivierte Konten erhalten keinen Zugang. Änderungen an Rollen oder Status entwerten vorhandene JWT.
@@ -39,12 +39,24 @@ Arbeitsplan für Angular 22 und Symfony 8.2.2. Die Zeitwerte sind Vorschläge. J
 
 ## 4. Browser-Sitzungen und Sudo Mode
 
-- [ ] Symfony 8.2 Sudo Mode und nachgewiesene Faktoren für sensible Aktionen mit einem Angular-Dialog zur erneuten Anmeldung verbinden.
+### Browser-Anmeldung
 
-- [ ] Für den Browser Angular und /api unter demselben Ursprung betreiben, lokal bei Bedarf per Entwicklungsproxy. Alle stateless-Markierungen auf betroffenen Routen prüfen und für Session-Zugriff entfernen. CORS auf tatsächlich benötigte Ursprünge begrenzen.
-- [ ] Serverseitige Symfony-Session mit HttpOnly, SameSite=Lax und Secure über HTTPS. CSRF-Schutz einschließlich Login und Logout mit Angular abstimmen. Sitzungs-ID nach Anmeldung und Rechtewechsel erneuern. Inaktivität und absolute Laufzeit serverseitig prüfen, zum Beispiel 60 Minuten und 24 Stunden. Hintergrundabfragen dürfen die Sitzung nicht unbegrenzt verlängern.
-- [ ] Optional „Angemeldet bleiben“ mit widerrufbarem persistentem Token je Gerät für 30 Tage. Geräteübersicht, einzeln abmelden und überall abmelden. Für sensible Aktionen eine frische vollständige Anmeldung verlangen. `/api/auth/me` auf die Browser-Sitzung umstellen, keine Geheimnisse in localStorage. Alte JWT bei Umstellung ablehnen und einmalige Neuanmeldung ankündigen.
-- [ ] Abnahme mit zwei Browsern, Neuladen, Ablauf, Logout, Sperrung, fehlendem CSRF-Token und Wiederanmeldung. Bei serverseitigem Angular-Rendering private Antworten nicht gemeinsam zwischenspeichern.
+- [x] Angular und `/api` verwenden denselben Ursprung über den Entwicklungsproxy. Die API benötigt keine CORS-Freigaben. Die Symfony-Firewall und die Routen erlauben Sitzungen.
+- [x] Das Sitzungscookie `GLOTZENSESSID` gilt für `/api` mit HttpOnly, SameSite=Lax und Secure bei HTTPS. Symfony verwaltet die Sitzungs-ID beim Login. Bei Änderungen an Rollen, Kontostatus oder Passwort müssen sich die betroffenen Nutzer erneut anmelden.
+- [x] Schreibende Anfragen einschließlich Registrierung, Anmeldung und Abmeldung erfordern ein CSRF-Cookie und den passenden Header. `POST /api/logout` beendet die aktuelle Sitzung serverseitig.
+- [x] Nach 60 Minuten ohne durch Browserinteraktion gekennzeichnete API-Anfrage oder spätestens nach 24 Stunden endet die Sitzung. Der Server prüft beide Grenzen beim nächsten Zugriff. Hintergrundabfragen allein verlängern die Sitzung nicht.
+- [x] `GET /api/auth/me` prüft die Sitzung. Angular entfernt alte JWT beim Start. Einmalige Neuanmeldung erforderlich. Die lokale Kontokennung ordnet Geräteeinstellungen zu und gewährt keinen Zugriff. Private API-Antworten werden weder im HTTP-Cache noch im Angular-Transfercache abgelegt.
+- [x] Automatisch geprüft mit zwei getrennten Chromium-Profilen, Neuladen, Logout, Passwortänderung, Wiederanmeldung und Kontolöschung. Backend-Tests decken außerdem Sperrung, Sitzungsablauf und fehlenden CSRF-Schutz ab.
+- [x] Browser-Anmeldung in WSL manuell getestet und abgenommen.
+
+**Bekannte Einschränkung**
+
+Der Backup-Dienst bleibt auf ausdrücklichen Wunsch unverändert. Ohne das frühere JWT sendet er keine Anfragen. Die Anmeldung für Backups wird bei der separaten Überarbeitung angepasst.
+
+### Weitere Schritte
+
+- [ ] Symfony 8.2 Sudo Mode und nachgewiesene Faktoren für sensible Aktionen mit einem Angular-Dialog zur erneuten Anmeldung verbinden.
+- [ ] Optional „Angemeldet bleiben“ mit widerrufbarem persistentem Token je Gerät für 30 Tage. Geräteübersicht, einzeln abmelden und überall abmelden.
 
 ## 5. Mobile API
 
