@@ -27,6 +27,7 @@ import { APPEARANCE_KEY, clearAccountData, CONTENT_SETTINGS_PREFIX } from '../..
 import { SettingsService } from '../../core/settings/settings.service';
 import { BACKGROUND_ACCESS } from '../../core/settings/backgrounds';
 import { ThemeService } from '../../core/settings/theme.service';
+import { CurrentAccountService } from '../../core/auth/current-account.service';
 import { SettingsComponent } from './settings.component';
 
 describe('Appearance preferences', () => {
@@ -226,6 +227,22 @@ describe('Content preferences', () => {
     afterEach(() => vi.unstubAllGlobals());
 
     const url = '/api/user/settings/sfw';
+
+    it.each([320, 1440])('shows the signed-in account without overflow at %i px', async width => {
+        await page.viewport(width, 800);
+        const account = TestBed.inject(CurrentAccountService).account;
+        const username = 'a'.repeat(180);
+        account.set({ username, roles: ['ROLE_USER', 'ROLE_ADMIN'], status: 'active' });
+        const fixture = TestBed.createComponent(SettingsComponent);
+        fixture.detectChanges();
+        const section: HTMLElement = fixture.nativeElement.querySelector('.account-summary');
+        expect([...section.querySelectorAll('dd')].map(el => el.textContent))
+            .toEqual([username, 'Benutzer, Administrator', 'Aktiv']);
+        expect(section.scrollWidth).toBeLessThanOrEqual(section.clientWidth);
+        account.set(null);
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.account-summary')).toBeNull();
+    });
 
     it('saves the account mode and restores local choices after switching it off', async () => {
         await page.viewport(320, 800);

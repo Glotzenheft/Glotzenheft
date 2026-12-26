@@ -15,9 +15,10 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Button } from '@openng/optimus-ui/button';
+import { CurrentAccount, CurrentAccountService } from '../../core/auth/current-account.service';
 import { SfwService } from '../../core/settings/sfw.service';
 import { ToggleSwitch } from '@openng/optimus-ui/toggleswitch';
 import { Select } from '@openng/optimus-ui/select';
@@ -32,6 +33,17 @@ import { AppearanceControlsComponent } from './appearance-controls.component';
     styleUrl: './settings.component.css',
 })
 export class SettingsComponent {
+    readonly account = inject(CurrentAccountService).account.asReadonly();
+    readonly statusLabels: Record<CurrentAccount['status'], string> = {
+        active: 'Aktiv', pending_verification: 'Unbestätigt', suspended: 'Gesperrt', deactivated: 'Deaktiviert',
+    };
+    readonly roles = computed(() => this.account()?.roles.map(role => {
+        switch (role) {
+            case 'ROLE_USER': return 'Benutzer';
+            case 'ROLE_ADMIN': return 'Administrator';
+            default: return role;
+        }
+    }).join(', '));
     readonly imageModes = [...IMAGE_MODES];
     readonly sfw = inject(SfwService);
     readonly settings = inject(SettingsService);

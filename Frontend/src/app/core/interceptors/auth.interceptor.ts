@@ -20,7 +20,7 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject, Injector, PLATFORM_ID } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, EMPTY, throwError } from 'rxjs';
-import { API_ROUTE, ROUTE_CHECK_USER_AUTH, ROUTE_LOGIN, ROUTE_REGISTER } from '../../shared/variables/api-routes';
+import { API_ROUTE, ROUTE_CURRENT_ACCOUNT, ROUTE_LOGIN, ROUTE_REGISTER } from '../../shared/variables/api-routes';
 import { storedToken } from '../auth/stored-token';
 import { AUTHENTICATION_URLS } from '../constants/urls.constants';
 import { IT_USER_REPOSITORY } from '../interfaces/user.repository';
@@ -51,7 +51,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
                 injector.get(IT_USER_REPOSITORY).logoutOfAccount();
                 const router = injector.get(Router);
                 // The guard handles its own redirect, including initial navigation.
-                if (router.navigated && url.pathname !== new URL(ROUTE_CHECK_USER_AUTH, document.baseURI).pathname) {
+                if (router.navigated && url.pathname !== new URL(ROUTE_CURRENT_ACCOUNT, document.baseURI).pathname) {
                     void router.navigateByUrl('/' + AUTHENTICATION_URLS.logIn, { replaceUrl: true });
                 }
             }

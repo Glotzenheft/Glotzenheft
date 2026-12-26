@@ -19,7 +19,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 namespace App\Tests\Entity;
 
 use App\Entity\User;
+use App\Enum\AccountStatus;
 use App\Enum\SecurityQuestions;
+use App\Enum\UserRole;
 use PHPUnit\Framework\TestCase;
 use Doctrine\Common\Collections\Collection;
 
@@ -39,18 +41,36 @@ class UserTest extends TestCase
         $this->assertEquals($expectedUsername, $user->getUsername());
     }
 
-    public function testRoles()
+    public function testEffectiveRoleChangesRevokeSessionsExactlyOnce(): void
     {
-        // Arrange
         $user = new User();
-        $roles = ['ROLE_ADMIN'];
+        $user->grantRole(UserRole::USER);
+        $user->revokeRole(UserRole::USER);
+        self::assertSame(['ROLE_USER'], $user->getRoles());
+        self::assertSame(0, $user->getSessionVersion());
 
-        // Act
-        $user->setRoles($roles);
+        $user->grantRole(UserRole::ADMIN);
+        $user->grantRole(UserRole::ADMIN);
+        self::assertSame(['ROLE_USER', 'ROLE_ADMIN'], $user->getRoles());
+        self::assertSame(1, $user->getSessionVersion());
 
-        // Assert
-        $this->assertContains('ROLE_ADMIN', $user->getRoles());
-        $this->assertContains('ROLE_USER', $user->getRoles()); // Standardrolle
+        $user->revokeRole(UserRole::ADMIN);
+        $user->revokeRole(UserRole::ADMIN);
+        self::assertSame(['ROLE_USER'], $user->getRoles());
+        self::assertSame(2, $user->getSessionVersion());
+    }
+
+    public function testStatusChangesPreserveRolesAndInvalidateOldTokens(): void
+    {
+        $user = new User();
+        $user->grantRole(UserRole::ADMIN);
+        self::assertSame(AccountStatus::ACTIVE, $user->getAccountStatus());
+        $user->setAccountStatus(AccountStatus::SUSPENDED);
+        $user->setAccountStatus(AccountStatus::SUSPENDED);
+        self::assertSame(2, $user->getSessionVersion());
+        $user->setAccountStatus(AccountStatus::ACTIVE);
+        self::assertSame(3, $user->getSessionVersion());
+        self::assertContains('ROLE_ADMIN', $user->getRoles());
     }
 
     public function testPassword()

@@ -21,7 +21,9 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Entity\Traits\TimestampsTrait;
+use App\Enum\AccountStatus;
 use App\Enum\SecurityQuestions;
+use App\Enum\UserRole;
 use App\Repository\UserRepository;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -48,11 +50,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(length: 180)]
     private ?string $username = null;
 
-    /**
-     * @var list<string> The user roles
-     */
-    #[ORM\Column]
+    /** @var list<UserRole> */
+    #[ORM\Column(type: Types::JSON, enumType: UserRole::class)]
     private array $roles = [];
+
+    #[ORM\Column(length: 32, enumType: AccountStatus::class, options: ['default' => AccountStatus::ACTIVE->value])]
+    private AccountStatus $accountStatus = AccountStatus::ACTIVE;
 
     #[ORM\Column(name: 'sfw_mode', options: ['default' => false])]
     private bool $sfwMode = false;
@@ -143,28 +146,44 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return (string) $this->username;
     }
 
-    /**
-     * @see UserInterface
-     *
-     * @return list<string>
-     */
+    /** @return list<string> */
     public function getRoles(): array
     {
-        $roles = $this->roles;
-        // guarantee every user at least has ROLE_USER
-        $roles[] = 'ROLE_USER';
+        $roles = [UserRole::USER->value];
+        foreach ($this->roles as $role) {
+            $roles[] = $role->value;
+        }
 
-        return array_unique($roles);
+        return array_values(array_unique($roles));
     }
 
-    /**
-     * @param list<string> $roles
-     */
-    public function setRoles(array $roles): static
+    public function grantRole(UserRole $role): void
     {
-        $this->roles = $roles;
+        if ($role !== UserRole::USER && !in_array($role, $this->roles, true)) {
+            $this->roles[] = $role;
+            $this->revokeSessions();
+        }
+    }
 
-        return $this;
+    public function revokeRole(UserRole $role): void
+    {
+        if ($role !== UserRole::USER && in_array($role, $this->roles, true)) {
+            $this->roles = array_values(array_filter($this->roles, static fn (UserRole $r) => $r !== $role));
+            $this->revokeSessions();
+        }
+    }
+
+    public function getAccountStatus(): AccountStatus
+    {
+        return $this->accountStatus;
+    }
+
+    public function setAccountStatus(AccountStatus $status): void
+    {
+        if ($this->accountStatus !== $status) {
+            $this->accountStatus = $status;
+            $this->revokeSessions();
+        }
     }
 
     /**

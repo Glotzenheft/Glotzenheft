@@ -25,12 +25,15 @@ import { vi } from 'vitest';
 import { provideAppConfig } from '../../app.providers';
 import { TMDB_SIDEBAR_URLS } from '../constants/urls.constants';
 import { authInterceptor } from '../interceptors/auth.interceptor';
+import { CurrentAccountService } from './current-account.service';
 import { authGuard } from './auth.guard';
 
 describe('API authentication', () => {
     let http: HttpTestingController;
     let client: HttpClient;
     let router: Router;
+
+    const profile = { username: 'Ada', status: 'active', roles: ['ROLE_USER'] } as const;
 
     beforeEach(() => {
         TestBed.configureTestingModule({
@@ -71,10 +74,19 @@ describe('API authentication', () => {
 
     it('checks a stored token before redirecting away from login', async () => {
         const result = activate('auth/login');
-        const req = http.expectOne('/api/auth/check');
+        const req = http.expectOne('/api/auth/me');
         expect(req.request.headers.get('Authorization')).toBe('Bearer current');
-        req.flush({ status: 'Token is valid' });
+        req.flush(profile);
+        expect(TestBed.inject(CurrentAccountService).account()).toEqual(profile);
         expect(String(await result)).toBe('/' + TMDB_SIDEBAR_URLS.dashboard);
+    });
+
+    it('ignores a late profile after changing accounts', async () => {
+        const result = activate('settings');
+        localStorage.setItem('token', 'new');
+        http.expectOne('/api/auth/me').flush(profile);
+        expect(await result).toBe(false);
+        expect(TestBed.inject(CurrentAccountService).account()).toBeNull();
     });
 
     it('denies access without a token and allows the login page', async () => {
@@ -85,14 +97,14 @@ describe('API authentication', () => {
 
     it('clears invalid credentials and redirects to login', async () => {
         const result = activate('settings');
-        http.expectOne('/api/auth/check').flush({}, { status: 401, statusText: 'Unauthorized' });
+        http.expectOne('/api/auth/me').flush({}, { status: 401, statusText: 'Unauthorized' });
         expect(String(await result)).toBe('/auth/login');
         expect(localStorage.getItem('token')).toBeNull();
     });
 
     it.each([0, 403, 503])('retains the session on status %i and blocks the protected page', async status => {
         const result = activate('settings');
-        const req = http.expectOne('/api/auth/check');
+        const req = http.expectOne('/api/auth/me');
         if (status === 0) req.error(new ProgressEvent('error'));
         else req.flush({}, { status, statusText: 'Error' });
         expect(String(await result)).toBe('/');
@@ -100,6 +112,8 @@ describe('API authentication', () => {
     });
 
     it('redirects only once for parallel unauthorized API requests', () => {
+        const account = TestBed.inject(CurrentAccountService).account;
+        account.set(profile);
         router.navigated = true;
         const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
         for (let i = 0; i < 2; i++) client.get('/api/media').subscribe({ error: () => {} });
@@ -107,6 +121,7 @@ describe('API authentication', () => {
         expect(requests).toHaveLength(2);
         for (const req of requests) req.flush({}, { status: 401, statusText: 'Unauthorized' });
         expect(navigate).toHaveBeenCalledTimes(1);
+        expect(account()).toBeNull();
         expect(localStorage.getItem('token')).toBeNull();
     });
 

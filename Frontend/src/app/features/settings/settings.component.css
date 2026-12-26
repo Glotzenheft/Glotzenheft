@@ -24,6 +24,15 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 section { --glass-fill: var(--glass-overlay); padding: clamp(.75rem, 3vw, 2rem); }
 h2 { margin-top: 0; font-size: 1.25rem; }
 section + section { margin-top: 1rem; }
+.account-summary dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: 1rem;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+.account-summary dt { color: var(--glass-muted); font-size: .9rem; }
+.account-summary dd { margin: .25rem 0 0; font-weight: 600; }
 .preference {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

@@ -20,17 +20,20 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { MessageService } from '@openng/optimus-ui/api';
 import { catchError, map, of } from 'rxjs';
-import { ROUTE_CHECK_USER_AUTH } from '../../shared/variables/api-routes';
+import { ROUTE_CURRENT_ACCOUNT } from '../../shared/variables/api-routes';
 import { AUTHENTICATION_URLS, TMDB_SIDEBAR_URLS } from '../constants/urls.constants';
 import { UC_TriggerToast } from '../use-cases/auth/trigger-toast.use-case';
+import { CurrentAccount, CurrentAccountService } from './current-account.service';
 import { storedToken } from './stored-token';
 
 export const authGuard: CanActivateFn = (route) => {
     const router = inject(Router);
     const toast = inject(UC_TriggerToast);
+    const account = inject(CurrentAccountService).account;
     const path = route.routeConfig?.path;
     const guestPage = path === AUTHENTICATION_URLS.logIn || path === AUTHENTICATION_URLS.register;
     const anonymous = () => {
+        account.set(null);
         if (guestPage) return true;
         toast.execute();
         return router.parseUrl('/' + AUTHENTICATION_URLS.logIn);
@@ -40,9 +43,13 @@ export const authGuard: CanActivateFn = (route) => {
     if (!token) return anonymous();
 
     const messages = inject(MessageService);
-    return inject(HttpClient).get(ROUTE_CHECK_USER_AUTH, { timeout: 8000, transferCache: false }).pipe(
-        map(() => {
+    return inject(HttpClient).get<CurrentAccount>(ROUTE_CURRENT_ACCOUNT, { timeout: 8000, transferCache: false }).pipe(
+        map(profile => {
             if (storedToken() !== token) return false;
+            if (!profile?.username || !Array.isArray(profile.roles) || profile.status !== 'active') {
+                throw new Error('Invalid account response');
+            }
+            account.set(profile);
             return guestPage ? router.parseUrl('/' + TMDB_SIDEBAR_URLS.dashboard) : true;
         }),
         catchError((error: HttpErrorResponse) => {

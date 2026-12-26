@@ -31,6 +31,7 @@ import {
 import { isPlatformBrowser } from '@angular/common';
 import { MessageService } from '@openng/optimus-ui/api';
 import { Router } from '@angular/router';
+import { CurrentAccountService } from '../../core/auth/current-account.service';
 import { isUserLoggedIn } from '../../core/auth/stored-token';
 import {
     LoginAndMessageResponse,
@@ -74,6 +75,7 @@ export class R_UserHTTP implements I_UserRepository {
         this.visibleUserName.asObservable();
 
     constructor(
+        private readonly currentAccount: CurrentAccountService,
         private readonly settings: SettingsService,
         private readonly sfw: SfwService,
         private http: HttpClient,
@@ -86,6 +88,7 @@ export class R_UserHTTP implements I_UserRepository {
     loginIntoAccount = (loginData: LoginCredentials): Observable<LoginAndMessageResponse> =>
         this.http.post<LoginAndMessageResponse>(ROUTE_LOGIN, loginData).pipe(
             tap(({ token }) => {
+                this.currentAccount.account.set(null);
                 clearAccountData();
                 localStorage.setItem('token', token);
                 localStorage.setItem('username', loginData.username);
@@ -101,6 +104,7 @@ export class R_UserHTTP implements I_UserRepository {
     logoutOfAccount = () => {
         if (isUserLoggedIn()) {
             if (isPlatformBrowser(this.platformId)) {
+                this.currentAccount.account.set(null);
                 clearAccountData();
                 this.sfw.reset();
                 this.settings.reloadContent();

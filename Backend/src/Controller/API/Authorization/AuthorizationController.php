@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace App\Controller\API\Authorization;
 
+use App\Entity\User;
 use App\Model\Request\User\LoginRequestDto;
 use App\Model\Request\User\RegisterRequestDto;
 use App\Service\Authorization\AuthorizationService;
@@ -28,6 +29,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 class AuthorizationController extends AbstractController
 {
@@ -58,6 +60,16 @@ class AuthorizationController extends AbstractController
         }
 
         return $this->json(['message' => 'Login successful', 'token' => $token], headers: ['Cache-Control' => 'no-store']);
+    }
+
+    #[Route('/api/auth/me', name: 'current_account', methods: ['GET'])]
+    public function currentAccount(#[CurrentUser] User $user): JsonResponse
+    {
+        return $this->json([
+            'username' => $user->getUserIdentifier(),
+            'roles' => $user->getRoles(),
+            'status' => $user->getAccountStatus()->value,
+        ], headers: ['Cache-Control' => 'private, no-store']);
     }
 
     #[Route('/api/auth/check', name: 'check_auth_token', methods: ['GET'])]

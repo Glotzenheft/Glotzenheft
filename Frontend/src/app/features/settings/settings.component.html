@@ -16,6 +16,16 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 -->
 
 <h1>Einstellungen</h1>
+@if (account(); as current) {
+    <section class="glass-surface account-summary">
+        <h2>Mein Konto</h2>
+        <dl>
+            <div><dt>Nutzername</dt><dd>{{ current.username }}</dd></div>
+            <div><dt>Rollen</dt><dd>{{ roles() }}</dd></div>
+            <div><dt>Kontostatus</dt><dd>{{ statusLabels[current.status] }}</dd></div>
+        </dl>
+    </section>
+}
 <section class="glass-surface">
     <h2>Erscheinungsbild</h2>
     <app-appearance-controls />

@@ -17,6 +17,7 @@ security:
             pattern: ^/api(?:/|$)
             stateless: true
             provider: app_user_provider
+            user_checker: App\Security\AccountStatusChecker
             entry_point: App\Security\ApiAuthenticationFailure
             access_token:
                 token_handler: App\Security\JwtAccessTokenHandler

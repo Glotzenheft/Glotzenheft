@@ -74,7 +74,7 @@ final readonly class AuthorizationService
         $user = $this->users->findOneBy(['username' => $data->username]);
         $attempts = $this->limits->password($user?->getUsername() ?? $data->username);
         $candidate = $user ?? (new User())->setPassword(self::DUMMY_HASH);
-        if (!$this->passwordHasher->isPasswordValid($candidate, $data->password) || !$user) {
+        if (!$this->passwordHasher->isPasswordValid($candidate, $data->password) || !$user?->getAccountStatus()->allowsLogin()) {
             return null;
         }
 

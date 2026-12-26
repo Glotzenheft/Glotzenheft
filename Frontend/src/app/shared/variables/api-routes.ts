@@ -74,8 +74,8 @@ export const ROUTE_STATISTIC_GET_WATCHTIME_PER_DAY: string =
 export const ROUTE_STATISTICS_GET_USER_RATINGS: string =
     API_ROUTE + 'statistic/user-ratings';
 
-export const ROUTE_CHECK_USER_AUTH: string =
-    API_ROUTE + 'auth/check';
+export const ROUTE_CURRENT_ACCOUNT: string =
+    API_ROUTE + 'auth/me';
 
 export const ROUTE_GET_TV_RECOMMENDATIONS: string =
     API_ROUTE + 'tv/recommendations?tmdb_series_id=';

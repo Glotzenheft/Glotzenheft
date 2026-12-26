@@ -41,13 +41,20 @@ final class AccountSecurityTest extends WebTestCase
             self::assertResponseStatusCodeSame(422);
         }
 
-        $client->jsonRequest('POST', '/api/register', $account);
+        $client->jsonRequest('POST', '/api/register', $account + [
+            'roles' => ['ROLE_ADMIN'], 'accountStatus' => 'suspended', 'account_status' => 'deactivated',
+        ]);
         self::assertResponseStatusCodeSame(201);
         $client->jsonRequest('POST', '/api/register', $account);
         self::assertResponseStatusCodeSame(409);
         $client->jsonRequest('POST', '/api/login', $account);
         self::assertResponseIsSuccessful();
         $token = json_decode($client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)['token'];
+        $client->request('GET', '/api/auth/me', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
+        self::assertResponseIsSuccessful();
+        self::assertSame([
+            'username' => $account['username'], 'roles' => ['ROLE_USER'], 'status' => 'active',
+        ], json_decode($client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR));
         $client->jsonRequest('DELETE', '/api/user', ['current_password' => self::PASSWORD], ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
         self::assertResponseIsSuccessful();
     }
