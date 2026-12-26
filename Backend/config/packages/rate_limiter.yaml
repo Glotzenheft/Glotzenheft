@@ -16,6 +16,10 @@ framework:
             policy: sliding_window
             limit: 10
             interval: '10 minutes'
+        email_code:
+            policy: sliding_window
+            limit: 5
+            interval: '10 minutes'
         mail_test:
             policy: sliding_window
             limit: 5

@@ -27,6 +27,15 @@ final readonly class AccountMailer
 {
     public function __construct(private MailerInterface $mailer) {}
 
+    public function sendCode(string $address, string $code): void
+    {
+        $this->mailer->send((new Email())
+            ->from('Glotzenheft <konto@glotzenheft.test>')
+            ->to($address)
+            ->subject('Glotzenheft: E-Mail-Adresse bestätigen')
+            ->text("Dein Bestätigungscode: $code\n\nEr gilt zehn Minuten. Gib ihn nur in Glotzenheft ein. Wenn du ihn nicht angefordert hast, ignoriere diese Nachricht."));
+    }
+
     public function sendLocalTest(): void
     {
         $this->mailer->send((new Email())

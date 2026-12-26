@@ -95,6 +95,16 @@ Der Backup-Dienst bleibt auf ausdrücklichen Wunsch unverändert. Ohne das früh
 
 ## 8. Registrierung mit Bestandskonten
 
+### Erster Testpunkt: Bestandskonto
+
+- [x] Unter „Einstellungen → Mein Konto → E-Mail-Adresse“ eine erste Adresse nach Passwortprüfung hinzufügen. Erst ein gültiger Code belegt die normalisierte Adresse. Die Anmeldung per Nutzername bleibt unverändert.
+- [x] Sechsstelliger Code, zehn Minuten Gültigkeit, fünf Fehlversuche, begrenzter Neuversand, serverseitiger HMAC und einmaliger Verbrauch unter Zeilensperre. Unbestätigte Adressen dienen nicht zur Wiederherstellung.
+- [x] Erster lokaler Test mit Mailpit nach Migration Version20261226000005: Bestätigung am Bestandskonto funktioniert. Die Rückmeldung bei einer bereits vergebenen Adresse wurde anschließend überarbeitet.
+- [x] Gleiche Antwort und gleicher Bestätigungsdialog für freie und belegte Adressen, auch beim Neuversand und nach dem Neuladen. Bei belegter Adresse keine Mail verschicken. SMTP-Versand nach der Antwort über Symfony kernel.terminate; Transportfehler nur serverseitig protokollieren.
+- [x] Mit Mailpit abgenommen: Bei belegter Adresse keine neue Mail, bei freier Adresse gültiger Code. Beim späteren Registrierungsablauf ebenfalls keine Auskunft über fremde E-Mail-Adressen geben.
+
+### Gesamtumfang (noch offen: Neuregistrierung, Adresswechsel und Wiederherstellung)
+
 - [ ] E-Mail zunächst optional und mit eindeutigem normalisiertem Vergleichswert, Bestätigungszeitpunkt und ausstehender Änderung modellieren. Neue Konten per Code bestätigen. Bestehende Nutzer weiter per Nutzername anmelden und nach erneuter Authentifizierung eine Adresse ergänzen lassen. Unbestätigte Adressen niemals für Wiederherstellung verwenden.
 - [ ] Sechsstelligen Zufallscode an Konto, Zweck und Zieladresse binden, mit serverseitigem Schlüssel geschützt speichern, nach zehn Minuten oder fünf Fehlversuchen verwerfen. Neuversand begrenzen und alten Code ersetzen. Bestätigung atomar verbrauchen. Bei Adresswechsel bisherige Adresse bis zur Bestätigung behalten und benachrichtigen.
 - [ ] Abnahme mit Bestandskonto, falschem und abgelaufenem Code, paralleler Bestätigung, doppelter Adresse und Versandfehler. Für lokale Konten ohne Mail einen protokollierten Konsolenbefehl zur Wiederherstellung vorsehen.

@@ -26,13 +26,14 @@ import { ToggleSwitch } from '@openng/optimus-ui/toggleswitch';
 import { Select } from '@openng/optimus-ui/select';
 import { SliderModule } from '@openng/optimus-ui/slider';
 import { IMAGE_MODES, SettingsService } from '../../core/settings/settings.service';
+import { AccountEmailComponent } from './account-email.component';
 import { SecurityHistoryComponent } from './security-history.component';
 import { DeviceSessionsComponent } from './device-sessions.component';
 import { AppearanceControlsComponent } from './appearance-controls.component';
 
 @Component({
     selector: 'app-settings',
-    imports: [SecurityHistoryComponent, DeviceSessionsComponent, Button, AppearanceControlsComponent, FormsModule, ToggleSwitch, Select, SliderModule],
+    imports: [AccountEmailComponent, SecurityHistoryComponent, DeviceSessionsComponent, Button, AppearanceControlsComponent, FormsModule, ToggleSwitch, Select, SliderModule],
     templateUrl: './settings.component.html',
     styleUrl: './settings.component.css',
 })
@@ -40,6 +41,7 @@ export class SettingsComponent {
     private readonly http = inject(HttpClient);
     readonly development = isDevMode();
     readonly mailTest = signal<'idle' | 'sending' | 'sent' | 'limited' | 'unavailable' | 'error'>('idle');
+    readonly emailOpen = signal(false);
     readonly historyOpen = signal(false);
     readonly devicesOpen = signal(false);
     readonly account = inject(CurrentAccountService).account.asReadonly();

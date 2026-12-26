@@ -21,6 +21,8 @@ import { SfwService } from '../../core/settings/sfw.service';
 import { TestBed } from '@angular/core/testing';
 import { page } from 'vitest/browser';
 import { provideOptimus } from '@openng/optimus-ui/config';
+import { MessageService } from '@openng/optimus-ui/api';
+import { IT_USER_REPOSITORY } from '../../core/interfaces/user.repository';
 import { glassPreset } from '../../core/layout/glass-preset';
 import { vi } from 'vitest';
 import { APPEARANCE_KEY, clearAccountData, CONTENT_SETTINGS_PREFIX } from '../../core/constants/device-preferences';
@@ -213,7 +215,10 @@ describe('Content preferences', () => {
     const signIn = (sub: number) => localStorage.setItem('glotzenheft.account', String(sub));
 
     beforeEach(() => {
-        TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideOptimus({ theme: { preset: glassPreset } })] });
+        TestBed.configureTestingModule({ providers: [
+            provideHttpClient(), provideHttpClientTesting(), provideOptimus({ theme: { preset: glassPreset } }),
+            MessageService, { provide: IT_USER_REPOSITORY, useValue: { logoutOfAccount: vi.fn() } },
+        ] });
         class MemoryStorage {
             [key: string]: unknown;
             getItem(key: string) { return this[key] ?? null; }
@@ -242,6 +247,68 @@ describe('Content preferences', () => {
         account.set(null);
         fixture.detectChanges();
         expect(fixture.nativeElement.querySelector('.account-summary')).toBeNull();
+    });
+
+    it.each(['sessions', 'security-events'])('renders one glass platform in the %s footer', async endpoint => {
+        await page.viewport(320, 800);
+        TestBed.inject(CurrentAccountService).account.set({ id: 17, username: 'test', roles: ['ROLE_USER'], status: 'active' });
+        const fixture = TestBed.createComponent(SettingsComponent);
+        const model = fixture.componentInstance;
+        (endpoint === 'sessions' ? model.devicesOpen : model.historyOpen).set(true);
+        fixture.detectChanges();
+        TestBed.inject(HttpTestingController).expectOne('/api/auth/' + endpoint).flush([]);
+        await fixture.whenStable();
+        const platform = document.querySelector<HTMLElement>('.p-dialog-footer > .glass-form-footer')!;
+        expect(platform.querySelector('.footer-row button')).not.toBeNull();
+        const wrapper = getComputedStyle(platform.parentElement!);
+        expect(wrapper.borderTopWidth).toBe('0px');
+        expect(wrapper.backgroundImage).toBe('none');
+        expect(wrapper.boxShadow).toBe('none');
+        expect(platform.scrollWidth).toBeLessThanOrEqual(platform.clientWidth);
+    });
+
+    it('confirms an address with a leading zero and clears the password', async () => {
+        await page.viewport(320, 800);
+        TestBed.inject(CurrentAccountService).account.set({ id: 17, username: 'test', roles: ['ROLE_USER'], status: 'active' });
+        const fixture = TestBed.createComponent(SettingsComponent);
+        const http = TestBed.inject(HttpTestingController);
+        fixture.componentInstance.emailOpen.set(true);
+        fixture.detectChanges();
+        http.expectOne('/api/auth/email').flush({ address: null, pending: null });
+        const host: HTMLElement = fixture.nativeElement.querySelector('app-account-email');
+        const settle = async () => {
+            await fixture.whenStable();
+            fixture.detectChanges();
+            await fixture.whenStable();
+        };
+        const enter = (id: string, value: string) => {
+            const input = host.querySelector<HTMLInputElement>('#' + id)!;
+            input.value = value;
+            input.dispatchEvent(new Event('input'));
+        };
+        await settle();
+        enter('account-email', 'test@example.test');
+        enter('email-password', 'test-only');
+        await settle();
+        host.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+        const request = http.expectOne('/api/auth/email/request');
+        expect(request.request.body).toEqual({ email: 'test@example.test', password: 'test-only' });
+        request.flush(null, { status: 204, statusText: 'OK' });
+        await settle();
+        expect(host.querySelector('input[type=password]')).toBeNull();
+        expect(host.textContent).toContain('Wenn du test@example.test verwenden kannst');
+        expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth);
+        enter('email-code', '012345');
+        await settle();
+        host.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+        const verification = http.expectOne('/api/auth/email/verify');
+        expect(verification.request.body).toEqual({ code: '012345' });
+        verification.flush(null, { status: 204, statusText: 'OK' });
+        await settle();
+        http.expectOne('/api/auth/email').flush({ address: 'test@example.test', pending: null });
+        await settle();
+        expect(host.textContent).toContain('Bestätigt: test@example.test');
+        http.verify();
     });
 
     it('shows local delivery, connection errors and throttling without duplicate sends', async () => {

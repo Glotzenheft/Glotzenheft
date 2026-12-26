@@ -25,6 +25,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             <div><dt>Kontostatus</dt><dd>{{ statusLabels[current.status] }}</dd></div>
         </dl>
         <div class="account-actions">
+            <button type="button" class="action-tile" [attr.aria-expanded]="emailOpen()" (click)="emailOpen.set(!emailOpen())">
+                <i class="pi pi-envelope" aria-hidden="true"></i> E-Mail-Adresse
+            </button>
             <button type="button" class="action-tile devices-button" aria-haspopup="dialog"
                     [attr.aria-expanded]="devicesOpen()" (click)="devicesOpen.set(true)">
                 <i class="pi pi-desktop" aria-hidden="true"></i> Geräte verwalten
@@ -34,6 +37,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 <i class="pi pi-shield" aria-hidden="true"></i> Sicherheitsprotokoll
             </button>
         </div>
+        @if (emailOpen()) {
+            <app-account-email />
+        }
     </section>
     @if (historyOpen()) {
         <app-security-history (closed)="historyOpen.set(false)" />

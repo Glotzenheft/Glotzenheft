@@ -83,6 +83,87 @@ final class CurrentAccountTest extends WebTestCase
         $this->client->request('GET', '/api/auth/me');
     }
 
+    private function requestCode(string $email): string
+    {
+        $this->client->jsonRequest('POST', '/api/auth/email/request', ['email' => $email, 'password' => self::PASSWORD]);
+        self::assertResponseStatusCodeSame(204);
+        $messages = self::getMailerMessages();
+        $message = end($messages);
+        self::assertInstanceOf(\Symfony\Component\Mime\Email::class, $message);
+        self::assertSame(strtolower($email), $message->getTo()[0]->getAddress());
+        self::assertSame(1, preg_match('/[0-9]{6}/', (string) $message->getTextBody(), $matches));
+        return $matches[0];
+    }
+
+    public function testEmailNeedsPasswordAndSingleUseCode(): void
+    {
+        $this->login();
+        $email = uniqid('Test').'@example.test';
+        $this->client->jsonRequest('POST', '/api/auth/email/request', ['email' => $email, 'password' => 'wrong']);
+        self::assertResponseStatusCodeSame(403);
+        $first = $this->requestCode($email);
+        $code = $this->requestCode($email);
+        self::assertNotSame($first, $code);
+        foreach ([[$first, 422], [$code, 204], [$code, 410]] as [$input, $status]) {
+            $this->client->jsonRequest('POST', '/api/auth/email/verify', ['code' => $input]);
+            self::assertResponseStatusCodeSame($status);
+        }
+        $this->client->request('GET', '/api/auth/email');
+        self::assertSame(['address' => strtolower($email), 'pending' => null],
+            json_decode($this->client->getResponse()->getContent(), true));
+    }
+
+    public function testAnotherAccountCanClaimTheAddressBeforeConfirmation(): void
+    {
+        $this->login();
+        $email = uniqid('test').'@example.test';
+        $code = $this->requestCode($email);
+        $other = (new User())->setUsername(uniqid('other_'))->setPassword($this->user->getPassword())
+            ->setTermsAccepted(true)->setTermsAcceptedAt(new \DateTimeImmutable());
+        $this->em->persist($other);
+        $this->em->flush();
+        $this->em->getConnection()->insert('account_email', [
+            'user_id' => $other->getId(), 'address' => $email, 'verified_at' => time(), 'failures' => 0,
+        ]);
+        $this->client->jsonRequest('POST', '/api/auth/email/verify', ['code' => $code]);
+        self::assertResponseStatusCodeSame(410);
+        $before = count(self::getMailerMessages());
+        for ($i = 0; $i < 2; ++$i) {
+            $this->client->jsonRequest('POST', '/api/auth/email/request', [
+                'email' => strtoupper($email), 'password' => self::PASSWORD,
+            ]);
+            self::assertResponseStatusCodeSame(204);
+            self::assertSame('', $this->client->getResponse()->getContent());
+            self::assertEmailCount($before);
+            $this->client->request('GET', '/api/auth/email');
+            self::assertSame(['address' => null, 'pending' => $email],
+                json_decode($this->client->getResponse()->getContent(), true));
+        }
+        foreach ([422, 422, 422, 422, 410] as $status) {
+            $this->client->jsonRequest('POST', '/api/auth/email/verify', ['code' => $code]);
+            self::assertResponseStatusCodeSame($status);
+        }
+        $this->client->request('GET', '/api/auth/email');
+        self::assertSame(['address' => null, 'pending' => null],
+            json_decode($this->client->getResponse()->getContent(), true));
+    }
+
+    public function testEmailExpiresAndLocksAfterFiveFailures(): void
+    {
+        $this->login();
+        $email = uniqid('test').'@example.test';
+        $code = $this->requestCode($email);
+        $wrong = $code === '000000' ? '000001' : '000000';
+        foreach ([422, 422, 422, 422, 410, 410] as $i => $status) {
+            $this->client->jsonRequest('POST', '/api/auth/email/verify', ['code' => $i === 5 ? $code : $wrong]);
+            self::assertResponseStatusCodeSame($status);
+        }
+        $code = $this->requestCode($email);
+        $this->em->getConnection()->update('account_email', ['expires_at' => time() - 1], ['user_id' => $this->user->getId()]);
+        $this->client->jsonRequest('POST', '/api/auth/email/verify', ['code' => $code]);
+        self::assertResponseStatusCodeSame(410);
+    }
+
     public function testLocalMailIsImmediateAndUsesOnlyTheFixedInbox(): void
     {
         $this->login();
