@@ -53,9 +53,16 @@ Arbeitsplan für Angular 22 und Symfony 8.2.2. Die Zeitwerte sind Vorschläge. J
 
 Der Backup-Dienst bleibt auf ausdrücklichen Wunsch unverändert. Ohne das frühere JWT sendet er keine Anfragen. Die Anmeldung für Backups wird bei der separaten Überarbeitung angepasst.
 
+### Erneute Bestätigung für sensible Aktionen (Sudo Mode)
+
+- [x] Symfony 8.2 erfasst das Passwort als nachgewiesenen Faktor. Passwortwechsel und Kontolöschung verlangen zusätzlich zum Login eine ausdrückliche Bestätigung über `POST /api/auth/confirm`. Das bestehende Versuchslimit gilt auch für die Bestätigung.
+- [x] Nach erfolgreicher Prüfung wechselt die Sitzungs-ID. `IS_AUTHENTICATED_VERY_RECENTLY` und `AccountActionVoter` beschränken die Bestätigung auf die aktuelle Sitzung, die ausgewählte Aktion und höchstens fünf Minuten. Bei fehlender oder abgelaufener Bestätigung liefert das Backend HTTP 403 mit `reauthentication_required`. Die Anmeldung bleibt bestehen.
+- [x] Angular prüft zuerst die Formulareingaben. „Weiter“ öffnet den Dialog „Identität bestätigen“. Erst nach erfolgreicher Bestätigung sendet Angular die Änderung oder Löschung. Abbrechen und Escape verwerfen das aktuelle Passwort und bewahren die übrigen Eingaben.
+- [x] Backend-Tests decken falsche Passwörter, getrennte Aktionen, Ablauf der Bestätigung und Wechsel der Sitzungs-ID ab. In Chromium mit zwei Profilen bei 320 und 1.280 Pixeln geprüft, einschließlich Passwortwechsel, erneuter Anmeldung und Löschung eines temporären Kontos.
+- [x] Bestätigungsdialog und Passwortwechsel in WSL manuell getestet und abgenommen.
+
 ### Weitere Schritte
 
-- [ ] Symfony 8.2 Sudo Mode und nachgewiesene Faktoren für sensible Aktionen mit einem Angular-Dialog zur erneuten Anmeldung verbinden.
 - [ ] Optional „Angemeldet bleiben“ mit widerrufbarem persistentem Token je Gerät für 30 Tage. Geräteübersicht, einzeln abmelden und überall abmelden.
 
 ## 5. Mobile API
