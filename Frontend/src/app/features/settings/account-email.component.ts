@@ -30,7 +30,7 @@ interface EmailState {
     selector: 'app-account-email',
     imports: [FormsModule, InputText],
     template: `
-        <h3>E-Mail-Adresse</h3>
+        <h3>{{ !address() && step() !== 'loading' ? 'E-Mail-Adresse verknüpfen' : 'E-Mail-Adresse' }}</h3>
         @if (address()) {
             <p>Bestätigt: <strong>{{ address() }}</strong></p>
         } @else if (step() === 'request') {

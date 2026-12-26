@@ -272,7 +272,8 @@ describe('Content preferences', () => {
         TestBed.inject(CurrentAccountService).account.set({ id: 17, username: 'test', roles: ['ROLE_USER'], status: 'active' });
         const fixture = TestBed.createComponent(SettingsComponent);
         const http = TestBed.inject(HttpTestingController);
-        fixture.componentInstance.emailOpen.set(true);
+        fixture.detectChanges();
+        fixture.nativeElement.querySelector('.account-actions .pi-envelope').closest('button').click();
         fixture.detectChanges();
         http.expectOne('/api/auth/email').flush({ address: null, pending: null });
         const host: HTMLElement = fixture.nativeElement.querySelector('app-account-email');
@@ -287,6 +288,7 @@ describe('Content preferences', () => {
             input.dispatchEvent(new Event('input'));
         };
         await settle();
+        expect(host.querySelector('h3')?.textContent).toBe('E-Mail-Adresse verknüpfen');
         enter('account-email', 'test@example.test');
         enter('email-password', 'test-only');
         await settle();
@@ -307,6 +309,7 @@ describe('Content preferences', () => {
         await settle();
         http.expectOne('/api/auth/email').flush({ address: 'test@example.test', pending: null });
         await settle();
+        expect(host.querySelector('h3')?.textContent).toBe('E-Mail-Adresse');
         expect(host.textContent).toContain('Bestätigt: test@example.test');
         http.verify();
     });
