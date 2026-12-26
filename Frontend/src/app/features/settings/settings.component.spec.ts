@@ -233,6 +233,11 @@ describe('Content preferences', () => {
 
     const url = '/api/user/settings/sfw';
 
+    function openTab(host: HTMLElement, label: string): void {
+        const tabs = [...host.querySelectorAll<HTMLElement>('p-tab')];
+        tabs.find(tab => tab.textContent?.trim() === label)!.click();
+    }
+
     it.each([320, 1440])('shows the signed-in account without overflow at %i px', async width => {
         await page.viewport(width, 800);
         const account = TestBed.inject(CurrentAccountService).account;
@@ -244,6 +249,11 @@ describe('Content preferences', () => {
         expect([...section.querySelectorAll('dd')].map(el => el.textContent))
             .toEqual([username, 'Benutzer, Administrator', 'Aktiv']);
         expect(section.scrollWidth).toBeLessThanOrEqual(section.clientWidth);
+        expect(section.getClientRects().length).toBeGreaterThan(0);
+        openTab(fixture.nativeElement, 'Erscheinungsbild');
+        fixture.detectChanges();
+        expect(section.getClientRects().length).toBe(0);
+        expect(fixture.nativeElement.querySelector('app-appearance-controls').getClientRects().length).toBeGreaterThan(0);
         account.set(null);
         fixture.detectChanges();
         expect(fixture.nativeElement.querySelector('.account-summary')).toBeNull();
@@ -297,6 +307,9 @@ describe('Content preferences', () => {
         expect(request.request.body).toEqual({ email: 'test@example.test', password: 'test-only' });
         request.flush(null, { status: 204, statusText: 'OK' });
         await settle();
+        http.expectOne('/api/auth/email').flush({ address: null, pending: 'test@example.test', purpose: 'add', retryAfter: 60 });
+        await settle();
+        expect(host.querySelector<HTMLButtonElement>('.resend')!.disabled).toBe(true);
         expect(host.querySelector('input[type=password]')).toBeNull();
         expect(host.textContent).toContain('Wenn du test@example.test verwenden kannst');
         expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth);
@@ -304,7 +317,7 @@ describe('Content preferences', () => {
         await settle();
         host.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
         const verification = http.expectOne('/api/auth/email/verify');
-        expect(verification.request.body).toEqual({ code: '012345' });
+        expect(verification.request.body).toEqual({ code: '012345', purpose: 'add' });
         verification.flush(null, { status: 204, statusText: 'OK' });
         await settle();
         http.expectOne('/api/auth/email').flush({ address: 'test@example.test', pending: null });
@@ -314,10 +327,68 @@ describe('Content preferences', () => {
         http.verify();
     });
 
+    it.each([320, 1440])('aligns protection options and requires the removal code at %i px', async width => {
+        await page.viewport(width, 800);
+        TestBed.inject(CurrentAccountService).account.set({ id: 17, username: 'test', roles: ['ROLE_USER'], status: 'active' });
+        const fixture = TestBed.createComponent(SettingsComponent);
+        const http = TestBed.inject(HttpTestingController);
+        const root = '/api/auth/email';
+        const address = 'old@example.test';
+        const settle = async () => {
+            fixture.detectChanges();
+            await fixture.whenStable();
+            fixture.detectChanges();
+        };
+        fixture.detectChanges();
+        fixture.nativeElement.querySelector('.account-actions .pi-envelope').closest('button').click();
+        await settle();
+        http.expectOne(root).flush({ address, protected: true, purpose: null, retryAfter: 0 });
+        await settle();
+        const host: HTMLElement = fixture.nativeElement.querySelector('app-account-email');
+        expect(host.querySelectorAll('input[type=radio]:disabled')).toHaveLength(2);
+        for (const radio of host.querySelectorAll<HTMLInputElement>('input[type=radio]')) {
+            const row = radio.closest('label')!;
+            expect(radio.getBoundingClientRect().width).toBeLessThanOrEqual(24);
+            expect(radio.getBoundingClientRect().left - row.getBoundingClientRect().left).toBeLessThan(24);
+            expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth);
+        }
+        expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth);
+        host.querySelector<HTMLButtonElement>('.footer-danger')!.click();
+        await settle();
+        const password = host.querySelector<HTMLInputElement>('#email-password')!;
+        password.value = 'example';
+        password.dispatchEvent(new Event('input'));
+        await settle();
+        host.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+        const req = http.expectOne(root + '/manage');
+        expect(req.request.body).toEqual({ current: address, action: 'remove', password: 'example' });
+        req.flush(null, { status: 202, statusText: 'Accepted' });
+        await settle();
+        http.expectOne(root).flush({ address, pending: address, protected: true, purpose: 'remove', retryAfter: 42 });
+        await settle();
+        expect(host.textContent).toContain('42 s');
+        expect(host.querySelector('#email-password')).toBeNull();
+        const code = host.querySelector<HTMLInputElement>('#email-code')!;
+        code.value = '001122';
+        code.dispatchEvent(new Event('input'));
+        await settle();
+        host.querySelector<HTMLButtonElement>('.footer-danger')!.click();
+        const verify = http.expectOne(root + '/verify');
+        expect(verify.request.body).toEqual({ code: '001122', purpose: 'remove' });
+        verify.flush(null);
+        await settle();
+        http.expectOne(root).flush({ address: null, purpose: null, retryAfter: 0 });
+        await settle();
+        expect(host.textContent).toContain('E-Mail-Adresse verknüpfen');
+        http.verify();
+    });
+
     it('shows local delivery, connection errors and throttling without duplicate sends', async () => {
         TestBed.inject(CurrentAccountService).account.set({ id: 17, username: 'test', roles: ['ROLE_USER'], status: 'active' });
         const fixture = TestBed.createComponent(SettingsComponent);
         const http = TestBed.inject(HttpTestingController);
+        fixture.detectChanges();
+        openTab(fixture.nativeElement, 'Mailtest');
         fixture.detectChanges();
         const section: HTMLElement = fixture.nativeElement.querySelector('.mail-test');
         const submit = section.querySelector('button')!;
@@ -349,6 +420,8 @@ describe('Content preferences', () => {
             await fixture.whenStable();
             fixture.detectChanges();
         };
+        await settle();
+        openTab(host, 'Suche und Tags');
         await settle();
         const toggle = host.querySelector<HTMLInputElement>('#sfw-mode')!;
         for (const enabled of [true, false]) {
@@ -411,6 +484,8 @@ describe('Content preferences', () => {
         fixture.detectChanges();
         const host: HTMLElement = fixture.nativeElement;
         expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth);
+        openTab(host, 'Suche und Tags');
+        fixture.detectChanges();
         const adult = host.querySelector<HTMLInputElement>('#include-adult')!;
         const spoilers = host.querySelector<HTMLInputElement>('#hide-spoilers')!;
         const adultTags = host.querySelector<HTMLInputElement>('#hide-adult-tags')!;

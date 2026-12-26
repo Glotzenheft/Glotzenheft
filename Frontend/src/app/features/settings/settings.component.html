@@ -16,7 +16,16 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 -->
 
 <h1>Einstellungen</h1>
+<p-tabs [value]="account() ? 'account' : 'appearance'" scrollable (valueChange)="emailOpen.set(false)">
+    <p-tablist aria-label="Einstellungsbereiche">
+        @if (account()) { <p-tab value="account">Mein Konto</p-tab> }
+        <p-tab value="appearance">Erscheinungsbild</p-tab>
+        <p-tab value="search">Suche und Tags</p-tab>
+        @if (development && account()) { <p-tab value="mail">Mailtest</p-tab> }
+    </p-tablist>
+    <p-tabpanels>
 @if (account(); as current) {
+    <p-tabpanel value="account">
     <section class="glass-surface account-summary">
         <h2>Mein Konto</h2>
         <dl>
@@ -41,6 +50,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             <app-account-email />
         }
     </section>
+    </p-tabpanel>
     @if (historyOpen()) {
         <app-security-history (closed)="historyOpen.set(false)" />
     }
@@ -48,10 +58,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         <app-device-sessions (closed)="devicesOpen.set(false)" />
     }
 }
+<p-tabpanel value="appearance">
 <section class="glass-surface">
     <h2>Erscheinungsbild</h2>
     <app-appearance-controls />
 </section>
+</p-tabpanel>
+<p-tabpanel value="search">
 <section class="glass-surface">
     <h2>Suche und Tags</h2>
     <div class="preference sfw">
@@ -127,7 +140,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         <small>Die übrigen Optionen werden für dein Konto in diesem Browser gespeichert.</small>
     }
 </section>
+</p-tabpanel>
 @if (development && account()) {
+    <p-tabpanel value="mail">
     <section class="glass-surface mail-test" aria-labelledby="mail-test-title">
         <h2 id="mail-test-title">Lokaler Mailversand</h2>
         <p>Die Testmail landet nur im lokalen Postfach von Mailpit. Sie enthält keine Kontodaten.</p>
@@ -149,4 +164,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             }
         </div>
     </section>
+    </p-tabpanel>
 }
+    </p-tabpanels>
+</p-tabs>

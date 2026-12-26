@@ -25,6 +25,7 @@ import { SfwService } from '../../core/settings/sfw.service';
 import { ToggleSwitch } from '@openng/optimus-ui/toggleswitch';
 import { Select } from '@openng/optimus-ui/select';
 import { SliderModule } from '@openng/optimus-ui/slider';
+import { TabsModule } from '@openng/optimus-ui/tabs';
 import { IMAGE_MODES, SettingsService } from '../../core/settings/settings.service';
 import { AccountEmailComponent } from './account-email.component';
 import { SecurityHistoryComponent } from './security-history.component';
@@ -33,7 +34,7 @@ import { AppearanceControlsComponent } from './appearance-controls.component';
 
 @Component({
     selector: 'app-settings',
-    imports: [AccountEmailComponent, SecurityHistoryComponent, DeviceSessionsComponent, Button, AppearanceControlsComponent, FormsModule, ToggleSwitch, Select, SliderModule],
+    imports: [TabsModule, AccountEmailComponent, SecurityHistoryComponent, DeviceSessionsComponent, Button, AppearanceControlsComponent, FormsModule, ToggleSwitch, Select, SliderModule],
     templateUrl: './settings.component.html',
     styleUrl: './settings.component.css',
 })

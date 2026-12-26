@@ -112,11 +112,18 @@ Der Backup-Dienst bleibt auf ausdrücklichen Wunsch unverändert. Ohne das früh
 - [x] Nach der Bestätigung Nutzer und bestätigte Adresse gemeinsam anlegen. Ein zweiter Vorgang für dieselbe Adresse darf kein zusätzliches Konto erzeugen. Erfolgreiche Registrierung führt zum Login, nicht zur automatischen Anmeldung.
 - [x] In WSL mit Mailpit manuell abgenommen: Konto ohne E-Mail, freie Adresse, falscher Code, Countdown und Neuversand, alter Code, erfolgreicher Login, belegte Adresse mit neuem Namen und belegter Nutzername.
 
-### Gesamtumfang (noch offen: Adresswechsel und Wiederherstellung)
+### Dritter Testpunkt (8c): Adresse ändern, schützen und entfernen
 
-- [ ] E-Mail optional und mit eindeutigem normalisiertem Vergleichswert, Bestätigungszeitpunkt und ausstehender Änderung modellieren. Neue Konten nur bei angegebener Adresse per Code bestätigen. Bestehende Nutzer weiter per Nutzername anmelden und nach erneuter Authentifizierung eine Adresse ergänzen lassen. Unbestätigte Adressen niemals für Wiederherstellung verwenden.
-- [ ] Sechsstelligen Zufallscode an Konto, Zweck und Zieladresse binden, mit serverseitigem Schlüssel geschützt speichern, nach zehn Minuten oder fünf Fehlversuchen verwerfen. Neuversand begrenzen und alten Code ersetzen. Bestätigung atomar verbrauchen. Bei Adresswechsel bisherige Adresse bis zur Bestätigung behalten und benachrichtigen.
-- [ ] Abnahme mit Bestandskonto, falschem und abgelaufenem Code, paralleler Bestätigung, doppelter Adresse und Versandfehler. Für lokale Konten ohne Mail einen protokollierten Konsolenbefehl zur Wiederherstellung vorsehen.
+- [x] Einstellungen in Mein Konto, Erscheinungsbild, Suche und Tags sowie den lokalen Mailtest (nur Entwicklung) aufteilen.
+- [x] Migration `Version20261226000006`: Zweck des laufenden Vorgangs und Schutzwahl pro bestätigter Adresse speichern. Vorgänge mit Passwort beginnen. Die alte Adresse bleibt bis zur erfolgreichen Bestätigung der neuen aktiv und erhält anschließend einen Sicherheitshinweis.
+- [x] Standard: Nur Passwort zum Entfernen. Optional zusätzlich Code an die bisherige Adresse, auch beim Wechsel und beim Abschalten dieses Schutzes. Der Schutz bleibt nach einem Wechsel aktiv. Passkey und TOTP sind noch nicht auswählbar.
+- [x] `GET /api/auth/email` liefert den laufenden Schritt und die Restwartezeit. Unter diesem Pfad dienen `request`, `manage`, `verify`, `resend` und `cancel` als POST-Aktionen. Pro Konto ist ein Vorgang aktiv. Bestätigung unter Zeilensperre, sechsstelliger zweckgebundener Code, zehn Minuten, fünf Fehlversuche und 60 Sekunden bis zum Neuversand.
+- [x] Phase 8c lokal abgenommen, einschließlich der überarbeiteten Schutzauswahl und des Abstands der schwebenden Aktionen.
+- [ ] Parallele Bestätigung und Versandfehler gesondert prüfen.
+
+### 8d: Administrative Wiederherstellung (zurückgestellt)
+
+Konten ohne bestätigte Adresse können keine E-Mail-Wiederherstellung nutzen. Die administrative Wiederherstellung samt Protokollierung wird erst mit dem künftigen Adminbereich geplant. Vorerst kein Konsolenbefehl.
 
 ## 9. Passwort vergessen
 
