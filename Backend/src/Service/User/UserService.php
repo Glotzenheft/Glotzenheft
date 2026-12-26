@@ -49,8 +49,13 @@ final readonly class UserService
 
     public function deleteUser(User $user): void
     {
-        $this->entityManager->remove($user);
-        $this->entityManager->flush();
+        $this->entityManager->wrapInTransaction(function () use ($user) {
+            $this->entityManager->refresh($user, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+            if (in_array('ROLE_ADMIN', $user->getRoles(), true)) {
+                throw new \Symfony\Component\HttpKernel\Exception\ConflictHttpException();
+            }
+            $this->entityManager->remove($user);
+        });
     }
 
     public function changePassword(User $user, string $new): void

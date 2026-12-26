@@ -31,10 +31,11 @@ final readonly class SecurityEventRepository
     public function __construct(private Connection $db) {}
 
     // Use the current DBAL transaction, including during Doctrine lifecycle events.
-    public function record(int $userId, SecurityEventType $type): void
+    public function record(int $userId, SecurityEventType $type, ?string $failure = null, ?string $channel = null): void
     {
         $this->db->insert('security_event', [
             'user_id' => $userId, 'type' => $type->value, 'occurred_at' => time(),
+            'failure' => $failure, 'channel' => $channel,
         ]);
         $last = $this->db->fetchOne(
             'SELECT id FROM security_event WHERE user_id = ? ORDER BY id DESC LIMIT 1 OFFSET '.(self::LIMIT - 1),

@@ -152,8 +152,10 @@ final class MfaTest extends WebTestCase
         self::assertContains(['id' => hash('sha256', $id), 'label' => $label], $list['keys']);
         $this->post('/api/logout', [], 204);
 
-        $sign = function (string $origin = 'http://localhost:4200', int $flags = 5) use ($rp, $key, $client, $base, $encode, $setup) {
-            $options = $this->post('/api/login/passkey/options', []);
+        $sign = function (string $origin = 'http://localhost:4200', int $flags = 5, bool $admin = false,
+            ?array $system = null, ?array $options = null) use ($rp, $key, $client, $base, $encode, $setup) {
+            $options ??= $system !== null ? $this->post('/api/admin/system/options', $system)
+                : $this->post($admin ? '/api/admin/options' : '/api/login/passkey/options', []);
             self::assertSame('required', $options['options']['userVerification']);
             $json = $client('webauthn.get', $options['options']['challenge'], $origin);
             $auth = $rp.chr($flags).pack('N', 0);
@@ -164,6 +166,265 @@ final class MfaTest extends WebTestCase
             ]], JSON_THROW_ON_ERROR)];
         };
         return [$sign, hash('sha256', $id), $codes ?? []];
+    }
+
+    private function adminLogin(string $recovery): void
+    {
+        $app = new \Symfony\Bundle\FrameworkBundle\Console\Application(self::$kernel);
+        $command = new \Symfony\Component\Console\Tester\CommandTester($app->find('app:admin:promote'));
+        self::assertSame(0, $command->execute(['username' => $this->user->getUserIdentifier()]), $command->getDisplay());
+        $challenge = $this->post('/api/login', $this->credentials(), 202);
+        $this->post('/api/login/mfa', $challenge + ['code' => $recovery]);
+        $this->client->request('GET', '/api/admin/dashboard');
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testAdminPasskeyHasItsOwnPurpose(): void
+    {
+        [$sign, , $codes] = $this->passkey(true);
+        $this->adminLogin($codes[1]);
+        $this->post('/api/admin/unlock', ['password' => self::PASSWORD, 'proof' => $sign()], 403);
+        $proof = $sign(admin: true);
+        $this->post('/api/admin/unlock', ['proof' => $proof]);
+        $this->client->request('GET', '/api/admin/dashboard');
+        self::assertResponseIsSuccessful();
+        $policy = ['registration' => 'verified', 'reason' => 'Test'];
+        $this->post('/api/admin/system', $policy + ['proof' => $sign(admin: true)], 403);
+        $this->post('/api/admin/system', $policy + ['proof' => $sign(system: $policy), 'maintenance' => true], 403);
+        $body = $policy + ['proof' => $sign(system: $policy)];
+        $this->post('/api/admin/system', $body);
+        $this->post('/api/admin/system', $body, 403);
+        $this->post('/api/admin/unlock', ['password' => self::PASSWORD, 'proof' => $proof], 403);
+    }
+
+    public function testPasskeyConfirmsOnlyTheSelectedAccountAndStatusChange(): void
+    {
+        [$sign, , $codes] = $this->passkey(true);
+        $this->adminLogin($codes[1]);
+        $this->post('/api/admin/unlock', ['proof' => $sign(admin: true)]);
+        $paths = [];
+        for ($i = 0; $i < 2; ++$i) {
+            $target = (new User())->setUsername(uniqid('target_'))->setTermsAccepted(true)
+                ->setTermsAcceptedAt(new \DateTimeImmutable())->setPassword($this->user->getPassword());
+            $this->em->persist($target);
+            $this->em->flush();
+            $paths[] = '/api/admin/users/'.$target->getId().'/actions';
+        }
+        [$path, $other] = $paths;
+        $suspend = ['action' => 'suspend', 'reason' => 'Intern', 'days' => 10, 'message' => 'Hinweis'];
+        $disable = ['action' => 'deactivate', 'reason' => 'Stilllegung'];
+        $confirm = fn (array $action) => $sign(options: $this->post($path.'/options', $action));
+        $this->post($path, $suspend, 422);
+        $this->post($path.'/options', ['action' => 'promote', 'reason' => 'Test'], 403);
+        $this->post('/api/admin/users/'.$this->user->getId().'/actions/options', $suspend, 403);
+        $this->post($other, $suspend + ['proof' => $confirm($suspend)], 403);
+        $this->post($path, $suspend + ['proof' => $sign(admin: true)], 403);
+        foreach (['days' => 0, 'action' => 'deactivate', 'reason' => 'Anders', 'message' => 'Anders'] as $key => $value) {
+            $this->post($path, [$key => $value, 'proof' => $confirm($suspend)] + $suspend, 403);
+        }
+        $body = $suspend + ['proof' => $confirm($suspend)];
+        $this->post($path, $body);
+        $this->post($path, ['action' => 'activate', 'reason' => 'Test', 'password' => self::PASSWORD]);
+        $this->post($path, $body, 403);
+        $this->post($path, $disable + ['proof' => $confirm($disable)]);
+        $this->client->request('GET', dirname($path));
+        self::assertSame('deactivated', json_decode($this->client->getResponse()->getContent(), true)['user']['status']);
+    }
+
+    public function testPasskeyCanRestoreBothStatusesRepeatedlyWithFreshConfirmations(): void
+    {
+        [$sign, , $codes] = $this->passkey(true);
+        $this->adminLogin($codes[1]);
+        $this->post('/api/admin/unlock', ['proof' => $sign(admin: true)]);
+        $target = (new User())->setUsername(uniqid('target_'))->setTermsAccepted(true)
+            ->setTermsAcceptedAt(new \DateTimeImmutable())->setPassword($this->user->getPassword());
+        $this->em->persist($target);
+        $this->em->flush();
+        $path = '/api/admin/users/'.$target->getId().'/actions';
+        $restore = ['action' => 'activate', 'reason' => 'Prüfung'];
+        $confirm = fn (array $action) => $action + ['proof' => $sign(options: $this->post($path.'/options', $action))];
+        $this->post($path.'/options', $restore, 409);
+        $previous = null;
+        foreach (['deactivate', 'deactivate', 'suspend'] as $action) {
+            $this->post($path, $confirm(['action' => $action, 'reason' => 'Prüfung']));
+            if ($previous !== null) {
+                $this->post($path, $previous, 403);
+            }
+            $previous = $confirm($restore);
+            $this->post($path, $previous);
+            $this->client->request('GET', dirname($path));
+            self::assertSame('active', json_decode($this->client->getResponse()->getContent(), true)['user']['status']);
+        }
+    }
+
+    public function testSuspensionNoticeRequiresProofAndDoesNotCreateSession(): void
+    {
+        [$sign] = $this->passkey();
+        $user = $this->em->find(User::class, $this->user->getId());
+        $until = time() + 864000;
+        $user->setAccountStatus(\App\Enum\AccountStatus::SUSPENDED, $until, 'Öffentlicher Hinweis');
+        $this->em->flush();
+        $this->post('/api/login/passkey', $sign(flags: 1), 401);
+        $notice = ['error' => 'account_suspended', 'until' => $until, 'message' => 'Öffentlicher Hinweis'];
+        self::assertSame($notice, $this->post('/api/login/passkey', $sign(), 403));
+        self::assertSame($notice, $this->post('/api/login', $this->credentials(), 403));
+        $this->post('/api/login', ['password' => 'incorrect'] + $this->credentials(), 401);
+        $stats = self::getContainer()->get(\App\Repository\AdminStatistics::class)->dashboard();
+        $failures = array_values(array_filter($stats['failures'], fn (array $row) => (int) $row['userId'] === $user->getId()));
+        self::assertSame(['password','suspended','suspended'], array_slice(array_column($failures, 'failure'), 0, 3));
+        self::assertSame(['browser','browser','passkey'], array_slice(array_column($failures, 'channel'), 0, 3));
+        $this->em->find(User::class, $user->getId())->setAccountStatus(\App\Enum\AccountStatus::DEACTIVATED);
+        $this->em->flush();
+        $this->post('/api/login/passkey', $sign(flags: 1), 401);
+        self::assertSame(['error' => 'account_deactivated', 'until' => null, 'message' => null],
+            $this->post('/api/login/passkey', $sign(), 403));
+        $this->client->request('GET', '/api/auth/me');
+        self::assertResponseStatusCodeSame(401);
+    }
+
+    public function testAdminRoleLifecycleAndTargetedRecovery(): void
+    {
+        [$otp, $codes] = $this->enroll();
+        $this->post('/api/logout', [], 204);
+        $this->adminLogin($codes[0]);
+        $this->post('/api/admin/unlock', ['password' => self::PASSWORD, 'code' => $otp->at(time()+30)]);
+        $target = (new User())->setUsername(uniqid('subject_'))->setTermsAccepted(true)
+            ->setTermsAcceptedAt(new \DateTimeImmutable())->setPassword($this->user->getPassword());
+        $this->em->persist($target);
+        $this->em->flush();
+        $id = $target->getId();
+        $email = $target->getUsername().'@example.test';
+        $this->em->getConnection()->insert('account_email', [
+            'user_id' => $id, 'address' => $email, 'verified_at' => time(), 'failures' => 0,
+        ]);
+        $auth = self::getContainer()->get(\App\Service\Authorization\AuthenticatorCodes::class);
+        $setup = $auth->provision($id, $target->getUserIdentifier());
+        $auth->activate($id, $setup['ciphertext'], TOTP::createFromSecret($setup['secret'], Clock::get())->now());
+        $body = ['password' => self::PASSWORD, 'reason' => 'Rollenwechsel'];
+        $path = '/api/admin/users/'.$id.'/actions';
+        $version = $target->getSessionVersion();
+        $this->post($path, $body + ['action' => 'promote']);
+        $target = $this->em->find(User::class, $id);
+        self::assertContains('ROLE_ADMIN', $target->getRoles());
+        self::assertGreaterThan($version, $target->getSessionVersion());
+        $this->post($path, $body + ['action' => 'demote']);
+        $target = $this->em->find(User::class, $id);
+        self::assertNotContains('ROLE_ADMIN', $target->getRoles());
+        $this->post($path, $body + ['action' => 'reset']);
+        $messages = self::getMailerMessages();
+        $message = end($messages);
+        self::assertSame($email, $message->getTo()[0]->getAddress());
+        self::assertStringContainsString('/auth/recover#', $message->getTextBody());
+        $this->client->request('GET', '/api/admin/audit');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString($email, $this->client->getResponse()->getContent());
+        self::assertStringNotContainsString('/auth/recover#', $this->client->getResponse()->getContent());
+    }
+
+    public function testAdminGrantExpiresIndependently(): void
+    {
+        [$otp, $codes] = $this->enroll();
+        $this->post('/api/logout', [], 204);
+        $this->adminLogin($codes[0]);
+        $this->post('/api/admin/unlock', ['password' => self::PASSWORD, 'code' => $otp->at(time()+30)]);
+        $session = $this->client->getRequest()->getSession();
+        $session->set('admin_grant', ['until' => time()-1] + $session->get('admin_grant'));
+        $session->save();
+        $this->client->request('GET', '/api/admin/system');
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('GET', '/api/auth/me');
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testPolicyEnforcesInvitationsWithoutDisclosingAddressList(): void
+    {
+        $repo = self::getContainer()->get(\App\Repository\AdminRepository::class);
+        $address = uniqid('mail_').'@example.test';
+        $signup = ['username' => uniqid('konto_'), 'password' => self::PASSWORD, 'terms_accepted' => true];
+        $repo->save(['registration' => 'closed']);
+        $this->post('/api/register', $signup, 403);
+        $repo->save(['registration' => 'verified']);
+        $this->post('/api/register', $signup, 403);
+        $repo->save(['registration' => 'invite', 'invited' => $address]);
+        $challenge = $this->post('/api/register', $signup + ['email' => 'other_'.$address], 202);
+        self::assertEmailCount(0);
+        $this->post('/api/register/confirm', $challenge + ['code' => '123456'], 422);
+        $allowed = $this->post('/api/register', $signup + ['email' => $address], 202);
+        self::assertSame(array_keys($challenge), array_keys($allowed));
+        self::assertEmailCount(1);
+        $repo->save(['maintenance' => true]);
+        $this->client->request('GET', '/api/search/movie', ['q' => '']);
+        self::assertResponseStatusCodeSame(503);
+        $this->client->request('GET', '/api/site');
+        self::assertResponseIsSuccessful();
+        $this->post('/api/login', $this->credentials());
+        $this->client->request('GET', '/api/auth/me');
+        self::assertResponseIsSuccessful();
+        foreach (['/api/auth/email', '/api/auth/sessions', '/api/user/settings/sfw'] as $path) {
+            $this->client->request('GET', $path);
+            self::assertResponseStatusCodeSame(503);
+        }
+        $this->post('/api/password-reset/request', ['email' => $this->email], 503);
+        $this->post('/api/logout', [], 204);
+    }
+
+    public function testAdminIsolationActionsAndPolicy(): void
+    {
+        [$otp, $codes, $used] = $this->enroll();
+        $this->client->request('GET', '/api/admin/access');
+        self::assertResponseStatusCodeSame(403);
+        $this->post('/api/logout', [], 204);
+        $this->adminLogin($codes[0]);
+        $this->manage('disable', $codes[1], 409);
+        $this->post('/api/admin/unlock', ['password' => self::PASSWORD, 'code' => $used], 403);
+        $until = $this->post('/api/admin/unlock', ['password' => self::PASSWORD, 'code' => $otp->at(time()+30)])['until'];
+        self::assertGreaterThan(time()+850, $until);
+        $body = ['password' => self::PASSWORD, 'reason' => 'Test'];
+        $own = '/api/admin/users/'.$this->user->getId();
+        foreach (['demote', 'suspend', 'deactivate'] as $action) {
+            $this->post($own.'/actions', $body + compact('action'), 403);
+        }
+        $target = (new User())->setUsername(uniqid('subject_'))->setTermsAccepted(true)
+            ->setTermsAcceptedAt(new \DateTimeImmutable())->setPassword($this->user->getPassword());
+        $this->em->persist($target);
+        $this->em->flush();
+        $path = '/api/admin/users/'.$target->getId();
+        $this->post($path.'/actions', $body + ['action' => 'promote'], 409);
+        $this->post($path.'/actions', $body + ['action' => 'reset'], 409);
+        $this->post($path.'/actions', $body + ['action' => 'suspend', 'days' => 1, 'message' => 'Nachricht']);
+        $notice = fn () => $this->em->getConnection()->fetchOne('SELECT suspension_message FROM user WHERE id=?', [$target->getId()]);
+        self::assertSame('Nachricht', $notice());
+        $this->client->request('GET', '/api/admin/users', ['q' => $target->getUsername(), 'status' => 'suspended', 'page' => 1]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(1, json_decode($this->client->getResponse()->getContent(), true)['total']);
+        $this->post($path.'/actions', $body + ['action' => 'activate']);
+        self::assertNull($notice());
+        $this->post($path.'/actions', $body + ['action' => 'suspend', 'days' => 1, 'message' => 'Nachricht']);
+        $this->em->getConnection()->update('user', ['suspended_until' => time()-1], ['id' => $target->getId()]);
+        $this->client->request('GET', $path);
+        self::assertResponseIsSuccessful();
+        $detail = json_decode($this->client->getResponse()->getContent(), true);
+        self::assertSame('active', $detail['user']['status']);
+        self::assertSame('expired', $detail['history'][0]['action']);
+        self::assertNull($notice());
+        $this->post($path.'/actions', $body + ['action' => 'revoke']);
+        foreach ([$own, $path, '/api/admin/dashboard', '/api/admin/audit', '/api/admin/system'] as $url) {
+            $this->client->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            foreach ([$this->email, self::PASSWORD, $codes[0]] as $private) {
+                self::assertStringNotContainsString($private, $this->client->getResponse()->getContent());
+            }
+        }
+        $settings = $body + ['registration' => 'invite', 'invited' => $this->email, 'notice' => 'Hallo'];
+        $this->post('/api/admin/system', $settings);
+        $this->post('/api/admin/system', $settings, 409);
+        $this->client->request('GET', '/api/site');
+        self::assertJsonStringEqualsJsonString('{"registration":"invite","notice":"Hallo","maintenance":false,"rememberDays":30}', $this->client->getResponse()->getContent());
+        $this->post('/api/admin/lock', []);
+        $this->client->request('GET', '/api/admin/users');
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('GET', '/api/auth/me');
+        self::assertResponseIsSuccessful();
     }
 
     public function testPasskeyRequiresOriginVerificationAndSingleUseChallenge(): void

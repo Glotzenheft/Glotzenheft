@@ -36,6 +36,7 @@ use Symfony\Component\Security\Core\User\EquatableInterface;
 
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
+#[ORM\Index(name: 'idx_user_suspended_until', columns: ['suspended_until'])]
 #[ORM\UniqueConstraint(name: 'UNIQ_IDENTIFIER_USERNAME', fields: ['username'])]
 #[ORM\HasLifecycleCallbacks]
 class User implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface
@@ -56,6 +57,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
 
     #[ORM\Column(length: 32, enumType: AccountStatus::class, options: ['default' => AccountStatus::ACTIVE->value])]
     private AccountStatus $accountStatus = AccountStatus::ACTIVE;
+
+    #[ORM\Column(nullable: true)]
+    public private(set) ?int $suspendedUntil = null;
+
+    #[ORM\Column(length: 500, nullable: true)]
+    public private(set) ?string $suspensionMessage = null;
 
     #[ORM\Column(name: 'sfw_mode', options: ['default' => false])]
     private bool $sfwMode = false;
@@ -202,8 +209,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
         return $this->accountStatus;
     }
 
-    public function setAccountStatus(AccountStatus $status): void
+    public function setAccountStatus(AccountStatus $status, ?int $until = null, string $message = ''): void
     {
+        $this->suspendedUntil = $status === AccountStatus::SUSPENDED ? $until : null;
+        $this->suspensionMessage = $status === AccountStatus::SUSPENDED && trim($message) !== '' ? trim($message) : null;
         if ($this->accountStatus !== $status) {
             $this->accountStatus = $status;
             $this->revokeSessions();

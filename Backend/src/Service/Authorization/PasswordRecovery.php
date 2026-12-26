@@ -39,7 +39,7 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 final readonly class PasswordRecovery
 {
-    /** @var \WeakMap<Request, string> */
+    /** @var \WeakMap<Request, array{string,?int}> */
     private \WeakMap $requests;
     /** @var \WeakMap<Request, string> */
     private \WeakMap $notices;
@@ -69,18 +69,18 @@ final readonly class PasswordRecovery
         }
     }
 
-    public function request(Request $request, string $email): void
+    public function request(Request $request, string $email, ?int $target = null): void
     {
         $this->limit($request, 'request');
         // Do not consult account data before the generic response has been sent.
-        $this->requests[$request] = strtolower(trim($email));
+        $this->requests[$request] = [strtolower(trim($email)), $target];
     }
 
     #[AsEventListener]
     public function deliver(TerminateEvent $event): void
     {
         $request = $event->getRequest();
-        $address = $this->requests[$request] ?? null;
+        [$address, $target] = $this->requests[$request] ?? [null, null];
         $notice = $this->notices[$request] ?? null;
         unset($this->requests[$request], $this->notices[$request]);
         if (!$event->getResponse()->isSuccessful()) {
@@ -104,7 +104,7 @@ final readonly class PasswordRecovery
                 return;
             }
             $token = bin2hex(random_bytes(32));
-            if ($this->emails->issueReset($address, hash('sha256', $token), time())) {
+            if ($this->emails->issueReset($address, hash('sha256', $token), time(), $target)) {
                 $this->mailer->sendPasswordReset($address, $origin.'/auth/recover#'.$token);
             }
         } catch (TransportExceptionInterface) {

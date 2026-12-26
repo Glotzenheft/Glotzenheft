@@ -151,7 +151,15 @@ final class MobileSessionTest extends WebTestCase
         $this->client->jsonRequest('POST', '/mobile/api/login', [
             'username' => $this->user->getUsername(), 'password' => self::PASSWORD,
         ]);
-        self::assertResponseStatusCodeSame(401);
+        self::assertResponseStatusCodeSame(403);
+        self::assertStringContainsString('account_suspended', $this->client->getResponse()->getContent());
+        $this->managedUser()->setAccountStatus(AccountStatus::DEACTIVATED);
+        $this->em->flush();
+        $this->client->jsonRequest('POST', '/mobile/api/login', [
+            'username' => $this->user->getUsername(), 'password' => self::PASSWORD,
+        ]);
+        self::assertResponseStatusCodeSame(403);
+        self::assertJsonStringEqualsJsonString('{"error":"account_deactivated","until":null,"message":null}', $this->client->getResponse()->getContent());
     }
 
     public function testOtherAccountCannotListOrRevokeMobileDevice(): void

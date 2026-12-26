@@ -38,6 +38,8 @@ security:
         - { path: '^/api/(login(?:/mfa|/passkey(?:/options)?)?|register(?:/confirm)?)$', methods: [POST], roles: PUBLIC_ACCESS }
         - { path: '^/api/password-reset/(request|check|confirm)$', methods: [POST], roles: PUBLIC_ACCESS }
         - { path: '^/api/(multi-search|search/(multi|movie|tv|person))$', methods: [GET], roles: PUBLIC_ACCESS }
+        - { path: '^/api/site$', methods: [GET], roles: PUBLIC_ACCESS }
+        - { path: '^/api/admin(?:/|$)', roles: ROLE_ADMIN }
         - { path: '^/api(?:/|$)', roles: ROLE_USER }
 
 when@test:

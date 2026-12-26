@@ -25,6 +25,7 @@ use App\Model\Request\User\LoginRequestDto;
 use App\Model\Request\User\MfaProofDto;
 use App\Model\Request\User\PasskeyProofDto;
 use App\Service\Authorization\Passkeys;
+use App\Service\Authorization\BlockedLogin;
 use App\Service\Authorization\AuthorizationService;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -77,6 +78,10 @@ final class BrowserLoginAuthenticator extends AbstractAuthenticator implements I
                 throw new UnprocessableEntityHttpException('Invalid proof');
             }
             $user = $this->passkeys->login($proof, $request);
+            if ($user instanceof BlockedLogin) {
+                $request->attributes->set('_blocked_login', $user);
+                throw new BadCredentialsException();
+            }
             if (is_string($user)) {
                 $request->attributes->set('_mfa_challenge', $user);
                 throw new BadCredentialsException();
@@ -109,6 +114,10 @@ final class BrowserLoginAuthenticator extends AbstractAuthenticator implements I
             throw new UnprocessableEntityHttpException('Invalid credentials');
         }
         $user = $this->accounts->loginUser($data, $request->getClientIp() ?? 'unknown', 'browser');
+        if ($user instanceof BlockedLogin) {
+            $request->attributes->set('_blocked_login', $user);
+            throw new BadCredentialsException();
+        }
         if (is_string($user)) {
             $request->attributes->set('_mfa_challenge', $user);
             throw new BadCredentialsException();
@@ -141,6 +150,9 @@ final class BrowserLoginAuthenticator extends AbstractAuthenticator implements I
 
     public function onAuthenticationFailure(Request $request, AuthenticationException $exception): JsonResponse
     {
+        if ($request->attributes->has('_blocked_login')) {
+            return new JsonResponse($request->attributes->get('_blocked_login'), 403);
+        }
         if ($request->attributes->has('_mfa_challenge')) {
             return new JsonResponse(['challenge' => $request->attributes->get('_mfa_challenge')], 202);
         }

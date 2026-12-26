@@ -415,10 +415,23 @@ final class CurrentAccountTest extends WebTestCase
             $this->managedUser()->setAccountStatus($status);
             $this->em->flush();
             $this->client->jsonRequest('POST', '/api/login', [
-                'username' => $this->user->getUsername(), 'password' => self::PASSWORD,
+                'username' => $this->user->getUsername(), 'password' => 'invalid-password',
             ]);
             self::assertResponseStatusCodeSame(401);
             self::assertJsonStringEqualsJsonString('{"error":"Invalid credentials"}', $this->client->getResponse()->getContent());
+            $this->client->jsonRequest('POST', '/api/login', [
+                'username' => $this->user->getUsername(), 'password' => self::PASSWORD,
+            ]);
+            if ($status === AccountStatus::SUSPENDED) {
+                self::assertResponseStatusCodeSame(403);
+                self::assertJsonStringEqualsJsonString('{"error":"account_suspended","until":null,"message":null}', $this->client->getResponse()->getContent());
+            } elseif ($status === AccountStatus::DEACTIVATED) {
+                self::assertResponseStatusCodeSame(403);
+                self::assertJsonStringEqualsJsonString('{"error":"account_deactivated","until":null,"message":null}', $this->client->getResponse()->getContent());
+            } else {
+                self::assertResponseStatusCodeSame(401);
+                self::assertJsonStringEqualsJsonString('{"error":"Invalid credentials"}', $this->client->getResponse()->getContent());
+            }
 
             $this->requestAccount();
             self::assertResponseStatusCodeSame(401);

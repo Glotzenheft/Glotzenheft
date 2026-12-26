@@ -33,6 +33,7 @@ final class ApiAccessTest extends WebTestCase
         'POST /api/password-reset/request', 'POST /api/password-reset/check', 'POST /api/password-reset/confirm',
     ];
     private const OPTIONAL_ENDPOINTS = [
+        'GET /api/site',
         'GET /api/multi-search',
         'GET /api/search/multi',
         'GET /api/search/movie',
@@ -100,7 +101,7 @@ final class ApiAccessTest extends WebTestCase
             }
 
             // Empty input reaches validation without making a TMDB request.
-            if ($path !== '/api/multi-search') {
+            if ($path !== '/api/multi-search' && $path !== '/api/site') {
                 $client->request($method, $path, ['q' => '']);
                 self::assertResponseStatusCodeSame(422, $endpoint);
             }

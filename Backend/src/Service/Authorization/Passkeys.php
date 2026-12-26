@@ -87,17 +87,20 @@ final readonly class Passkeys
     }
 
     /** @return array<string,mixed> */
-    public function options(Request $request): array
+    public function options(Request $request, ?User $admin = null, string $purpose = ''): array
     {
         $this->limits->login($request->getClientIp() ?? 'unknown');
         return $this->issue($request, PublicKeyCredentialRequestOptions::create(
             random_bytes(32), self::RP, userVerification: 'required', timeout: 120000
-        ));
+        ), $admin, $purpose);
     }
 
     private function binding(Request $request, string $token, ?User $user): string
     {
         $purpose = $user ? 'create:'.$user->getId().':'.$user->getSessionVersion().':'.$request->getSession()->get('device_id') : 'login';
+        if ($user && str_starts_with($request->getPathInfo(), '/api/admin/')) {
+            $purpose = 'admin:'.$purpose.':'.$request->getSession()->getId();
+        }
         return 'passkey.'.hash('sha256', $purpose.':'.$request->cookies->get('XSRF-TOKEN').':'.$token);
     }
 
@@ -234,11 +237,11 @@ final readonly class Passkeys
         }) ?? 410;
     }
 
-    public function login(PasskeyProofDto $proof, Request $request): User|string|null
+    public function login(PasskeyProofDto $proof, Request $request, ?User $admin = null, string $purpose = ''): User|BlockedLogin|string|null
     {
         $this->limits->login($request->getClientIp() ?? 'unknown');
-        [$options] = $this->take($request, $proof->token);
-        if (!$options instanceof PublicKeyCredentialRequestOptions) {
+        [$options, $issuedPurpose] = $this->take($request, $proof->token, $admin);
+        if (!$options instanceof PublicKeyCredentialRequestOptions || $issuedPurpose !== $purpose) {
             return null;
         }
         $key = $this->decode($proof->credential);
@@ -248,10 +251,11 @@ final readonly class Passkeys
         $hash = hash('sha256', $key->rawId);
         $id = $this->keys->owner($hash);
         $user = $id ? $this->users->find($id) : null;
-        if (!$user) {
+        if (!$user || ($admin && $admin->getId() !== $id)) {
             return null;
         }
-        return $this->factors->locked($id, $user->getSessionVersion(), function (?array $factor) use ($id, $hash, $key, $user, $options, $proof) {
+        $blocked = !$admin && $user->getAccountStatus()->isBlocked();
+        $verify = function (?array $factor) use ($id, $hash, $key, $user, $options, $proof, $admin, $blocked) {
             $stored = $this->keys->locked($id, $hash);
             if (!$stored) {
                 return null;
@@ -264,7 +268,16 @@ final readonly class Passkeys
                 return null;
             }
             $this->keys->update($hash, $this->serializer->serialize($updated, 'json'));
+            if ($blocked) {
+                return $this->auth->blocked($user, 'passkey');
+            }
+            if ($admin) {
+                return $factor ? $user : null;
+            }
             return $this->auth->afterVerifiedPasskey($user, $proof->remember, $factor !== null && $factor['requirePasskeyCode']);
-        });
+        };
+        return $blocked
+            ? $this->factors->verifyBlockedPasskey($id, $user->getSessionVersion(), $user->getAccountStatus(), $verify)
+            : $this->factors->locked($id, $user->getSessionVersion(), $verify);
     }
 }

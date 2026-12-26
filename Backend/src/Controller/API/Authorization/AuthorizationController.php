@@ -50,6 +50,7 @@ class AuthorizationController extends AbstractController
         return match ($result['status']) {
             201 => $this->json(['created' => true], 201),
             202 => $this->json(['challenge' => $result['challenge']], 202),
+            403 => $this->json(['error' => 'Registration unavailable'], 403),
             default => $this->json(['error' => 'User already exists'], 409),
         };
     }

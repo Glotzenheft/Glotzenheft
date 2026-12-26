@@ -73,7 +73,7 @@ final readonly class EmailVerification
         return hash_hmac('sha256', "register\0$id\0$name\0$address\0$code", $this->secret);
     }
 
-    public function issueRegistration(Request $request, string $id, string $name, string $address, ?string $previous): string
+    public function issueRegistration(Request $request, string $id, string $name, string $address, ?string $previous, bool $eligible = true): string
     {
         if (!$this->limiter->create('signup-'.hash('sha256', $id))->consume()->isAccepted()) {
             throw new TooManyRequestsHttpException(600);
@@ -83,7 +83,7 @@ final readonly class EmailVerification
             $digest = $this->registrationDigest($id, $name, $address, $code);
         } while ($digest === $previous);
         $allowed = $this->limiter->create('target-'.hash('sha256', $address))->consume()->isAccepted();
-        if ($this->emails->taken($address) || !$allowed) {
+        if ($this->emails->taken($address) || !$allowed || !$eligible) {
             return bin2hex(random_bytes(32));
         }
         $this->deliveries[$request] = [null, $address, $code, $digest, 'register'];

@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Enum\AccountStatus;
 use Doctrine\DBAL\Connection;
 
 final readonly class AccountMfaRepository
@@ -44,8 +45,18 @@ final readonly class AccountMfaRepository
 
     public function locked(int $id, int $version, callable $operation): mixed
     {
-        return $this->db->transactional(function () use ($id, $version, $operation) {
-            $current = $this->db->fetchOne("SELECT session_version FROM user WHERE id = ? AND account_status = 'active' FOR UPDATE", [$id]);
+        return $this->withStatus($id, $version, 'active', $operation);
+    }
+
+    public function verifyBlockedPasskey(int $id, int $version, AccountStatus $status, callable $operation): mixed
+    {
+        return $status->isBlocked() ? $this->withStatus($id, $version, $status->value, $operation) : null;
+    }
+
+    private function withStatus(int $id, int $version, string $status, callable $operation): mixed
+    {
+        return $this->db->transactional(function () use ($id, $version, $operation, $status) {
+            $current = $this->db->fetchOne('SELECT session_version FROM user WHERE id = ? AND account_status = ? FOR UPDATE', [$id, $status]);
             if ($current === false || (int) $current !== $version) {
                 return null;
             }

@@ -47,6 +47,9 @@ final readonly class MobileController
         #[MapRequestPayload(acceptFormat: 'json')] LoginRequestDto $data,
     ): JsonResponse {
         $user = $accounts->loginUser($data, $request->getClientIp() ?? 'unknown', 'mobile');
+        if ($user instanceof \App\Service\Authorization\BlockedLogin) {
+            return new JsonResponse($user, 403);
+        }
         if (is_string($user)) {
             return new JsonResponse(['challenge' => $user], 202);
         }

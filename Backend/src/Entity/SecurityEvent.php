@@ -25,6 +25,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ORM\Index(name: 'idx_security_history', columns: ['user_id', 'id'])]
+#[ORM\Index(name: 'idx_login_failure', columns: ['type', 'occurred_at'])]
 class SecurityEvent
 {
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]
@@ -38,5 +39,9 @@ class SecurityEvent
         public readonly SecurityEventType $type,
         #[ORM\Column]
         public readonly int $occurredAt,
+        #[ORM\Column(length: 32, nullable: true)]
+        public readonly ?string $failure = null,
+        #[ORM\Column(length: 16, nullable: true)]
+        public readonly ?string $channel = null,
     ) {}
 }

@@ -79,6 +79,9 @@ final readonly class MfaManagement
             if (($factor === null) !== ($data->action === 'enable')) {
                 return ['status' => 409];
             }
+            if ($data->action === 'disable' && in_array('ROLE_ADMIN', $user->getRoles(), true)) {
+                return ['status' => 409];
+            }
             if ($factor && !$this->codes->consume($id, $factor, $data->code)) {
                 return ['status' => 403];
             }

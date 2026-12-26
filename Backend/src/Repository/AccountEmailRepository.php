@@ -57,10 +57,10 @@ final readonly class AccountEmailRepository
             [$id, $address, $digest, $expires, $purpose]);
     }
 
-    public function issueReset(string $address, string $digest, int $now): bool
+    public function issueReset(string $address, string $digest, int $now, ?int $target = null): bool
     {
         $id = $this->db->fetchOne('SELECT user_id FROM account_email WHERE address = ?', [$address]);
-        if ($id === false) {
+        if ($id === false || ($target !== null && (int) $id !== $target)) {
             return false;
         }
         return $this->locked((int) $id, function (array $row) use ($id, $address, $digest, $now): bool {

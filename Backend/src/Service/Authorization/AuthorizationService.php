@@ -47,15 +47,20 @@ final readonly class AuthorizationService
         private AuthenticatorCodes $codes,
     ) {}
 
-    public function loginUser(LoginRequestDto $data, string $ip, string $channel): User|string|null
+    public function loginUser(LoginRequestDto $data, string $ip, string $channel): User|BlockedLogin|string|null
     {
         $this->limits->login($ip);
         $user = $this->users->findOneBy(['username' => $data->username]);
         $attempts = $this->limits->password($user?->getUsername() ?? $data->username);
         $candidate = $user ?? (new User())->setPassword(self::DUMMY_HASH);
-        if (!$this->passwordHasher->isPasswordValid($candidate, $data->password) || !$user?->getAccountStatus()->allowsLogin()) {
+        $correct = $this->passwordHasher->isPasswordValid($candidate, $data->password);
+        if (!$correct || !$user?->getAccountStatus()->allowsLogin()) {
             if ($user !== null) {
-                $this->events->record((int) $user->getId(), SecurityEventType::LOGIN_FAILED);
+                if ($correct && $user->getAccountStatus()->isBlocked()) {
+                    $attempts->reset();
+                    return $this->blocked($user, $channel);
+                }
+                $this->events->record((int) $user->getId(), SecurityEventType::LOGIN_FAILED, $correct ? 'inactive' : 'password', $channel);
             }
             return null;
         }
@@ -65,6 +70,12 @@ final readonly class AuthorizationService
             return $this->challenges->create($user, $channel, $data->remember);
         }
         return $this->complete($user);
+    }
+
+    public function blocked(User $user, string $channel): BlockedLogin
+    {
+        $this->events->record((int) $user->getId(), SecurityEventType::LOGIN_FAILED, $user->getAccountStatus()->value, $channel);
+        return new BlockedLogin($user);
     }
 
     public function afterVerifiedPasskey(User $user, bool $remember, bool $requireCode): User|string
@@ -90,7 +101,7 @@ final readonly class AuthorizationService
                 return null;
             }
             if (!$this->codes->consume($id, $factor, $proof->code)) {
-                $this->events->record($id, SecurityEventType::LOGIN_FAILED);
+                $this->events->record($id, SecurityEventType::LOGIN_FAILED, 'factor', $channel);
                 return null;
             }
             $this->challenges->forget($proof->challenge);

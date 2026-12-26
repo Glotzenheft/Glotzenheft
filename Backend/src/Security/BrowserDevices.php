@@ -34,24 +34,28 @@ final readonly class BrowserDevices
 {
     public const COOKIE = 'GLOTZENREMEMBER';
     private const RESPONSE_COOKIE = '_device_cookie';
-    private const LIFETIME = 30 * 86400;
     private const IDLE = 3600;
     private const MAX_AGE = 86400;
 
-    public function __construct(private BrowserDeviceRepository $devices, private SecurityEventRepository $events) {}
+    public function __construct(
+        private BrowserDeviceRepository $devices,
+        private SecurityEventRepository $events,
+        private \App\Repository\AdminRepository $admin,
+    ) {}
 
     public function login(Request $request, User $user, bool $remember): void
     {
         $this->forget($request);
         $now = time();
         $secret = $remember ? bin2hex(random_bytes(32)) : null;
+        $policy = $this->admin->policy();
         $device = new BrowserDevice(
             $user, $this->label($request->headers->get('User-Agent', '')), $now,
-            $now + ($remember ? self::LIFETIME : self::IDLE),
+            $now + ($remember ? 86400 * $policy['rememberDays'] : 60 * $policy['idle']),
             $secret === null ? null : hash('sha256', $secret),
         );
         $this->devices->add($device);
-        $this->bind($request, $device, $device->generation, $secret);
+        $this->bind($request, $device, $device->generation, $secret, $policy['idle']);
     }
 
     public function restore(Request $request): User
@@ -71,16 +75,18 @@ final readonly class BrowserDevices
         if (!$this->devices->rotate($device, hash('sha256', $replacement), $now)) {
             throw new BadCredentialsException();
         }
-        $this->bind($request, $device, $device->generation + 1, $replacement);
+        $this->bind($request, $device, $device->generation + 1, $replacement, $this->admin->policy()['idle']);
 
         $this->events->record((int) $device->user->getId(), SecurityEventType::BROWSER_RESTORED);
 
         return $device->user;
     }
 
-    private function bind(Request $request, BrowserDevice $device, int $generation, ?string $secret): void
+    private function bind(Request $request, BrowserDevice $device, int $generation, ?string $secret, int $idleMinutes): void
     {
         $session = $request->getSession();
+        $session->remove('admin_grant');
+        $session->set('idle_seconds', 60 * $idleMinutes);
         $session->set('device_id', $device->id);
         $session->set('device_generation', $generation);
         $session->set('signed_in', time());
@@ -97,12 +103,13 @@ final readonly class BrowserDevices
         $generation = $session->get('device_generation');
         $now = time();
         $end = $session->get('signed_in', 0) + self::MAX_AGE;
-        if ($now >= $end || $now - $session->get('active_at', 0) >= self::IDLE
+        $idle = $session->get('idle_seconds', self::IDLE);
+        if ($now >= $end || $now - $session->get('active_at', 0) >= $idle
             || !$id || !$this->devices->valid($id, $generation, $now)) {
             $session->invalidate();
         } elseif ($request->headers->get('X-User-Activity') === '1') {
             $session->set('active_at', $now);
-            $this->devices->touch($id, $generation, $now, min($end, $now + self::IDLE));
+            $this->devices->touch($id, $generation, $now, min($end, $now + $idle));
         }
     }
 

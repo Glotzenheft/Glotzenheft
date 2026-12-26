@@ -31,4 +31,9 @@ enum AccountStatus: string
     {
         return $this === self::ACTIVE;
     }
+
+    public function isBlocked(): bool
+    {
+        return $this === self::SUSPENDED || $this === self::DEACTIVATED;
+    }
 }

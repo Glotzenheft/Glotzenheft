@@ -43,14 +43,29 @@ final readonly class Registration
         private CredentialLimiter $limits,
         private EmailVerification $verification,
         private UserRepository $users,
+        private \App\Repository\AdminRepository $admin,
         private EntityManagerInterface $em,
         private UserPasswordHasherInterface $hasher,
     ) {}
+
+    private function allowed(?string $address, bool $checkInvitation = true): bool
+    {
+        $policy = $this->admin->policy();
+        return !$policy['maintenance'] && match ($policy['registration']) {
+            'open' => true,
+            'verified' => (bool) $address,
+            'invite' => $address && (!$checkInvitation || in_array(strtolower($address), explode("\n", $policy['invited']), true)),
+            default => false,
+        };
+    }
 
     /** @return array{status: int, challenge?: string} */
     public function start(RegisterRequestDto $data, Request $request): array
     {
         $this->limits->registration($request->getClientIp() ?? 'unknown');
+        if (!$this->allowed($data->email, false)) {
+            return ['status' => 403];
+        }
         if ($this->users->findOneBy(['username' => $data->username])) {
             return ['status' => 409];
         }
@@ -85,7 +100,7 @@ final readonly class Registration
     private function issue(Request $request, string $id, array $state): void
     {
         $state['digest'] = $this->verification->issueRegistration(
-            $request, $id, $state['name'], $state['email'], $state['digest'] ?? null
+            $request, $id, $state['name'], $state['email'], $state['digest'] ?? null, $this->allowed($state['email'])
         );
         $state['expires'] = time() + 600;
         $state['resendAt'] = time() + 60;
@@ -116,6 +131,9 @@ final readonly class Registration
             if (!is_array($state) || $state['expires'] <= time()) {
                 return 410;
             }
+            if (!$this->allowed($state['email'], false)) {
+                return 403;
+            }
             if ($data->resend) {
                 $remaining = ($state['resendAt'] ?? 0) - time();
                 if ($remaining > 0) {
@@ -126,7 +144,7 @@ final readonly class Registration
                 return 202;
             }
             $digest = $this->verification->registrationDigest($id, $state['name'], $state['email'], $data->code);
-            $valid = hash_equals($state['digest'], $digest);
+            $valid = hash_equals($state['digest'], $digest) && $this->allowed($state['email']);
             if (!$valid && ++$state['failures'] < 5) {
                 $this->save($id, $state);
                 return 422;
