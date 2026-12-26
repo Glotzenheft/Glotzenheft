@@ -31,7 +31,11 @@ Arbeitsplan für Angular 22 und Symfony 8.2.2. Die Zeitwerte sind Vorschläge. J
 
 ## 3. Benutzer und Rollen
 
-- [ ] Rollen-Array behalten und mit PHP-Enum typisieren. Kontostatus getrennt von Rollen, Tarif und Beta-Zugang modellieren. Bestehende Eigentümerfilter erhalten und Voter für komplexere Regeln ergänzen.
+- [x] Rollen im vorhandenen JSON-Array mit `UserRole` typisieren. Jedes Konto hat `ROLE_USER`, zusätzlich ist `ROLE_ADMIN` möglich. Tarif und Beta-Zugang bleiben getrennt. Bestehende Eigentümerfilter bleiben erhalten. Eigene Voter folgen bei komplexeren Freigaberegeln.
+- [x] `AccountStatus` separat speichern. Neue und bestehende Konten sind aktiv. Unbestätigte, gesperrte und deaktivierte Konten erhalten keinen Zugang. Änderungen an Rollen oder Status entwerten vorhandene JWT.
+- [x] Der Angular-Guard prüft die Anmeldung jetzt über `GET /api/auth/me`. Unter „Einstellungen → Mein Konto“ stehen Nutzername, Rollen und Kontostatus schreibgeschützt. Die Rollenverwaltung folgt mit dem Adminbereich.
+- [x] Migration und Schema auf `Glotzenheft_test` geprüft. 134 Backend-Tests mit 1.258 Assertions, 456 Angular-Tests und Produktionsbuild bestanden. In Chromium Registrierung, Login, Kontoübersicht bei 320 und 1.280 Pixeln, Passwortwechsel, erneuten Login und Kontolöschung geprüft.
+- [x] Kontoübersicht und Anmeldung in WSL manuell getestet und abgenommen.
 
 ## 4. Browser-Sitzungen und Sudo Mode
 
@@ -39,7 +43,7 @@ Arbeitsplan für Angular 22 und Symfony 8.2.2. Die Zeitwerte sind Vorschläge. J
 
 - [ ] Für den Browser Angular und /api unter demselben Ursprung betreiben, lokal bei Bedarf per Entwicklungsproxy. Alle stateless-Markierungen auf betroffenen Routen prüfen und für Session-Zugriff entfernen. CORS auf tatsächlich benötigte Ursprünge begrenzen.
 - [ ] Serverseitige Symfony-Session mit HttpOnly, SameSite=Lax und Secure über HTTPS. CSRF-Schutz einschließlich Login und Logout mit Angular abstimmen. Sitzungs-ID nach Anmeldung und Rechtewechsel erneuern. Inaktivität und absolute Laufzeit serverseitig prüfen, zum Beispiel 60 Minuten und 24 Stunden. Hintergrundabfragen dürfen die Sitzung nicht unbegrenzt verlängern.
-- [ ] Optional „Angemeldet bleiben“ mit widerrufbarem persistentem Token je Gerät für 30 Tage. Geräteübersicht, einzeln abmelden und überall abmelden. Für sensible Aktionen eine frische vollständige Anmeldung verlangen. Authentifizierungsstatus über /api/auth/me liefern, keine Geheimnisse in localStorage. Alte JWT bei Umstellung ablehnen und einmalige Neuanmeldung ankündigen.
+- [ ] Optional „Angemeldet bleiben“ mit widerrufbarem persistentem Token je Gerät für 30 Tage. Geräteübersicht, einzeln abmelden und überall abmelden. Für sensible Aktionen eine frische vollständige Anmeldung verlangen. `/api/auth/me` auf die Browser-Sitzung umstellen, keine Geheimnisse in localStorage. Alte JWT bei Umstellung ablehnen und einmalige Neuanmeldung ankündigen.
 - [ ] Abnahme mit zwei Browsern, Neuladen, Ablauf, Logout, Sperrung, fehlendem CSRF-Token und Wiederanmeldung. Bei serverseitigem Angular-Rendering private Antworten nicht gemeinsam zwischenspeichern.
 
 ## 5. Mobile API
