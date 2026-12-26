@@ -277,6 +277,57 @@ describe('Content preferences', () => {
         expect(platform.scrollWidth).toBeLessThanOrEqual(platform.clientWidth);
     });
 
+    it.each([320, 1440])('enrolls an authenticator and displays codes only once at %i px', async width => {
+        await page.viewport(width, 800);
+        TestBed.inject(CurrentAccountService).account.set({ id: 17, username: 'test', roles: ['ROLE_USER'], status: 'active' });
+        const fixture = TestBed.createComponent(SettingsComponent);
+        const http = TestBed.inject(HttpTestingController);
+        const settle = async () => {
+            fixture.detectChanges();
+            await fixture.whenStable();
+            fixture.detectChanges();
+        };
+        const enter = (id: string, value: string) => {
+            const input = document.getElementById(id) as HTMLInputElement;
+            input.value = value;
+            input.dispatchEvent(new Event('input'));
+        };
+        fixture.detectChanges();
+        fixture.nativeElement.querySelector('.account-actions .pi-key').closest('button').click();
+        fixture.detectChanges();
+        http.expectOne('/api/auth/mfa').flush({ enabled: false, remaining: 0 });
+        await settle();
+        const dialog = document.querySelector<HTMLElement>('.mfa-dialog')!;
+        const primary = () => dialog.querySelector<HTMLButtonElement>('.footer-primary')!.click();
+        primary();
+        await settle();
+        enter('mfa-password', 'test-only');
+        await settle();
+        primary();
+        const setup = http.expectOne('/api/auth/mfa/manage');
+        expect(setup.request.body.action).toBe('enable');
+        setup.flush({ challenge: 'pending', secret: 'SECRET', qr: 'data:image/png;base64,iVBORw0KGgo=' });
+        await settle();
+        expect(dialog.querySelector('#mfa-password')).toBeNull();
+        expect(dialog.querySelector('details code')?.textContent).toBe('SECRET');
+        enter('mfa-first', '012345');
+        await settle();
+        primary();
+        const confirm = http.expectOne('/api/auth/mfa/confirm');
+        expect(confirm.request.body).toEqual({ challenge: 'pending', code: '012345' });
+        confirm.flush({ codes: Array.from({ length: 10 }, (_, i) => 'ABCDE-12345-ABCDE-1234' + i) });
+        await settle();
+        expect(dialog.querySelectorAll('li code')).toHaveLength(10);
+        expect(dialog.textContent).not.toContain('SECRET');
+        for (const area of dialog.querySelectorAll<HTMLElement>('.codes, .glass-form-footer, .p-dialog-content')) {
+            expect(area.scrollWidth).toBeLessThanOrEqual(area.clientWidth);
+        }
+        primary();
+        await settle();
+        expect(fixture.componentInstance.mfaOpen()).toBe(false);
+        http.verify();
+    });
+
     it('confirms an address with a leading zero and clears the password', async () => {
         await page.viewport(320, 800);
         TestBed.inject(CurrentAccountService).account.set({ id: 17, username: 'test', roles: ['ROLE_USER'], status: 'active' });

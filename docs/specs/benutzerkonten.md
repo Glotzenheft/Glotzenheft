@@ -148,10 +148,14 @@ Konten ohne bestätigte Adresse können keine E-Mail-Wiederherstellung nutzen. D
 
 ## 10. TOTP und Wiederherstellungscodes
 
-- [ ] Einrichtung, Wechsel und Entfernung des zweiten Faktors sowie Erneuerung der Wiederherstellungscodes ohne Geheimnisse protokollieren.
-
-- [ ] TOTP mit einer gepflegten Bibliothek wie SchebTwoFactorBundle nach Kompatibilitätsprüfung integrieren. Geheimnis verschlüsselt speichern, Einrichtung per erstem Code bestätigen, Versuche begrenzen und Wiederverwendung verhindern. Bis zur Bestätigung nur die MFA-Schritte freigeben.
-- [ ] Einmalige Wiederherstellungscodes einmal anzeigen und gehasht speichern. Faktorwechsel und Deaktivierung durch frische Anmeldung mit bestehendem Faktor oder Wiederherstellungscode absichern und melden. Verlust aller Faktoren vor einer MFA-Pflicht regeln.
+- [x] Optional unter Einstellungen → Mein Konto → Zwei-Faktor-Anmeldung. Migration `Version20261226000008` legt `account_mfa` an. OTPHP übernimmt TOTP und Endroid erzeugt den QR-Code lokal. PHP benötigt GD und Sodium. Keine externe Übermittlung des Einrichtungsschlüssels.
+- [x] Einrichtung mit aktuellem Passwort, bei Wechsel zusätzlich mit einem noch nicht benutzten App- oder Wiederherstellungscode. Den ersten sechsstelligen Code der neuen App innerhalb von fünf Minuten bestätigen. Die alte App bleibt bis dahin aktiv. Einrichtungsdaten im Cache sind an Konto, Gerät und Sitzungsversion gebunden.
+- [x] Secretbox-Verschlüsselung mit kontogebundenem, aus dem Symfony-Servergeheimnis abgeleitetem Schlüssel. `APP_SECRET` dauerhaft sicher aufbewahren und nicht ohne Schlüsselwechselkonzept ändern. Aktive und vorläufige TOTP-Schlüssel werden verschlüsselt gespeichert. Zeitfenster 30 Sekunden mit einer Stufe Toleranz in beide Richtungen. Nur höhere Zeitschritte unter Zeilensperre akzeptieren. Nach fünf Fehlversuchen pro Konto innerhalb einer Minute greift die Sperre.
+- [x] Browser und mobile API: Bei aktiver MFA liefert das Passwort nur HTTP 202 und eine zufällige Challenge. Erst `POST /api/login/mfa` bzw. `POST /mobile/api/login/mfa` mit `challenge` und `code` erzeugt eine Sitzung oder Tokens. Die Challenge gilt fünf Minuten, ist kanalgebunden und wird bei Erfolg verbraucht. Passwort-Reset widerruft die Challenge, nicht den Faktor.
+- [x] Zehn einmalige Wiederherstellungscodes werden einmal angezeigt, optional lokal als Textdatei gespeichert und serverseitig nur als Hash hinterlegt. Zur Anmeldung und anschließenden Änderung bei Geräteverlust werden zwei einzelne Codes benötigt. Rechtzeitig erneuern. Erneuerung, Wechsel und Entfernung verlangen Passwort und frischen Faktor. Andere Sitzungen werden widerrufen. Änderungen werden im Sicherheitsprotokoll und bei bestätigter Adresse per Mail gemeldet, der Verbrauch eines Ersatzcodes im Protokoll.
+- [x] Automatisierte Prüfungen für Browser und mobile API, Wiederverwendung, Ersatzcodes, Erneuerung, Gerätewechsel, Deaktivierung, Rate-Limit und Passwort-Reset bei aktiver MFA. Einstellungen bei 320 und 1440 Pixeln geprüft.
+- [x] Phase 10 lokal mit Authenticator-App, Ersatzcode, Mailpit und Zweitgerät abgenommen.
+- [ ] Vor einer MFA-Pflicht einen sicheren administrativen Ablauf für den Verlust aller Faktoren festlegen. Aktuell gibt es keinen Umgehungsweg über E-Mail.
 
 ## 11. Passkeys
 

@@ -79,6 +79,8 @@ export class AccountFormComponent {
     email = '';
     code = '';
     readonly challenge = signal('');
+    readonly loginChallenge = signal('');
+    readonly useRecovery = signal(false);
     readonly notice = signal('');
     readonly resendSeconds = signal(0);
     private readonly zone = inject(NgZone);
@@ -105,6 +107,13 @@ export class AccountFormComponent {
     remember = false;
 
     private validate(): string {
+        if (this.mode() === 'login' && this.loginChallenge()) {
+            const code = this.code.trim();
+            if (this.useRecovery()) {
+                return /^[a-f0-9]{20}$/i.test(code.replace(/[- ]/g, '')) ? '' : 'Gib einen vollständigen Wiederherstellungscode ein.';
+            }
+            return /^[0-9]{6}$/.test(code) ? '' : 'Gib den sechsstelligen Code aus deiner App ein.';
+        }
         if (this.guest() && !this.username.trim()) return 'Bitte gib deinen Nutzernamen ein.';
         if (this.mode() === 'register' && !this.validName.execute(this.username)) {
             return 'Verwende im Nutzernamen nur Buchstaben, Zahlen und Unterstriche.';
@@ -123,6 +132,14 @@ export class AccountFormComponent {
         }
         if (this.mode() === 'delete' && !this.accepted) return 'Bitte bestätige die endgültige Löschung.';
         return '';
+    }
+
+    resetFactor(back = false): void {
+        if (this.busy()) return;
+        this.code = '';
+        this.error.set('');
+        this.useRecovery.set(!back && !this.useRecovery());
+        if (back) this.loginChallenge.set('');
     }
 
     cancelConfirmation(): void {
@@ -193,9 +210,16 @@ export class AccountFormComponent {
         try {
             const mode = this.mode();
             if (mode === 'login') {
-                await firstValueFrom(this.login.execute({
+                const challenge = this.loginChallenge();
+                const result = await firstValueFrom(this.login.execute(challenge ? { challenge, code: this.code.trim() } : {
                     username: this.username, password: this.current, remember: this.remember,
                 }));
+                this.current = this.code = '';
+                if ('challenge' in result) {
+                    this.loginChallenge.set(result.challenge);
+                    return;
+                }
+                this.loginChallenge.set('');
                 const hint = sessionHint();
                 await this.sfw.load();
                 if (hint && sessionHint() === hint) await this.router.navigateByUrl('/' + TMDB_SIDEBAR_URLS.dashboard);
@@ -245,6 +269,13 @@ export class AccountFormComponent {
             this.messages.add({ severity: 'success', summary: success[mode] });
             await this.router.navigateByUrl('/' + this.auth.logIn, { replaceUrl: true });
         } catch (error) {
+            if (this.loginChallenge()) {
+                this.code = '';
+                if (error instanceof HttpErrorResponse && error.status === 401) {
+                    this.error.set('Code ungültig oder bereits verwendet. Prüfe den nächsten Code. Nach fünf Minuten musst du die Anmeldung neu starten.');
+                    return;
+                }
+            }
             this.error.set(this.errorMessage(error));
         } finally {
             this.busy.set(false);

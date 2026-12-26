@@ -176,6 +176,38 @@ describe('Account forms', () => {
         await submitted;
     });
 
+    it('keeps the account anonymous until the second step and never resends the password', async () => {
+        const form = create('login');
+        form.username = 'Marie';
+        form.current = 'test-password';
+        const start = form.submit();
+        http.expectOne('/api/login').flush({ challenge: 'proof' }, { status: 202, statusText: 'Accepted' });
+        await start;
+        expect(form.current).toBe('');
+        expect(localStorage.getItem('glotzenheft.account')).toBeNull();
+        expect(TestBed.inject(Router).navigateByUrl).not.toHaveBeenCalled();
+        form.code = '001234';
+        const attempt = form.submit();
+        const proof = http.expectOne('/api/login/mfa');
+        expect(proof.request.body).toEqual({ challenge: 'proof', code: '001234' });
+        proof.flush({}, { status: 401, statusText: 'Unauthorized' });
+        await attempt;
+        expect(form.code).toBe('');
+        expect(form.error()).toContain('Code ungültig');
+        form.resetFactor();
+        form.code = 'ABCDE-01234-ABCDE-56789';
+        const finish = form.submit();
+        const backup = http.expectOne('/api/login/mfa');
+        expect(backup.request.body).toEqual({ challenge: 'proof', code: form.code });
+        backup.flush({ id: 17, username: 'Marie', message: 'OK' });
+        await vi.waitFor(() => expect(localStorage.getItem('glotzenheft.account')).toMatch(/^17\./));
+        await Promise.resolve();
+        http.expectOne('/api/user/settings/sfw').flush({ sfwMode: false });
+        await finish;
+        expect(form.loginChallenge()).toBe('');
+        expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalled();
+    });
+
     it('allows existing passwords and displays the server retry delay', async () => {
         const form = create('login');
         form.username = 'Marie';

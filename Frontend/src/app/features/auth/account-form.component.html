@@ -16,7 +16,30 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 -->
 
 <section class="glass-surface account-panel" aria-labelledby="account-title">
-    @if (mode() === 'register' && challenge()) {
+    @if (mode() === 'login' && loginChallenge()) {
+        <form (ngSubmit)="submit()" [attr.aria-busy]="busy()">
+            <h1 id="account-title">Anmeldung bestätigen</h1>
+            <p>{{ useRecovery() ? 'Jeder Wiederherstellungscode kann nur einmal verwendet werden.' :
+                'Öffne deine Authenticator-App und gib den aktuellen Code für Glotzenheft ein.' }}</p>
+            <div class="account-field">
+                <label for="second-factor">{{ useRecovery() ? 'Wiederherstellungscode' : 'Sechsstelliger App-Code' }}</label>
+                <input pInputText id="second-factor" name="factor" autocomplete="one-time-code" required
+                       [attr.inputmode]="useRecovery() ? 'text' : 'numeric'" [maxlength]="useRecovery() ? 32 : 6"
+                       [disabled]="busy()" [(ngModel)]="code" />
+                <small>Die Anmeldung bleibt fünf Minuten offen.</small>
+            </div>
+            <button type="button" class="action-tile" style="padding: .75rem" [disabled]="busy()" (click)="resetFactor()">
+                {{ useRecovery() ? 'App-Code verwenden' : 'Wiederherstellungscode verwenden' }}
+            </button>
+            <footer class="glass-form-footer tracklist-footer">
+                @if (error()) { <p role="alert">{{ error() }}</p> }
+                <div class="footer-row">
+                    <button type="button" class="action-tile" [disabled]="busy()" (click)="resetFactor(true)">Zurück</button>
+                    <button type="submit" class="action-tile footer-primary" [disabled]="busy() || !code.trim()">Einloggen</button>
+                </div>
+            </footer>
+        </form>
+    } @else if (mode() === 'register' && challenge()) {
         <form (ngSubmit)="confirmRegistration()" [attr.aria-busy]="busy()">
             <h1 id="account-title">E-Mail-Adresse bestätigen</h1>
             <p>Wenn du <strong>{{ email }}</strong> verwenden kannst, erhältst du einen sechsstelligen Code.

@@ -38,6 +38,11 @@ const labels = {
     email_protected: 'Zusätzlichen E-Mail-Code aktiviert',
     email_relaxed: 'Zusätzlichen E-Mail-Code deaktiviert',
     password_changed: 'Passwort geändert',
+    mfa_enabled: 'Zwei-Faktor-Anmeldung aktiviert',
+    mfa_replaced: 'Authenticator-App gewechselt',
+    mfa_disabled: 'Zwei-Faktor-Anmeldung deaktiviert',
+    recovery_renewed: 'Wiederherstellungscodes erneuert',
+    recovery_used: 'Wiederherstellungscode verwendet',
     roles_changed: 'Rollen geändert',
     status_changed: 'Kontostatus geändert',
 };

@@ -15,11 +15,11 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-export interface LoginCredentials {
+export type LoginCredentials = { challenge: string; code: string } | {
     remember: boolean;
     username: string;
     password: string;
-}
+};
 
 export interface RegisterCredentials {
     email?: string;
@@ -32,11 +32,11 @@ export type RegistrationResponse = { challenge: string } | { created: true };
 
 export type RegistrationConfirmation = { challenge: string } & ({ code: string } | { resend: true });
 
-export interface LoginAndMessageResponse {
+export type LoginAndMessageResponse = { challenge: string } | {
     message: string;
     id: number;
     username: string;
-}
+};
 
 export interface ResetPasswordCredentials {
     new_password: string;
