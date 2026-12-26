@@ -244,6 +244,29 @@ describe('Content preferences', () => {
         expect(fixture.nativeElement.querySelector('.account-summary')).toBeNull();
     });
 
+    it('shows local delivery, connection errors and throttling without duplicate sends', async () => {
+        TestBed.inject(CurrentAccountService).account.set({ id: 17, username: 'test', roles: ['ROLE_USER'], status: 'active' });
+        const fixture = TestBed.createComponent(SettingsComponent);
+        const http = TestBed.inject(HttpTestingController);
+        fixture.detectChanges();
+        const section: HTMLElement = fixture.nativeElement.querySelector('.mail-test');
+        const submit = section.querySelector('button')!;
+        for (const [status, message] of [[503, 'nicht erreichbar'], [429, 'einer Minute'], [204, 'angenommen']] as const) {
+            submit.click();
+            submit.click();
+            fixture.detectChanges();
+            expect(submit.disabled).toBe(true);
+            const request = http.expectOne({ method: 'POST', url: '/api/dev/mail-test' });
+            expect(request.request.body).toEqual({});
+            request.flush(null, { status, statusText: 'Test' });
+            await fixture.whenStable();
+            fixture.detectChanges();
+            expect(section.querySelector('[role=status]')?.textContent).toContain(message);
+            expect(submit.disabled).toBe(false);
+        }
+        http.verify();
+    });
+
     it('saves the account mode and restores local choices after switching it off', async () => {
         await page.viewport(320, 800);
         const fixture = TestBed.createComponent(SettingsComponent);

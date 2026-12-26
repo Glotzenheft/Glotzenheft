@@ -121,3 +121,26 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         <small>Die übrigen Optionen werden für dein Konto in diesem Browser gespeichert.</small>
     }
 </section>
+@if (development && account()) {
+    <section class="glass-surface mail-test" aria-labelledby="mail-test-title">
+        <h2 id="mail-test-title">Lokaler Mailversand</h2>
+        <p>Die Testmail landet nur im lokalen Postfach von Mailpit. Sie enthält keine Kontodaten.</p>
+        <div class="account-actions">
+            <button type="button" class="action-tile" (click)="sendTestMail()" [disabled]="mailTest() === 'sending'">
+                <i class="pi pi-send" aria-hidden="true"></i>
+                {{ mailTest() === 'sending' ? 'Wird gesendet …' : 'Testmail senden' }}
+            </button>
+            <a class="action-tile" href="http://127.0.0.1:8025/" target="_blank" rel="noopener noreferrer">
+                <i class="pi pi-external-link" aria-hidden="true"></i> Mailpit öffnen
+            </a>
+        </div>
+        <div role="status">
+            @switch (mailTest()) {
+                @case ('sent') { Mailpit hat die Testmail angenommen. }
+                @case ('unavailable') { Mailpit ist nicht erreichbar. Starte im Backend-Verzeichnis <code>bin/mailpit</code> und versuche es erneut. }
+                @case ('limited') { Zu viele Testmails. Versuche es in einer Minute erneut. }
+                @case ('error') { Der Versand konnte nicht bestätigt werden. Prüfe die Verbindung zum Backend. }
+            }
+        </div>
+    </section>
+}

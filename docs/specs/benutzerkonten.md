@@ -87,9 +87,14 @@ Der Backup-Dienst bleibt auf ausdrücklichen Wunsch unverändert. Ohne das früh
 - [x] Unter „Einstellungen → Mein Konto → Sicherheitsprotokoll“ die letzten 50 Ereignisse des eigenen Kontos nach Eintragsreihenfolge anzeigen. Die API `GET /api/auth/security-events` liefert nur Ereignisart und Unix-Zeit. Die Anzeige verwendet die lokale Zeitzone des Browsers. Bei Kontolöschung entfernt die Datenbank die zugehörigen Einträge.
 - [x] Sicherheitsprotokoll und Geräteverwaltung in WSL manuell getestet und abgenommen.
 
-## 7. Mailer und 8. Registrierung mit Bestandskonten
+## 7. Lokaler Mailversand
 
-- [ ] Symfony Mailer mit Mailpit in der lokalen Entwicklungsumgebung verbinden. Testpostfach nur lokal zugänglich machen. Für echte Zustellung SMTP-Zugang per Umgebung konfigurieren.
+- [x] Symfony Mailer in der Entwicklung direkt mit Mailpit auf der Loopback-Adresse verbinden. Der [WSL-Startbefehl und die Konfiguration](../lokaler-mailversand.md) sind dokumentiert. Die Produktion behält ihre eigene SMTP-Konfiguration über `MAILER_DSN`.
+- [x] In den Entwicklungseinstellungen eine Testmail ohne Kontodaten an eine feste lokale Adresse senden. Der angemeldete Benutzer kann den Posteingang öffnen und erhält Feedback zu Ausfall und Versandlimit.
+- [x] Versand unter „Einstellungen → Lokaler Mailversand“ in WSL mit Mailpit getestet und abgenommen.
+
+## 8. Registrierung mit Bestandskonten
+
 - [ ] E-Mail zunächst optional und mit eindeutigem normalisiertem Vergleichswert, Bestätigungszeitpunkt und ausstehender Änderung modellieren. Neue Konten per Code bestätigen. Bestehende Nutzer weiter per Nutzername anmelden und nach erneuter Authentifizierung eine Adresse ergänzen lassen. Unbestätigte Adressen niemals für Wiederherstellung verwenden.
 - [ ] Sechsstelligen Zufallscode an Konto, Zweck und Zieladresse binden, mit serverseitigem Schlüssel geschützt speichern, nach zehn Minuten oder fünf Fehlversuchen verwerfen. Neuversand begrenzen und alten Code ersetzen. Bestätigung atomar verbrauchen. Bei Adresswechsel bisherige Adresse bis zur Bestätigung behalten und benachrichtigen.
 - [ ] Abnahme mit Bestandskonto, falschem und abgelaufenem Code, paralleler Bestätigung, doppelter Adresse und Versandfehler. Für lokale Konten ohne Mail einen protokollierten Konsolenbefehl zur Wiederherstellung vorsehen.

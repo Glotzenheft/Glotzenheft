@@ -83,6 +83,19 @@ final class CurrentAccountTest extends WebTestCase
         $this->client->request('GET', '/api/auth/me');
     }
 
+    public function testLocalMailIsImmediateAndUsesOnlyTheFixedInbox(): void
+    {
+        $this->login();
+        $this->client->jsonRequest('POST', '/api/dev/mail-test', ['to' => 'ignored@example.test']);
+        self::assertResponseStatusCodeSame(204);
+        self::assertEmailCount(1);
+        $message = self::getMailerMessage();
+        self::assertInstanceOf(\Symfony\Component\Mime\Email::class, $message);
+        self::assertSame(['test@glotzenheft.test'], array_map(static fn ($address) => $address->getAddress(), $message->getTo()));
+        self::assertEmailTextBodyContains($message, 'Mailpit');
+        self::assertEmailTextBodyNotContains($message, $this->user->getUsername());
+    }
+
     public function testHistoryShowsOnlyOwnEventsAndNeverExposesCredentials(): void
     {
         $other = (new User())->setUsername(uniqid('other_'))->setPassword($this->user->getPassword())
