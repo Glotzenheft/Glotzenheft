@@ -11,14 +11,16 @@ Arbeitsplan für Angular 22 und Symfony 8.2.2. Die Zeitwerte sind Vorschläge. J
 - [x] Symfony 8.2.2 installiert. Composer-Audit und Containerprüfung ohne Befund. Alle 121 Tests mit 755 Assertions bestanden. PHPStan meldet dieselben 196 Fehler wie unter 8.1.15. Der anonyme Aufruf von `/api/auth/check` liefert direkt und über den Angular-Proxy HTTP 401.
 - [x] 8.2.2 manuell in WSL getestet und abgenommen.
 
-## 1. Bestehende Anmeldung absichern
+## 1. Bestehende Anmeldung absichern (abgeschlossen)
 
 - [x] 68 API-Routen abgeglichen. Login und Registrierung sind öffentlich, fünf TMDB-Suchrouten optional personalisiert und 61 Routen geschützt. `ApiAccessTest` prüft alle drei Kategorien und verlangt für neue API-Routen standardmäßig HTTP 401 ohne Anmeldung.
 - [x] Angular setzt den Bearer-Header zentral für den API-Ursprung und den Pfad `/api/`. Login und Registrierung bleiben ausgenommen. Der Guard prüft gespeicherte Tokens über `/api/auth/check`. Bei 401 endet die Anmeldung, bei 403 und Netzfehlern bleibt sie erhalten. Der Backup-Service behält bis zur separaten Überarbeitung seine eigene Header-Erzeugung.
 - [x] Im Browser Anmeldung, Neuladen einer geschützten Seite, Navigation, Abmeldung und erneuten Direktaufruf prüfen. Automatisiert sind 451 Angular-Tests erfolgreich.
-- [ ] Login und Registrierung auf validierte DTOs umstellen. Passwortlänge und Eingabegrenzen serverseitig prüfen, Passwortmanager und Einfügen zulassen. Eindeutigkeit des Nutzernamens auch bei paralleler Registrierung absichern. Anmeldeversuche pro IP und Konto begrenzen, mit anfrageübergreifendem Speicher. Einheitliche Fehlermeldungen für unbekannte Konten und falsche Passwörter.
-- [ ] Passwortänderung und Löschung durch erneute Passwortprüfung schützen. Sicherheitsfragen aus neuen Formularen entfernen, Spalten zunächst optional machen. Alte Clients koordiniert ablösen. Bei Passwortänderung alte Anmeldungen widerrufen, solange JWT genutzt werden etwa über eine geprüfte Sitzungsversion.
-- [ ] Abnahme mit gültigem, fehlendem, abgelaufenem und ungültigem Token, fremder Ziel-URL, falschem Passwort, wiederholten Fehlversuchen und zwei verschiedenen Nutzern.
+- [x] Alle vier Kontoaktionen mit validierten JSON-DTOs umsetzen. Neue Passwörter haben 15 bis 128 Zeichen. Bestehende Passwörter bleiben gültig. Nutzernamen bei Registrierung auf 1 bis 180 Buchstaben, Zahlen oder Unterstriche begrenzen. Doppelte Namen einschließlich konkurrierender Registrierungen über den Unique Index abfangen.
+- [x] Anmeldefehler vereinheitlichen und Versuche serverseitig begrenzen. Pro Konto sind fünf Passwortprüfungen pro Minute erlaubt, eine erfolgreiche Prüfung setzt den Kontozähler zurück. Pro IP gelten 60 Anmeldeversuche pro Minute und zehn Registrierungsversuche in zehn Minuten. Symfony Rate Limiter und Lock synchronisieren den Zugriff in WSL. Vor dem Betrieb auf mehreren Servern gemeinsamen Speicher und Locks einrichten.
+- [x] Passwortänderung und Löschung über das aktuelle Passwort schützen. Die Sicherheitsfrage entfällt in allen Formularen. Bestehende Antworten bleiben bis Phase 9 gespeichert. Seit Migration `Version20261226000000` widerruft ein Passwortwechsel frühere JWTs des Kontos einschließlich der vor dem Update ausgestellten Tokens. Alte Clients müssen für die neuen JSON-Anfragen neu geladen werden.
+- [x] Gültige, fehlende, abgelaufene und ungültige Tokens, fremde Ziel-URLs, Passwortfehler, Limits und zwei getrennte Konten geprüft. 129 Backend- und 453 Angular-Tests erfolgreich. Im Browser Registrierung, Login, Passwortwechsel mit falschem und richtigem Passwort, Neuanmeldung und Löschung mit einem temporären Konto auf der Testdatenbank geprüft.
+- [x] Kontoformulare in WSL manuell getestet und abgenommen.
 
 ## 2. Symfony Security als zentrale Instanz
 

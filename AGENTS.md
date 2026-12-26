@@ -89,6 +89,8 @@ Die genauen Versionen stehen in package.json und composer.json.
 - Ergänze bei behobenen Logikfehlern einen Regressionstest,
   sofern das im vorhandenen Testaufbau sinnvoll möglich ist.
 - Führe Datenbanktests ausschließlich gegen die Testdatenbank aus.
+- Führe auf der Datenbank `Glotzenheft` keine Migrationen selbstständig aus.
+  Überlasse die Ausführung dem Nutzer, sofern er sie nicht ausdrücklich beauftragt.
 - Nenne nicht ausführbare Prüfungen und den Grund dafür.
 
 ## Kommunikation
