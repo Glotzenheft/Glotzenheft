@@ -21,13 +21,14 @@ declare(strict_types=1);
 namespace App\Controller\API\User;
 
 use App\Entity\User;
+use App\Model\Request\User\ChangePasswordRequestDto;
+use App\Model\Request\User\DeleteAccountRequestDto;
 use App\Model\Request\User\SfwSettingsRequestDto;
 use App\Security\IsAuthenticated;
-use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use App\Service\User\UserService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 
 class UserController extends AbstractController
@@ -53,60 +54,29 @@ class UserController extends AbstractController
         return $this->sfwSettings($user);
     }
 
-    /**
-     * @example DELETE /api/user
-     *          Header: Authorization: Bearer <JWT-TOKEN>
-     *          Body (JSON):
-     *          {
-     *              "security_question": "Was ist Ihre Lieblingsfilm bzw. Ihre Lieblingsserie?",
-     *              "security_answer": "Frieren"
-     *          }
-     * @header Bearer Token
-     * @param Request $request
-     * @return JsonResponse
-     * @response 200 {"message": "User deleted successfully"}
-     * @response 401 {"error": "Invalid request"}
-     */
     #[IsAuthenticated]
-    #[Route('/api/user', name: 'user_delete', methods: ['DELETE'])]
-    public function deleteUser(Request $request): JsonResponse
-    {
-        $response = $this->userService->deleteUser($request);
-
-        if (isset($response['error']))
-        {
-            return $this->json($response['error'], (int) $response['code']);
+    #[Route('/api/user', name: 'user_delete', methods: ['DELETE'], format: 'json')]
+    public function deleteUser(
+        User $user,
+        #[MapRequestPayload(acceptFormat: 'json')] DeleteAccountRequestDto $data,
+    ): JsonResponse {
+        if (!$this->userService->deleteUser($user, $data->current_password)) {
+            return $this->json(['error' => 'Invalid current password'], 403);
         }
 
-        return $this->json($response['message']);
+        return $this->json('User deleted successfully');
     }
 
-    /**
-     * @param Request $request
-     * @return JsonResponse
-     * @response 200 {"message": "Password successfully changed"}
-     * @response 401 {"error": "Invalid request"}
-     * @header Bearer Token
-     * @example POST /api/user
-     *           Header: Authorization: Bearer <JWT-TOKEN>
-     *           Body (JSON):
-     *           {
-     *               "security_question": "Was ist Ihre Lieblingsfilm bzw. Ihre Lieblingsserie?",
-     *               "security_answer": "Frieren",
-     *               "new_password": "newPassword123"
-     *           }
-     */
     #[IsAuthenticated]
-    #[Route('/api/user', name: 'user_change_password', methods: ['POST'])]
-    public function changePassword(Request $request): JsonResponse
-    {
-        $response = $this->userService->changePassword($request);
-
-        if (isset($response['error']))
-        {
-            return $this->json($response['error'], (int) $response['code']);
+    #[Route('/api/user', name: 'user_change_password', methods: ['POST'], format: 'json')]
+    public function changePassword(
+        User $user,
+        #[MapRequestPayload(acceptFormat: 'json')] ChangePasswordRequestDto $data,
+    ): JsonResponse {
+        if (!$this->userService->changePassword($user, $data->current_password, $data->new_password)) {
+            return $this->json(['error' => 'Invalid current password'], 403);
         }
 
-        return $this->json($response['message']);
+        return $this->json('Password successfully changed');
     }
 }

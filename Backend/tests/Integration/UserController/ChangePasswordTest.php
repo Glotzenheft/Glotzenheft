@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration\UserController;
 
 use App\Entity\User;
+use Firebase\JWT\JWT;
 use App\Tests\Integration\IntegrationTestTrait\TestUserTrait;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -36,11 +37,25 @@ class ChangePasswordTest extends WebTestCase
 
     public function testChangePassword(): void
     {
+        $headers = $this->getAuthHeaders();
+        foreach (['POST', 'DELETE'] as $method) {
+            $this->client->jsonRequest($method, '/api/user', [
+                'current_password' => 'incorrect', 'new_password' => 'New Test Password 123!',
+            ], $headers);
+            self::assertResponseStatusCodeSame(403);
+            $this->client->jsonRequest($method, '/api/user', [
+                'security_question' => $this->user->getSecurityQuestion()->value,
+                'security_answer' => $this->securityAnswer, 'new_password' => 'New Test Password 123!',
+            ], $headers);
+            self::assertResponseStatusCodeSame(422);
+        }
+        $this->client->request('GET', '/api/auth/check', server: $headers);
+        self::assertResponseIsSuccessful();
+
         // Arrange
         $changePasswordData = [
-            'security_question' => $this->user->getSecurityQuestion()->value,
-            'security_answer' => $this->securityAnswer,
-            'new_password' => '123456767!',
+            'current_password' => $this->password,
+            'new_password' => 'New Test Password 123!',
         ];
 
         // Act
@@ -61,23 +76,62 @@ class ChangePasswordTest extends WebTestCase
         $this->assertResponseIsSuccessful('Password change failed');
         $this->assertEquals('Password successfully changed', $changePasswordResponse ?? '', 'Unexpected password change message');
 
-        echo PHP_EOL . 'User password changed successfully.' . PHP_EOL;
+        $this->client->request('GET', '/api/auth/check', server: $headers);
+        self::assertResponseStatusCodeSame(401);
+        $this->loginUser();
+        self::assertResponseStatusCodeSame(401);
+        $this->password = $changePasswordData['new_password'];
+        $this->loginUser();
+        self::assertResponseIsSuccessful();
+        $this->client->request('GET', '/api/auth/check', server: $this->getAuthHeaders());
+        self::assertResponseIsSuccessful();
     }
 
-    public function tearDown(): void
+    public function testRevokesLegacyTokensForOnlyTheChangedAccount(): void
     {
-        if ($this->user instanceof User)
-        {
-            $managedUser = $this->entityManager->find(User::class, $this->user->getId());
-            if ($managedUser)
-            {
-                $this->entityManager->remove($managedUser);
-                $this->entityManager->flush();
+        $other = (new User())->setUsername(uniqid('second_'))
+            ->setPassword($this->user->getPassword())
+            ->setTermsAccepted(true)->setTermsAcceptedAt(new \DateTimeImmutable());
+        $this->entityManager->persist($other);
+        $this->entityManager->flush();
 
-                echo PHP_EOL . 'Testuser deleted.' . PHP_EOL;
-            }
+        try {
+            $key = file_get_contents(dirname(__DIR__, 3).'/config/private.pem');
+            $legacy = static fn(User $user): array => ['HTTP_AUTHORIZATION' => 'Bearer '.JWT::encode([
+                'sub' => $user->getId(), 'exp' => time() + 300,
+            ], $key, 'RS256')];
+            $previous = $legacy($this->user);
+            $independent = $legacy($other);
+            $this->client->request('GET', '/api/auth/check', server: $previous);
+            self::assertResponseIsSuccessful();
+            $this->client->jsonRequest('POST', '/api/user', [
+                'current_password' => $this->password, 'new_password' => 'Updated test password',
+            ], $this->getAuthHeaders());
+            self::assertResponseIsSuccessful();
+
+            $this->client->request('GET', '/api/auth/check', server: $previous);
+            self::assertResponseStatusCodeSame(401);
+            $this->client->request('GET', '/api/auth/check', server: $independent);
+            self::assertResponseIsSuccessful();
+        } finally {
+            $this->removeUser($other);
         }
+    }
 
+    private function removeUser(User $user): void
+    {
+        $managed = $this->entityManager->find(User::class, $user->getId());
+        if ($managed) {
+            $this->entityManager->remove($managed);
+            $this->entityManager->flush();
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->user)) {
+            $this->removeUser($this->user);
+        }
         parent::tearDown();
     }
 }

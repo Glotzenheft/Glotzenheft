@@ -21,7 +21,6 @@ declare(strict_types=1);
 namespace App\Tests\Integration\AuthorizationController;
 
 use App\Entity\User;
-use App\Enum\SecurityQuestions;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -52,8 +51,6 @@ class RegistrationTest extends WebTestCase
         $this->user = new User();
         $this->user->setUsername($this->username);
         $this->user->setPassword($this->password);
-        $this->user->setSecurityQuestion(SecurityQuestions::PET_COLOR);
-        $this->user->setSecurityAnswer('Grey');
     }
 
     public function testRegistration(): void
@@ -62,8 +59,6 @@ class RegistrationTest extends WebTestCase
         $userData = [
             'username' => $this->user->getUsername(),
             'password' => $this->user->getPassword(),
-            'security_question' => $this->user->getSecurityQuestion(),
-            'security_answer' => $this->user->getSecurityAnswer(),
             'terms_accepted' => true
         ];
 
@@ -80,7 +75,7 @@ class RegistrationTest extends WebTestCase
 
     public function tearDown(): void
     {
-        if ($this->user instanceof User)
+        if (isset($this->user))
         {
             $managedUser = $this->entityManager->getRepository(User::class)->findOneBy(['username' => $this->username]);
             if ($managedUser)

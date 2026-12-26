@@ -27,6 +27,7 @@
         "symfony/form": "8.2.*",
         "symfony/http-client": "8.2.*",
         "symfony/intl": "8.2.*",
+        "symfony/lock": "8.2.*",
         "symfony/mailer": "8.2.*",
         "symfony/mime": "8.2.*",
         "symfony/monolog-bundle": "^4.1",

@@ -751,7 +751,7 @@ final class MediaDetailLookupTest extends KernelTestCase
 
     private function loginForUser(User $user): string
     {
-        $request = Request::create('/api/login', 'POST', content: json_encode(['username' => $user->getUsername(), 'password' => 'test-password'], JSON_THROW_ON_ERROR));
+        $request = Request::create('/api/login', 'POST', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['username' => $user->getUsername(), 'password' => 'test-password'], JSON_THROW_ON_ERROR));
         $response = self::getContainer()->get('http_kernel')->handle($request);
         self::assertSame(200, $response->getStatusCode());
         return json_decode($response->getContent(), true, flags: JSON_THROW_ON_ERROR)['token'];

@@ -71,7 +71,7 @@ final class ApiAccessTest extends WebTestCase
         foreach (self::PUBLIC_ENDPOINTS as $endpoint) {
             [$method, $path] = explode(' ', $endpoint);
             $client->jsonRequest($method, $path, []);
-            self::assertResponseStatusCodeSame(400, $endpoint);
+            self::assertResponseStatusCodeSame(422, $endpoint);
         }
     }
 

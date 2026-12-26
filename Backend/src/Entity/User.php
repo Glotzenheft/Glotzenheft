@@ -63,16 +63,19 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     private ?string $password = null;
 
+    #[ORM\Column(options: ['default' => 0])]
+    private int $sessionVersion = 0;
+
     /**
      * @var Collection<int, Tracklist>
      */
     #[ORM\OneToMany(targetEntity: Tracklist::class, mappedBy: 'user', orphanRemoval: true)]
     private Collection $tracklists;
 
-    #[ORM\Column(enumType: SecurityQuestions::class)]
+    #[ORM\Column(nullable: true, enumType: SecurityQuestions::class)]
     private ?SecurityQuestions $securityQuestion = null;
 
-    #[ORM\Column(length: 255)]
+    #[ORM\Column(length: 255, nullable: true)]
     private ?string $securityAnswer = null;
 
     #[ORM\Column]
@@ -165,8 +168,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     }
 
     /**
-     * @see PasswordAuthenticatedUserInterface
+     * Existing tokens without a version belong to version zero.
      */
+    public function getSessionVersion(): int
+    {
+        return $this->sessionVersion;
+    }
+
+    public function revokeSessions(): void
+    {
+        ++$this->sessionVersion;
+    }
+
     public function getPassword(): ?string
     {
         return $this->password;

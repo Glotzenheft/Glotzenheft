@@ -21,19 +21,18 @@ declare(strict_types=1);
 namespace App\Service\User;
 
 use App\Entity\User;
-use App\Service\RequestTrait;
+use App\Service\Authorization\CredentialLimiter;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
-class UserService
+final readonly class UserService
 {
-    use RequestTrait;
     public function __construct(
-        private readonly EntityManagerInterface $entityManager,
-        private readonly UserPasswordHasherInterface $passwordHasher
-    ){}
+        private EntityManagerInterface $entityManager,
+        private CredentialLimiter $limits,
+        private UserPasswordHasherInterface $passwordHasher,
+    ) {}
 
     public function updateSfwMode(User $user, bool $enabled): void
     {
@@ -41,62 +40,41 @@ class UserService
         $this->entityManager->flush();
     }
 
-    /**
-     * @param Request $request
-     * @return array
-     */
-    public function deleteUser(Request $request): array
+    public function deleteUser(User $user, string $password): bool
     {
-        $this->data = $this->handleRequest($request);
-        $isValid = $this->validateRequest();
-        if (!$isValid)
-        {
-            return $this->returnInvalidRequest();
+        if (!$this->confirmPassword($user, $password)) {
+            return false;
         }
 
-        $this->entityManager->remove($this->data['user']);
+        $this->entityManager->remove($user);
         $this->entityManager->flush();
 
-        $user = $this->entityManager->getRepository(User::class)->find($this->data['user_id']);
-        if ($user instanceof User)
-        {
-            return $this->returnUserDeleteError();
-        }
-
-        return [
-            'message' => 'User deleted successfully'
-        ];
+        return true;
     }
 
-    /**
-     * @param Request $request
-     * @return array
-     */
-    public function changePassword(Request $request): array
+    public function changePassword(User $user, string $current, string $new): bool
     {
-        $this->data = $this->handleRequest($request);
-        $isValid = $this->validateRequest();
-        if (!$isValid || !isset($this->data['new_password']))
-        {
-            return $this->returnInvalidRequest();
+        if (!$this->confirmPassword($user, $current)) {
+            return false;
         }
 
-        $hashedPassword = $this->passwordHasher->hashPassword($this->data['user'], $this->data['new_password']);
-        $this->data['user']
-            ->setPassword($hashedPassword)
-            ->setUpdatedAt(new DateTimeImmutable())
-        ;
-
-        $this->entityManager->persist($this->data['user']);
+        $user->setPassword($this->passwordHasher->hashPassword($user, $new));
+        $user->revokeSessions();
+        $user->setUpdatedAt(new DateTimeImmutable());
         $this->entityManager->flush();
 
-        if ($this->data['user']->getPassword() !== $hashedPassword)
-        {
-            return $this->returnPasswordChangeError();
+        return true;
+    }
+
+    private function confirmPassword(User $user, string $password): bool
+    {
+        $attempts = $this->limits->password($user->getUserIdentifier());
+        if (!$this->passwordHasher->isPasswordValid($user, $password)) {
+            return false;
         }
 
-        return [
-            'message' => 'Password successfully changed'
-        ];
+        $attempts->reset();
+
+        return true;
     }
 }

@@ -81,9 +81,9 @@ readonly class JwtAuthenticator
         }
 
         $user = $this->entityManager->getRepository(User::class)->find($decoded->sub);
-        if (!$user)
+        if (!$user || ($decoded->ver ?? 0) !== $user->getSessionVersion())
         {
-            $event->setController(fn () => new JsonResponse(['error' => 'User in token not found'], Response::HTTP_UNAUTHORIZED));
+            $event->setController(fn () => new JsonResponse(['error' => 'Invalid token'], Response::HTTP_UNAUTHORIZED));
             return;
         }
 

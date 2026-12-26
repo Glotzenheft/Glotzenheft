@@ -38,8 +38,7 @@ class DeleteTest extends WebTestCase
     {
         // Arrange
         $deleteData = [
-            'security_question' => $this->user->getSecurityQuestion(),
-            'security_answer' => $this->securityAnswer,
+            'current_password' => $this->password,
         ];
 
         // Act

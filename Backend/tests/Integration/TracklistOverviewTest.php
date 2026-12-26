@@ -132,7 +132,7 @@ final class TracklistOverviewTest extends KernelTestCase
             }
 
             $kernel = self::getContainer()->get('http_kernel');
-            $login = $kernel->handle(Request::create('/api/login', 'POST', content: json_encode([
+            $login = $kernel->handle(Request::create('/api/login', 'POST', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode([
                 'username' => $user->getUsername(), 'password' => 'test-password',
             ], JSON_THROW_ON_ERROR)));
             self::assertSame(200, $login->getStatusCode());

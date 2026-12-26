@@ -1,0 +1,14 @@
+framework:
+    rate_limiter:
+        login_ip:
+            policy: sliding_window
+            limit: 60
+            interval: '1 minute'
+        account_password:
+            policy: sliding_window
+            limit: 5
+            interval: '1 minute'
+        registration_ip:
+            policy: sliding_window
+            limit: 10
+            interval: '10 minutes'

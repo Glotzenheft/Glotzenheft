@@ -20,11 +20,14 @@ declare(strict_types=1);
 
 namespace App\Controller\API\Authorization;
 
+use App\Model\Request\User\LoginRequestDto;
+use App\Model\Request\User\RegisterRequestDto;
 use App\Security\IsAuthenticated;
 use App\Service\Authorization\AuthorizationService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 
 class AuthorizationController extends AbstractController
@@ -33,36 +36,35 @@ class AuthorizationController extends AbstractController
         private readonly AuthorizationService $authorizationService,
     ){}
 
-    #[Route('/api/register', name: 'register', methods: ['POST'])]
-    public function registerUser(Request $request): JsonResponse
-    {
-        $response = $this->authorizationService->registerUser($request);
-
-        if (isset($response['error']))
-        {
-            return $this->json($response['error'], (int) $response['code']);
+    #[Route('/api/register', name: 'register', methods: ['POST'], format: 'json')]
+    public function registerUser(
+        Request $request,
+        #[MapRequestPayload(acceptFormat: 'json')] RegisterRequestDto $data,
+    ): JsonResponse {
+        if (!$this->authorizationService->registerUser($data, $request->getClientIp() ?? 'unknown')) {
+            return $this->json(['error' => 'User already exists'], 409);
         }
 
-        return $this->json($response['message'], (int) $response['code']);
+        return $this->json(['message' => 'User registered successfully'], 201);
     }
 
-    #[Route('/api/login', name: 'login', methods: ['POST'])]
-    public function login(Request $request): JsonResponse
-    {
-        $response = $this->authorizationService->loginUser($request);
-
-        if (isset($response['error']))
-        {
-            return $this->json($response['error'], (int) $response['code']);
+    #[Route('/api/login', name: 'login', methods: ['POST'], format: 'json')]
+    public function login(
+        Request $request,
+        #[MapRequestPayload(acceptFormat: 'json')] LoginRequestDto $data,
+    ): JsonResponse {
+        $token = $this->authorizationService->loginUser($data, $request->getClientIp() ?? 'unknown');
+        if ($token === null) {
+            return $this->json(['error' => 'Invalid credentials'], 401);
         }
 
-        return $this->json($response);
+        return $this->json(['message' => 'Login successful', 'token' => $token], headers: ['Cache-Control' => 'no-store']);
     }
 
     #[IsAuthenticated]
     #[Route('/api/auth/check', name: 'check_auth_token', methods: ['GET'])]
     public function checkAuthenticationEndpoint(): JsonResponse
     {
-        return $this->json(['status' => 'Token is valid']);
+        return $this->json(['status' => 'Token is valid'], headers: ['Cache-Control' => 'no-store']);
     }
 }
