@@ -1,0 +1,40 @@
+/*
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+p { text-align: start; margin: 0 0 1rem; line-height: 1.45; }
+footer { width: 100%; }
+ul { margin-bottom: 0; list-style: none; padding: 0; display: grid; gap: .75rem; }
+li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .875rem;
+    border-radius: 1.125rem;
+    background: var(--glass-tile-background);
+    box-shadow: var(--glass-tile-shadow);
+    border: 1px solid var(--glass-line);
+}
+li div { display: grid; gap: .25rem; overflow-wrap: anywhere; }
+li span, .current { font-size: .875rem; }
+li span { text-wrap: pretty; color: var(--glass-muted); }
+.current { color: var(--action-primary); }
+li button { padding: .65rem .875rem; min-height: 2.75rem; margin-inline-start: auto; }
+.footer-row { flex-wrap: wrap; }
+.footer-row button:last-child:not(:first-child) { margin-inline-start: auto; }
+[role=alert] { color: var(--action-danger); }

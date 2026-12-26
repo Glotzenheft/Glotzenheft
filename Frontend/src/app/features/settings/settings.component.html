@@ -24,7 +24,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             <div><dt>Rollen</dt><dd>{{ roles() }}</dd></div>
             <div><dt>Kontostatus</dt><dd>{{ statusLabels[current.status] }}</dd></div>
         </dl>
+        <button type="button" class="action-tile devices-button" aria-haspopup="dialog"
+                [attr.aria-expanded]="devicesOpen()" (click)="devicesOpen.set(true)">
+            <i class="pi pi-desktop" aria-hidden="true"></i> Geräte verwalten
+        </button>
     </section>
+    @if (devicesOpen()) {
+        <app-device-sessions (closed)="devicesOpen.set(false)" />
+    }
 }
 <section class="glass-surface">
     <h2>Erscheinungsbild</h2>

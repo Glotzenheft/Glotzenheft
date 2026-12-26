@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Button } from '@openng/optimus-ui/button';
 import { CurrentAccount, CurrentAccountService } from '../../core/auth/current-account.service';
@@ -24,15 +24,17 @@ import { ToggleSwitch } from '@openng/optimus-ui/toggleswitch';
 import { Select } from '@openng/optimus-ui/select';
 import { SliderModule } from '@openng/optimus-ui/slider';
 import { IMAGE_MODES, SettingsService } from '../../core/settings/settings.service';
+import { DeviceSessionsComponent } from './device-sessions.component';
 import { AppearanceControlsComponent } from './appearance-controls.component';
 
 @Component({
     selector: 'app-settings',
-    imports: [Button, AppearanceControlsComponent, FormsModule, ToggleSwitch, Select, SliderModule],
+    imports: [DeviceSessionsComponent, Button, AppearanceControlsComponent, FormsModule, ToggleSwitch, Select, SliderModule],
     templateUrl: './settings.component.html',
     styleUrl: './settings.component.css',
 })
 export class SettingsComponent {
+    readonly devicesOpen = signal(false);
     readonly account = inject(CurrentAccountService).account.asReadonly();
     readonly statusLabels: Record<CurrentAccount['status'], string> = {
         active: 'Aktiv', pending_verification: 'Unbestätigt', suspended: 'Gesperrt', deactivated: 'Deaktiviert',

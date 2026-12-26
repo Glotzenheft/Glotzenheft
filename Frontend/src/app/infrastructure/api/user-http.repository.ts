@@ -115,6 +115,7 @@ export class R_UserHTTP implements I_UserRepository {
         }
         if (hint !== sessionHint()) return false;
         this.logoutOfAccount();
+        this.messageService.add({ severity: 'success', summary: 'In diesem Browser abgemeldet' });
         return true;
     }
 

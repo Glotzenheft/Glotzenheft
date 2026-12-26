@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace App\Security;
 
+use App\Entity\User;
 use App\Model\Request\User\LoginRequestDto;
 use App\Service\Authorization\AuthorizationService;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -41,6 +42,7 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 final class BrowserLoginAuthenticator extends AbstractAuthenticator implements InteractiveAuthenticatorInterface
 {
     public function __construct(
+        private readonly BrowserDevices $devices,
         private readonly AuthorizationService $accounts,
         private readonly ValidatorInterface $validator,
     ) {}
@@ -61,10 +63,11 @@ final class BrowserLoginAuthenticator extends AbstractAuthenticator implements I
             throw new UnsupportedMediaTypeHttpException();
         }
         $body = $request->toArray();
-        if (!is_string($body['username'] ?? null) || !is_string($body['password'] ?? null)) {
+        if (!is_string($body['username'] ?? null) || !is_string($body['password'] ?? null)
+            || !is_bool($body['remember'] ?? false)) {
             throw new UnprocessableEntityHttpException('Missing credentials');
         }
-        $data = new LoginRequestDto($body['username'], $body['password']);
+        $data = new LoginRequestDto($body['username'], $body['password'], $body['remember'] ?? false);
         if (count($this->validator->validate($data))) {
             throw new UnprocessableEntityHttpException('Invalid credentials');
         }
@@ -73,6 +76,7 @@ final class BrowserLoginAuthenticator extends AbstractAuthenticator implements I
             throw new BadCredentialsException();
         }
 
+        $request->attributes->set('_remember', $data->remember);
         return new SelfValidatingPassport(
             new UserBadge($user->getUserIdentifier(), static fn () => $user),
             [new AuthenticationMethodBadge(AuthenticationMethod::PASSWORD)],
@@ -81,8 +85,11 @@ final class BrowserLoginAuthenticator extends AbstractAuthenticator implements I
 
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): ?JsonResponse
     {
-        $request->getSession()->set('signed_in', time());
-        $request->getSession()->set('active_at', time());
+        $user = $token->getUser();
+        if (!$user instanceof User) {
+            throw new BadCredentialsException();
+        }
+        $this->devices->login($request, $user, $request->attributes->getBoolean('_remember'));
         return null;
     }
 

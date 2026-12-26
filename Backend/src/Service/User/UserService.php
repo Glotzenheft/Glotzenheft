@@ -28,7 +28,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Security\Core\Authentication\AuthenticationMethod;
+use Symfony\Component\Security\Core\Authentication\Token\RememberMeToken;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken;
 
 final readonly class UserService
 {
@@ -73,6 +75,10 @@ final readonly class UserService
 
         $attempts->reset();
         $session->migrate(true);
+        if ($token instanceof RememberMeToken) {
+            $token = new PostAuthenticationToken($user, $token->getFirewallName(), $user->getRoles());
+            $this->tokens->setToken($token);
+        }
         $now = time();
         $token->setAuthenticationProofs([AuthenticationMethod::PASSWORD => $now] + $token->getAuthenticationProofs());
         $token->setAttribute(AccountActionVoter::CONFIRMATION, [$action, $now]);

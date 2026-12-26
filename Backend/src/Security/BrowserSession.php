@@ -29,7 +29,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 
 final readonly class BrowserSession
 {
-    public function __construct(private TokenStorageInterface $tokens) {}
+    public function __construct(private TokenStorageInterface $tokens, private BrowserDevices $devices) {}
 
     // After routing, before Symfony reads the security context.
     #[AsEventListener(priority: 10)]
@@ -51,13 +51,7 @@ final readonly class BrowserSession
             return;
         }
 
-        $session = $request->getSession();
-        $now = time();
-        if ($now - $session->get('signed_in', 0) >= 86400 || $now - $session->get('active_at', 0) >= 3600) {
-            $session->invalidate();
-        } elseif ($request->headers->get('X-User-Activity') === '1') {
-            $session->set('active_at', $now);
-        }
+        $this->devices->validate($request);
     }
 
     // Double submit on the same origin. Cross-origin custom headers are never allowed.
@@ -73,12 +67,14 @@ final readonly class BrowserSession
     public function preventCaching(ResponseEvent $event): void
     {
         if (str_starts_with($event->getRequest()->getPathInfo(), '/api/')) {
+            $this->devices->attachCookie($event->getRequest(), $event->getResponse());
             $event->getResponse()->headers->set('Cache-Control', 'private, no-store');
         }
     }
 
     public function end(Request $request): void
     {
+        $this->devices->forget($request);
         $this->tokens->setToken(null);
         $request->getSession()->invalidate();
     }

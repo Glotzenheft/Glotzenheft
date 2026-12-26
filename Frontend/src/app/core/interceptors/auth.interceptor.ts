@@ -21,6 +21,7 @@ import { inject, Injector, PLATFORM_ID } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, EMPTY, throwError } from 'rxjs';
 import { API_ROUTE, ROUTE_CURRENT_ACCOUNT, ROUTE_LOGIN, ROUTE_REGISTER } from '../../shared/variables/api-routes';
+import { SessionNoticeService } from '../auth/session-notice.service';
 import { sessionHint } from '../auth/session-hint';
 import { AUTHENTICATION_URLS } from '../constants/urls.constants';
 import { IT_USER_REPOSITORY } from '../interfaces/user.repository';
@@ -53,6 +54,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
             if (error.status === 401) {
                 if (sessionHint() !== hint) return EMPTY;
                 injector.get(IT_USER_REPOSITORY).logoutOfAccount();
+                injector.get(SessionNoticeService).ended();
                 const router = injector.get(Router);
                 if (router.navigated && url.pathname !== ROUTE_CURRENT_ACCOUNT) {
                     void router.navigateByUrl('/' + AUTHENTICATION_URLS.logIn, { replaceUrl: true });

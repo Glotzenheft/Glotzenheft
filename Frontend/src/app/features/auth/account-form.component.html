@@ -41,6 +41,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 <p-password inputId="current" name="current" autocomplete="current-password" fluid
                             [feedback]="false" [toggleMask]="true" [disabled]="busy()" [(ngModel)]="current" required />
             </div>
+            <div class="account-confirm">
+                <p-checkbox inputId="remember" name="remember" [binary]="true" [(ngModel)]="remember" [disabled]="busy()" />
+                <div>
+                    <label for="remember">30 Tage angemeldet bleiben</label>
+                    <small>Nur auf einem privaten Gerät verwenden.</small>
+                </div>
+            </div>
         }
         @if (createsPassword()) {
             <div class="account-field">

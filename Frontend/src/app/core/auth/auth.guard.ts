@@ -26,10 +26,12 @@ import { UC_TriggerToast } from '../use-cases/auth/trigger-toast.use-case';
 import { CurrentAccount, CurrentAccountService } from './current-account.service';
 import { SfwService } from '../settings/sfw.service';
 import { IT_USER_REPOSITORY } from '../interfaces/user.repository';
+import { SessionNoticeService } from './session-notice.service';
 import { sessionHint } from './session-hint';
 
 export const authGuard: CanActivateFn = (route) => {
     const router = inject(Router);
+    const notice = inject(SessionNoticeService);
     const toast = inject(UC_TriggerToast);
     const account = inject(CurrentAccountService).account;
     const path = route.routeConfig?.path;
@@ -37,7 +39,7 @@ export const authGuard: CanActivateFn = (route) => {
     const anonymous = () => {
         account.set(null);
         if (guestPage) return true;
-        toast.execute();
+        if (!notice.recentlyEnded) toast.execute();
         return router.parseUrl('/' + AUTHENTICATION_URLS.logIn);
     };
 

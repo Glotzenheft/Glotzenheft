@@ -81,6 +81,52 @@ final class CurrentAccountTest extends WebTestCase
         $this->client->request('GET', '/api/auth/me');
     }
 
+    public function testOnlyOwnDevicesCanBeListedOrRevoked(): void
+    {
+        $other = (new User())->setUsername(uniqid('other_'))->setPassword($this->user->getPassword())
+            ->setTermsAccepted(true)->setTermsAcceptedAt(new \DateTimeImmutable());
+        $this->em->persist($other);
+        $this->em->flush();
+        $this->login();
+        $this->client->request('GET', '/api/auth/sessions');
+        $own = json_decode($this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        $jar = $this->client->getCookieJar();
+        $original = $jar->get('MOCKSESSID', '/api');
+        $jar->expire('MOCKSESSID', '/api');
+        $this->client->jsonRequest('POST', '/api/login', [
+            'username' => $other->getUsername(), 'password' => self::PASSWORD,
+        ]);
+        self::assertResponseIsSuccessful();
+        $this->client->request('GET', '/api/auth/sessions');
+        $sessions = json_decode($this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertCount(1, $sessions);
+        self::assertNotSame($own[0]['id'], $sessions[0]['id']);
+        $this->client->request('DELETE', '/api/auth/sessions/'.$own[0]['id']);
+        self::assertResponseStatusCodeSame(404);
+        $this->client->request('DELETE', '/api/auth/sessions');
+        self::assertResponseStatusCodeSame(204);
+        $jar->set($original);
+        $this->requestAccount();
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testStatusChangesRevokePersistentCredentials(): void
+    {
+        $this->client->jsonRequest('POST', '/api/login', [
+            'username' => $this->user->getUsername(), 'password' => self::PASSWORD, 'remember' => true,
+        ]);
+        self::assertResponseIsSuccessful();
+        $this->managedUser()->setAccountStatus(AccountStatus::SUSPENDED);
+        $this->em->flush();
+        $this->client->getCookieJar()->expire('MOCKSESSID', '/api');
+        $this->requestAccount();
+        self::assertResponseStatusCodeSame(401);
+        $this->managedUser()->setAccountStatus(AccountStatus::ACTIVE);
+        $this->em->flush();
+        $this->requestAccount();
+        self::assertResponseStatusCodeSame(401);
+    }
+
     public function testRoleChangesArePersistedAndVisibleOnlyAfterReauthentication(): void
     {
         $this->login();

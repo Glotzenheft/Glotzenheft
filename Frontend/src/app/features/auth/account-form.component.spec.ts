@@ -64,6 +64,19 @@ describe('Account forms', () => {
         expect(localStorage.getItem('glotzenheft.account')).toBeNull();
     });
 
+    it.each([false, true])('only requests a persistent login when selected (%s)', async remember => {
+        const form = create('login');
+        expect(form.remember).toBe(false);
+        form.username = 'Marie';
+        form.current = 'test';
+        form.remember = remember;
+        const submitted = form.submit();
+        const req = http.expectOne('/api/login');
+        expect(req.request.body.remember).toBe(remember);
+        req.flush({}, { status: 401, statusText: 'Unauthorized' });
+        await submitted;
+    });
+
     it('allows existing passwords and displays the server retry delay', async () => {
         const form = create('login');
         form.username = 'Marie';

@@ -53,6 +53,104 @@ class LoginTest extends WebTestCase
         echo PHP_EOL . 'User login successful.' . PHP_EOL;
     }
 
+    private function loginRemembered(): void
+    {
+        $this->client->jsonRequest('POST', '/api/login', [
+            'username' => $this->username, 'password' => $this->password, 'remember' => true,
+        ]);
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testRestorationRotatesCookieAndRequiresFreshConfirmation(): void
+    {
+        $jar = $this->client->getCookieJar();
+        $this->loginRemembered();
+        $remember = $jar->get('GLOTZENREMEMBER', '/api');
+        self::assertNotNull($remember);
+        self::assertTrue($remember->isHttpOnly());
+        self::assertEqualsWithDelta(time() + 30 * 86400, $remember->getExpiresTime(), 5);
+        $this->client->request('GET', '/api/auth/sessions');
+        self::assertResponseIsSuccessful();
+        $list = json_decode($this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertCount(1, $list);
+        self::assertTrue($list[0]['current']);
+        self::assertSame((int) $remember->getExpiresTime(), $list[0]['rememberedUntil']);
+        self::assertArrayNotHasKey('tokenHash', $list[0]);
+        $old = $jar->get('MOCKSESSID', '/api');
+        $jar->expire('MOCKSESSID', '/api');
+        $this->client->request('GET', '/api/auth/me');
+        self::assertResponseIsSuccessful();
+        $new = $jar->get('GLOTZENREMEMBER', '/api');
+        self::assertNotSame($remember->getValue(), $new->getValue());
+        self::assertSame($remember->getExpiresTime(), $new->getExpiresTime());
+        $restored = $jar->get('MOCKSESSID', '/api');
+        $jar->set($old);
+        $jar->set($remember);
+        $this->client->request('GET', '/api/auth/me');
+        self::assertResponseStatusCodeSame(401);
+
+        $jar->set($restored);
+        $jar->set($new);
+        $this->client->jsonRequest('POST', '/api/user', ['new_password' => 'A new test password']);
+        self::assertResponseStatusCodeSame(403);
+        $this->client->jsonRequest('POST', '/api/auth/confirm', [
+            'action' => 'change_password', 'current_password' => $this->password,
+        ]);
+        self::assertResponseStatusCodeSame(204);
+        $this->client->jsonRequest('POST', '/api/user', ['new_password' => 'A new test password']);
+        self::assertResponseIsSuccessful();
+        $jar->set($new);
+        $this->client->request('GET', '/api/auth/me');
+        self::assertResponseStatusCodeSame(401);
+    }
+
+    public function testSeparateDevicesAndUniversalLogout(): void
+    {
+        $jar = $this->client->getCookieJar();
+        $this->loginRemembered();
+        $remember = $jar->get('GLOTZENREMEMBER', '/api');
+        $first = $jar->get('MOCKSESSID', '/api');
+        $jar->expire('GLOTZENREMEMBER', '/api');
+        $jar->expire('MOCKSESSID', '/api');
+        $this->loginUser();
+        self::assertNull($jar->get('GLOTZENREMEMBER', '/api'));
+        $second = $jar->get('MOCKSESSID', '/api');
+        $this->client->request('GET', '/api/auth/sessions');
+        $list = json_decode($this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertCount(2, $list);
+        $remote = $list[0]['current'] ? $list[1] : $list[0];
+        self::assertNotNull($remote['rememberedUntil']);
+        $this->client->request('DELETE', '/api/auth/sessions/'.$remote['id']);
+        self::assertResponseStatusCodeSame(204);
+        $jar->set($first);
+        $jar->set($remember);
+        $this->client->request('GET', '/api/auth/me');
+        self::assertResponseStatusCodeSame(401);
+        $jar->set($second);
+        $this->client->request('GET', '/api/auth/me');
+        self::assertResponseIsSuccessful();
+        $jar->expire('MOCKSESSID', '/api');
+        $this->loginRemembered();
+        $remember = $jar->get('GLOTZENREMEMBER', '/api');
+        $this->client->request('DELETE', '/api/auth/sessions');
+        self::assertResponseStatusCodeSame(204);
+        $jar->set($second);
+        $jar->set($remember);
+        $this->client->request('GET', '/api/auth/me');
+        self::assertResponseStatusCodeSame(401);
+    }
+
+    public function testRememberedLoginExpiresOnTheServer(): void
+    {
+        $this->loginRemembered();
+        $this->client->getCookieJar()->expire('MOCKSESSID', '/api');
+        $this->entityManager->getConnection()->executeStatement(
+            'UPDATE browser_device SET expires_at = ? WHERE user_id = ?', [time() - 1, $this->user->getId()],
+        );
+        $this->client->request('GET', '/api/auth/me');
+        self::assertResponseStatusCodeSame(401);
+    }
+
     public function testSessionCookieAndLogout(): void
     {
         $this->loginUser();

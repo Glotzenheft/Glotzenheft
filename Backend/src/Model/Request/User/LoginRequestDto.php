@@ -31,5 +31,6 @@ final readonly class LoginRequestDto
         #[Assert\NotBlank]
         #[Assert\Length(max: 4096, countUnit: Assert\Length::COUNT_BYTES)]
         public string $password = '',
+        public bool $remember = false,
     ) {}
 }

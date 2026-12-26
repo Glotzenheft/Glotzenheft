@@ -18,7 +18,7 @@ security:
             provider: app_user_provider
             user_checker: App\Security\AccountStatusChecker
             entry_point: App\Security\ApiAuthenticationFailure
-            custom_authenticators: [App\Security\BrowserLoginAuthenticator]
+            custom_authenticators: [App\Security\BrowserLoginAuthenticator, App\Security\DeviceAuthenticator]
         main:
             lazy: true
             provider: app_user_provider

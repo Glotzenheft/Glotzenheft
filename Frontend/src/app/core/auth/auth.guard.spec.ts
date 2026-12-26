@@ -27,6 +27,7 @@ import { TMDB_SIDEBAR_URLS } from '../constants/urls.constants';
 import { IT_USER_REPOSITORY } from '../interfaces/user.repository';
 import { authInterceptor } from '../interceptors/auth.interceptor';
 import { CurrentAccountService } from './current-account.service';
+import { SessionNoticeService } from './session-notice.service';
 import { authGuard } from './auth.guard';
 
 describe('API authentication', () => {
@@ -141,12 +142,16 @@ describe('API authentication', () => {
     it('redirects only once for parallel unauthorized API requests', () => {
         const account = TestBed.inject(CurrentAccountService).account;
         account.set(profile);
+        const notify = vi.spyOn(TestBed.inject(MessageService), 'add');
+        TestBed.inject(SessionNoticeService).mounted();
         router.navigated = true;
         const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
         for (let i = 0; i < 2; i++) client.get('/api/media').subscribe({ error: () => {} });
         const requests = http.match('/api/media');
         expect(requests).toHaveLength(2);
         for (const req of requests) req.flush({}, { status: 401, statusText: 'Unauthorized' });
+        expect(notify).toHaveBeenCalledTimes(1);
+        expect(notify).toHaveBeenCalledWith(expect.objectContaining({ summary: 'Sitzung beendet' }));
         expect(navigate).toHaveBeenCalledTimes(1);
         expect(account()).toBeNull();
         expect(localStorage.getItem('glotzenheft.account')).toBeNull();

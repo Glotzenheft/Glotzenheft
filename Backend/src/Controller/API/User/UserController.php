@@ -57,7 +57,6 @@ class UserController extends AbstractController
         return $this->sfwSettings($user);
     }
 
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
     #[Route('/api/auth/confirm', name: 'confirm_account_action', methods: ['POST'], format: 'json')]
     public function confirmAction(
         #[CurrentUser] User $user,

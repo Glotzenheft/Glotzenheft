@@ -15,7 +15,9 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
+import { SessionNoticeService } from './core/auth/session-notice.service';
+import { sessionHint } from './core/auth/session-hint';
+import { AfterViewInit, ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import { SfwService } from './core/settings/sfw.service';
 import { SettingsService } from './core/settings/settings.service';
 import { ACCOUNT_HINT_KEY } from './shared/variables/local-storage-keys';
@@ -43,17 +45,25 @@ import { SidebarComponent} from "./core/layout/sidebar/sidebar.component";
     styleUrl: './app.component.css',
     providers: [UC_GetShowToast],
 })
-export class AppComponent implements OnInit, OnDestroy {
+export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     public toastSubscription!: Subscription;
 
     constructor(
+        private readonly notice: SessionNoticeService,
         private readonly settings: SettingsService,
         private readonly sfw: SfwService,
         public messageService: MessageService,
         public getShowToastUseCase: UC_GetShowToast,
     ) {}
 
-    protected onStorageChange({ key }: StorageEvent): void {
+    ngAfterViewInit(): void {
+        queueMicrotask(() => this.notice.mounted());
+    }
+
+    protected onStorageChange({ key, oldValue, newValue }: StorageEvent): void {
+        if (key === ACCOUNT_HINT_KEY && oldValue && !newValue && !sessionHint()) {
+            this.notice.beforeTabReload();
+        }
         const accountChange = key === null || key === ACCOUNT_HINT_KEY;
         if (accountChange || key.startsWith(CONTENT_SETTINGS_PREFIX)) this.settings.reloadContent();
         // Recreate routed views and overlays only when their account or visibility has changed.

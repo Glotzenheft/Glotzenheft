@@ -79,6 +79,7 @@ export class AccountFormComponent {
     password = '';
     repeat = '';
     accepted = false;
+    remember = false;
 
     private validate(): string {
         if (this.guest() && !this.username.trim()) return 'Bitte gib deinen Nutzernamen ein.';
@@ -121,7 +122,9 @@ export class AccountFormComponent {
         try {
             const mode = this.mode();
             if (mode === 'login') {
-                await firstValueFrom(this.login.execute({ username: this.username, password: this.current }));
+                await firstValueFrom(this.login.execute({
+                    username: this.username, password: this.current, remember: this.remember,
+                }));
                 const hint = sessionHint();
                 await this.sfw.load();
                 if (hint && sessionHint() === hint) await this.router.navigateByUrl('/' + TMDB_SIDEBAR_URLS.dashboard);
