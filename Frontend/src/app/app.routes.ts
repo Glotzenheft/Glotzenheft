@@ -19,6 +19,7 @@ import type { SettingsComponent } from './features/settings/settings.component';
 import { Routes } from '@angular/router';
 import { WelcomeComponent } from './features/welcome/welcome.component';
 import { AccountFormComponent } from './features/auth/account-form.component';
+import { PasswordRecoveryComponent } from './features/auth/password-recovery.component';
 import { authGuard } from './core/auth/auth.guard';
 import { ImpressumComponent } from '../features/footerCOMPONENTS/impressum/impressum.component';
 import { AboutComponent } from '../features/footerCOMPONENTS/about/about.component';
@@ -45,6 +46,17 @@ export const routes: Routes = [
         data: { mode: 'login' },
         canActivate: [authGuard],
         title: 'Einloggen',
+    },
+    {
+        path: AUTHENTICATION_URLS.forgot,
+        component: PasswordRecoveryComponent,
+        title: 'Passwort vergessen',
+    },
+    {
+        path: AUTHENTICATION_URLS.recover,
+        component: PasswordRecoveryComponent,
+        data: { recoveryLink: true },
+        title: 'Passwort zurücksetzen',
     },
     {
         // 2

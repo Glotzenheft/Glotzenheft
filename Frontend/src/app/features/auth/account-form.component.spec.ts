@@ -51,6 +51,9 @@ describe('Account forms', () => {
         fixture.detectChanges();
         const link: HTMLAnchorElement = fixture.nativeElement.querySelector('a:not([target])');
         expect(link.pathname).toBe(path);
+        if (mode === 'login') {
+            expect(fixture.nativeElement.querySelector('a[href="/auth/forgot-password"]')?.textContent).toContain('Passwort vergessen?');
+        }
     });
 
     it('creates an account immediately without an email address', async () => {

@@ -127,9 +127,24 @@ Konten ohne bestätigte Adresse können keine E-Mail-Wiederherstellung nutzen. D
 
 ## 9. Passwort vergessen
 
-- [ ] Öffentliche Anforderung mit gleicher Antwort und vergleichbarer Antwortzeit für alle Adressen. Versand begrenzen. Einmaligen Reset-Link mit fest konfigurierter Basis-URL und kurzer Laufzeit an die bestätigte Adresse senden. SymfonyCasts ResetPasswordBundle auf Kompatibilität prüfen.
-- [ ] Erst beim Absenden des neuen Passworts den Token verbrauchen. Alle Sitzungen, dauerhaften Anmeldungen und übrigen Reset-Tokens widerrufen. Bestätigungsmail senden. Reguläre Anmeldung inklusive MFA verlangen. Alte Sicherheitsfragen und Antwort-Hashes nach Migration entfernen.
-- [ ] Abnahme mit unbekannter Adresse, Link-Vorschau, abgelaufenem Link, doppeltem Absenden und bereits angemeldetem Zweitgerät.
+### 9a: Link anfordern
+
+- [x] Vom Login über „Passwort vergessen?“ zu `/auth/forgot-password`. Für gültig formatierte Adressen liefert `POST /api/password-reset/request` unabhängig vom Konto HTTP 202 ohne Inhalt. Kontosuche und Versand erst in `kernel.terminate`. Nur aktive Konten mit bestätigter Adresse sind berechtigt.
+- [x] 60 Sekunden Wartezeit im Formular und serverseitig pro Adresse, höchstens fünf Sendungen pro zehn Minuten je Adresse. Je API-Aktion maximal 20 Anfragen pro IP in zehn Minuten, danach HTTP 429 mit Retry-After. CSRF-Schutz auch für die drei öffentlichen POST-Routen.
+- [x] Ziel über `PASSWORD_RESET_ORIGIN` konfigurieren, lokal standardmäßig `http://localhost:4200`, außerhalb von localhost oder 127.0.0.1 nur HTTPS. Keine Ableitung aus dem Host-Header. Vor der Veröffentlichung den externen Ursprung explizit setzen und das Antwortzeitverhalten im Zielbetrieb prüfen.
+- [x] SymfonyCasts ResetPasswordBundle 1.27.0 laut Composer mit Symfony 8 kompatibel. Keine zusätzliche Abhängigkeit: Die bestehende, pro Konto gesperrte Adresszeile verbindet den Vorgang direkt mit Adresswechseln und Sitzungsversion.
+
+### 9b: Neues Passwort speichern
+
+- [x] Zufälliger 32-Byte-Token im URL-Fragment von `/auth/recover`, keine Übergabe im URL-Pfad oder Querystring. Angular entfernt das Fragment aus der Adresszeile und hält den Token nur im Speicher. Nach Neuladen den Link aus der Mail erneut öffnen. In der Datenbank stehen nur SHA-256-Digest, Ablaufzeit und Sitzungsversion. Gültigkeit 15 Minuten, ein aktiver Link pro Konto.
+- [x] `POST /api/password-reset/check` prüft ohne Verbrauch. Erst `POST /api/password-reset/confirm` speichert unter Zeilensperre das neue Passwort (15 bis 128 Zeichen). Ungültige oder verbrauchte Links liefern HTTP 410. Ein neuer Link, Adresswechsel, Entfernen der Adresse oder Änderung der Sitzungsversion machen ältere Links ungültig.
+- [x] Browser- und Mobilgeräte einschließlich dauerhafter Anmeldungen widerrufen, ausstehende E-Mail-Bestätigungen abbrechen, Passwortänderung protokollieren und Sicherheitsmail senden. Keine automatische Anmeldung. Regulärer Login, künftig einschließlich MFA.
+
+### 9c: Bereinigung und Abnahme
+
+- [x] Migration `Version20261226000007` ergänzt die Reset-Felder und löscht die bisherigen Spalten `security_question` und `security_answer` endgültig. Die alten Antwort-Hashes sind nicht wiederherstellbar. Vor der Ausführung auf der Entwicklungsdatenbank bei Bedarf eine Sicherung anlegen.
+- [x] Automatisierte Tests für unbekannte, unbestätigte und gesperrte Konten, CSRF, Versandbegrenzung, Linkvorschau, Ablauf, Ersetzung, Mehrfachverwendung, Passwortregeln und Sitzungswiderruf. Separater Paralleltest mit zwei PHP-Prozessen auf der Testdatenbank: einmal 204, einmal 410, ein Sicherheitsereignis.
+- [x] Lokale Abnahme über Mailpit: Link aufrufen, neues Passwort speichern, Bestätigungsmail und Abmeldung auf einem zweiten Gerät prüfen. Verbrauchte Links und eine unbekannte Adresse testen.
 
 ## 10. TOTP und Wiederherstellungscodes
 

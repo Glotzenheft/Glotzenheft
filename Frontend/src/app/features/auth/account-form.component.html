@@ -119,6 +119,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             <a [routerLink]="'/' + (mode() === 'login' ? auth.register : auth.logIn)">
                 {{ mode() === 'login' ? 'Neues Konto erstellen' : 'Mit bestehendem Konto einloggen' }}
             </a>
+            @if (mode() === 'login') {
+                <a [routerLink]="'/' + auth.forgot">Passwort vergessen?</a>
+            }
         }
         <footer class="glass-form-footer tracklist-footer">
             @if (error() && !confirming()) { <p role="alert">{{ error() }}</p> }
