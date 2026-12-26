@@ -43,6 +43,14 @@ describe('Account forms', () => {
         return fixture.componentInstance;
     }
 
+    it.each([['login', '/auth/register'], ['register', '/auth/login']])('links from %s without encoding the path separator', (mode, path) => {
+        const fixture = TestBed.createComponent(AccountFormComponent);
+        fixture.componentRef.setInput('mode', mode);
+        fixture.detectChanges();
+        const link: HTMLAnchorElement = fixture.nativeElement.querySelector('a:not([target])');
+        expect(link.pathname).toBe(path);
+    });
+
     it('requires matching passwords and consent, then sends no security question', async () => {
         const form = create('register');
         form.username = 'Marie 42';

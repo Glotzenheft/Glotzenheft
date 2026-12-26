@@ -76,7 +76,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             </div>
         }
         @if (guest()) {
-            <a [routerLink]="['/', mode() === 'login' ? auth.register : auth.logIn]">
+            <a [routerLink]="'/' + (mode() === 'login' ? auth.register : auth.logIn)">
                 {{ mode() === 'login' ? 'Neues Konto erstellen' : 'Mit bestehendem Konto einloggen' }}
             </a>
         }
