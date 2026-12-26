@@ -1,5 +1,9 @@
 framework:
     rate_limiter:
+        mobile_refresh:
+            policy: sliding_window
+            limit: 120
+            interval: '1 minute'
         login_ip:
             policy: sliding_window
             limit: 60

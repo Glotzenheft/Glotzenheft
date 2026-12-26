@@ -13,6 +13,15 @@ security:
         dev:
             pattern: ^/(_(profiler|wdt)|css|images|js)/
             security: false
+        mobile:
+            pattern: ^/mobile/api(?:/|$)
+            stateless: true
+            provider: app_user_provider
+            user_checker: App\Security\AccountStatusChecker
+            entry_point: App\Security\MobileAuthenticationFailure
+            access_token:
+                token_handler: App\Security\MobileAccessHandler
+                failure_handler: App\Security\MobileAuthenticationFailure
         api:
             pattern: ^/api(?:/|$)
             provider: app_user_provider
@@ -24,6 +33,8 @@ security:
             provider: app_user_provider
 
     access_control:
+        - { path: '^/mobile/api/(login|refresh)$', methods: [POST], roles: PUBLIC_ACCESS }
+        - { path: '^/mobile/api(?:/|$)', roles: ROLE_USER }
         - { path: '^/api/(login|register)$', methods: [POST], roles: PUBLIC_ACCESS }
         - { path: '^/api/(multi-search|search/(multi|movie|tv|person))$', methods: [GET], roles: PUBLIC_ACCESS }
         - { path: '^/api(?:/|$)', roles: ROLE_USER }

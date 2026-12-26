@@ -32,7 +32,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     } @else if (loading()) {
         <p role="status">Geräte werden geladen …</p>
     } @else if (!error()) {
-        <p>Für jeden Browser wird eine eigene Sitzung angezeigt.</p>
+        <p>Hier siehst du deine Browser und mobilen Anmeldungen.</p>
         <ul>
             @for (device of sessions(); track device.id) {
                 <li>
@@ -41,6 +41,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                         <strong>{{ device.label }}</strong>
                         <span>Angemeldet {{ device.createdAt * 1000 | date:'dd.MM.yyyy, HH:mm' }}</span>
                         <span>Zuletzt aktiv {{ device.lastActive * 1000 | date:'dd.MM.yyyy, HH:mm' }}</span>
+                        @if (device.mobileUntil; as until) {
+                            <span>Mobile Anmeldung bis {{ until * 1000 | date:'dd.MM.yyyy, HH:mm' }}</span>
+                        }
                         @if (device.rememberedUntil; as until) {
                             <span>Automatische Anmeldung bis {{ until * 1000 | date:'dd.MM.yyyy, HH:mm' }}</span>
                         }

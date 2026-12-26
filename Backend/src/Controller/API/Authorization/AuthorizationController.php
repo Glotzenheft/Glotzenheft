@@ -62,6 +62,7 @@ class AuthorizationController extends AbstractController
         return $this->json(null, 204);
     }
 
+    #[Route('/mobile/api/auth/me', name: 'mobile_current_account', methods: ['GET'], stateless: true)]
     #[Route('/api/auth/me', name: 'current_account', methods: ['GET'])]
     public function currentAccount(#[CurrentUser] User $user): JsonResponse
     {

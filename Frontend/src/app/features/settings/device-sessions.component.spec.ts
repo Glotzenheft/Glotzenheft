@@ -27,7 +27,7 @@ import { DeviceSessionsComponent } from './device-sessions.component';
 describe('Device sessions', () => {
     const url = '/api/auth/sessions';
     const current = { id: 'this', label: 'Firefox', current: true, createdAt: 1, lastActive: 2, rememberedUntil: null };
-    const remote = { ...current, id: 'other', label: 'Chrome', current: false };
+    const remote = { ...current, id: 'm_other', label: 'Mobile App · Android', mobileUntil: 10000, current: false };
     let http: HttpTestingController;
     let component: DeviceSessionsComponent;
     const logoutOfAccount = vi.fn();
@@ -51,10 +51,10 @@ describe('Device sessions', () => {
         component.target.set(remote);
         component.cancel();
         expect(component.target()).toBeNull();
-        http.expectNone(url + '/other');
+        http.expectNone(url + '/m_other');
         component.target.set(remote);
         const revoke = component.revoke();
-        http.expectOne({ method: 'DELETE', url: url + '/other' }).flush(null);
+        http.expectOne({ method: 'DELETE', url: url + '/m_other' }).flush(null);
         await revoke;
         expect(component.sessions()).toEqual([current]);
         expect(logoutOfAccount).not.toHaveBeenCalled();

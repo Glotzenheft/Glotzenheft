@@ -71,13 +71,18 @@ Der Backup-Dienst bleibt auf ausdrücklichen Wunsch unverändert. Ohne das früh
 - [x] Dauerhafte Anmeldung und Geräteverwaltung in WSL manuell getestet und abgenommen.
 - [x] Angular bestätigt erfolgreiche Abmeldungen. Andere Browser melden die beendete Sitzung beim nächsten geschützten API-Zugriff.
 
-## 5. Mobile API
+## 5. Mobile API (abgeschlossen)
 
-- [ ] Separate Bearer-Firewall für native Clients vorsehen. Gemeinsame Benutzer, Rechte und Services mit dem Browser nutzen. JWT mit Refresh oder undurchsichtige Tokens bei Umsetzung bewerten. Kurzlebige Access Tokens, rotierende Refresh Tokens pro Gerät, serverseitig nur Hashes, atomarer Austausch, Wiederverwendung erkennen und die betroffene Tokenfamilie sperren. Parallele Erneuerungen koordinieren.
+- [x] Eigene zustandslose Firewall für `/mobile/api/`. Mobile Clients nutzen dieselben Konten, Passwortprüfungen, Rollen und fachlichen Controller wie Angular. Browser-Cookies gelten nur im Browserbereich.
+- [x] Zufällige undurchsichtige Tokens gewählt. Der Datenbankzugriff pro Anfrage ermöglicht den sofortigen Widerruf einzelner Geräte. Ein lokal validiertes JWT würde dafür ebenfalls eine serverseitige Prüfung benötigen.
+- [x] Zugriff für zehn Minuten, mobile Anmeldung für höchstens 30 Tage. Die Datenbank speichert nur Token-Hashes. Beim Erneuern sperrt die Datenbank die betroffenen Zeilen. Die erneute Verwendung eines verbrauchten Tokens beendet genau diese mobile Anmeldung.
+- [x] Mobile Anmeldungen im Browser einzeln und gemeinsam mit Browser-Sitzungen widerrufen. Den WSL-Testclient und das Verhalten bei parallelen Anfragen beschreibt die [mobile API](../mobile-api.md).
+- [x] Mobile Anmeldung, Kontoprüfung, Erneuerung und Abmeldung in WSL mit dem Testclient erfolgreich abgenommen.
 
 ## 6. Geräte und Sicherheitsprotokoll
 
-- [ ] Sitzungen und mobile Geräte einzeln widerrufen. Anmeldung, Faktorwechsel und Rechteänderungen ohne Geheimnisse protokollieren.
+- [x] Sitzungen und mobile Geräte einzeln widerrufen (in Phase 5 vorgezogen).
+- [ ] Anmeldung, Faktorwechsel und Rechteänderungen ohne Geheimnisse protokollieren.
 
 ## 7. Mailer und 8. Registrierung mit Bestandskonten
 

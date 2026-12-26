@@ -66,8 +66,11 @@ final readonly class BrowserSession
     #[AsEventListener]
     public function preventCaching(ResponseEvent $event): void
     {
-        if (str_starts_with($event->getRequest()->getPathInfo(), '/api/')) {
+        $path = $event->getRequest()->getPathInfo();
+        if (str_starts_with($path, '/api/')) {
             $this->devices->attachCookie($event->getRequest(), $event->getResponse());
+        }
+        if (str_starts_with($path, '/api/') || str_starts_with($path, '/mobile/api/')) {
             $event->getResponse()->headers->set('Cache-Control', 'private, no-store');
         }
     }

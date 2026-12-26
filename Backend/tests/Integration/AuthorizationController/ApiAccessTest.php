@@ -40,11 +40,11 @@ final class ApiAccessTest extends WebTestCase
     {
         $client = BrowserSessionFixture::prepare(self::createClient());
         $router = self::getContainer()->get(RouterInterface::class);
-        $exceptions = array_merge(self::PUBLIC_ENDPOINTS, self::OPTIONAL_ENDPOINTS);
+        $exceptions = array_merge(['POST /mobile/api/login', 'POST /mobile/api/refresh'], self::PUBLIC_ENDPOINTS, self::OPTIONAL_ENDPOINTS);
         $checked = [];
 
         foreach ($router->getRouteCollection() as $name => $route) {
-            if (!str_starts_with($route->getPath(), '/api/')) {
+            if (!str_starts_with($route->getPath(), '/api/') && !str_starts_with($route->getPath(), '/mobile/api/')) {
                 continue;
             }
 
@@ -66,6 +66,7 @@ final class ApiAccessTest extends WebTestCase
         }
 
         self::assertContains('GET /api/auth/check', $checked);
+        self::assertContains('GET /mobile/api/tracklists', $checked);
     }
 
     public function testAnonymousLoginAndRegistrationReachInputValidation(): void

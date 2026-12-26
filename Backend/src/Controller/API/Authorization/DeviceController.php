@@ -21,7 +21,7 @@ declare(strict_types=1);
 namespace App\Controller\API\Authorization;
 
 use App\Entity\User;
-use App\Security\BrowserDevices;
+use App\Service\Authorization\DeviceSessions;
 use App\Security\BrowserSession;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -32,7 +32,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 #[Route('/api/auth/sessions')]
 final readonly class DeviceController
 {
-    public function __construct(private BrowserDevices $devices, private BrowserSession $session) {}
+    public function __construct(private DeviceSessions $devices, private BrowserSession $session) {}
 
     #[Route('', methods: ['GET'])]
     public function list(#[CurrentUser] User $user, Request $request): JsonResponse
@@ -44,7 +44,7 @@ final readonly class DeviceController
     #[Route('/{id}', methods: ['DELETE'])]
     public function revoke(#[CurrentUser] User $user, Request $request, ?string $id = null): Response
     {
-        if ($id !== null && !preg_match('/^[a-f0-9]{32}$/D', $id)) {
+        if ($id !== null && !preg_match('/^(?:m_)?[a-f0-9]{32}$/D', $id)) {
             return new JsonResponse(['error' => 'Session not found'], 404);
         }
         if (!$this->devices->revoke($user, $id)) {

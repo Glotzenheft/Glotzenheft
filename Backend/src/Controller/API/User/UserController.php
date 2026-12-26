@@ -42,12 +42,14 @@ class UserController extends AbstractController
         private readonly UserService $userService
     ){}
 
+    #[Route('/mobile/api/user/settings/sfw', name: 'mobile_sfw_get', methods: ['GET'], stateless: true)]
     #[Route('/api/user/settings/sfw', methods: ['GET'])]
     public function sfwSettings(#[CurrentUser] User $user): JsonResponse
     {
         return $this->json(['sfwMode' => $user->isSfwMode()], headers: ['Cache-Control' => 'private, no-store']);
     }
 
+    #[Route('/mobile/api/user/settings/sfw', name: 'mobile_sfw_put', methods: ['PUT'], stateless: true)]
     #[Route('/api/user/settings/sfw', methods: ['PUT'])]
     public function updateSfwSettings(
         #[CurrentUser] User $user,

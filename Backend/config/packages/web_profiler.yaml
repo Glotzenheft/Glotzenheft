@@ -6,6 +6,8 @@ when@dev:
     framework:
         profiler:
             only_exceptions: false
+            # Keep bearer credentials and refresh payloads out of local profiles.
+            excluded_paths: ['^/mobile/api(?:/|$)']
 
 when@test:
     web_profiler:

@@ -28,6 +28,8 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 final readonly class CredentialLimiter
 {
     public function __construct(
+        #[Target('mobile_refresh')]
+        private RateLimiterFactoryInterface $mobileRefreshLimiter,
         #[Target('login_ip')]
         private RateLimiterFactoryInterface $loginIpLimiter,
         #[Target('registration_ip')]
@@ -35,6 +37,11 @@ final readonly class CredentialLimiter
         #[Target('account_password')]
         private RateLimiterFactoryInterface $accountPasswordLimiter,
     ) {}
+
+    public function refresh(string $ip): void
+    {
+        $this->consume($this->mobileRefreshLimiter->create($ip));
+    }
 
     public function login(string $ip): void
     {

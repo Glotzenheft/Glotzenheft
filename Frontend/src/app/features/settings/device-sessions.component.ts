@@ -32,6 +32,7 @@ interface DeviceSession {
     createdAt: number;
     lastActive: number;
     rememberedUntil: number | null;
+    mobileUntil?: number;
     current: boolean;
 }
 
