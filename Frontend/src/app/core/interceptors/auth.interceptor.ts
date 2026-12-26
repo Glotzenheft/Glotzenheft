@@ -21,37 +21,40 @@ import { inject, Injector, PLATFORM_ID } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, EMPTY, throwError } from 'rxjs';
 import { API_ROUTE, ROUTE_CURRENT_ACCOUNT, ROUTE_LOGIN, ROUTE_REGISTER } from '../../shared/variables/api-routes';
-import { storedToken } from '../auth/stored-token';
+import { sessionHint } from '../auth/session-hint';
 import { AUTHENTICATION_URLS } from '../constants/urls.constants';
 import { IT_USER_REPOSITORY } from '../interfaces/user.repository';
+
+function csrfToken(): string {
+    const existing = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([a-f0-9]{64})(?:;|$)/);
+    if (existing) return existing[1];
+    const value = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
+    document.cookie = 'XSRF-TOKEN=' + value + '; Path=/; SameSite=Strict' +
+        (location.protocol === 'https:' ? '; Secure' : '');
+    return value;
+}
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
     if (!isPlatformBrowser(inject(PLATFORM_ID))) return next(req);
 
     const url = URL.parse(req.url, document.baseURI);
-    const api = new URL(API_ROUTE, document.baseURI);
-    if (!url || url.origin !== api.origin || !url.pathname.startsWith(api.pathname)
-        || url.pathname === new URL(ROUTE_LOGIN, document.baseURI).pathname
-        || url.pathname === new URL(ROUTE_REGISTER, document.baseURI).pathname) {
-        return next(req);
-    }
+    if (!url || url.origin !== location.origin || !url.pathname.startsWith(API_ROUTE)) return next(req);
 
-    const token = storedToken();
-    if (!token) return next(req);
-    const authorization = 'Bearer ' + token;
-    if (req.headers.has('Authorization') && req.headers.get('Authorization') !== authorization) return next(req);
+    const headers: Record<string, string> = {};
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) headers['X-XSRF-TOKEN'] = csrfToken();
+    if (navigator.userActivation?.isActive) headers['X-User-Activity'] = '1';
+    const request = req.clone({ setHeaders: headers, transferCache: false });
+    const hint = sessionHint();
+    if (!hint || [ROUTE_LOGIN, ROUTE_REGISTER, '/api/logout'].includes(url.pathname)) return next(request);
 
     const injector = inject(Injector);
-    const authenticated = req.clone({ setHeaders: { Authorization: authorization } });
-    return next(authenticated).pipe(
+    return next(request).pipe(
         catchError((error: HttpErrorResponse) => {
             if (error.status === 401) {
-                // A late response from a previous login must not log out the new account.
-                if (storedToken() !== token) return EMPTY;
+                if (sessionHint() !== hint) return EMPTY;
                 injector.get(IT_USER_REPOSITORY).logoutOfAccount();
                 const router = injector.get(Router);
-                // The guard handles its own redirect, including initial navigation.
-                if (router.navigated && url.pathname !== new URL(ROUTE_CURRENT_ACCOUNT, document.baseURI).pathname) {
+                if (router.navigated && url.pathname !== ROUTE_CURRENT_ACCOUNT) {
                     void router.navigateByUrl('/' + AUTHENTICATION_URLS.logIn, { replaceUrl: true });
                 }
             }

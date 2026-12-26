@@ -42,7 +42,6 @@ class StatisticController extends AbstractController
         path:'/api/statistic/watchtime-per-day',
         name: 'watch_time_per_day',
         methods: ['GET'],
-        stateless: true,
     )]
     public function getWatchTimePerDay(
         #[CurrentUser] User $user,
@@ -65,7 +64,6 @@ class StatisticController extends AbstractController
         path:'/api/statistic/user-ratings',
         name: 'user_ratings',
         methods: ['GET'],
-        stateless: true,
     )]
     public function getUserRatings(#[CurrentUser] User $user): JsonResponse
     {

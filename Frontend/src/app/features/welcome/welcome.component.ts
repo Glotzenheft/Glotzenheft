@@ -21,7 +21,7 @@ import { IconFieldModule } from '@openng/optimus-ui/iconfield';
 import { InputIconModule } from '@openng/optimus-ui/inputicon';
 import { TooltipModule } from '@openng/optimus-ui/tooltip';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { isUserLoggedIn } from '../../core/auth/stored-token';
+import { isUserLoggedIn } from '../../core/auth/session-hint';
 import { UC_NavigateToSpecificPage } from '../../core/use-cases/navigation/navigate-to-specific-page.use-case';
 import { CommonModule } from '@angular/common';
 import {

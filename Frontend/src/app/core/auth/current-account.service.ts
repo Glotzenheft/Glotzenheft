@@ -18,6 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import { Injectable, signal } from '@angular/core';
 
 export interface CurrentAccount {
+    readonly id: number;
     readonly username: string;
     readonly roles: readonly string[];
     readonly status: 'active' | 'pending_verification' | 'suspended' | 'deactivated';

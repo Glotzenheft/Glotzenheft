@@ -49,7 +49,6 @@ class DeleteTest extends WebTestCase
             [],
             [
                 'CONTENT_TYPE' => 'application/json',
-                'HTTP_Authorization' => 'Bearer ' . $this->token,
             ],
             json_encode($deleteData)
         );

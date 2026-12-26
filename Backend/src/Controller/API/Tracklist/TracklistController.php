@@ -44,7 +44,7 @@ class TracklistController extends AbstractController
         private readonly TracklistService $tracklistService
     ){}
 
-    #[Route('/api/tracklists/overview', name: 'tracklist_overview', methods: ['GET'], stateless: true)]
+    #[Route('/api/tracklists/overview', name: 'tracklist_overview', methods: ['GET'])]
     public function overview(
         #[CurrentUser] User $user,
         #[MapQueryString(validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
@@ -61,7 +61,6 @@ class TracklistController extends AbstractController
         path: '/api/tracklists',
         name: 'get_tracklists',
         methods: ['GET'],
-        stateless: true,
     )]
     public function getTracklistsEndpoint(#[CurrentUser] User $user): JsonResponse
     {
@@ -81,7 +80,6 @@ class TracklistController extends AbstractController
         name: 'get_tracklist',
         requirements: ['tracklistId' => '\d+'],
         methods: ['GET'],
-        stateless: true,
     )]
     public function getTracklistEndpoint(
         #[CurrentUser] User $user,
@@ -122,7 +120,6 @@ class TracklistController extends AbstractController
         path: '/api/tracklists',
         name: 'create_tracklist',
         methods: ['POST'],
-        stateless: true,
     )]
     public function createTracklistEndpoint(
         #[MapRequestPayload] CreateTracklistDto $dto,
@@ -168,7 +165,6 @@ class TracklistController extends AbstractController
         name: 'update_tracklist',
         requirements: ['tracklistId' => '\d+'],
         methods: ['PATCH'],
-        stateless: true,
     )]
     public function updateTracklistEndpoint(
         int $tracklistId,
@@ -207,7 +203,6 @@ class TracklistController extends AbstractController
         name: 'delete_tracklist',
         requirements: ['tracklistId' => '\d+'],
         methods: ['DELETE'],
-        stateless: true,
     )]
     public function deleteTracklist(
         int $tracklistId,
@@ -229,7 +224,6 @@ class TracklistController extends AbstractController
         path: '/api/tracklists/search',
         name: 'search_tracklists',
         methods: ['GET'],
-        stateless: true
     )]
     public function searchTracklistsEndpoint(
         #[CurrentUser] User $user,

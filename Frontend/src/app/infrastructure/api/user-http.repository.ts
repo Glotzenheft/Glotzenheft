@@ -22,6 +22,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Inject, Injectable, PLATFORM_ID } from '@angular/core';
 import {
     BehaviorSubject,
+    firstValueFrom,
     catchError,
     Observable,
     shareReplay,
@@ -32,7 +33,8 @@ import { isPlatformBrowser } from '@angular/common';
 import { MessageService } from '@openng/optimus-ui/api';
 import { Router } from '@angular/router';
 import { CurrentAccountService } from '../../core/auth/current-account.service';
-import { isUserLoggedIn } from '../../core/auth/stored-token';
+import { ACCOUNT_HINT_KEY } from '../../shared/variables/local-storage-keys';
+import { isUserLoggedIn, sessionHint } from '../../core/auth/session-hint';
 import {
     LoginAndMessageResponse,
     LoginCredentials,
@@ -87,16 +89,34 @@ export class R_UserHTTP implements I_UserRepository {
     // functions -----------------------------------------------------------------------
     loginIntoAccount = (loginData: LoginCredentials): Observable<LoginAndMessageResponse> =>
         this.http.post<LoginAndMessageResponse>(ROUTE_LOGIN, loginData).pipe(
-            tap(({ token }) => {
-                this.currentAccount.account.set(null);
-                clearAccountData();
-                localStorage.setItem('token', token);
-                localStorage.setItem('username', loginData.username);
-                this.settings.reloadContent();
-                this.isSearchBarVisible.next(true);
-                this.visibleUserName.next(loginData.username);
-            }),
+            tap(({ id, username }) => this.rememberAccount(id, username)),
         );
+
+    rememberAccount(id: number, username: string): void {
+        this.currentAccount.account.set(null);
+        clearAccountData();
+        // This random suffix distinguishes consecutive logins, including to the same account.
+        localStorage.setItem(ACCOUNT_HINT_KEY, id + '.' + crypto.randomUUID());
+        localStorage.setItem('username', username);
+        this.settings.reloadContent();
+        this.isSearchBarVisible.next(true);
+        this.visibleUserName.next(username);
+    }
+
+    async endSession(): Promise<boolean> {
+        const hint = sessionHint();
+        try {
+            await firstValueFrom(this.http.post('/api/logout', {}, { timeout: 8000 }));
+        } catch (error) {
+            if (!(error instanceof HttpErrorResponse && error.status === 401)) {
+                this.messageService.add(getMessageObject('error', 'Abmeldung fehlgeschlagen', 'Bitte versuche es erneut.'));
+                return false;
+            }
+        }
+        if (hint !== sessionHint()) return false;
+        this.logoutOfAccount();
+        return true;
+    }
 
     registerAccount = (data: RegisterCredentials): Observable<RegistrationResponse> =>
         this.http.post<RegistrationResponse>(ROUTE_REGISTER, data);

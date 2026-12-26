@@ -35,8 +35,8 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 class ActivityController extends AbstractController
 {
-    #[Route('/api/user-activities', name: 'get_user_activities', methods: ['GET'], stateless: true)]
-    #[Route('/api/activities/watch', name: 'get_watch_activities', methods: ['GET'], stateless: true)]
+    #[Route('/api/user-activities', name: 'get_user_activities', methods: ['GET'])]
+    #[Route('/api/activities/watch', name: 'get_watch_activities', methods: ['GET'])]
     public function watch(
         #[CurrentUser] User $user,
         WatchActivityService $service,
@@ -50,7 +50,7 @@ class ActivityController extends AbstractController
         }
     }
 
-    #[Route('/api/activities/tracklists', name: 'get_tracklist_activities', methods: ['GET'], stateless: true)]
+    #[Route('/api/activities/tracklists', name: 'get_tracklist_activities', methods: ['GET'])]
     public function tracklists(
         #[CurrentUser] User $user,
         TracklistActivityService $service,

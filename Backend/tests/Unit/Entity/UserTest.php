@@ -41,6 +41,19 @@ class UserTest extends TestCase
         $this->assertEquals($expectedUsername, $user->getUsername());
     }
 
+    public function testSessionSnapshotExcludesCredentialsAndRelations(): void
+    {
+        $user = (new User())->setUsername('Ada')->setPassword('private-hash')->setSecurityAnswer('private-answer');
+        $user->grantRole(UserRole::ADMIN);
+        $snapshot = serialize($user);
+        self::assertStringNotContainsString('private-', $snapshot);
+        self::assertStringNotContainsString('tracklists', $snapshot);
+        $original = unserialize($snapshot);
+        self::assertTrue($original->isEqualTo($user));
+        $user->revokeSessions();
+        self::assertFalse($original->isEqualTo($user));
+    }
+
     public function testEffectiveRoleChangesRevokeSessionsExactlyOnce(): void
     {
         $user = new User();

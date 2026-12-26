@@ -31,6 +31,7 @@ import { ThemeService } from './core/settings/theme.service';
 import { routes } from './app.routes';
 import {
     provideClientHydration,
+    withNoHttpTransferCache,
     withEventReplay,
     withNoIncrementalHydration,
 } from '@angular/platform-browser';
@@ -48,11 +49,18 @@ registerLocaleData(localeDe);
 export const appConfig: ApplicationConfig = {
     providers: [
         provideAppInitializer(() => { inject(ThemeService); }),
-        provideAppInitializer(() => inject(SfwService).load()),
+        provideAppInitializer(() => {
+            if (typeof localStorage === 'undefined') return;
+            if (localStorage.getItem('token') !== null) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('username');
+            }
+            return inject(SfwService).load();
+        }),
         provideZoneChangeDetection({ eventCoalescing: true }),
         provideRouter(routes, withComponentInputBinding()),
         { provide: TitleStrategy, useClass: CustomTitleStrategy },
-        provideClientHydration(withEventReplay(), withNoIncrementalHydration()),
+        provideClientHydration(withNoHttpTransferCache(), withEventReplay(), withNoIncrementalHydration()),
         provideAnimationsAsync(),
         provideOptimus({
             theme: {

@@ -18,3 +18,4 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 export const KEY_LOCAL_STORAGE_SELECTED_TRACKLIST: string = 'currentTracklist';
 
 export const KEY_LOCAL_STORAGE_LAST_AUTH_TOKEN: string = 'token';
+export const ACCOUNT_HINT_KEY = 'glotzenheft.account';

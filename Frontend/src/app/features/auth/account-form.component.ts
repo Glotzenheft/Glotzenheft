@@ -24,7 +24,7 @@ import { CheckboxModule } from '@openng/optimus-ui/checkbox';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { PasswordModule } from '@openng/optimus-ui/password';
 import { firstValueFrom } from 'rxjs';
-import { storedToken } from '../../core/auth/stored-token';
+import { sessionHint } from '../../core/auth/session-hint';
 import { AUTHENTICATION_URLS, LEGAL_URLS, SIDEBAR_OPTION_URLS, TMDB_SIDEBAR_URLS } from '../../core/constants/urls.constants';
 import { SfwService } from '../../core/settings/sfw.service';
 import { UC_IsValidUserName } from '../../core/use-cases/security/check-valid-user-name.use-case';
@@ -100,9 +100,10 @@ export class AccountFormComponent {
         try {
             const mode = this.mode();
             if (mode === 'login') {
-                const { token } = await firstValueFrom(this.login.execute({ username: this.username, password: this.current }));
+                await firstValueFrom(this.login.execute({ username: this.username, password: this.current }));
+                const hint = sessionHint();
                 await this.sfw.load();
-                if (storedToken() === token) await this.router.navigateByUrl('/' + TMDB_SIDEBAR_URLS.dashboard);
+                if (hint && sessionHint() === hint) await this.router.navigateByUrl('/' + TMDB_SIDEBAR_URLS.dashboard);
                 return;
             }
 
@@ -143,7 +144,9 @@ export class AccountFormComponent {
             switch (error.status) {
                 case 0: return 'Der Server ist nicht erreichbar. Bitte prüfe deine Verbindung.';
                 case 401: return 'Nutzername oder Passwort ist falsch.';
-                case 403: return 'Das aktuelle Passwort ist falsch.';
+                case 403: return error.error?.error === 'Invalid CSRF token'
+                    ? 'Der Sicherheitscode der Anfrage ist ungültig. Bitte erlaube Cookies und lade die Seite neu.'
+                    : 'Das aktuelle Passwort ist falsch.';
                 case 409: return 'Dieser Nutzername ist bereits vergeben.';
                 case 422: return 'Bitte überprüfe deine Eingaben.';
                 case 429: {

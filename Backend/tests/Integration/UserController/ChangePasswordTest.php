@@ -21,7 +21,6 @@ declare(strict_types=1);
 namespace App\Tests\Integration\UserController;
 
 use App\Entity\User;
-use Firebase\JWT\JWT;
 use App\Tests\Integration\IntegrationTestTrait\TestUserTrait;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -37,19 +36,18 @@ class ChangePasswordTest extends WebTestCase
 
     public function testChangePassword(): void
     {
-        $headers = $this->getAuthHeaders();
         foreach (['POST', 'DELETE'] as $method) {
             $this->client->jsonRequest($method, '/api/user', [
                 'current_password' => 'incorrect', 'new_password' => 'New Test Password 123!',
-            ], $headers);
+            ]);
             self::assertResponseStatusCodeSame(403);
             $this->client->jsonRequest($method, '/api/user', [
                 'security_question' => $this->user->getSecurityQuestion()->value,
                 'security_answer' => $this->securityAnswer, 'new_password' => 'New Test Password 123!',
-            ], $headers);
+            ]);
             self::assertResponseStatusCodeSame(422);
         }
-        $this->client->request('GET', '/api/auth/check', server: $headers);
+        $this->client->request('GET', '/api/auth/check');
         self::assertResponseIsSuccessful();
 
         // Arrange
@@ -66,7 +64,6 @@ class ChangePasswordTest extends WebTestCase
             [],
             [
                 'CONTENT_TYPE' => 'application/json',
-                'HTTP_Authorization' => 'Bearer ' . $this->token,
             ],
             json_encode($changePasswordData)
         );
@@ -76,18 +73,18 @@ class ChangePasswordTest extends WebTestCase
         $this->assertResponseIsSuccessful('Password change failed');
         $this->assertEquals('Password successfully changed', $changePasswordResponse ?? '', 'Unexpected password change message');
 
-        $this->client->request('GET', '/api/auth/check', server: $headers);
+        $this->client->request('GET', '/api/auth/check');
         self::assertResponseStatusCodeSame(401);
         $this->loginUser();
         self::assertResponseStatusCodeSame(401);
         $this->password = $changePasswordData['new_password'];
         $this->loginUser();
         self::assertResponseIsSuccessful();
-        $this->client->request('GET', '/api/auth/check', server: $this->getAuthHeaders());
+        $this->client->request('GET', '/api/auth/check');
         self::assertResponseIsSuccessful();
     }
 
-    public function testRevokesLegacyTokensForOnlyTheChangedAccount(): void
+    public function testRevokesSessionsForOnlyTheChangedAccount(): void
     {
         $other = (new User())->setUsername(uniqid('second_'))
             ->setPassword($this->user->getPassword())
@@ -96,22 +93,25 @@ class ChangePasswordTest extends WebTestCase
         $this->entityManager->flush();
 
         try {
-            $key = file_get_contents(dirname(__DIR__, 3).'/config/private.pem');
-            $legacy = static fn(User $user): array => ['HTTP_AUTHORIZATION' => 'Bearer '.JWT::encode([
-                'sub' => $user->getId(), 'exp' => time() + 300,
-            ], $key, 'RS256')];
-            $previous = $legacy($this->user);
-            $independent = $legacy($other);
-            $this->client->request('GET', '/api/auth/check', server: $previous);
+            $jar = $this->client->getCookieJar();
+            $first = $jar->get('MOCKSESSID', '/api');
+            $jar->expire('MOCKSESSID', '/api');
+            $this->client->jsonRequest('POST', '/api/login', ['username' => $other->getUsername(), 'password' => $this->password]);
+            self::assertResponseIsSuccessful();
+            $independent = $jar->get('MOCKSESSID', '/api');
+            $jar->expire('MOCKSESSID', '/api');
+            $this->loginUser();
             self::assertResponseIsSuccessful();
             $this->client->jsonRequest('POST', '/api/user', [
                 'current_password' => $this->password, 'new_password' => 'Updated test password',
-            ], $this->getAuthHeaders());
+            ]);
             self::assertResponseIsSuccessful();
 
-            $this->client->request('GET', '/api/auth/check', server: $previous);
+            $jar->set($first);
+            $this->client->request('GET', '/api/auth/check');
             self::assertResponseStatusCodeSame(401);
-            $this->client->request('GET', '/api/auth/check', server: $independent);
+            $jar->set($independent);
+            $this->client->request('GET', '/api/auth/check');
             self::assertResponseIsSuccessful();
         } finally {
             $this->removeUser($other);

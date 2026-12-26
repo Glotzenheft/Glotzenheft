@@ -61,7 +61,6 @@ class TVSeriesController extends AbstractController
         path: '/api/tv',
         name: 'get_tv_series_details',
         methods: ['GET'],
-        stateless: true,
     )]
     public function getTVSeriesDetails(
         #[CurrentUser] User $user,
@@ -88,7 +87,6 @@ class TVSeriesController extends AbstractController
         path: '/api/tv/recommendations',
         name: 'get_tv_series_recommendations',
         methods: ['GET'],
-        stateless: true,
     )]
     public function tvSeriesRecommendationsEndpoint(
         #[CurrentUser] User $user,
@@ -109,7 +107,6 @@ class TVSeriesController extends AbstractController
         path: '/api/tv/season',
         name: 'get_tv_season_details',
         methods: ['GET'],
-        stateless: true,
     )]
     public function getTVSeasonDetails(
         #[CurrentUser] User $user,
@@ -122,7 +119,7 @@ class TVSeriesController extends AbstractController
         );
     }
 
-    #[Route('/api/tv/{mediaId}/activities', name: 'get_tv_activities', requirements: ['mediaId' => '[1-9]\d*'], methods: ['GET'], stateless: true)]
+    #[Route('/api/tv/{mediaId}/activities', name: 'get_tv_activities', requirements: ['mediaId' => '[1-9]\d*'], methods: ['GET'])]
     public function getActivities(
         #[CurrentUser] User $user,
         int $mediaId,

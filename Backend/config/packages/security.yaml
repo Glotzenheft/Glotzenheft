@@ -15,14 +15,10 @@ security:
             security: false
         api:
             pattern: ^/api(?:/|$)
-            stateless: true
             provider: app_user_provider
             user_checker: App\Security\AccountStatusChecker
             entry_point: App\Security\ApiAuthenticationFailure
-            access_token:
-                token_handler: App\Security\JwtAccessTokenHandler
-                token_extractors: [App\Security\ApiTokenExtractor]
-                failure_handler: App\Security\ApiAuthenticationFailure
+            custom_authenticators: [App\Security\BrowserLoginAuthenticator]
         main:
             lazy: true
             provider: app_user_provider

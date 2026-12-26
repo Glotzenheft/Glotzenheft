@@ -19,7 +19,7 @@ import { SfwService } from '../../../core/settings/sfw.service';
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { MEDIA_SEARCH_URL } from '../../../core/constants/urls.constants';
-import { KEY_LOCAL_STORAGE_LAST_AUTH_TOKEN } from '../../../shared/variables/local-storage-keys';
+import { ACCOUNT_HINT_KEY } from '../../../shared/variables/local-storage-keys';
 import { SearchHistoryService } from './search-history.service';
 
 @Component({
@@ -89,7 +89,7 @@ export class GlobalMediaSearchComponent {
     }
 
     protected storageChanged(event: StorageEvent): void {
-        if (event.key === null || event.key === KEY_LOCAL_STORAGE_LAST_AUTH_TOKEN) {
+        if (event.key === null || event.key === ACCOUNT_HINT_KEY) {
             this.entries.set([]);
             this.field().nativeElement.value = '';
         } else if (!this.sfw.restricted() && this.entries().length) {

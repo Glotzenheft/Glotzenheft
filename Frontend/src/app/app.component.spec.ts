@@ -46,7 +46,7 @@ describe('AppComponent', () => {
         const fixture = TestBed.createComponent(AppComponent);
         fixture.detectChanges();
         const reload = vi.spyOn(TestBed.inject(SettingsService), 'reloadContent');
-        for (const key of ['token', CONTENT_SETTINGS_PREFIX + 17, 'unrelated']) {
+        for (const key of ['glotzenheft.account', CONTENT_SETTINGS_PREFIX + 17, 'unrelated']) {
             window.dispatchEvent(new StorageEvent('storage', { key }));
         }
         expect(reload).toHaveBeenCalledTimes(2);

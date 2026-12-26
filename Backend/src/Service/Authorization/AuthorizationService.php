@@ -27,8 +27,6 @@ use App\Repository\UserRepository;
 use DateTimeImmutable;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
-use Firebase\JWT\JWT;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final readonly class AuthorizationService
@@ -41,8 +39,6 @@ final readonly class AuthorizationService
         private UserRepository $users,
         private UserPasswordHasherInterface $passwordHasher,
         private CredentialLimiter $limits,
-        #[Autowire('%kernel.project_dir%/config/private.pem')]
-        private string $privateKeyPath,
     ) {}
 
     public function registerUser(RegisterRequestDto $data, string $ip): bool
@@ -68,7 +64,7 @@ final readonly class AuthorizationService
         return true;
     }
 
-    public function loginUser(LoginRequestDto $data, string $ip): ?string
+    public function loginUser(LoginRequestDto $data, string $ip): ?User
     {
         $this->limits->login($ip);
         $user = $this->users->findOneBy(['username' => $data->username]);
@@ -81,14 +77,6 @@ final readonly class AuthorizationService
         $attempts->reset();
         $user->setLastLogin(new DateTimeImmutable());
         $this->entityManager->flush();
-        $now = time();
-
-        return JWT::encode([
-            'sub' => $user->getId(),
-            'username' => $user->getUsername(),
-            'ver' => $user->getSessionVersion(),
-            'iat' => $now,
-            'exp' => $now + 28 * 86400,
-        ], file_get_contents($this->privateKeyPath), 'RS256');
+        return $user;
     }
 }

@@ -33,7 +33,7 @@ describe('Account forms', () => {
 
     afterEach(() => {
         http.verify();
-        localStorage.removeItem('token');
+        localStorage.removeItem('glotzenheft.account');
     });
 
     function create(mode: string) {
@@ -61,7 +61,7 @@ describe('Account forms', () => {
         expect(req.request.body).toEqual({ username: form.username, password: form.password, terms_accepted: true });
         req.flush({ message: 'registered' });
         await submitted;
-        expect(localStorage.getItem('token')).toBeNull();
+        expect(localStorage.getItem('glotzenheft.account')).toBeNull();
     });
 
     it('allows existing passwords and displays the server retry delay', async () => {
@@ -78,7 +78,7 @@ describe('Account forms', () => {
     });
 
     it('only logs out after a confirmed password change', async () => {
-        localStorage.setItem('token', 'test');
+        localStorage.setItem('glotzenheft.account', 'test');
         const form = create('change');
         form.current = 'wrong';
         form.password = form.repeat = 'Ein neues Testpasswort';
@@ -86,18 +86,18 @@ describe('Account forms', () => {
         http.expectOne('/api/user').flush({}, { status: 403, statusText: 'Forbidden' });
         await attempt;
         expect(form.error()).toContain('aktuelle Passwort');
-        expect(localStorage.getItem('token')).toBe('test');
+        expect(localStorage.getItem('glotzenheft.account')).toBe('test');
         form.current = 'correct';
         const submitted = form.submit();
         const req = http.expectOne('/api/user');
         expect(req.request.body).toEqual({ current_password: 'correct', new_password: form.password });
         req.flush('changed');
         await submitted;
-        expect(localStorage.getItem('token')).toBeNull();
+        expect(localStorage.getItem('glotzenheft.account')).toBeNull();
     });
 
     it('requires explicit deletion confirmation and the current password', async () => {
-        localStorage.setItem('token', 'test');
+        localStorage.setItem('glotzenheft.account', 'test');
         const form = create('delete');
         form.current = 'correct';
         await form.submit();
@@ -108,6 +108,6 @@ describe('Account forms', () => {
         expect(req.request.body).toEqual({ current_password: 'correct' });
         req.flush('deleted');
         await submitted;
-        expect(localStorage.getItem('token')).toBeNull();
+        expect(localStorage.getItem('glotzenheft.account')).toBeNull();
     });
 });

@@ -42,7 +42,6 @@ class TracklistSeasonController extends AbstractController
         path: '/api/tracklist-seasons',
         name: 'get_tracklist_seasons',
         methods: ['GET'],
-        stateless: true,
     )]
     public function getTracklistSeasons(#[CurrentUser] User $user): JsonResponse
     {
@@ -54,7 +53,6 @@ class TracklistSeasonController extends AbstractController
         name: 'get_tracklist_season',
         requirements: ['tracklistSeasonId' => '\d+'],
         methods: ['GET'],
-        stateless: true,
     )]
     public function getTracklistSeason(int $tracklistSeasonId, #[CurrentUser] User $user): JsonResponse
     {
@@ -66,7 +64,6 @@ class TracklistSeasonController extends AbstractController
         name: 'patch_tracklist_season_episodes',
         requirements: ['tracklistSeasonId' => '\d+'],
         methods: ['PATCH'],
-        stateless: true,
     )]
     public function patchEpisodes(
         int $tracklistSeasonId,

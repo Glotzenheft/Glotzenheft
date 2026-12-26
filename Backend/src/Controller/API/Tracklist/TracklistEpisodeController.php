@@ -55,7 +55,6 @@ class TracklistEpisodeController extends AbstractController
         path: '/api/tracklist-episodes',
         name: 'create_tracklist_episode',
         methods: ['POST'],
-        stateless: true,
     )]
     public function createTracklistEpisode(
         #[MapRequestPayload] CreateTracklistEpisodeRequestDto $dto,
@@ -85,7 +84,6 @@ class TracklistEpisodeController extends AbstractController
         path: '/api/tracklist-episodes/bulk',
         name: 'create_tracklist_episodes',
         methods: ['POST'],
-        stateless: true,
     )]
     public function createTracklistEpisodes(
         #[MapRequestPayload] CreateBulkTracklistEpisodeRequestDto $dto,
@@ -109,7 +107,6 @@ class TracklistEpisodeController extends AbstractController
         path: '/api/tracklist-episodes/bulk',
         name: 'update_tracklist_episodes',
         methods: ['PATCH'],
-        stateless: true
     )]
     public function updateTracklistEpisodes(
         #[MapRequestPayload(serializationContext: [AbstractNormalizer::REQUIRE_ALL_PROPERTIES => true])]
@@ -127,7 +124,6 @@ class TracklistEpisodeController extends AbstractController
         path: '/api/tracklist-episodes/bulk',
         name: 'delete_tracklist_episodes',
         methods: ['DELETE'],
-        stateless: true
     )]
     public function deleteTracklistEpisodes(
         #[MapRequestPayload] DeleteBulkTracklistEpisodeRequestDto $dto,
@@ -144,7 +140,6 @@ class TracklistEpisodeController extends AbstractController
         name: 'update_tracklist_episode',
         requirements: ['tracklistEpisodeId' => '\d+'],
         methods: ['PATCH'],
-        stateless: true,
     )]
     public function updateTracklistEpisode(
         int $tracklistEpisodeId,
@@ -177,7 +172,6 @@ class TracklistEpisodeController extends AbstractController
         name: 'delete_tracklist_episode',
         requirements: ['tracklistEpisodeId' => '\d+'],
         methods: ['DELETE'],
-        stateless: true,
     )]
     public function deleteTracklistEpisode(
         int $tracklistEpisodeId,

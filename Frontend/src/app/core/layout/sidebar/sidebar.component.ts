@@ -217,9 +217,9 @@ export class SidebarComponent {
             entry.url = EXTERNAL_URLS.gitHubRepo;
             entry.target = '_blank';
         }
-        if (item.action === 'logout') entry.command = () => {
+        if (item.action === 'logout') entry.command = async () => {
             this.searching.set(false);
-            this.logout.execute();
+            if (!await this.logout.endSession()) return;
             void this.router.navigateByUrl('/' + AUTHENTICATION_URLS.logIn);
         };
         return entry;

@@ -21,6 +21,8 @@ declare(strict_types=1);
 namespace App\Controller\API\User;
 
 use App\Entity\User;
+use App\Security\BrowserSession;
+use Symfony\Component\HttpFoundation\Request;
 use App\Model\Request\User\ChangePasswordRequestDto;
 use App\Model\Request\User\DeleteAccountRequestDto;
 use App\Model\Request\User\SfwSettingsRequestDto;
@@ -38,13 +40,13 @@ class UserController extends AbstractController
         private readonly UserService $userService
     ){}
 
-    #[Route('/api/user/settings/sfw', methods: ['GET'], stateless: true)]
+    #[Route('/api/user/settings/sfw', methods: ['GET'])]
     public function sfwSettings(#[CurrentUser] User $user): JsonResponse
     {
         return $this->json(['sfwMode' => $user->isSfwMode()], headers: ['Cache-Control' => 'private, no-store']);
     }
 
-    #[Route('/api/user/settings/sfw', methods: ['PUT'], stateless: true)]
+    #[Route('/api/user/settings/sfw', methods: ['PUT'])]
     public function updateSfwSettings(
         #[CurrentUser] User $user,
         #[MapRequestPayload(acceptFormat: 'json')] SfwSettingsRequestDto $settings,
@@ -57,12 +59,15 @@ class UserController extends AbstractController
     #[Route('/api/user', name: 'user_delete', methods: ['DELETE'], format: 'json')]
     public function deleteUser(
         #[CurrentUser] User $user,
+        Request $request,
+        BrowserSession $session,
         #[MapRequestPayload(acceptFormat: 'json')] DeleteAccountRequestDto $data,
     ): JsonResponse {
         if (!$this->userService->deleteUser($user, $data->current_password)) {
             return $this->json(['error' => 'Invalid current password'], 403);
         }
 
+        $session->end($request);
         return $this->json('User deleted successfully');
     }
 
@@ -70,12 +75,15 @@ class UserController extends AbstractController
     #[Route('/api/user', name: 'user_change_password', methods: ['POST'], format: 'json')]
     public function changePassword(
         #[CurrentUser] User $user,
+        Request $request,
+        BrowserSession $session,
         #[MapRequestPayload(acceptFormat: 'json')] ChangePasswordRequestDto $data,
     ): JsonResponse {
         if (!$this->userService->changePassword($user, $data->current_password, $data->new_password)) {
             return $this->json(['error' => 'Invalid current password'], 403);
         }
 
+        $session->end($request);
         return $this->json('Password successfully changed');
     }
 }

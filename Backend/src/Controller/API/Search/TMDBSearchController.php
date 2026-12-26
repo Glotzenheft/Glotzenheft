@@ -94,7 +94,7 @@ final class TMDBSearchController extends AbstractController
         return $this->json($this->searchService->searchPerson($params, $user), headers: self::SEARCH_HEADERS);
     }
 
-    #[Route('/api/search/personal/movie', methods: ['GET'], stateless: true)]
+    #[Route('/api/search/personal/movie', methods: ['GET'])]
     public function personalMovies(
         #[CurrentUser] User $user,
         #[MapQueryString] MovieSearchRequestDto $params,
@@ -104,7 +104,7 @@ final class TMDBSearchController extends AbstractController
         return $this->json($personalSearch->enrich($page, MediaType::Movie, $user), headers: self::SEARCH_HEADERS);
     }
 
-    #[Route('/api/search/personal/tv', methods: ['GET'], stateless: true)]
+    #[Route('/api/search/personal/tv', methods: ['GET'])]
     public function personalSeries(
         #[CurrentUser] User $user,
         #[MapQueryString] TvSearchRequestDto $params,

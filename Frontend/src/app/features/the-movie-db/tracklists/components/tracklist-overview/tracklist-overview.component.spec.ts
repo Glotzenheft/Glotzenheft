@@ -200,7 +200,7 @@ describe('TracklistOverviewComponent', () => {
             }),
         );
         return (sub: number) =>
-            localStorage.setItem('token', 'header.' + btoa(JSON.stringify({ sub })) + '.signature');
+            localStorage.setItem('glotzenheft.account', String(sub));
     }
 
     it('excludes adult filters from queries, saved preferences and the SFW dialog', async () => {

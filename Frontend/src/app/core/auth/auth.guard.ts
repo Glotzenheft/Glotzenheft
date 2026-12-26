@@ -24,7 +24,9 @@ import { ROUTE_CURRENT_ACCOUNT } from '../../shared/variables/api-routes';
 import { AUTHENTICATION_URLS, TMDB_SIDEBAR_URLS } from '../constants/urls.constants';
 import { UC_TriggerToast } from '../use-cases/auth/trigger-toast.use-case';
 import { CurrentAccount, CurrentAccountService } from './current-account.service';
-import { storedToken } from './stored-token';
+import { SfwService } from '../settings/sfw.service';
+import { IT_USER_REPOSITORY } from '../interfaces/user.repository';
+import { sessionHint } from './session-hint';
 
 export const authGuard: CanActivateFn = (route) => {
     const router = inject(Router);
@@ -39,15 +41,21 @@ export const authGuard: CanActivateFn = (route) => {
         return router.parseUrl('/' + AUTHENTICATION_URLS.logIn);
     };
 
-    const token = storedToken();
-    if (!token) return anonymous();
+    if (typeof localStorage === 'undefined') return anonymous();
+    const hint = sessionHint();
+    const users = inject(IT_USER_REPOSITORY);
+    const sfw = inject(SfwService);
 
     const messages = inject(MessageService);
     return inject(HttpClient).get<CurrentAccount>(ROUTE_CURRENT_ACCOUNT, { timeout: 8000, transferCache: false }).pipe(
         map(profile => {
-            if (storedToken() !== token) return false;
-            if (!profile?.username || !Array.isArray(profile.roles) || profile.status !== 'active') {
+            if (sessionHint() !== hint) return false;
+            if (!Number.isSafeInteger(profile?.id) || profile.id < 1 || !profile.username || !Array.isArray(profile.roles) || profile.status !== 'active') {
                 throw new Error('Invalid account response');
+            }
+            if (Number(hint?.split('.')[0]) !== profile.id) {
+                users.rememberAccount(profile.id, profile.username);
+                void sfw.load();
             }
             account.set(profile);
             return guestPage ? router.parseUrl('/' + TMDB_SIDEBAR_URLS.dashboard) : true;

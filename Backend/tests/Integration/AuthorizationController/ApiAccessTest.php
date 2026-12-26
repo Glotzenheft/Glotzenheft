@@ -20,6 +20,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\AuthorizationController;
 
+use App\Tests\Integration\BrowserSessionFixture;
+
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Routing\RouterInterface;
 
@@ -36,7 +38,7 @@ final class ApiAccessTest extends WebTestCase
 
     public function testAnonymousRequestsRequireAuthenticationOutsideExplicitExceptions(): void
     {
-        $client = self::createClient();
+        $client = BrowserSessionFixture::prepare(self::createClient());
         $router = self::getContainer()->get(RouterInterface::class);
         $exceptions = array_merge(self::PUBLIC_ENDPOINTS, self::OPTIONAL_ENDPOINTS);
         $checked = [];
@@ -58,7 +60,6 @@ final class ApiAccessTest extends WebTestCase
                 $client->request($method, $router->generate($name, $params));
                 self::assertSame($name, $client->getRequest()->attributes->get('_route'), $endpoint);
                 self::assertSame(401, $client->getResponse()->getStatusCode(), $endpoint);
-                self::assertResponseHeaderSame('WWW-Authenticate', 'Bearer');
                 self::assertResponseHeaderSame('Content-Type', 'application/json');
                 $checked[] = $endpoint;
             }
@@ -69,7 +70,7 @@ final class ApiAccessTest extends WebTestCase
 
     public function testAnonymousLoginAndRegistrationReachInputValidation(): void
     {
-        $client = self::createClient();
+        $client = BrowserSessionFixture::prepare(self::createClient());
         foreach (self::PUBLIC_ENDPOINTS as $endpoint) {
             [$method, $path] = explode(' ', $endpoint);
             $client->jsonRequest($method, $path, []);
@@ -83,14 +84,13 @@ final class ApiAccessTest extends WebTestCase
 
     public function testOptionalSearchRejectsInvalidCredentialsWithoutFallingBackToAnonymous(): void
     {
-        $client = self::createClient();
+        $client = BrowserSessionFixture::prepare(self::createClient());
         foreach (self::OPTIONAL_ENDPOINTS as $endpoint) {
             [$method, $path] = explode(' ', $endpoint);
             foreach (['Bearer invalid', 'Basic invalid', 'Bearer'] as $header) {
                 $client->request($method, $path, server: ['HTTP_AUTHORIZATION' => $header]);
                 self::assertResponseStatusCodeSame(401, $endpoint);
-                self::assertResponseHeaderSame('WWW-Authenticate', 'Bearer error="invalid_token"');
-                self::assertJsonStringEqualsJsonString('{"error":"Invalid token"}', $client->getResponse()->getContent());
+                self::assertJsonStringEqualsJsonString('{"error":"Unsupported credentials"}', $client->getResponse()->getContent());
             }
 
             // Empty input reaches validation without making a TMDB request.

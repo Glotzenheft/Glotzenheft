@@ -20,28 +20,15 @@ declare(strict_types=1);
 
 namespace App\Security;
 
-use Firebase\JWT\ExpiredException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
-use Symfony\Component\Security\Http\Authentication\AuthenticationFailureHandlerInterface;
 use Symfony\Component\Security\Http\EntryPoint\AuthenticationEntryPointInterface;
 
-final class ApiAuthenticationFailure implements AuthenticationEntryPointInterface, AuthenticationFailureHandlerInterface
+final class ApiAuthenticationFailure implements AuthenticationEntryPointInterface
 {
     public function start(Request $request, ?AuthenticationException $authException = null): JsonResponse
     {
-        return new JsonResponse(['error' => 'Missing or invalid Authorization header'], 401, [
-            'WWW-Authenticate' => 'Bearer',
-        ]);
-    }
-
-    public function onAuthenticationFailure(Request $request, AuthenticationException $exception): JsonResponse
-    {
-        $message = $exception->getPrevious() instanceof ExpiredException ? 'Token has expired' : 'Invalid token';
-
-        return new JsonResponse(['error' => $message], 401, [
-            'WWW-Authenticate' => 'Bearer error="invalid_token"',
-        ]);
+        return new JsonResponse(['error' => 'Authentication required'], 401);
     }
 }

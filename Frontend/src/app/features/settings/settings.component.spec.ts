@@ -210,7 +210,7 @@ describe('Appearance preferences', () => {
 });
 
 describe('Content preferences', () => {
-    const signIn = (sub: number) => localStorage.setItem('token', 'header.' + btoa(JSON.stringify({ sub })) + '.test');
+    const signIn = (sub: number) => localStorage.setItem('glotzenheft.account', String(sub));
 
     beforeEach(() => {
         TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideOptimus({ theme: { preset: glassPreset } })] });
@@ -232,7 +232,7 @@ describe('Content preferences', () => {
         await page.viewport(width, 800);
         const account = TestBed.inject(CurrentAccountService).account;
         const username = 'a'.repeat(180);
-        account.set({ username, roles: ['ROLE_USER', 'ROLE_ADMIN'], status: 'active' });
+        account.set({ id: 17, username, roles: ['ROLE_USER', 'ROLE_ADMIN'], status: 'active' });
         const fixture = TestBed.createComponent(SettingsComponent);
         fixture.detectChanges();
         const section: HTMLElement = fixture.nativeElement.querySelector('.account-summary');

@@ -20,6 +20,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\AuthorizationController;
 
+use App\Tests\Integration\BrowserSessionFixture;
+
 use Firebase\JWT\JWT;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
@@ -30,7 +32,7 @@ final class AccountSecurityTest extends WebTestCase
 
     public function testRegistrationValidatesInputAndRejectsDuplicateNames(): void
     {
-        $client = self::createClient();
+        $client = BrowserSessionFixture::prepare(self::createClient());
         $account = ['username' => 'account_'.bin2hex(random_bytes(5)), 'password' => self::PASSWORD, 'terms_accepted' => true];
         foreach ([
             ['username' => 'two words'], ['username' => str_repeat('a', 181)],
@@ -49,19 +51,20 @@ final class AccountSecurityTest extends WebTestCase
         self::assertResponseStatusCodeSame(409);
         $client->jsonRequest('POST', '/api/login', $account);
         self::assertResponseIsSuccessful();
-        $token = json_decode($client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)['token'];
-        $client->request('GET', '/api/auth/me', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
+        $client->request('GET', '/api/auth/me');
         self::assertResponseIsSuccessful();
+        $profile = json_decode($client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsInt($profile['id']);
         self::assertSame([
-            'username' => $account['username'], 'roles' => ['ROLE_USER'], 'status' => 'active',
+            'id' => $profile['id'], 'username' => $account['username'], 'roles' => ['ROLE_USER'], 'status' => 'active',
         ], json_decode($client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR));
-        $client->jsonRequest('DELETE', '/api/user', ['current_password' => self::PASSWORD], ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
+        $client->jsonRequest('DELETE', '/api/user', ['current_password' => self::PASSWORD]);
         self::assertResponseIsSuccessful();
     }
 
     public function testAccountLimitSurvivesNewRequestsAndDifferentAddresses(): void
     {
-        $client = self::createClient();
+        $client = BrowserSessionFixture::prepare(self::createClient());
         $name = 'unknown_'.bin2hex(random_bytes(6));
         for ($i = 1; $i <= 6; ++$i) {
             $client->jsonRequest('POST', '/api/login', [
@@ -75,7 +78,7 @@ final class AccountSecurityTest extends WebTestCase
 
     public function testIpLimitAppliesAcrossAccounts(): void
     {
-        $client = self::createClient();
+        $client = BrowserSessionFixture::prepare(self::createClient());
         $factory = self::getContainer()->get('limiter.login_ip');
         self::assertInstanceOf(RateLimiterFactoryInterface::class, $factory);
         $limit = $factory->create('192.0.2.200');
@@ -89,10 +92,10 @@ final class AccountSecurityTest extends WebTestCase
 
     public function testExpiredSignatureIsRejected(): void
     {
-        $client = self::createClient();
+        $client = BrowserSessionFixture::prepare(self::createClient());
         $token = JWT::encode(['sub' => 1, 'exp' => time() - 60], file_get_contents(dirname(__DIR__, 3).'/config/private.pem'), 'RS256');
         $client->request('GET', '/api/auth/check', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
         self::assertResponseStatusCodeSame(401);
-        self::assertJsonStringEqualsJsonString('{"error":"Token has expired"}', $client->getResponse()->getContent());
+        self::assertJsonStringEqualsJsonString('{"error":"Unsupported credentials"}', $client->getResponse()->getContent());
     }
 }

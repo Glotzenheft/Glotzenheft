@@ -50,7 +50,7 @@ final class SfwSettingsTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->client = self::createClient();
+        $this->client = BrowserSessionFixture::prepare(self::createClient());
         $this->client->disableReboot();
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
         $this->em->beginTransaction();
@@ -83,8 +83,7 @@ final class SfwSettingsTest extends WebTestCase
             'username' => $this->owner->getUsername(), 'password' => 'test-password',
         ]);
         self::assertResponseIsSuccessful();
-        $token = json_decode($this->client->getResponse()->getContent(), true)['token'];
-        $this->client->setServerParameter('HTTP_AUTHORIZATION', 'Bearer '.$token);
+        self::assertResponseIsSuccessful();
     }
 
     /** @return array<string, mixed> */

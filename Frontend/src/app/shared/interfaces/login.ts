@@ -31,7 +31,8 @@ export interface RegistrationResponse {
 }
 
 export interface LoginAndMessageResponse extends RegistrationResponse {
-    token: string;
+    id: number;
+    username: string;
 }
 
 export interface ResetPasswordCredentials {

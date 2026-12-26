@@ -42,6 +42,8 @@ export interface I_UserRepository {
     registerAccount: (
         registerData: RegisterCredentials,
     ) => Observable<RegistrationResponse>;
+    rememberAccount: (id: number, username: string) => void;
+    endSession: () => Promise<boolean>;
     logoutOfAccount: () => void;
     resetPassword: (
         resetPasswordCredentials: ResetPasswordCredentials,

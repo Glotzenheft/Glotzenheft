@@ -28,6 +28,8 @@ export class UC_LogoutOfAccount {
         private readonly userRepository: I_UserRepository,
     ) {}
 
+    public endSession = () => this.userRepository.endSession();
+
     public execute = () => {
         return this.userRepository.logoutOfAccount();
     };

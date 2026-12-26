@@ -20,6 +20,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\AuthorizationController;
 
+use App\Tests\Integration\BrowserSessionFixture;
+
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -37,7 +39,7 @@ class RegistrationTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->client = static::createClient();
+        $this->client = BrowserSessionFixture::prepare(static::createClient());
         $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
 
         // delete user if already exists

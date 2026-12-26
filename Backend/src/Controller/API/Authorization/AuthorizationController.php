@@ -21,7 +21,7 @@ declare(strict_types=1);
 namespace App\Controller\API\Authorization;
 
 use App\Entity\User;
-use App\Model\Request\User\LoginRequestDto;
+use App\Security\BrowserSession;
 use App\Model\Request\User\RegisterRequestDto;
 use App\Service\Authorization\AuthorizationService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -50,31 +50,32 @@ class AuthorizationController extends AbstractController
     }
 
     #[Route('/api/login', name: 'login', methods: ['POST'], format: 'json')]
-    public function login(
-        Request $request,
-        #[MapRequestPayload(acceptFormat: 'json')] LoginRequestDto $data,
-    ): JsonResponse {
-        $token = $this->authorizationService->loginUser($data, $request->getClientIp() ?? 'unknown');
-        if ($token === null) {
-            return $this->json(['error' => 'Invalid credentials'], 401);
-        }
+    public function login(#[CurrentUser] User $user): JsonResponse
+    {
+        return $this->json(['message' => 'Login successful', 'id' => $user->getId(), 'username' => $user->getUserIdentifier()]);
+    }
 
-        return $this->json(['message' => 'Login successful', 'token' => $token], headers: ['Cache-Control' => 'no-store']);
+    #[Route('/api/logout', name: 'logout', methods: ['POST'])]
+    public function logout(Request $request, BrowserSession $session): JsonResponse
+    {
+        $session->end($request);
+        return $this->json(null, 204);
     }
 
     #[Route('/api/auth/me', name: 'current_account', methods: ['GET'])]
     public function currentAccount(#[CurrentUser] User $user): JsonResponse
     {
         return $this->json([
+            'id' => $user->getId(),
             'username' => $user->getUserIdentifier(),
             'roles' => $user->getRoles(),
             'status' => $user->getAccountStatus()->value,
         ], headers: ['Cache-Control' => 'private, no-store']);
     }
 
-    #[Route('/api/auth/check', name: 'check_auth_token', methods: ['GET'])]
+    #[Route('/api/auth/check', name: 'check_session', methods: ['GET'])]
     public function checkAuthenticationEndpoint(): JsonResponse
     {
-        return $this->json(['status' => 'Token is valid'], headers: ['Cache-Control' => 'no-store']);
+        return $this->json(['status' => 'Authenticated'], headers: ['Cache-Control' => 'no-store']);
     }
 }

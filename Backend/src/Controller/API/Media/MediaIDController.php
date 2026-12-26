@@ -49,7 +49,6 @@ class MediaIDController extends AbstractController
         path: '/api/media',
         name: 'get_media_id',
         methods: ['GET'],
-        stateless: true,
     )]
     public function mediaIdEndpoint(
         #[CurrentUser] User $user,

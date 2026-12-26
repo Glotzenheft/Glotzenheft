@@ -15,11 +15,11 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { KEY_LOCAL_STORAGE_LAST_AUTH_TOKEN } from '../../shared/variables/local-storage-keys';
+import { ACCOUNT_HINT_KEY } from '../../shared/variables/local-storage-keys';
 
-export function storedToken(): string | null {
-    return typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY_LOCAL_STORAGE_LAST_AUTH_TOKEN)?.trim() || null;
+export function sessionHint(): string | null {
+    return typeof localStorage === 'undefined' ? null : localStorage.getItem(ACCOUNT_HINT_KEY)?.trim() || null;
 }
 
-// Local UI hint only. The guard checks the token with the API.
-export const isUserLoggedIn = (): boolean => !!storedToken();
+// Local UI hint only. The server authenticates via the HttpOnly cookie.
+export const isUserLoggedIn = (): boolean => !!sessionHint();

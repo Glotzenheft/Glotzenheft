@@ -33,12 +33,13 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Security\Core\User\EquatableInterface;
 
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
 #[ORM\UniqueConstraint(name: 'UNIQ_IDENTIFIER_USERNAME', fields: ['username'])]
 #[ORM\HasLifecycleCallbacks]
-class User implements UserInterface, PasswordAuthenticatedUserInterface
+class User implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface
 {
     use TimestampsTrait;
 
@@ -107,6 +108,36 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->tracklists = new ArrayCollection();
         $this->backups = new ArrayCollection();
         $this->watchActivities = new ArrayCollection();
+    }
+
+    /** @return array{id: ?int, username: ?string, roles: list<UserRole>, version: int} */
+    public function __serialize(): array
+    {
+        // The firewall reloads the full entity. Keep secrets and Doctrine relations out of the session.
+        return [
+            'id' => $this->id,
+            'username' => $this->username,
+            'roles' => $this->roles,
+            'version' => $this->sessionVersion,
+        ];
+    }
+
+    /** @param array{id: ?int, username: ?string, roles: list<UserRole>, version: int} $data */
+    public function __unserialize(array $data): void
+    {
+        $this->id = $data['id'];
+        $this->username = $data['username'];
+        $this->roles = $data['roles'];
+        $this->sessionVersion = $data['version'];
+    }
+
+    public function isEqualTo(UserInterface $user): bool
+    {
+        return $user instanceof self && $user->getId() === $this->id
+            && $user->getUserIdentifier() === $this->getUserIdentifier()
+            && $user->getSessionVersion() === $this->sessionVersion
+            && $user->getAccountStatus()->allowsLogin()
+            && $user->getRoles() === $this->getRoles();
     }
 
     public function getId(): ?int
@@ -187,7 +218,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     }
 
     /**
-     * Existing tokens without a version belong to version zero.
+     * Symfony compares this version with the snapshot saved at login.
      */
     public function getSessionVersion(): int
     {

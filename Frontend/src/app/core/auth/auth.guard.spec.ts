@@ -24,6 +24,7 @@ import { firstValueFrom, isObservable } from 'rxjs';
 import { vi } from 'vitest';
 import { provideAppConfig } from '../../app.providers';
 import { TMDB_SIDEBAR_URLS } from '../constants/urls.constants';
+import { IT_USER_REPOSITORY } from '../interfaces/user.repository';
 import { authInterceptor } from '../interceptors/auth.interceptor';
 import { CurrentAccountService } from './current-account.service';
 import { authGuard } from './auth.guard';
@@ -33,7 +34,7 @@ describe('API authentication', () => {
     let client: HttpClient;
     let router: Router;
 
-    const profile = { username: 'Ada', status: 'active', roles: ['ROLE_USER'] } as const;
+    const profile = { id: 17, username: 'Ada', status: 'active', roles: ['ROLE_USER'] } as const;
 
     beforeEach(() => {
         TestBed.configureTestingModule({
@@ -45,11 +46,11 @@ describe('API authentication', () => {
         http = TestBed.inject(HttpTestingController);
         client = TestBed.inject(HttpClient);
         router = TestBed.inject(Router);
-        localStorage.setItem('token', 'current');
+        localStorage.setItem('glotzenheft.account', '17.current');
     });
 
     afterEach(() => {
-        localStorage.removeItem('token');
+        localStorage.removeItem('glotzenheft.account');
         http.verify();
     });
 
@@ -60,7 +61,30 @@ describe('API authentication', () => {
         return isObservable(result) ? firstValueFrom(result) : Promise.resolve(result);
     }
 
-    it('sends the token only to the API and excludes anonymous endpoints', () => {
+    it('protects mutations including login and logout with a matching CSRF cookie and header', () => {
+        for (const url of ['/api/register', '/api/login', '/api/logout', '/api/user']) {
+            client.post(url, {}).subscribe();
+            const req = http.expectOne(url);
+            const csrf = req.request.headers.get('X-XSRF-TOKEN');
+            expect(csrf).toMatch(/^[a-f0-9]{64}$/);
+            expect(document.cookie).toContain('XSRF-TOKEN=' + csrf);
+            req.flush({});
+        }
+    });
+
+    it('keeps the active account when the server cannot confirm logout', async () => {
+        const users = TestBed.inject(IT_USER_REPOSITORY);
+        const attempt = users.endSession();
+        http.expectOne({ method: 'POST', url: '/api/logout' }).flush({}, { status: 503, statusText: 'Unavailable' });
+        expect(await attempt).toBe(false);
+        expect(localStorage.getItem('glotzenheft.account')).toBe('17.current');
+        const retry = users.endSession();
+        http.expectOne('/api/logout').flush(null, { status: 204, statusText: 'No Content' });
+        expect(await retry).toBe(true);
+        expect(localStorage.getItem('glotzenheft.account')).toBeNull();
+    });
+
+    it('never sends a bearer token', () => {
         for (const url of [
             'https://example.org/api/media', '//example.org/api/media', '/api-other', '/api/../assets',
             '/api/login', '/api/register?x=1', '/assets/icon.svg',
@@ -72,10 +96,10 @@ describe('API authentication', () => {
         }
     });
 
-    it('checks a stored token before redirecting away from login', async () => {
+    it('checks the session before redirecting away from login', async () => {
         const result = activate('auth/login');
         const req = http.expectOne('/api/auth/me');
-        expect(req.request.headers.get('Authorization')).toBe('Bearer current');
+        expect(req.request.headers.has('Authorization')).toBe(false);
         req.flush(profile);
         expect(TestBed.inject(CurrentAccountService).account()).toEqual(profile);
         expect(String(await result)).toBe('/' + TMDB_SIDEBAR_URLS.dashboard);
@@ -83,23 +107,26 @@ describe('API authentication', () => {
 
     it('ignores a late profile after changing accounts', async () => {
         const result = activate('settings');
-        localStorage.setItem('token', 'new');
+        localStorage.setItem('glotzenheft.account', 'new');
         http.expectOne('/api/auth/me').flush(profile);
         expect(await result).toBe(false);
         expect(TestBed.inject(CurrentAccountService).account()).toBeNull();
     });
 
-    it('denies access without a token and allows the login page', async () => {
-        localStorage.removeItem('token');
-        expect(String(await activate('settings'))).toBe('/auth/login');
-        expect(await activate('auth/login')).toBe(true);
+    it('denies access without a session and allows the login page', async () => {
+        localStorage.removeItem('glotzenheft.account');
+        for (const path of ['settings', 'auth/login']) {
+            const result = activate(path);
+            http.expectOne('/api/auth/me').flush({}, { status: 401, statusText: 'Unauthorized' });
+            expect(String(await result)).toBe(path === 'settings' ? '/auth/login' : 'true');
+        }
     });
 
     it('clears invalid credentials and redirects to login', async () => {
         const result = activate('settings');
         http.expectOne('/api/auth/me').flush({}, { status: 401, statusText: 'Unauthorized' });
         expect(String(await result)).toBe('/auth/login');
-        expect(localStorage.getItem('token')).toBeNull();
+        expect(localStorage.getItem('glotzenheft.account')).toBeNull();
     });
 
     it.each([0, 403, 503])('retains the session on status %i and blocks the protected page', async status => {
@@ -108,7 +135,7 @@ describe('API authentication', () => {
         if (status === 0) req.error(new ProgressEvent('error'));
         else req.flush({}, { status, statusText: 'Error' });
         expect(String(await result)).toBe('/');
-        expect(localStorage.getItem('token')).toBe('current');
+        expect(localStorage.getItem('glotzenheft.account')).toBe('17.current');
     });
 
     it('redirects only once for parallel unauthorized API requests', () => {
@@ -122,13 +149,13 @@ describe('API authentication', () => {
         for (const req of requests) req.flush({}, { status: 401, statusText: 'Unauthorized' });
         expect(navigate).toHaveBeenCalledTimes(1);
         expect(account()).toBeNull();
-        expect(localStorage.getItem('token')).toBeNull();
+        expect(localStorage.getItem('glotzenheft.account')).toBeNull();
     });
 
     it('ignores a late 401 after another account signed in', () => {
         client.get('/api/media').subscribe();
-        localStorage.setItem('token', 'new');
+        localStorage.setItem('glotzenheft.account', 'new');
         http.expectOne('/api/media').flush({}, { status: 401, statusText: 'Unauthorized' });
-        expect(localStorage.getItem('token')).toBe('new');
+        expect(localStorage.getItem('glotzenheft.account')).toBe('new');
     });
 });

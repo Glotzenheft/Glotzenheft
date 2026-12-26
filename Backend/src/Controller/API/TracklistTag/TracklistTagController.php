@@ -48,7 +48,6 @@ class TracklistTagController extends AbstractController
         name: 'get_tracklist_tag_activities',
         requirements: ['tagId' => '[1-9]\d*'],
         methods: ['GET'],
-        stateless: true,
     )]
     public function getActivities(
         #[CurrentUser] User $user,
@@ -64,7 +63,6 @@ class TracklistTagController extends AbstractController
         name: 'get_tracklist_tag',
         requirements: ['tagId' => '\d+'],
         methods: ['GET'],
-        stateless: true,
     )]
     public function getTracklistTagEndpoint(
         #[CurrentUser] User $user,
@@ -81,7 +79,6 @@ class TracklistTagController extends AbstractController
         path: '/api/tags',
         name: 'get_all_tracklist_tags',
         methods: ['GET'],
-        stateless: true,
     )]
     public function getAllTracklistTagsEndpoint(#[CurrentUser] User $user): JsonResponse
     {
@@ -92,7 +89,6 @@ class TracklistTagController extends AbstractController
         path: '/api/tags/overview',
         name: 'get_tracklist_tag_overview',
         methods: ['GET'],
-        stateless: true,
     )]
     public function getTagOverviewEndpoint(#[CurrentUser] User $user): JsonResponse
     {
@@ -104,7 +100,6 @@ class TracklistTagController extends AbstractController
         name: 'get_tracklist_tag_with_tracklists',
         requirements: ['tagId' => '\d+'],
         methods: ['GET'],
-        stateless: true,
     )]
     public function getTracklistTagWithTracklistsEndpoint(
         #[CurrentUser] User $user,
@@ -126,7 +121,6 @@ class TracklistTagController extends AbstractController
         path: '/api/tags/tracklists',
         name: 'get_all_tracklist_tags_with_tracklists',
         methods: ['GET'],
-        stateless: true,
     )]
     public function getAllTracklistTagsWithTracklistsEndpoint(#[CurrentUser] User $user): JsonResponse
     {
@@ -142,7 +136,6 @@ class TracklistTagController extends AbstractController
         path:'/api/tags',
         name: 'create_tracklist_tag',
         methods: ['POST'],
-        stateless: true,
     )]
     public function createTracklistTagEndpoint(
         #[MapRequestPayload] CreateTracklistTagRequestDto $dto,
@@ -167,7 +160,6 @@ class TracklistTagController extends AbstractController
         name: 'update_tracklist_tag',
         requirements: ['tagId' => '\d+'],
         methods: ['PATCH'],
-        stateless: true,
     )]
     public function updateTracklistTagEndpoint(
         int $tagId,
@@ -195,7 +187,6 @@ class TracklistTagController extends AbstractController
         name: 'delete_tracklist_tag',
         requirements: ['tagId' => '\d+'],
         methods: ['DELETE'],
-        stateless: true,
     )]
     public function deleteTracklistTagEndpoint(
         int $tagId,

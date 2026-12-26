@@ -45,7 +45,6 @@ class TracklistTagAssociationController extends AbstractController
             'tagId' => '\d+',
         ],
         methods: ['POST'],
-        stateless: true
     )]
     public function addTagToTracklistEndpoint(
         int $tracklistId,
@@ -73,7 +72,6 @@ class TracklistTagAssociationController extends AbstractController
             'tracklistId' => '\d+',
         ],
         methods: ['POST'],
-        stateless: true
     )]
     public function addTracklistToTagEndpoint(
         int $tracklistId,
@@ -98,7 +96,6 @@ class TracklistTagAssociationController extends AbstractController
         name: 'add_tags_to_tracklist',
         requirements: ['tracklistId' => '\d+'],
         methods: ['POST'],
-        stateless: true
     )]
     public function addTagsToTracklistEndpoint(
         int $tracklistId,
@@ -123,7 +120,6 @@ class TracklistTagAssociationController extends AbstractController
         name: 'add_tracklists_to_tag',
         requirements: ['tagId' => '\d+'],
         methods: ['POST'],
-        stateless: true
     )]
     public function addTracklistsToTagEndpoint(
         int $tagId,
@@ -151,7 +147,6 @@ class TracklistTagAssociationController extends AbstractController
             'tagId' => '\d+',
         ],
         methods: ['DELETE'],
-        stateless: true
     )]
     public function removeTagFromTracklistEndpoint(
         int $tracklistId,
@@ -179,7 +174,6 @@ class TracklistTagAssociationController extends AbstractController
             'tracklistId' => '\d+',
         ],
         methods: ['DELETE'],
-        stateless: true
     )]
     public function removeTracklistFromTagEndpoint(
         int $tracklistId,
@@ -204,7 +198,6 @@ class TracklistTagAssociationController extends AbstractController
         name: 'remove_tracklists_from_tag',
         requirements: ['tagId' => '\d+'],
         methods: ['DELETE'],
-        stateless: true
     )]
     public function removeTracklistsFromTagEndpoint(
         int $tagId,
@@ -229,7 +222,6 @@ class TracklistTagAssociationController extends AbstractController
         name: 'remove_tags_from_tracklist',
         requirements: ['tracklistId' => '\d+'],
         methods: ['DELETE'],
-        stateless: true
     )]
     public function removeTagsFromTracklistEndpoint(
         int $tracklistId,

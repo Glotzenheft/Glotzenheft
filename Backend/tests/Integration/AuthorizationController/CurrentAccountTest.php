@@ -20,11 +20,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\AuthorizationController;
 
+use App\Tests\Integration\BrowserSessionFixture;
+
 use App\Entity\User;
 use App\Enum\AccountStatus;
 use App\Enum\UserRole;
 use Doctrine\ORM\EntityManagerInterface;
-use Firebase\JWT\JWT;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -38,7 +39,7 @@ final class CurrentAccountTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->client = self::createClient();
+        $this->client = BrowserSessionFixture::prepare(self::createClient());
         $this->client->disableReboot();
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
         $this->em->beginTransaction();
@@ -67,47 +68,46 @@ final class CurrentAccountTest extends WebTestCase
         return $user;
     }
 
-    private function login(): string
+    private function login(): void
     {
         $this->client->jsonRequest('POST', '/api/login', [
             'username' => $this->user->getUsername(), 'password' => self::PASSWORD,
         ]);
         self::assertResponseIsSuccessful();
-        return json_decode($this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)['token'];
     }
 
-    private function requestAccount(string $token): void
+    private function requestAccount(): void
     {
-        $this->client->request('GET', '/api/auth/me', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
+        $this->client->request('GET', '/api/auth/me');
     }
 
     public function testRoleChangesArePersistedAndVisibleOnlyAfterReauthentication(): void
     {
-        $original = $this->login();
+        $this->login();
         $this->managedUser()->grantRole(UserRole::ADMIN);
         $this->em->flush();
         $this->em->clear();
-        $this->requestAccount($original);
+        $this->requestAccount();
         self::assertResponseStatusCodeSame(401);
 
-        $admin = $this->login();
-        $this->requestAccount($admin);
+        $this->login();
+        $this->requestAccount();
         self::assertResponseIsSuccessful();
         self::assertTrue($this->client->getResponse()->headers->hasCacheControlDirective('no-store'));
         self::assertSame([
-            'username' => $this->user->getUsername(), 'roles' => ['ROLE_USER', 'ROLE_ADMIN'], 'status' => 'active',
+            'id' => $this->user->getId(), 'username' => $this->user->getUsername(), 'roles' => ['ROLE_USER', 'ROLE_ADMIN'], 'status' => 'active',
         ], json_decode($this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR));
 
         $this->managedUser()->revokeRole(UserRole::ADMIN);
         $this->em->flush();
-        $this->requestAccount($admin);
+        $this->requestAccount();
         self::assertResponseStatusCodeSame(401);
     }
 
-    public function testInactiveAccountsCannotLoginOrReuseTokens(): void
+    public function testInactiveAccountsCannotLoginOrReuseSessions(): void
     {
         foreach ([AccountStatus::SUSPENDED, AccountStatus::DEACTIVATED, AccountStatus::PENDING_VERIFICATION] as $status) {
-            $original = $this->login();
+            $this->login();
             $this->managedUser()->setAccountStatus($status);
             $this->em->flush();
             $this->client->jsonRequest('POST', '/api/login', [
@@ -116,15 +116,11 @@ final class CurrentAccountTest extends WebTestCase
             self::assertResponseStatusCodeSame(401);
             self::assertJsonStringEqualsJsonString('{"error":"Invalid credentials"}', $this->client->getResponse()->getContent());
 
-            // Exercise the firewall checker independently of session version rejection.
-            $current = JWT::encode([
-                'sub' => $this->user->getId(), 'ver' => $this->managedUser()->getSessionVersion(), 'exp' => time() + 60,
-            ], file_get_contents(dirname(__DIR__, 3).'/config/private.pem'), 'RS256');
-            $this->requestAccount($current);
+            $this->requestAccount();
             self::assertResponseStatusCodeSame(401);
             $this->managedUser()->setAccountStatus(AccountStatus::ACTIVE);
             $this->em->flush();
-            $this->requestAccount($original);
+            $this->requestAccount();
             self::assertResponseStatusCodeSame(401);
         }
     }

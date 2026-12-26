@@ -47,24 +47,67 @@ class LoginTest extends WebTestCase
 
         // Assert
         $this->assertResponseStatusCodeSame(Response::HTTP_OK, 'User login failed');
-        $this->assertArrayHasKey('token', $loginResponse, 'No token received after login');
+        self::assertArrayNotHasKey('token', $loginResponse);
+        self::assertSame($this->user->getId(), $loginResponse['id']);
 
         echo PHP_EOL . 'User login successful.' . PHP_EOL;
     }
 
-    public function testBearerAuthenticationIsStatelessAndOnlyUsesTheHeader(): void
+    public function testSessionCookieAndLogout(): void
     {
         $this->loginUser();
-        $this->client->request('GET', '/api/auth/check', server: $this->getAuthHeaders());
+        $cookie = $this->client->getCookieJar()->get('MOCKSESSID', '/api');
+        self::assertNotNull($cookie);
+        self::assertTrue($cookie->isHttpOnly());
+        self::assertSame('lax', strtolower($cookie->getSameSite()));
+        $this->client->request('GET', '/api/auth/check');
         self::assertResponseIsSuccessful();
-        self::assertFalse($this->client->getRequest()->attributes->has('user_id'));
-        self::assertFalse($this->client->getRequest()->attributes->has('username'));
-        self::assertSame([], $this->client->getResponse()->headers->getCookies());
-
+        $this->client->request('POST', '/api/logout');
+        self::assertResponseStatusCodeSame(204);
+        $this->client->getCookieJar()->set($cookie);
         $this->client->request('GET', '/api/auth/check');
         self::assertResponseStatusCodeSame(401);
-        $this->client->request('GET', '/api/auth/check', ['access_token' => $this->token]);
-        self::assertResponseStatusCodeSame(401);
+    }
+
+    public function testExpirationAndActivity(): void
+    {
+        $this->loginUser();
+        $session = $this->client->getRequest()->getSession();
+        $earlier = time() - 1800;
+        $session->set('active_at', $earlier);
+        $session->save();
+
+        $this->client->request('GET', '/api/auth/me');
+        self::assertResponseIsSuccessful();
+        self::assertSame($earlier, $this->client->getRequest()->getSession()->get('active_at'));
+        $this->client->request('GET', '/api/auth/me', server: ['HTTP_X_USER_ACTIVITY' => '1']);
+        self::assertResponseIsSuccessful();
+        self::assertGreaterThan($earlier, $this->client->getRequest()->getSession()->get('active_at'));
+
+        foreach (['active_at' => 3600, 'signed_in' => 86400] as $key => $limit) {
+            $session = $this->client->getRequest()->getSession();
+            $session->set($key, time() - $limit);
+            $session->save();
+            $this->client->request('GET', '/api/auth/me', server: ['HTTP_X_USER_ACTIVITY' => '1']);
+            self::assertResponseStatusCodeSame(401);
+            $this->loginUser();
+            self::assertResponseIsSuccessful();
+        }
+    }
+
+    public function testCsrfRequiredBeforeAnyMutation(): void
+    {
+        $this->loginUser();
+        foreach (['/api/login', '/api/logout', '/api/register', '/api/user'] as $url) {
+            foreach (['', 'wrong'] as $csrf) {
+                $this->client->jsonRequest('POST', $url, [], ['HTTP_X_XSRF_TOKEN' => $csrf]);
+                self::assertResponseStatusCodeSame(403);
+            }
+        }
+        $this->client->request('POST', '/api/logout', server: ['HTTP_SEC_FETCH_SITE' => 'cross-site']);
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('GET', '/api/auth/me');
+        self::assertResponseIsSuccessful();
     }
 
     public function testLoginWithInvalidCredentials(): void

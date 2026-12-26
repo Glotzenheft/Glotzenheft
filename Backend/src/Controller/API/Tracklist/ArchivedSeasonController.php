@@ -29,7 +29,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
-#[Route('/api/archive/seasons', stateless: true)]
+#[Route('/api/archive/seasons')]
 final class ArchivedSeasonController extends AbstractController
 {
     #[Route('', methods: ['GET'])]

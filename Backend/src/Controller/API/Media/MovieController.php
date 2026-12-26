@@ -58,7 +58,6 @@ class MovieController extends AbstractController
         path: '/api/movie',
         name: 'get_movie_details',
         methods: ['GET'],
-        stateless: true,
     )]
     public function getMovieDetails(
         #[CurrentUser] User $user,
@@ -85,7 +84,6 @@ class MovieController extends AbstractController
         path: '/api/movie/recommendations',
         name: 'get_movie_recommendations',
         methods: ['GET'],
-        stateless: true,
     )]
     public function movieRecommendationsEndpoint(
         #[CurrentUser] User $user,
@@ -97,7 +95,7 @@ class MovieController extends AbstractController
         return $this->json(new RecommendationsResponseDto($response));
     }
 
-    #[Route('/api/movie/{mediaId}/activities', name: 'get_movie_activities', requirements: ['mediaId' => '[1-9]\d*'], methods: ['GET'], stateless: true)]
+    #[Route('/api/movie/{mediaId}/activities', name: 'get_movie_activities', requirements: ['mediaId' => '[1-9]\d*'], methods: ['GET'])]
     public function getActivities(
         #[CurrentUser] User $user,
         int $mediaId,
