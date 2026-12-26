@@ -24,6 +24,8 @@ use App\Entity\User;
 use App\Enum\SecurityEventType;
 use App\Repository\SecurityEventRepository;
 use App\Model\Request\User\LoginRequestDto;
+use App\Model\Request\User\MfaProofDto;
+use App\Repository\AccountMfaRepository;
 use App\Repository\UserRepository;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -40,9 +42,12 @@ final readonly class AuthorizationService
         private UserPasswordHasherInterface $passwordHasher,
         private CredentialLimiter $limits,
         private SecurityEventRepository $events,
+        private AccountMfaRepository $factors,
+        private MfaChallenges $challenges,
+        private AuthenticatorCodes $codes,
     ) {}
 
-    public function loginUser(LoginRequestDto $data, string $ip): ?User
+    public function loginUser(LoginRequestDto $data, string $ip, string $channel): User|string|null
     {
         $this->limits->login($ip);
         $user = $this->users->findOneBy(['username' => $data->username]);
@@ -56,6 +61,40 @@ final readonly class AuthorizationService
         }
 
         $attempts->reset();
+        if ($this->factors->find((int) $user->getId()) !== null) {
+            return $this->challenges->create($user, $channel, $data->remember);
+        }
+        return $this->complete($user);
+    }
+
+    /** @return array{user:User,remember:bool}|null */
+    public function secondFactor(MfaProofDto $proof, string $ip, string $channel): ?array
+    {
+        $this->limits->login($ip);
+        $state = $this->challenges->read($proof->challenge, $channel);
+        if (!$state) {
+            return null;
+        }
+        $id = $state['id'];
+        return $this->factors->locked($id, $state['version'], function (?array $factor) use ($proof, $channel, $state, $id) {
+            if (!$factor || !$this->challenges->read($proof->challenge, $channel)) {
+                return null;
+            }
+            $user = $this->users->find($id);
+            if (!$user || $user->getSessionVersion() !== $state['version']) {
+                return null;
+            }
+            if (!$this->codes->consume($id, $factor, $proof->code)) {
+                $this->events->record($id, SecurityEventType::LOGIN_FAILED);
+                return null;
+            }
+            $this->challenges->forget($proof->challenge);
+            return ['user' => $this->complete($user), 'remember' => $state['remember']];
+        });
+    }
+
+    private function complete(User $user): User
+    {
         $user->setLastLogin(new DateTimeImmutable());
         $this->entityManager->flush();
         return $user;

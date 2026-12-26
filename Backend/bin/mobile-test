@@ -54,10 +54,17 @@ function mobileRequest(string $path, #[SensitiveParameter] ?array $data = null, 
         return [];
     }
     $result = json_decode($body, true);
+    if ($path === 'login' && $status === 202 && is_string($result['challenge'] ?? null)) {
+        return ['challenge' => $result['challenge']];
+    }
     if ($status !== 200 || !is_array($result)) {
         if ($status === 401 && $path === 'auth/me') {
             echo "Zugriff beendet oder abgelaufen. Versuche die Anmeldung mit r zu erneuern.\n";
             return [];
+        }
+        if ($status === 401 && $path === 'login/mfa') {
+            fwrite(STDERR, "Code ungültig oder Anmeldung abgelaufen. Starte die Anmeldung erneut.\n");
+            exit(1);
         }
         if ($status === 401 && $path !== 'login') {
             exit("Die mobile Anmeldung ist abgelaufen oder wurde beendet.\n");
@@ -78,6 +85,14 @@ $tokens = mobileRequest('login', [
     'username' => $username,
     'password' => rtrim((string) $helper->ask($input, $output, $password), "\r\n"),
 ]);
+
+if (isset($tokens['challenge'])) {
+    $code = (new Question('App- oder Wiederherstellungscode: '))->setHidden(true)->setHiddenFallback(false);
+    $tokens = mobileRequest('login/mfa', [
+        'challenge' => $tokens['challenge'],
+        'code' => trim((string) $helper->ask($input, $output, $code)),
+    ]);
+}
 
 while (true) {
     $choice = $helper->ask($input, $output, new Question('[p] Prüfen   [r] Erneuern   [a] Abmelden: '));

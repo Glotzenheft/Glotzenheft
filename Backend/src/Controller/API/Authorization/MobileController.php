@@ -23,6 +23,7 @@ namespace App\Controller\API\Authorization;
 use App\Entity\User;
 use App\Model\Request\User\LoginRequestDto;
 use App\Model\Request\User\MobileRefreshDto;
+use App\Model\Request\User\MfaProofDto;
 use App\Security\MobileAccessHandler;
 use App\Service\Authorization\AuthorizationService;
 use App\Service\Authorization\CredentialLimiter;
@@ -45,12 +46,28 @@ final readonly class MobileController
         AuthorizationService $accounts,
         #[MapRequestPayload(acceptFormat: 'json')] LoginRequestDto $data,
     ): JsonResponse {
-        $user = $accounts->loginUser($data, $request->getClientIp() ?? 'unknown');
+        $user = $accounts->loginUser($data, $request->getClientIp() ?? 'unknown', 'mobile');
+        if (is_string($user)) {
+            return new JsonResponse(['challenge' => $user], 202);
+        }
         if (!$user) {
             return new JsonResponse(['error' => 'Invalid credentials'], 401);
         }
 
         return new JsonResponse($this->tokens->issue($user, $request->headers->get('User-Agent', '')));
+    }
+
+    #[Route('/login/mfa', methods: ['POST'])]
+    public function secondFactor(
+        Request $request,
+        AuthorizationService $accounts,
+        #[MapRequestPayload(acceptFormat: 'json')] MfaProofDto $proof,
+    ): JsonResponse {
+        $result = $accounts->secondFactor($proof, $request->getClientIp() ?? 'unknown', 'mobile');
+        if (!$result) {
+            return new JsonResponse(['error' => 'Invalid proof'], 401);
+        }
+        return new JsonResponse($this->tokens->issue($result['user'], $request->headers->get('User-Agent', '')));
     }
 
     #[Route('/refresh', methods: ['POST'])]

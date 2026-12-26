@@ -22,6 +22,7 @@ namespace App\Security;
 
 use App\Entity\User;
 use App\Model\Request\User\LoginRequestDto;
+use App\Model\Request\User\MfaProofDto;
 use App\Service\Authorization\AuthorizationService;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -54,7 +55,7 @@ final class BrowserLoginAuthenticator extends AbstractAuthenticator implements I
 
     public function supports(Request $request): bool
     {
-        return $request->attributes->get('_route') === 'login';
+        return in_array($request->attributes->get('_route'), ['login', 'login_mfa'], true);
     }
 
     public function authenticate(Request $request): Passport
@@ -63,6 +64,20 @@ final class BrowserLoginAuthenticator extends AbstractAuthenticator implements I
             throw new UnsupportedMediaTypeHttpException();
         }
         $body = $request->toArray();
+        if ($request->attributes->get('_route') === 'login_mfa') {
+            if (!is_string($body['challenge'] ?? null) || !is_string($body['code'] ?? null)) {
+                throw new UnprocessableEntityHttpException('Missing proof');
+            }
+            $proof = new MfaProofDto($body['challenge'], $body['code']);
+            if (count($this->validator->validate($proof))) {
+                throw new UnprocessableEntityHttpException('Invalid proof');
+            }
+            $result = $this->accounts->secondFactor($proof, $request->getClientIp() ?? 'unknown', 'browser');
+            if (!$result) {
+                throw new BadCredentialsException();
+            }
+            return $this->passport($request, $result['user'], $result['remember']);
+        }
         if (!is_string($body['username'] ?? null) || !is_string($body['password'] ?? null)
             || !is_bool($body['remember'] ?? false)) {
             throw new UnprocessableEntityHttpException('Missing credentials');
@@ -71,12 +86,21 @@ final class BrowserLoginAuthenticator extends AbstractAuthenticator implements I
         if (count($this->validator->validate($data))) {
             throw new UnprocessableEntityHttpException('Invalid credentials');
         }
-        $user = $this->accounts->loginUser($data, $request->getClientIp() ?? 'unknown');
+        $user = $this->accounts->loginUser($data, $request->getClientIp() ?? 'unknown', 'browser');
+        if (is_string($user)) {
+            $request->attributes->set('_mfa_challenge', $user);
+            throw new BadCredentialsException();
+        }
         if (!$user) {
             throw new BadCredentialsException();
         }
 
-        $request->attributes->set('_remember', $data->remember);
+        return $this->passport($request, $user, $data->remember);
+    }
+
+    private function passport(Request $request, User $user, bool $remember): Passport
+    {
+        $request->attributes->set('_remember', $remember);
         return new SelfValidatingPassport(
             new UserBadge($user->getUserIdentifier(), static fn () => $user),
             [new AuthenticationMethodBadge(AuthenticationMethod::PASSWORD)],
@@ -95,6 +119,9 @@ final class BrowserLoginAuthenticator extends AbstractAuthenticator implements I
 
     public function onAuthenticationFailure(Request $request, AuthenticationException $exception): JsonResponse
     {
+        if ($request->attributes->has('_mfa_challenge')) {
+            return new JsonResponse(['challenge' => $request->attributes->get('_mfa_challenge')], 202);
+        }
         return new JsonResponse(['error' => 'Invalid credentials'], 401);
     }
 }

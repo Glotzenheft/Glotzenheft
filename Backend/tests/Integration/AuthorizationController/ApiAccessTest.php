@@ -28,7 +28,7 @@ use Symfony\Component\Routing\RouterInterface;
 final class ApiAccessTest extends WebTestCase
 {
     private const PUBLIC_ENDPOINTS = [
-        'POST /api/login', 'POST /api/register', 'POST /api/register/confirm',
+        'POST /api/login', 'POST /api/login/mfa', 'POST /api/register', 'POST /api/register/confirm',
         'POST /api/password-reset/request', 'POST /api/password-reset/check', 'POST /api/password-reset/confirm',
     ];
     private const OPTIONAL_ENDPOINTS = [
@@ -43,7 +43,7 @@ final class ApiAccessTest extends WebTestCase
     {
         $client = BrowserSessionFixture::prepare(self::createClient());
         $router = self::getContainer()->get(RouterInterface::class);
-        $exceptions = array_merge(['POST /mobile/api/login', 'POST /mobile/api/refresh'], self::PUBLIC_ENDPOINTS, self::OPTIONAL_ENDPOINTS);
+        $exceptions = array_merge(['POST /mobile/api/login', 'POST /mobile/api/login/mfa', 'POST /mobile/api/refresh'], self::PUBLIC_ENDPOINTS, self::OPTIONAL_ENDPOINTS);
         $checked = [];
 
         foreach ($router->getRouteCollection() as $name => $route) {

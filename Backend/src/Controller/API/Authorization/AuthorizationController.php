@@ -64,6 +64,7 @@ class AuthorizationController extends AbstractController
     }
 
     #[Route('/api/login', name: 'login', methods: ['POST'], format: 'json')]
+    #[Route('/api/login/mfa', name: 'login_mfa', methods: ['POST'], format: 'json')]
     public function login(#[CurrentUser] User $user): JsonResponse
     {
         return $this->json(['message' => 'Login successful', 'id' => $user->getId(), 'username' => $user->getUserIdentifier()]);

@@ -6,7 +6,7 @@ Vor dem ersten Test die neue Migration selbst in WSL ausführen. Die Geräteübe
 
 ```bash
 cd Backend
-php bin/console doctrine:migrations:migrate 'DoctrineMigrations\Version20261226000003'
+php bin/console doctrine:migrations:migrate
 ```
 
 Symfony wie gewohnt mit `symfony serve` starten. Angular im Verzeichnis `Frontend` mit `ng serve --proxy-config proxy.local.json` neu starten, damit der Proxy auch die mobilen Anfragen weiterleitet. Der Testclient erwartet Angular lokal auf Port 4200 und verwendet PHP mit cURL.
@@ -23,14 +23,17 @@ Die mobile API verwendet JSON und außerhalb des lokalen Tests HTTPS. Sie benöt
 
 | Methode | Pfad | Eingabe oder Ergebnis |
 | --- | --- | --- |
-| POST | `/mobile/api/login` | `username` und `password` liefern ein Tokenpaar |
+| POST | `/mobile/api/login` | `username` und `password`: HTTP 200 mit Tokenpaar oder HTTP 202 mit `challenge` bei aktiver MFA |
+| POST | `/mobile/api/login/mfa` | `challenge` und `code` als Zeichenketten liefern nach erfolgreicher Prüfung das Tokenpaar |
 | POST | `/mobile/api/refresh` | `refresh_token` liefert ein neues Tokenpaar |
 | GET | `/mobile/api/auth/me` | Aktuelles Konto |
 | POST | `/mobile/api/logout` | Beendet die aktuelle mobile Anmeldung mit HTTP 204 |
 
 Medien, Suche, Aktivitäten, Statistiken, Tracklisten, Tags und die SFW-Einstellung verwenden dieselben Nutzdaten wie im Browser. Vor den jeweiligen API-Pfad kommt `/mobile`, beispielsweise `GET /mobile/api/tracklists`. Die vollständige Liste liefert `php bin/console debug:router | grep /mobile/api/` im Backend. Registrierung und Geräteverwaltung erfolgen im Browser.
 
-Login und Erneuerung liefern `token_type` (Bearer), `access_token`, `refresh_token`, `expires_in` und `refresh_expires_in`. Die beiden Laufzeiten sind Restzeiten in Sekunden. Das Zugriffstoken gilt maximal 600 Sekunden. Erneuern verlängert die absolute Frist von 30 Tagen ab Login nicht.
+Bei HTTP 202 ist die Anmeldung noch nicht abgeschlossen. Der Testclient fragt verdeckt nach einem App- oder Wiederherstellungscode. Die mobile Challenge gilt fünf Minuten, ist nicht im Browser nutzbar und gewährt keinen API-Zugriff. Vor der zweiten Stufe keine Sitzung speichern.
+
+Erfolgreicher Login und Erneuerung liefern `token_type` (Bearer), `access_token`, `refresh_token`, `expires_in` und `refresh_expires_in`. Die beiden Laufzeiten sind Restzeiten in Sekunden. Das Zugriffstoken gilt maximal 600 Sekunden. Erneuern verlängert die absolute Frist von 30 Tagen ab Login nicht.
 
 - Zugriffstoken im Speicher halten und das Refresh-Token mit dem geschützten Speicher des Betriebssystems sichern. Keine Tokens protokollieren oder an URLs anhängen.
 - Bei parallelen Anfragen pro Anmeldung genau eine Erneuerung starten. Alle anderen Anfragen warten auf dasselbe Ergebnis. Vor dem Fortsetzen das neue Paar übernehmen. Das vorherige Zugriffstoken ist sofort ungültig.

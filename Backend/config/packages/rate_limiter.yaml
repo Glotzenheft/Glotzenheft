@@ -1,5 +1,9 @@
 framework:
     rate_limiter:
+        mfa_proof:
+            policy: sliding_window
+            limit: 5
+            interval: '1 minute'
         recovery_ip:
             policy: sliding_window
             limit: 20
