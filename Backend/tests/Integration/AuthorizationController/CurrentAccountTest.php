@@ -87,12 +87,120 @@ final class CurrentAccountTest extends WebTestCase
     {
         $this->client->jsonRequest('POST', '/api/auth/email/request', ['email' => $email, 'password' => self::PASSWORD]);
         self::assertResponseStatusCodeSame(204);
+        return $this->latestCode($email);
+    }
+
+    private function latestCode(string $email): string
+    {
         $messages = self::getMailerMessages();
         $message = end($messages);
         self::assertInstanceOf(\Symfony\Component\Mime\Email::class, $message);
         self::assertSame(strtolower($email), $message->getTo()[0]->getAddress());
         self::assertSame(1, preg_match('/[0-9]{6}/', (string) $message->getTextBody(), $matches));
         return $matches[0];
+    }
+
+    private function emailState(): array
+    {
+        $this->client->request('GET', '/api/auth/email');
+        return json_decode($this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    private function linked(): string
+    {
+        $this->login();
+        $email = uniqid('confirmed').'@example.test';
+        $this->em->getConnection()->insert('account_email', [
+            'user_id' => $this->user->getId(), 'address' => $email, 'verified_at' => time(), 'failures' => 0,
+        ]);
+        return $email;
+    }
+
+    public function testChangeKeepsOldAddressUntilConfirmedAndNotifiesIt(): void
+    {
+        $old = $this->linked();
+        $new = uniqid('new').'@example.test';
+        $code = $this->requestCode($new);
+        self::assertSame($old, $this->emailState()['address']);
+        $this->client->jsonRequest('POST', '/api/auth/email/cancel', []);
+        self::assertResponseStatusCodeSame(204);
+        $this->client->jsonRequest('POST', '/api/auth/email/verify', ['purpose' => 'change', 'code' => $code]);
+        self::assertResponseStatusCodeSame(410);
+        $code = $this->requestCode($new);
+        $this->client->jsonRequest('POST', '/api/auth/email/verify', ['purpose' => 'change', 'code' => $code]);
+        self::assertResponseStatusCodeSame(204);
+        self::assertSame($new, $this->emailState()['address']);
+        $messages = self::getMailerMessages();
+        self::assertSame($old, end($messages)->getTo()[0]->getAddress());
+        self::assertSame('email_changed', self::getContainer()->get(SecurityEventRepository::class)->recent($this->user)[0]['type']);
+    }
+
+    public function testStrongerPolicyCannotBeBypassedByChangingAddressOrDowngrading(): void
+    {
+        $old = $this->linked();
+        $auth = ['current' => $old, 'password' => self::PASSWORD];
+        $this->client->jsonRequest('POST', '/api/auth/email/manage', $auth + ['action' => 'protect']);
+        self::assertResponseStatusCodeSame(204);
+        $new = uniqid('new').'@example.test';
+        $this->client->jsonRequest('POST', '/api/auth/email/request', ['email' => $new, 'password' => self::PASSWORD]);
+        $code = $this->latestCode($old);
+        $this->client->jsonRequest('POST', '/api/auth/email/verify', ['purpose' => 'change', 'code' => $code]);
+        self::assertResponseStatusCodeSame(409);
+        $this->client->jsonRequest('POST', '/api/auth/email/verify', ['purpose' => 'authorize_change', 'code' => $code]);
+        self::assertResponseStatusCodeSame(204);
+        $this->latestCode($new);
+        self::assertSame($old, $this->emailState()['address']);
+        $this->client->jsonRequest('POST', '/api/auth/email/manage', $auth + ['action' => 'relax']);
+        self::assertResponseStatusCodeSame(202);
+        self::assertTrue($this->emailState()['protected']);
+        $this->client->jsonRequest('POST', '/api/auth/email/manage', $auth + ['action' => 'remove']);
+        self::assertResponseStatusCodeSame(202);
+        $code = $this->latestCode($old);
+        self::assertSame($old, $this->emailState()['address']);
+        $this->client->jsonRequest('POST', '/api/auth/email/verify', ['purpose' => 'remove', 'code' => $code]);
+        self::assertResponseStatusCodeSame(204);
+        self::assertNull($this->emailState()['address']);
+        $this->requestAccount();
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testProtectionFollowsTheNewAddressUntilConfirmedDowngrade(): void
+    {
+        $old = $this->linked();
+        $new = uniqid('new').'@example.test';
+        $this->client->jsonRequest('POST', '/api/auth/email/manage', [
+            'current' => $old, 'password' => self::PASSWORD, 'action' => 'protect',
+        ]);
+        self::assertResponseStatusCodeSame(204);
+        $this->client->jsonRequest('POST', '/api/auth/email/request', ['email' => $new, 'password' => self::PASSWORD]);
+        foreach (['authorize_change' => $old, 'change' => $new] as $purpose => $recipient) {
+            $this->client->jsonRequest('POST', '/api/auth/email/verify', [
+                'purpose' => $purpose, 'code' => $this->latestCode($recipient),
+            ]);
+            self::assertResponseStatusCodeSame(204);
+        }
+        self::assertSame($new, $this->emailState()['address']);
+        self::assertTrue($this->emailState()['protected']);
+        $this->client->jsonRequest('POST', '/api/auth/email/manage', [
+            'current' => $new, 'password' => self::PASSWORD, 'action' => 'relax',
+        ]);
+        self::assertResponseStatusCodeSame(202);
+        $this->client->jsonRequest('POST', '/api/auth/email/verify', [
+            'purpose' => 'relax', 'code' => $this->latestCode($new),
+        ]);
+        self::assertResponseStatusCodeSame(204);
+        self::assertFalse($this->emailState()['protected']);
+        self::assertSame($new, $this->emailState()['address']);
+    }
+
+    public function testPasswordRemovalAndInvalidMethod(): void
+    {
+        $old = $this->linked();
+        foreach ([['remove', 'incorrect', 403], ['passkey', self::PASSWORD, 422], ['remove', self::PASSWORD, 204]] as [$action, $password, $status]) {
+            $this->client->jsonRequest('POST', '/api/auth/email/manage', compact('action', 'password') + ['current' => $old]);
+            self::assertResponseStatusCodeSame($status);
+        }
+        self::assertNull($this->emailState()['address']);
     }
 
     public function testEmailNeedsPasswordAndSingleUseCode(): void
@@ -102,14 +210,19 @@ final class CurrentAccountTest extends WebTestCase
         $this->client->jsonRequest('POST', '/api/auth/email/request', ['email' => $email, 'password' => 'wrong']);
         self::assertResponseStatusCodeSame(403);
         $first = $this->requestCode($email);
-        $code = $this->requestCode($email);
+        $this->client->jsonRequest('POST', '/api/auth/email/resend', []);
+        self::assertResponseStatusCodeSame(429);
+        $this->em->getConnection()->update('account_email', ['expires_at' => time() + 530], ['user_id' => $this->user->getId()]);
+        $this->client->jsonRequest('POST', '/api/auth/email/resend', []);
+        self::assertResponseStatusCodeSame(204);
+        $code = $this->latestCode($email);
         self::assertNotSame($first, $code);
         foreach ([[$first, 422], [$code, 204], [$code, 410]] as [$input, $status]) {
             $this->client->jsonRequest('POST', '/api/auth/email/verify', ['code' => $input]);
             self::assertResponseStatusCodeSame($status);
         }
         $this->client->request('GET', '/api/auth/email');
-        self::assertSame(['address' => strtolower($email), 'pending' => null],
+        self::assertSame(['address' => strtolower($email), 'pending' => null, 'purpose' => null, 'protected' => false, 'retryAfter' => 0],
             json_decode($this->client->getResponse()->getContent(), true));
     }
 
@@ -129,6 +242,7 @@ final class CurrentAccountTest extends WebTestCase
         self::assertResponseStatusCodeSame(410);
         $before = count(self::getMailerMessages());
         for ($i = 0; $i < 2; ++$i) {
+            $this->em->getConnection()->update('account_email', ['expires_at' => time() + 530], ['user_id' => $this->user->getId()]);
             $this->client->jsonRequest('POST', '/api/auth/email/request', [
                 'email' => strtoupper($email), 'password' => self::PASSWORD,
             ]);
@@ -136,15 +250,17 @@ final class CurrentAccountTest extends WebTestCase
             self::assertSame('', $this->client->getResponse()->getContent());
             self::assertEmailCount($before);
             $this->client->request('GET', '/api/auth/email');
-            self::assertSame(['address' => null, 'pending' => $email],
-                json_decode($this->client->getResponse()->getContent(), true));
+            $state = json_decode($this->client->getResponse()->getContent(), true);
+            self::assertSame($email, $state['pending']);
+            self::assertNull($state['address']);
+            self::assertSame('add', $state['purpose']);
         }
         foreach ([422, 422, 422, 422, 410] as $status) {
             $this->client->jsonRequest('POST', '/api/auth/email/verify', ['code' => $code]);
             self::assertResponseStatusCodeSame($status);
         }
         $this->client->request('GET', '/api/auth/email');
-        self::assertSame(['address' => null, 'pending' => null],
+        self::assertSame(['address' => null, 'pending' => null, 'purpose' => null, 'protected' => false, 'retryAfter' => 0],
             json_decode($this->client->getResponse()->getContent(), true));
     }
 

@@ -27,5 +27,7 @@ final readonly class VerifyEmailDto
     public function __construct(
         #[Assert\NotBlank, Assert\Regex(pattern: '/\A[0-9]{6}\z/')]
         public string $code = '',
+        #[Assert\Choice(choices: ['add', 'change', 'authorize_change', 'remove', 'relax'])]
+        public string $purpose = 'add',
     ) {}
 }

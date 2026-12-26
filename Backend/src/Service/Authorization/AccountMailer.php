@@ -27,13 +27,29 @@ final readonly class AccountMailer
 {
     public function __construct(private MailerInterface $mailer) {}
 
-    public function sendCode(string $address, string $code): void
+    public function sendCode(string $address, string $code, string $purpose = 'add'): void
+    {
+        $subject = match ($purpose) {
+            'remove' => 'Entfernen der E-Mail-Adresse bestätigen',
+            'relax' => 'Abschalten des E-Mail-Schutzes bestätigen',
+            'authorize_change' => 'Adresswechsel freigeben',
+            'change' => 'Neue E-Mail-Adresse bestätigen',
+            default => 'E-Mail-Adresse bestätigen',
+        };
+        $this->mailer->send((new Email())
+            ->from('Glotzenheft <konto@glotzenheft.test>')
+            ->to($address)
+            ->subject('Glotzenheft: '.$subject)
+            ->text("Dein Bestätigungscode: $code\n\nEr gilt zehn Minuten. Gib ihn nur in Glotzenheft ein. Wenn du ihn nicht angefordert hast, ignoriere diese Nachricht."));
+    }
+
+    public function notifyChange(string $address, string $action): void
     {
         $this->mailer->send((new Email())
             ->from('Glotzenheft <konto@glotzenheft.test>')
             ->to($address)
-            ->subject('Glotzenheft: E-Mail-Adresse bestätigen')
-            ->text("Dein Bestätigungscode: $code\n\nEr gilt zehn Minuten. Gib ihn nur in Glotzenheft ein. Wenn du ihn nicht angefordert hast, ignoriere diese Nachricht."));
+            ->subject('Glotzenheft: '.$action)
+            ->text($action.". Falls du das nicht selbst veranlasst hast, ändere sofort dein Passwort und prüfe das Sicherheitsprotokoll."));
     }
 
     public function sendLocalTest(): void

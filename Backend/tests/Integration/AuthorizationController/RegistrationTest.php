@@ -74,7 +74,7 @@ class RegistrationTest extends WebTestCase
         $this->client->jsonRequest('POST', '/api/login', $credentials);
         self::assertResponseIsSuccessful();
         $this->client->request('GET', '/api/auth/email');
-        self::assertJsonStringEqualsJsonString('{"address":null,"pending":null}', $this->client->getResponse()->getContent());
+        self::assertJsonStringEqualsJsonString('{"address":null,"pending":null,"purpose":null,"protected":false,"retryAfter":0}', $this->client->getResponse()->getContent());
     }
 
     public function testEmptyEmailSkipsVerification(): void

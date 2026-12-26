@@ -37,6 +37,12 @@ class AccountEmail
     #[ORM\Column(nullable: true)]
     public ?int $verifiedAt = null;
 
+    #[ORM\Column(options: ['default' => false])]
+    public private(set) bool $requireEmailCode = false;
+
+    #[ORM\Column(length: 20, options: ['default' => 'add'])]
+    public private(set) string $purpose = 'add';
+
     #[ORM\Column(length: 254, nullable: true)]
     public ?string $pending = null;
 

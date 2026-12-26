@@ -32,6 +32,11 @@ enum SecurityEventType: string
     case MOBILE_REVOKED = 'mobile_revoked';
     case ALL_REVOKED = 'all_revoked';
     case REFRESH_REUSED = 'refresh_reused';
+    case EMAIL_LINKED = 'email_linked';
+    case EMAIL_CHANGED = 'email_changed';
+    case EMAIL_REMOVED = 'email_removed';
+    case EMAIL_PROTECTED = 'email_protected';
+    case EMAIL_RELAXED = 'email_relaxed';
     case PASSWORD_CHANGED = 'password_changed';
     case ROLES_CHANGED = 'roles_changed';
     case STATUS_CHANGED = 'status_changed';

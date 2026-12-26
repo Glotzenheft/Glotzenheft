@@ -22,6 +22,7 @@ namespace App\Controller\API\Authorization;
 
 use App\Entity\User;
 use App\Model\Request\User\RequestEmailDto;
+use App\Model\Request\User\ManageEmailDto;
 use App\Model\Request\User\VerifyEmailDto;
 use App\Repository\AccountEmailRepository;
 use App\Service\Authorization\EmailVerification;
@@ -39,9 +40,13 @@ final readonly class AccountEmailController
     public function status(#[CurrentUser] User $user, AccountEmailRepository $emails): JsonResponse
     {
         $row = $emails->find((int) $user->getId());
+        $active = ($row['expires_at'] ?? 0) > time();
         return new JsonResponse([
             'address' => $row['address'] ?? null,
-            'pending' => ($row['expires_at'] ?? 0) > time() ? $row['pending'] : null,
+            'pending' => $active ? $row['pending'] : null,
+            'purpose' => $active ? $row['purpose'] : null,
+            'protected' => (bool) ($row['require_email_code'] ?? false),
+            'retryAfter' => $active ? max(0, $row['expires_at'] - 540 - time()) : 0,
         ], headers: ['Cache-Control' => 'private, no-store']);
     }
 
@@ -55,12 +60,36 @@ final readonly class AccountEmailController
         return new Response(status: $verification->request($user, $data, $request));
     }
 
+    #[Route('/manage', methods: ['POST'])]
+    public function manage(
+        Request $request,
+        #[CurrentUser] User $user,
+        #[MapRequestPayload(acceptFormat: 'json')] ManageEmailDto $data,
+        EmailVerification $verification,
+    ): Response {
+        return new Response(status: $verification->manage($user, $data, $request));
+    }
+
+    #[Route('/cancel', methods: ['POST'])]
+    public function cancel(#[CurrentUser] User $user, EmailVerification $verification): Response
+    {
+        $verification->cancel((int) $user->getId());
+        return new Response(status: 204);
+    }
+
+    #[Route('/resend', methods: ['POST'])]
+    public function resend(Request $request, #[CurrentUser] User $user, EmailVerification $verification): Response
+    {
+        return new Response(status: $verification->resend((int) $user->getId(), $request));
+    }
+
     #[Route('/verify', methods: ['POST'])]
     public function verify(
+        Request $request,
         #[CurrentUser] User $user,
         #[MapRequestPayload(acceptFormat: 'json')] VerifyEmailDto $data,
         EmailVerification $verification,
     ): Response {
-        return new Response(status: $verification->verify((int) $user->getId(), $data->code));
+        return new Response(status: $verification->verify((int) $user->getId(), $data->code, $data->purpose, $request));
     }
 }

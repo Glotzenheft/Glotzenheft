@@ -47,12 +47,23 @@ final readonly class AccountEmailRepository
         });
     }
 
-    public function issue(int $id, string $address, string $digest, int $expires): void
+    public function issue(int $id, string $address, string $digest, int $expires, string $purpose): void
     {
-        $this->db->executeStatement('INSERT INTO account_email (user_id, pending, digest, expires_at, failures)
-            VALUES (?, ?, ?, ?, 0) ON DUPLICATE KEY UPDATE pending = VALUES(pending),
+        $this->db->executeStatement('INSERT INTO account_email (user_id, pending, digest, expires_at, purpose, failures)
+            VALUES (?, ?, ?, ?, ?, 0) ON DUPLICATE KEY UPDATE pending = VALUES(pending), purpose = VALUES(purpose),
             digest = VALUES(digest), expires_at = VALUES(expires_at), failures = 0',
-            [$id, $address, $digest, $expires]);
+            [$id, $address, $digest, $expires, $purpose]);
+    }
+
+    public function remove(int $id): void
+    {
+        $this->db->delete('account_email', ['user_id' => $id]);
+    }
+
+    public function protect(int $id, bool $enabled): void
+    {
+        $this->consume($id);
+        $this->db->update('account_email', ['require_email_code' => (int) $enabled], ['user_id' => $id]);
     }
 
     public function fail(int $id): void
@@ -62,7 +73,7 @@ final readonly class AccountEmailRepository
 
     public function consume(int $id, ?string $address = null): void
     {
-        $fields = ['pending' => null, 'digest' => null, 'expires_at' => null, 'failures' => 0];
+        $fields = ['pending' => null, 'digest' => null, 'expires_at' => null, 'failures' => 0, 'purpose' => 'add'];
         if ($address !== null) {
             $fields += ['address' => $address, 'verified_at' => time()];
         }
