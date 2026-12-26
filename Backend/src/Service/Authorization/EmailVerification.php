@@ -37,7 +37,7 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 final readonly class EmailVerification
 {
-    /** @var \WeakMap<Request, array{int, string, string, string}> */
+    /** @var \WeakMap<Request, array{?int, string, string, string}> */
     private \WeakMap $deliveries;
 
     public function __construct(
@@ -58,6 +58,31 @@ final readonly class EmailVerification
             throw new \LogicException('A server secret is required for email verification.');
         }
         return hash_hmac('sha256', "add-email\0$id\0$address\0$code", $this->secret);
+    }
+
+    public function registrationDigest(string $id, string $name, string $address, string $code): string
+    {
+        if ($this->secret === '') {
+            throw new \LogicException('A server secret is required for email verification.');
+        }
+        return hash_hmac('sha256', "register\0$id\0$name\0$address\0$code", $this->secret);
+    }
+
+    public function issueRegistration(Request $request, string $id, string $name, string $address, ?string $previous): string
+    {
+        if (!$this->limiter->create('signup-'.hash('sha256', $id))->consume()->isAccepted()) {
+            throw new TooManyRequestsHttpException(600);
+        }
+        do {
+            $code = sprintf('%06d', random_int(0, 999999));
+            $digest = $this->registrationDigest($id, $name, $address, $code);
+        } while ($digest === $previous);
+        $allowed = $this->limiter->create('target-'.hash('sha256', $address))->consume()->isAccepted();
+        if ($this->emails->taken($address) || !$allowed) {
+            return bin2hex(random_bytes(32));
+        }
+        $this->deliveries[$request] = [null, $address, $code, $digest];
+        return $digest;
     }
 
     public function request(User $user, RequestEmailDto $data, Request $request): int
@@ -104,8 +129,8 @@ final readonly class EmailVerification
         }
         [$id, $address, $code, $digest] = $this->deliveries[$request];
         unset($this->deliveries[$request]);
-        if ($event->getResponse()->getStatusCode() !== 204
-            || ($this->emails->find($id)['digest'] ?? null) !== $digest
+        if ($event->getResponse()->getStatusCode() !== ($id === null ? 202 : 204)
+            || ($id !== null && ($this->emails->find($id)['digest'] ?? null) !== $digest)
             || $this->emails->taken($address)) {
             return;
         }

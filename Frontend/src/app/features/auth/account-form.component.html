@@ -16,6 +16,38 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 -->
 
 <section class="glass-surface account-panel" aria-labelledby="account-title">
+    @if (mode() === 'register' && challenge()) {
+        <form (ngSubmit)="confirmRegistration()" [attr.aria-busy]="busy()">
+            <h1 id="account-title">E-Mail-Adresse bestätigen</h1>
+            <p>Wenn du <strong>{{ email }}</strong> verwenden kannst, erhältst du einen sechsstelligen Code.
+                Prüfe auch deinen Spam-Ordner.</p>
+            <div class="account-field">
+                <label for="signup-code">Bestätigungscode</label>
+                <div class="signup-code-row">
+                    <input pInputText id="signup-code" name="code" inputmode="numeric" autocomplete="one-time-code"
+                           maxlength="6" pattern="[0-9]{6}" required [(ngModel)]="code" [disabled]="busy()" />
+                    <button class="action-tile" type="button" (click)="confirmRegistration(true)" [disabled]="busy() || resendSeconds() > 0"
+                            aria-label="Neuen Code anfordern" pTooltip="Neuen Code anfordern" tooltipPosition="left">
+                        <i class="pi pi-refresh" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <small>Der Code gilt zehn Minuten und verfällt nach fünf Fehlversuchen.</small>
+                @if (resendSeconds()) {
+                    <small role="timer">Neuer Code in {{ resendSeconds() }} s verfügbar.</small>
+                }
+                <small role="status">{{ notice() }}</small>
+            </div>
+            <footer class="glass-form-footer tracklist-footer">
+                @if (error()) { <p role="alert">{{ error() }}</p> }
+                <div class="footer-row">
+                    <button class="action-tile" type="button" (click)="editRegistration()" [disabled]="busy()">Zurück</button>
+                    <button class="action-tile footer-primary" type="submit" [disabled]="busy()">
+                        {{ busy() ? 'Bitte warten …' : 'Konto erstellen' }}
+                    </button>
+                </div>
+            </footer>
+        </form>
+    } @else {
     <form (ngSubmit)="submit()" [attr.aria-busy]="busy()">
         <h1 id="account-title">{{ title() }}</h1>
         @if (guest()) {
@@ -26,6 +58,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 @if (mode() === 'register') {
                     <small>Buchstaben, Zahlen und Unterstriche sind erlaubt.</small>
                 }
+            </div>
+        }
+        @if (mode() === 'register') {
+            <div class="account-field">
+                <label for="signup-email">E-Mail-Adresse (optional)</label>
+                <input pInputText id="signup-email" type="email" name="email" autocomplete="email" maxlength="254"
+                       [(ngModel)]="email" [disabled]="busy()" />
+                <small>Du kannst deine Adresse auch später in den Einstellungen ergänzen. Ohne bestätigte Adresse kannst du dein Passwort nicht per E-Mail zurücksetzen.</small>
             </div>
         }
         @if (mode() === 'change') {
@@ -86,11 +126,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 <button type="button" class="action-tile" [routerLink]="guest() ? '/' : '/' + settings" [disabled]="busy()">Abbrechen</button>
                 <button type="submit" class="action-tile" [attr.aria-haspopup]="guest() ? null : 'dialog'" [class.footer-primary]="mode() !== 'delete'"
                         [class.footer-danger]="mode() === 'delete'" [disabled]="busy()">
-                    {{ busy() ? 'Bitte warten …' : guest() ? title() : 'Weiter' }}
+                    {{ busy() ? 'Bitte warten …' : mode() === 'register' ? (email.trim() ? 'Code anfordern' : 'Konto erstellen') : guest() ? title() : 'Weiter' }}
                 </button>
             </div>
         </footer>
     </form>
+    }
 </section>
 
 @if (confirming()) {

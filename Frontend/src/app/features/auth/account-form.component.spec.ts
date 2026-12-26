@@ -19,6 +19,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { vi } from 'vitest';
+import { page } from 'vitest/browser';
 import { provideAppTesting } from '../../../testing/app-test-providers';
 import { AccountFormComponent } from './account-form.component';
 
@@ -32,6 +33,7 @@ describe('Account forms', () => {
     });
 
     afterEach(() => {
+        vi.useRealTimers();
         http.verify();
         localStorage.removeItem('glotzenheft.account');
     });
@@ -51,6 +53,21 @@ describe('Account forms', () => {
         expect(link.pathname).toBe(path);
     });
 
+    it('creates an account immediately without an email address', async () => {
+        const form = create('register');
+        form.username = 'Marie_42';
+        form.password = form.repeat = 'Das ist ein langer Testsatz.';
+        form.accepted = true;
+        form.email = '  ';
+        const submitted = form.submit();
+        const req = http.expectOne('/api/register');
+        expect(req.request.body).not.toHaveProperty('email');
+        req.flush({ created: true }, { status: 201, statusText: 'Created' });
+        await submitted;
+        expect(form.challenge()).toBe('');
+        expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/auth/login', { replaceUrl: true });
+    });
+
     it('requires matching passwords and consent, then sends no security question', async () => {
         const form = create('register');
         form.username = 'Marie 42';
@@ -64,12 +81,83 @@ describe('Account forms', () => {
         await form.submit();
         expect(form.error()).toContain('Nutzungsbedingungen');
         form.accepted = true;
+        form.email = 'falsch';
+        await form.submit();
+        expect(form.error()).toContain('E-Mail-Adresse');
+        form.email = 'marie@example.test';
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
         const submitted = form.submit();
         const req = http.expectOne('/api/register');
-        expect(req.request.body).toEqual({ username: form.username, password: form.password, terms_accepted: true });
-        req.flush({ message: 'registered' });
+        expect(req.request.body).toEqual({ username: form.username, email: form.email, password: form.password, terms_accepted: true });
+        req.flush({ challenge: 'test-id' }, { status: 202, statusText: 'Accepted' });
         await submitted;
+        expect(form.password).toBe('');
+        expect(form.repeat).toBe('');
+        expect(TestBed.inject(Router).navigateByUrl).not.toHaveBeenCalled();
+        expect(form.resendSeconds()).toBe(60);
+        vi.advanceTimersByTime(59000);
+        expect(form.resendSeconds()).toBe(1);
+        await form.confirmRegistration(true);
+        http.expectNone('/api/register/confirm');
+        vi.advanceTimersByTime(1000);
+        expect(form.resendSeconds()).toBe(0);
+        const resend = form.confirmRegistration(true);
+        const retry = http.expectOne('/api/register/confirm');
+        expect(retry.request.body).toEqual({ challenge: 'test-id', resend: true });
+        retry.flush({ status: 202 });
+        await resend;
+        expect(form.resendSeconds()).toBe(60);
+        form.code = '012345';
+        const verification = form.submit();
+        const confirm = http.expectOne('/api/register/confirm');
+        expect(confirm.request.body).toEqual({ challenge: 'test-id', code: '012345' });
+        confirm.flush({ status: 201 }, { status: 201, statusText: 'Created' });
+        await verification;
+        expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/auth/login', { replaceUrl: true });
         expect(localStorage.getItem('glotzenheft.account')).toBeNull();
+    });
+
+    it.each([320, 1280])('keeps the registration code form usable at %i pixels and handles expiry', async width => {
+        await page.viewport(width, 800);
+        const fixture = TestBed.createComponent(AccountFormComponent);
+        fixture.componentRef.setInput('mode', 'register');
+        const form = fixture.componentInstance;
+        form.email = 'long'.repeat(15) + '@example.test';
+        form.challenge.set('test-id');
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const host: HTMLElement = fixture.nativeElement.querySelector('.account-panel');
+        expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth);
+        const input = host.querySelector<HTMLInputElement>('#signup-code')!.getBoundingClientRect();
+        const resend = host.querySelector<HTMLButtonElement>('button[aria-label="Neuen Code anfordern"]')!;
+        const button = resend.getBoundingClientRect();
+        expect(button.left).toBeGreaterThan(input.right);
+        expect(button.top).toBeCloseTo(input.top, 0);
+        expect(button.height).toBeCloseTo(input.height, 0);
+        expect(button.width).toBeGreaterThanOrEqual(44);
+        resend.click();
+        fixture.detectChanges();
+        expect(resend.disabled).toBe(true);
+        const request = http.expectOne('/api/register/confirm');
+        expect(request.request.body).toEqual({ challenge: 'test-id', resend: true });
+        request.flush({ status: 202 }, { status: 202, statusText: 'Accepted' });
+        await fixture.whenStable();
+        fixture.detectChanges();
+        expect(host.textContent).toContain('Neuer Code angefordert');
+        expect(resend.disabled).toBe(true);
+        expect(host.textContent).toContain('Neuer Code in');
+        expect(host.querySelector('input[type=password]')).toBeNull();
+        for (const status of [422, 410]) {
+            form.code = '111111';
+            const attempt = form.confirmRegistration();
+            http.expectOne('/api/register/confirm').flush({}, { status, statusText: 'Error' });
+            await attempt;
+            expect(form.code).toBe('');
+            expect(form.challenge()).toBe(status === 422 ? 'test-id' : '');
+        }
+        fixture.detectChanges();
+        expect(host.querySelector('#signup-email')).not.toBeNull();
+        expect(host.textContent).toContain('nicht mehr gültig');
     });
 
     it.each([false, true])('only requests a persistent login when selected (%s)', async remember => {

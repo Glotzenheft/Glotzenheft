@@ -39,6 +39,7 @@ import {
     LoginAndMessageResponse,
     LoginCredentials,
     RegisterCredentials,
+    RegistrationConfirmation,
     RegistrationResponse,
     ResetPasswordCredentials,
 } from '../../shared/interfaces/login';
@@ -121,6 +122,9 @@ export class R_UserHTTP implements I_UserRepository {
 
     registerAccount = (data: RegisterCredentials): Observable<RegistrationResponse> =>
         this.http.post<RegistrationResponse>(ROUTE_REGISTER, data);
+
+    confirmRegistration = (data: RegistrationConfirmation): Observable<void> =>
+        this.http.post<void>(ROUTE_REGISTER + '/confirm', data);
 
     logoutOfAccount = () => {
         if (isUserLoggedIn()) {

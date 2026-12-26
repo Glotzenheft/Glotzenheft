@@ -16,7 +16,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, NgZone, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MessageService } from '@openng/optimus-ui/api';
@@ -25,6 +25,7 @@ import { ConfirmActionService } from '../../core/auth/confirm-action.service';
 import { CheckboxModule } from '@openng/optimus-ui/checkbox';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { PasswordModule } from '@openng/optimus-ui/password';
+import { TooltipModule } from '@openng/optimus-ui/tooltip';
 import { firstValueFrom } from 'rxjs';
 import { sessionHint } from '../../core/auth/session-hint';
 import { AUTHENTICATION_URLS, LEGAL_URLS, SIDEBAR_OPTION_URLS, TMDB_SIDEBAR_URLS } from '../../core/constants/urls.constants';
@@ -46,7 +47,7 @@ const titles = {
 @Component({
     selector: 'app-account-form',
     host: { '(document:keydown.escape)': 'confirming() && cancelConfirmation()' },
-    imports: [FormsModule, RouterLink, InputTextModule, PasswordModule, CheckboxModule, DialogModule],
+    imports: [FormsModule, RouterLink, InputTextModule, PasswordModule, CheckboxModule, DialogModule, TooltipModule],
     providers: [UC_IsValidUserName, UC_LoginIntoAccount, UC_RegisterAccount, UC_ResetPassword, UC_DeleteUserAccount, UC_LogoutOfAccount],
     templateUrl: './account-form.component.html',
 })
@@ -75,6 +76,28 @@ export class AccountFormComponent {
     private readonly logout = inject(UC_LogoutOfAccount);
 
     username = '';
+    email = '';
+    code = '';
+    readonly challenge = signal('');
+    readonly notice = signal('');
+    readonly resendSeconds = signal(0);
+    private readonly zone = inject(NgZone);
+    private resendTimer?: ReturnType<typeof setInterval>;
+
+    constructor() {
+        this.destroyRef.onDestroy(() => clearInterval(this.resendTimer));
+    }
+
+    private startCooldown(seconds = 60): void {
+        clearInterval(this.resendTimer);
+        const until = Date.now() + seconds * 1000;
+        this.resendSeconds.set(seconds);
+        this.resendTimer = this.zone.runOutsideAngular(() => setInterval(() => {
+            const remaining = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+            this.zone.run(() => this.resendSeconds.set(remaining));
+            if (!remaining) clearInterval(this.resendTimer);
+        }, 1000));
+    }
     current = '';
     password = '';
     repeat = '';
@@ -95,6 +118,9 @@ export class AccountFormComponent {
             if (this.password !== this.repeat) return 'Die Passwörter stimmen nicht überein.';
         }
         if (this.mode() === 'register' && !this.accepted) return 'Bitte akzeptiere die Nutzungsbedingungen.';
+        if (this.mode() === 'register' && this.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email.trim())) {
+            return 'Bitte gib eine gültige E-Mail-Adresse ein.';
+        }
         if (this.mode() === 'delete' && !this.accepted) return 'Bitte bestätige die endgültige Löschung.';
         return '';
     }
@@ -106,8 +132,53 @@ export class AccountFormComponent {
         this.confirming.set(false);
     }
 
+    editRegistration(): void {
+        clearInterval(this.resendTimer);
+        this.resendSeconds.set(0);
+        this.challenge.set('');
+        this.code = '';
+        this.error.set('');
+        this.notice.set('');
+    }
+
+    async confirmRegistration(resend = false): Promise<void> {
+        const challenge = this.challenge();
+        if (this.busy() || !challenge || this.mode() !== 'register' || (resend && this.resendSeconds())) return;
+        this.notice.set('');
+        this.error.set('');
+        if (!resend && !/^[0-9]{6}$/.test(this.code)) {
+            this.error.set('Gib den sechsstelligen Code ein.');
+            return;
+        }
+        this.busy.set(true);
+        try {
+            await firstValueFrom(this.register.confirm(resend ? { challenge, resend: true } : { challenge, code: this.code }));
+            if (this.destroyRef.destroyed) return;
+            if (resend) {
+                this.startCooldown();
+                this.notice.set('Neuer Code angefordert. Der bisherige Code ist nicht mehr gültig.');
+                return;
+            }
+            this.editRegistration();
+            this.messages.add({ severity: 'success', summary: 'Konto erstellt. Du kannst dich jetzt einloggen.' });
+            await this.router.navigateByUrl('/' + this.auth.logIn, { replaceUrl: true });
+        } catch (error) {
+            const status = error instanceof HttpErrorResponse ? error.status : 0;
+            if (resend && error instanceof HttpErrorResponse && status === 429 && !this.destroyRef.destroyed) {
+                this.startCooldown(Number(error.headers.get('Retry-After')) || 60);
+            }
+            if (status === 410 || status === 409) this.editRegistration();
+            this.error.set(status === 410 ? 'Der Code ist nicht mehr gültig. Starte die Registrierung erneut.' :
+                status === 422 ? 'Der Code stimmt nicht.' : this.errorMessage(error));
+        } finally {
+            this.code = '';
+            this.busy.set(false);
+        }
+    }
+
     async submit(fromDialog = false): Promise<void> {
         if (this.busy() || fromDialog !== this.confirming()) return;
+        if (this.challenge() && this.mode() === 'register') return this.confirmRegistration();
         this.error.set(this.validate());
         if (this.error()) return;
         if (!this.guest() && !fromDialog) {
@@ -132,9 +203,21 @@ export class AccountFormComponent {
             }
 
             if (mode === 'register') {
-                await firstValueFrom(this.register.execute({
+                this.email = this.email.trim();
+                const result = await firstValueFrom(this.register.execute({
+                    ...(this.email ? { email: this.email } : {}),
                     username: this.username, password: this.password, terms_accepted: this.accepted,
                 }));
+                this.password = this.repeat = '';
+                if (this.destroyRef.destroyed) return;
+                if ('challenge' in result) {
+                    this.challenge.set(result.challenge);
+                    this.startCooldown();
+                } else {
+                    this.messages.add({ severity: 'success', summary: 'Konto erstellt. Du kannst dich jetzt einloggen.' });
+                    await this.router.navigateByUrl('/' + this.auth.logIn, { replaceUrl: true });
+                }
+                return;
             } else {
                 const hint = sessionHint();
                 const proof = this.confirmation.confirm(mode === 'delete' ? 'delete_account' : 'change_password', this.current);
@@ -156,7 +239,6 @@ export class AccountFormComponent {
             }
 
             const success = {
-                register: 'Konto erstellt. Du kannst dich jetzt einloggen.',
                 change: 'Passwort geändert. Melde dich mit deinem neuen Passwort an.',
                 delete: 'Dein Konto wurde gelöscht.',
             };

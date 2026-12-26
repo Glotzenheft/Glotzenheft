@@ -32,6 +32,8 @@ final readonly class RegisterRequestDto
         #[Assert\Length(min: 15, max: 128)]
         #[Assert\Regex(pattern: '/^\s*$/u', match: false)]
         public string $password = '',
+        #[Assert\Email(mode: 'html5'), Assert\Length(max: 254)]
+        public ?string $email = null,
         #[Assert\IsTrue]
         public bool $terms_accepted = false,
     ) {}

@@ -22,16 +22,18 @@ export interface LoginCredentials {
 }
 
 export interface RegisterCredentials {
+    email?: string;
     username: string;
     password: string;
     terms_accepted: boolean;
 }
 
-export interface RegistrationResponse {
-    message: string;
-}
+export type RegistrationResponse = { challenge: string } | { created: true };
 
-export interface LoginAndMessageResponse extends RegistrationResponse {
+export type RegistrationConfirmation = { challenge: string } & ({ code: string } | { resend: true });
+
+export interface LoginAndMessageResponse {
+    message: string;
     id: number;
     username: string;
 }

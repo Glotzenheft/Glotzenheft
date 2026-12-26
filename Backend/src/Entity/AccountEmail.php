@@ -28,7 +28,7 @@ use Symfony\Component\Serializer\Attribute\Ignore;
 class AccountEmail
 {
     #[ORM\Id, ORM\OneToOne]
-    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(onDelete: 'CASCADE')]
     public User $user;
 
     #[ORM\Column(length: 254, nullable: true)]

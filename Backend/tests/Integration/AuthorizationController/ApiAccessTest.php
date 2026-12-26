@@ -27,7 +27,7 @@ use Symfony\Component\Routing\RouterInterface;
 
 final class ApiAccessTest extends WebTestCase
 {
-    private const PUBLIC_ENDPOINTS = ['POST /api/login', 'POST /api/register'];
+    private const PUBLIC_ENDPOINTS = ['POST /api/login', 'POST /api/register', 'POST /api/register/confirm'];
     private const OPTIONAL_ENDPOINTS = [
         'GET /api/multi-search',
         'GET /api/search/multi',

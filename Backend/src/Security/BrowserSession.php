@@ -43,7 +43,7 @@ final readonly class BrowserSession
             $event->setResponse(new JsonResponse(['error' => 'Invalid CSRF token'], 403));
             return;
         }
-        if ($request->headers->has('Authorization') && !in_array($request->attributes->get('_route'), ['login', 'register'], true)) {
+        if ($request->headers->has('Authorization') && !in_array($request->attributes->get('_route'), ['login', 'register', 'register_confirm'], true)) {
             $event->setResponse(new JsonResponse(['error' => 'Unsupported credentials'], 401));
             return;
         }

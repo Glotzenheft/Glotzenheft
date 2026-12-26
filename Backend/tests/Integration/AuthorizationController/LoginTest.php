@@ -196,7 +196,7 @@ class LoginTest extends WebTestCase
     public function testCsrfRequiredBeforeAnyMutation(): void
     {
         $this->loginUser();
-        foreach (['/api/login', '/api/logout', '/api/register', '/api/user'] as $url) {
+        foreach (['/api/login', '/api/logout', '/api/register', '/api/register/confirm', '/api/user'] as $url) {
             foreach (['', 'wrong'] as $csrf) {
                 $this->client->jsonRequest('POST', $url, [], ['HTTP_X_XSRF_TOKEN' => $csrf]);
                 self::assertResponseStatusCodeSame(403);

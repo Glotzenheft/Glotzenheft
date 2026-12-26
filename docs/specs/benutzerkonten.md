@@ -103,9 +103,18 @@ Der Backup-Dienst bleibt auf ausdrücklichen Wunsch unverändert. Ohne das früh
 - [x] Gleiche Antwort und gleicher Bestätigungsdialog für freie und belegte Adressen, auch beim Neuversand und nach dem Neuladen. Bei belegter Adresse keine Mail verschicken. SMTP-Versand nach der Antwort über Symfony kernel.terminate; Transportfehler nur serverseitig protokollieren.
 - [x] Mit Mailpit abgenommen: Bei belegter Adresse keine neue Mail, bei freier Adresse gültiger Code. Beim späteren Registrierungsablauf ebenfalls keine Auskunft über fremde E-Mail-Adressen geben.
 
-### Gesamtumfang (noch offen: Neuregistrierung, Adresswechsel und Wiederherstellung)
+### Zweiter Testpunkt: Neuregistrierung
 
-- [ ] E-Mail zunächst optional und mit eindeutigem normalisiertem Vergleichswert, Bestätigungszeitpunkt und ausstehender Änderung modellieren. Neue Konten per Code bestätigen. Bestehende Nutzer weiter per Nutzername anmelden und nach erneuter Authentifizierung eine Adresse ergänzen lassen. Unbestätigte Adressen niemals für Wiederherstellung verwenden.
+- [x] Die E-Mail-Adresse ist optional. Ohne Adresse legt `POST /api/register` das Konto sofort an (HTTP 201). Eine Adresse lässt sich später in den Einstellungen ergänzen. Ohne bestätigte Adresse ist keine Wiederherstellung per E-Mail möglich. Ein bereits vergebener Nutzername wird gemeldet, eine bereits vergebene Adresse nicht.
+- [x] Mit E-Mail-Adresse antwortet `POST /api/register` mit HTTP 202 und einer zufälligen Vorgangskennung. Der Browser hält sie nur im Formular. Ein Neuladen startet die Eingabe von vorn. Bis zur Bestätigung bestehen weder ein neues Konto noch eine Reservierung des Namens.
+- [x] Nach der ersten Anforderung und jedem Neuversand 60 Sekunden Countdown für denselben Vorgang. Das Backend weist vorzeitigen Neuversand mit HTTP 429 und Retry-After zurück. Der aktuelle Code kann sofort bestätigt werden.
+- [x] `POST /api/register/confirm` nimmt die Kennung und einen sechsstelligen Code oder `resend: true` entgegen. Zehn Minuten Gültigkeit, höchstens fünf Fehlversuche, begrenzter Neuversand. Der Server speichert den Passwort-Hash und den zweckgebundenen Code-HMAC im Symfony-Cache. Bei Cacheverlust muss die Registrierung neu gestartet werden. Vor dem Mehrserverbetrieb Cache, Limits und Locks gemeinsam bereitstellen.
+- [x] Nach der Bestätigung Nutzer und bestätigte Adresse gemeinsam anlegen. Ein zweiter Vorgang für dieselbe Adresse darf kein zusätzliches Konto erzeugen. Erfolgreiche Registrierung führt zum Login, nicht zur automatischen Anmeldung.
+- [x] In WSL mit Mailpit manuell abgenommen: Konto ohne E-Mail, freie Adresse, falscher Code, Countdown und Neuversand, alter Code, erfolgreicher Login, belegte Adresse mit neuem Namen und belegter Nutzername.
+
+### Gesamtumfang (noch offen: Adresswechsel und Wiederherstellung)
+
+- [ ] E-Mail optional und mit eindeutigem normalisiertem Vergleichswert, Bestätigungszeitpunkt und ausstehender Änderung modellieren. Neue Konten nur bei angegebener Adresse per Code bestätigen. Bestehende Nutzer weiter per Nutzername anmelden und nach erneuter Authentifizierung eine Adresse ergänzen lassen. Unbestätigte Adressen niemals für Wiederherstellung verwenden.
 - [ ] Sechsstelligen Zufallscode an Konto, Zweck und Zieladresse binden, mit serverseitigem Schlüssel geschützt speichern, nach zehn Minuten oder fünf Fehlversuchen verwerfen. Neuversand begrenzen und alten Code ersetzen. Bestätigung atomar verbrauchen. Bei Adresswechsel bisherige Adresse bis zur Bestätigung behalten und benachrichtigen.
 - [ ] Abnahme mit Bestandskonto, falschem und abgelaufenem Code, paralleler Bestätigung, doppelter Adresse und Versandfehler. Für lokale Konten ohne Mail einen protokollierten Konsolenbefehl zur Wiederherstellung vorsehen.
 

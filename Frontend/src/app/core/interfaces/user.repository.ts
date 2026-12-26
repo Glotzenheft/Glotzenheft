@@ -20,6 +20,7 @@ import {
     LoginAndMessageResponse,
     LoginCredentials,
     RegisterCredentials,
+    RegistrationConfirmation,
     RegistrationResponse,
     ResetPasswordCredentials,
 } from '../../shared/interfaces/login';
@@ -42,6 +43,7 @@ export interface I_UserRepository {
     registerAccount: (
         registerData: RegisterCredentials,
     ) => Observable<RegistrationResponse>;
+    confirmRegistration: (data: RegistrationConfirmation) => Observable<void>;
     rememberAccount: (id: number, username: string) => void;
     endSession: () => Promise<boolean>;
     logoutOfAccount: () => void;

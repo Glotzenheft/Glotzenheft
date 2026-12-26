@@ -25,7 +25,8 @@ use App\Enum\SecurityEventType;
 use App\Repository\SecurityEventRepository;
 use App\Security\BrowserSession;
 use App\Model\Request\User\RegisterRequestDto;
-use App\Service\Authorization\AuthorizationService;
+use App\Model\Request\User\ConfirmRegistrationDto;
+use App\Service\Authorization\Registration;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -36,7 +37,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 class AuthorizationController extends AbstractController
 {
     public function __construct(
-        private readonly AuthorizationService $authorizationService,
+        private readonly Registration $registration,
         private readonly SecurityEventRepository $events,
     ){}
 
@@ -45,11 +46,21 @@ class AuthorizationController extends AbstractController
         Request $request,
         #[MapRequestPayload(acceptFormat: 'json')] RegisterRequestDto $data,
     ): JsonResponse {
-        if (!$this->authorizationService->registerUser($data, $request->getClientIp() ?? 'unknown')) {
-            return $this->json(['error' => 'User already exists'], 409);
-        }
+        $result = $this->registration->start($data, $request);
+        return match ($result['status']) {
+            201 => $this->json(['created' => true], 201),
+            202 => $this->json(['challenge' => $result['challenge']], 202),
+            default => $this->json(['error' => 'User already exists'], 409),
+        };
+    }
 
-        return $this->json(['message' => 'User registered successfully'], 201);
+    #[Route('/api/register/confirm', name: 'register_confirm', methods: ['POST'], format: 'json')]
+    public function confirmRegistration(
+        Request $request,
+        #[MapRequestPayload(acceptFormat: 'json')] ConfirmRegistrationDto $data,
+    ): JsonResponse {
+        $status = $this->registration->confirm($data, $request);
+        return $this->json(['status' => $status], $status);
     }
 
     #[Route('/api/login', name: 'login', methods: ['POST'], format: 'json')]

@@ -46,7 +46,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     if (navigator.userActivation?.isActive) headers['X-User-Activity'] = '1';
     const request = req.clone({ setHeaders: headers, transferCache: false });
     const hint = sessionHint();
-    if (!hint || [ROUTE_LOGIN, ROUTE_REGISTER, '/api/logout'].includes(url.pathname)) return next(request);
+    if (!hint || [ROUTE_LOGIN, ROUTE_REGISTER, ROUTE_REGISTER + '/confirm', '/api/logout'].includes(url.pathname)) return next(request);
 
     const injector = inject(Injector);
     return next(request).pipe(

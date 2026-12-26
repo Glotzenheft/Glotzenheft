@@ -16,6 +16,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 .account-panel {
+    overflow-wrap: anywhere;
     box-sizing: border-box;
     width: min(calc(100% - 1.5rem), 32rem);
     margin: clamp(.75rem, 5vh, 3rem) auto;
@@ -31,6 +32,20 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 :is(.account-panel, .account-confirmation) :is(h1, p) { margin: 0; line-height: 1.45; }
 :is(.account-panel, .account-confirmation) h1 { font-size: clamp(1.35rem, 4vw, 1.75rem); }
 :is(.account-panel, .account-confirmation) .account-field label { font-weight: 600; }
+.signup-code-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 2.875rem;
+    gap: .5rem;
+    align-items: stretch;
+}
+.signup-code-row .action-tile {
+    display: grid;
+    place-items: center;
+    min-height: 2.875rem;
+    padding: 0;
+}
+.signup-code-row .action-tile:disabled { opacity: .55; cursor: wait; }
+.signup-code-row ~ [role=status]:empty { display: none; }
 .account-panel .account-confirm { display: flex; gap: .65rem; align-items: flex-start; }
 .account-panel .account-confirm :is(label, div) { display: block; min-width: 0; overflow-wrap: anywhere; }
 :is(.account-panel, .account-confirmation) :is(.p-password, .p-inputtext) { width: 100%; min-width: 0; }

@@ -24,10 +24,8 @@ use App\Entity\User;
 use App\Enum\SecurityEventType;
 use App\Repository\SecurityEventRepository;
 use App\Model\Request\User\LoginRequestDto;
-use App\Model\Request\User\RegisterRequestDto;
 use App\Repository\UserRepository;
 use DateTimeImmutable;
-use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -43,29 +41,6 @@ final readonly class AuthorizationService
         private CredentialLimiter $limits,
         private SecurityEventRepository $events,
     ) {}
-
-    public function registerUser(RegisterRequestDto $data, string $ip): bool
-    {
-        $this->limits->registration($ip);
-        if ($this->users->findOneBy(['username' => $data->username])) {
-            return false;
-        }
-
-        $user = new User();
-        $user->setUsername($data->username);
-        $user->setPassword($this->passwordHasher->hashPassword($user, $data->password));
-        $user->setTermsAccepted($data->terms_accepted);
-        $user->setTermsAcceptedAt(new DateTimeImmutable());
-        $this->entityManager->persist($user);
-        try {
-            $this->entityManager->flush();
-        } catch (UniqueConstraintViolationException) {
-            // Another request registered the same name after the lookup.
-            return false;
-        }
-
-        return true;
-    }
 
     public function loginUser(LoginRequestDto $data, string $ip): ?User
     {

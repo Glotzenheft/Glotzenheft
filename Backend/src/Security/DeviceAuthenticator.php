@@ -41,7 +41,7 @@ final class DeviceAuthenticator extends AbstractAuthenticator
     public function supports(Request $request): bool
     {
         return $request->cookies->has(BrowserDevices::COOKIE)
-            && !in_array($request->attributes->get('_route'), ['login', 'register'], true)
+            && !in_array($request->attributes->get('_route'), ['login', 'register', 'register_confirm'], true)
             && $this->tokens->getToken() === null;
     }
 

@@ -19,6 +19,7 @@ import { Observable } from 'rxjs';
 import {
     RegistrationResponse,
     RegisterCredentials,
+    RegistrationConfirmation,
 } from '../../../shared/interfaces/login';
 import {
     I_UserRepository,
@@ -38,4 +39,8 @@ export class UC_RegisterAccount {
     ): Observable<RegistrationResponse> => {
         return this.userRepository.registerAccount(registerData);
     };
+
+    confirm(data: RegistrationConfirmation): Observable<void> {
+        return this.userRepository.confirmRegistration(data);
+    }
 }

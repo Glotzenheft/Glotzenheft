@@ -34,7 +34,9 @@ final class AccountSecurityTest extends WebTestCase
     {
         $client = BrowserSessionFixture::prepare(self::createClient());
         $account = ['username' => 'account_'.bin2hex(random_bytes(5)), 'password' => self::PASSWORD, 'terms_accepted' => true];
+        $account['email'] = $account['username'].'@example.test';
         foreach ([
+            ['email' => 'not-an-email'],
             ['username' => 'two words'], ['username' => str_repeat('a', 181)],
             ['terms_accepted' => false], ['terms_accepted' => 'false'],
             ['password' => 'short'], ['password' => str_repeat('a', 129)], ['password' => str_repeat(' ', 15)],
@@ -46,6 +48,12 @@ final class AccountSecurityTest extends WebTestCase
         $client->jsonRequest('POST', '/api/register', $account + [
             'roles' => ['ROLE_ADMIN'], 'accountStatus' => 'suspended', 'account_status' => 'deactivated',
         ]);
+        self::assertResponseStatusCodeSame(202);
+        $challenge = json_decode($client->getResponse()->getContent(), true)['challenge'];
+        $message = self::getMailerMessage();
+        self::assertInstanceOf(\Symfony\Component\Mime\Email::class, $message);
+        self::assertSame(1, preg_match('/[0-9]{6}/', $message->getTextBody(), $matches));
+        $client->jsonRequest('POST', '/api/register/confirm', ['challenge' => $challenge, 'code' => $matches[0]]);
         self::assertResponseStatusCodeSame(201);
         $client->jsonRequest('POST', '/api/register', $account);
         self::assertResponseStatusCodeSame(409);
