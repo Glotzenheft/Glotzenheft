@@ -21,6 +21,8 @@ declare(strict_types=1);
 namespace App\Service\Authorization;
 
 use App\Entity\User;
+use App\Enum\SecurityEventType;
+use App\Repository\SecurityEventRepository;
 use App\Model\Request\User\LoginRequestDto;
 use App\Model\Request\User\RegisterRequestDto;
 use App\Repository\UserRepository;
@@ -39,6 +41,7 @@ final readonly class AuthorizationService
         private UserRepository $users,
         private UserPasswordHasherInterface $passwordHasher,
         private CredentialLimiter $limits,
+        private SecurityEventRepository $events,
     ) {}
 
     public function registerUser(RegisterRequestDto $data, string $ip): bool
@@ -71,6 +74,9 @@ final readonly class AuthorizationService
         $attempts = $this->limits->password($user?->getUsername() ?? $data->username);
         $candidate = $user ?? (new User())->setPassword(self::DUMMY_HASH);
         if (!$this->passwordHasher->isPasswordValid($candidate, $data->password) || !$user?->getAccountStatus()->allowsLogin()) {
+            if ($user !== null) {
+                $this->events->record((int) $user->getId(), SecurityEventType::LOGIN_FAILED);
+            }
             return null;
         }
 

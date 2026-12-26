@@ -24,16 +24,18 @@ import { ToggleSwitch } from '@openng/optimus-ui/toggleswitch';
 import { Select } from '@openng/optimus-ui/select';
 import { SliderModule } from '@openng/optimus-ui/slider';
 import { IMAGE_MODES, SettingsService } from '../../core/settings/settings.service';
+import { SecurityHistoryComponent } from './security-history.component';
 import { DeviceSessionsComponent } from './device-sessions.component';
 import { AppearanceControlsComponent } from './appearance-controls.component';
 
 @Component({
     selector: 'app-settings',
-    imports: [DeviceSessionsComponent, Button, AppearanceControlsComponent, FormsModule, ToggleSwitch, Select, SliderModule],
+    imports: [SecurityHistoryComponent, DeviceSessionsComponent, Button, AppearanceControlsComponent, FormsModule, ToggleSwitch, Select, SliderModule],
     templateUrl: './settings.component.html',
     styleUrl: './settings.component.css',
 })
 export class SettingsComponent {
+    readonly historyOpen = signal(false);
     readonly devicesOpen = signal(false);
     readonly account = inject(CurrentAccountService).account.asReadonly();
     readonly statusLabels: Record<CurrentAccount['status'], string> = {

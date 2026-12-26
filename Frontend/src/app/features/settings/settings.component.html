@@ -24,11 +24,20 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             <div><dt>Rollen</dt><dd>{{ roles() }}</dd></div>
             <div><dt>Kontostatus</dt><dd>{{ statusLabels[current.status] }}</dd></div>
         </dl>
-        <button type="button" class="action-tile devices-button" aria-haspopup="dialog"
-                [attr.aria-expanded]="devicesOpen()" (click)="devicesOpen.set(true)">
-            <i class="pi pi-desktop" aria-hidden="true"></i> Geräte verwalten
-        </button>
+        <div class="account-actions">
+            <button type="button" class="action-tile devices-button" aria-haspopup="dialog"
+                    [attr.aria-expanded]="devicesOpen()" (click)="devicesOpen.set(true)">
+                <i class="pi pi-desktop" aria-hidden="true"></i> Geräte verwalten
+            </button>
+            <button type="button" class="action-tile" aria-haspopup="dialog"
+                    [attr.aria-expanded]="historyOpen()" (click)="historyOpen.set(true)">
+                <i class="pi pi-shield" aria-hidden="true"></i> Sicherheitsprotokoll
+            </button>
+        </div>
     </section>
+    @if (historyOpen()) {
+        <app-security-history (closed)="historyOpen.set(false)" />
+    }
     @if (devicesOpen()) {
         <app-device-sessions (closed)="devicesOpen.set(false)" />
     }

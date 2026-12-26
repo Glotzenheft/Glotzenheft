@@ -22,6 +22,8 @@ namespace App\Security;
 
 use App\Entity\BrowserDevice;
 use App\Entity\User;
+use App\Enum\SecurityEventType;
+use App\Repository\SecurityEventRepository;
 use App\Repository\BrowserDeviceRepository;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
@@ -36,7 +38,7 @@ final readonly class BrowserDevices
     private const IDLE = 3600;
     private const MAX_AGE = 86400;
 
-    public function __construct(private BrowserDeviceRepository $devices) {}
+    public function __construct(private BrowserDeviceRepository $devices, private SecurityEventRepository $events) {}
 
     public function login(Request $request, User $user, bool $remember): void
     {
@@ -70,6 +72,8 @@ final readonly class BrowserDevices
             throw new BadCredentialsException();
         }
         $this->bind($request, $device, $device->generation + 1, $replacement);
+
+        $this->events->record((int) $device->user->getId(), SecurityEventType::BROWSER_RESTORED);
 
         return $device->user;
     }

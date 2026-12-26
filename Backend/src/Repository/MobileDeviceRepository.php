@@ -24,6 +24,7 @@ use App\Entity\MobileDevice;
 use App\Entity\MobileRefreshToken;
 use App\Entity\User;
 use App\Enum\AccountStatus;
+use App\Enum\SecurityEventType;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Connection;
 use Doctrine\Persistence\ManagerRegistry;
@@ -32,7 +33,7 @@ use SortDirection;
 /** @extends ServiceEntityRepository<MobileDevice> */
 final class MobileDeviceRepository extends ServiceEntityRepository
 {
-    public function __construct(ManagerRegistry $registry)
+    public function __construct(ManagerRegistry $registry, private readonly SecurityEventRepository $events)
     {
         parent::__construct($registry, MobileDevice::class);
     }
@@ -66,12 +67,12 @@ final class MobileDeviceRepository extends ServiceEntityRepository
     /** Return the remaining lifetime of the family, or null on rejection. */
     public function rotate(string $oldHash, string $newHash, string $accessHash, int $now, int $accessUntil): ?int
     {
-        return $this->getEntityManager()->getConnection()->transactional(static function (Connection $db) use (
+        return $this->getEntityManager()->getConnection()->transactional(function (Connection $db) use (
             $oldHash, $newHash, $accessHash, $now, $accessUntil,
         ): ?int {
             // Lock both the presented credential and its device before deciding whether it was used.
             $row = $db->fetchAssociative(
-                'SELECT t.consumed_at, d.id, d.expires_at
+                'SELECT t.consumed_at, d.id, d.user_id, d.expires_at
                  FROM mobile_refresh_token t JOIN mobile_device d ON d.id = t.device_id
                  JOIN `user` u ON u.id = d.user_id
                  WHERE t.token_hash = ? AND d.expires_at > ? AND u.session_version = d.version
@@ -84,6 +85,7 @@ final class MobileDeviceRepository extends ServiceEntityRepository
             $id = $row['id'];
             if ($row['consumed_at'] !== null) {
                 // Commit revocation before reporting reuse, including any newer credentials.
+                $this->events->record((int) $row['user_id'], SecurityEventType::REFRESH_REUSED);
                 $db->delete('mobile_device', ['id' => $id]);
                 return null;
             }

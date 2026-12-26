@@ -1,0 +1,34 @@
+/*
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+p { margin: 0 0 1rem; line-height: 1.5; }
+ol { list-style: none; margin: 0; padding: 0; }
+li {
+    display: flex;
+    align-items: center;
+    gap: .875rem;
+    padding: .875rem .25rem;
+    border-top: 1px solid var(--glass-line);
+    overflow-wrap: anywhere;
+}
+li div { display: grid; gap: .25rem; }
+i { color: var(--action-primary); }
+.warning i, [role=alert] { color: var(--action-danger); }
+span { font-size: .875rem; color: var(--glass-muted); }
+footer { width: 100%; }
+.footer-row { flex-wrap: wrap; }
+.footer-primary { margin-inline-start: auto; }

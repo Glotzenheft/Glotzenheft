@@ -21,6 +21,8 @@ declare(strict_types=1);
 namespace App\Controller\API\Authorization;
 
 use App\Entity\User;
+use App\Enum\SecurityEventType;
+use App\Repository\SecurityEventRepository;
 use App\Security\BrowserSession;
 use App\Model\Request\User\RegisterRequestDto;
 use App\Service\Authorization\AuthorizationService;
@@ -35,6 +37,7 @@ class AuthorizationController extends AbstractController
 {
     public function __construct(
         private readonly AuthorizationService $authorizationService,
+        private readonly SecurityEventRepository $events,
     ){}
 
     #[Route('/api/register', name: 'register', methods: ['POST'], format: 'json')]
@@ -55,10 +58,17 @@ class AuthorizationController extends AbstractController
         return $this->json(['message' => 'Login successful', 'id' => $user->getId(), 'username' => $user->getUserIdentifier()]);
     }
 
+    #[Route('/api/auth/security-events', methods: ['GET'])]
+    public function history(#[CurrentUser] User $user): JsonResponse
+    {
+        return $this->json($this->events->recent($user));
+    }
+
     #[Route('/api/logout', name: 'logout', methods: ['POST'])]
-    public function logout(Request $request, BrowserSession $session): JsonResponse
+    public function logout(#[CurrentUser] User $user, Request $request, BrowserSession $session): JsonResponse
     {
         $session->end($request);
+        $this->events->record((int) $user->getId(), SecurityEventType::BROWSER_LOGOUT);
         return $this->json(null, 204);
     }
 

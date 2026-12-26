@@ -1,0 +1,55 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+<p-dialog header="Sicherheitsprotokoll" styleClass="glass-dialog" appendTo="body"
+          [visible]="true" [modal]="true" [draggable]="false" [resizable]="false"
+          [style]="{ width: 'min(34rem, 96vw)' }" [contentStyle]="{ paddingBottom: '.5rem' }"
+          (onHide)="closed.emit()">
+    @switch (state()) {
+        @case ('loading') { <p role="status">Ereignisse werden geladen …</p> }
+        @case ('error') { <p role="alert">Das Sicherheitsprotokoll konnte nicht geladen werden.</p> }
+        @case ('ready') {
+            @if (events().length) {
+                <p>Die letzten 50 Ereignisse deines Kontos, neueste zuerst. Alle Zeiten sind Ortszeiten.</p>
+                <ol>
+                    @for (event of events(); track $index) {
+                        @let warning = event.type === 'login_failed' || event.type === 'refresh_reused';
+                        <li [class.warning]="warning">
+                            <i class="pi" [class]="warning ? 'pi-exclamation-triangle' : 'pi-shield'" aria-hidden="true"></i>
+                            <div>
+                                <strong>{{ labels[event.type] }}</strong>
+                                <span>{{ event.occurredAt * 1000 | date:'dd.MM.yyyy, HH:mm:ss' }} Uhr</span>
+                            </div>
+                        </li>
+                    }
+                </ol>
+            } @else {
+                <p>Noch keine Sicherheitsereignisse vorhanden.</p>
+            }
+        }
+    }
+    <ng-template #footer>
+        <footer class="glass-form-footer tracklist-footer">
+            <div class="footer-row">
+                <button type="button" class="action-tile" (click)="closed.emit()">Schließen</button>
+                <button type="button" class="action-tile footer-primary" [disabled]="state() === 'loading'" (click)="load()">
+                    {{ state() === 'error' ? 'Erneut laden' : 'Aktualisieren' }}
+                </button>
+            </div>
+        </footer>
+    </ng-template>
+</p-dialog>

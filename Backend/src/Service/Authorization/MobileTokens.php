@@ -22,6 +22,8 @@ namespace App\Service\Authorization;
 
 use App\Entity\MobileDevice;
 use App\Entity\User;
+use App\Enum\SecurityEventType;
+use App\Repository\SecurityEventRepository;
 use App\Repository\MobileDeviceRepository;
 
 /** @phpstan-type Pair array{token_type: string, access_token: string, expires_in: int, refresh_token: string, refresh_expires_in: int} */
@@ -30,7 +32,7 @@ final readonly class MobileTokens
     private const ACCESS_SECONDS = 600;
     private const FAMILY_SECONDS = 30 * 86400;
 
-    public function __construct(private MobileDeviceRepository $devices) {}
+    public function __construct(private MobileDeviceRepository $devices, private SecurityEventRepository $events) {}
 
     /** @return Pair */
     public function issue(User $user, string $agent): array
@@ -71,7 +73,9 @@ final readonly class MobileTokens
 
     public function logout(User $user, string $device): void
     {
-        $this->devices->revoke($user, $device);
+        if ($this->devices->revoke($user, $device)) {
+            $this->events->record((int) $user->getId(), SecurityEventType::MOBILE_LOGOUT);
+        }
     }
 
     /** @return Pair */

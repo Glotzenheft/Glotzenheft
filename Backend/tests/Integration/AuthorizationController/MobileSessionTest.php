@@ -22,6 +22,7 @@ namespace App\Tests\Integration\AuthorizationController;
 
 use App\Entity\User;
 use App\Enum\AccountStatus;
+use App\Repository\SecurityEventRepository;
 use App\Tests\Integration\BrowserSessionFixture;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -114,6 +115,8 @@ final class MobileSessionTest extends WebTestCase
         $this->client->request('POST', '/mobile/api/logout', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$other['access_token']]);
         self::assertResponseStatusCodeSame(204);
         $this->refresh($other['refresh_token'], 401);
+        $events = self::getContainer()->get(SecurityEventRepository::class)->recent($this->user);
+        self::assertSame(['mobile_logout', 'refresh_reused', 'mobile_login', 'mobile_login'], array_column($events, 'type'));
     }
 
     public function testLimitsAndAccountRevocation(): void

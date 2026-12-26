@@ -25,6 +25,8 @@ use App\Tests\Integration\BrowserSessionFixture;
 use App\Entity\User;
 use App\Enum\AccountStatus;
 use App\Enum\UserRole;
+use App\Enum\SecurityEventType;
+use App\Repository\SecurityEventRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -79,6 +81,52 @@ final class CurrentAccountTest extends WebTestCase
     private function requestAccount(): void
     {
         $this->client->request('GET', '/api/auth/me');
+    }
+
+    public function testHistoryShowsOnlyOwnEventsAndNeverExposesCredentials(): void
+    {
+        $other = (new User())->setUsername(uniqid('other_'))->setPassword($this->user->getPassword())
+            ->setTermsAccepted(true)->setTermsAcceptedAt(new \DateTimeImmutable());
+        $this->em->persist($other);
+        $this->em->flush();
+        $other->grantRole(UserRole::ADMIN);
+        $this->em->flush();
+        $this->client->jsonRequest('POST', '/api/login', [
+            'username' => $this->user->getUsername(), 'password' => 'wrong password',
+        ]);
+        self::assertResponseStatusCodeSame(401);
+        $this->login();
+        $this->client->request('GET', '/api/auth/security-events?userId='.$other->getId());
+        self::assertResponseIsSuccessful();
+        $events = json_decode($this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(['browser_login', 'login_failed'], array_column($events, 'type'));
+        foreach ($events as $event) {
+            self::assertSame(['type', 'occurredAt'], array_keys($event));
+            self::assertIsInt($event['occurredAt']);
+        }
+    }
+
+    public function testHistoryTracksAccountChangesAndIsBounded(): void
+    {
+        $repo = self::getContainer()->get(SecurityEventRepository::class);
+        $this->user->grantRole(UserRole::ADMIN);
+        $this->em->flush();
+        $this->user->setAccountStatus(AccountStatus::SUSPENDED);
+        $this->em->flush();
+        $this->user->setPassword('changed');
+        $this->em->flush();
+        self::assertSame(['password_changed', 'status_changed', 'roles_changed'],
+            array_column($repo->recent($this->user), 'type'));
+        $id = (int) $this->user->getId();
+        for ($i = 0; $i < 51; ++$i) {
+            $repo->record($id, SecurityEventType::LOGIN_FAILED);
+        }
+        $db = $this->em->getConnection();
+        $count = 'SELECT COUNT(*) FROM security_event WHERE user_id = ?';
+        self::assertSame(50, (int) $db->fetchOne($count, [$id]));
+        $this->em->remove($this->user);
+        $this->em->flush();
+        self::assertSame(0, (int) $db->fetchOne($count, [$id]));
     }
 
     public function testOnlyOwnDevicesCanBeListedOrRevoked(): void

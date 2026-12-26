@@ -79,10 +79,13 @@ Der Backup-Dienst bleibt auf ausdrücklichen Wunsch unverändert. Ohne das früh
 - [x] Mobile Anmeldungen im Browser einzeln und gemeinsam mit Browser-Sitzungen widerrufen. Den WSL-Testclient und das Verhalten bei parallelen Anfragen beschreibt die [mobile API](../mobile-api.md).
 - [x] Mobile Anmeldung, Kontoprüfung, Erneuerung und Abmeldung in WSL mit dem Testclient erfolgreich abgenommen.
 
-## 6. Geräte und Sicherheitsprotokoll
+## 6. Geräte und Sicherheitsprotokoll (abgeschlossen)
 
 - [x] Sitzungen und mobile Geräte einzeln widerrufen (in Phase 5 vorgezogen).
-- [ ] Anmeldung, Faktorwechsel und Rechteänderungen ohne Geheimnisse protokollieren.
+- [x] Anmeldungen im Browser und in der mobilen App, automatische Wiederanmeldungen und fehlgeschlagene Anmeldungen bekannter Konten erfassen. Abmeldungen, Gerätewiderrufe und Wiederverwendung verbrauchter Refresh-Tokens protokollieren.
+- [x] Änderungen von Passwort, Rollen und Kontostatus über Doctrine erfassen. Weitere Faktoren folgen mit ihrer Einführung in Phase 10 und 11.
+- [x] Unter „Einstellungen → Mein Konto → Sicherheitsprotokoll“ die letzten 50 Ereignisse des eigenen Kontos nach Eintragsreihenfolge anzeigen. Die API `GET /api/auth/security-events` liefert nur Ereignisart und Unix-Zeit. Die Anzeige verwendet die lokale Zeitzone des Browsers. Bei Kontolöschung entfernt die Datenbank die zugehörigen Einträge.
+- [x] Sicherheitsprotokoll und Geräteverwaltung in WSL manuell getestet und abgenommen.
 
 ## 7. Mailer und 8. Registrierung mit Bestandskonten
 
@@ -99,10 +102,14 @@ Der Backup-Dienst bleibt auf ausdrücklichen Wunsch unverändert. Ohne das früh
 
 ## 10. TOTP und Wiederherstellungscodes
 
+- [ ] Einrichtung, Wechsel und Entfernung des zweiten Faktors sowie Erneuerung der Wiederherstellungscodes ohne Geheimnisse protokollieren.
+
 - [ ] TOTP mit einer gepflegten Bibliothek wie SchebTwoFactorBundle nach Kompatibilitätsprüfung integrieren. Geheimnis verschlüsselt speichern, Einrichtung per erstem Code bestätigen, Versuche begrenzen und Wiederverwendung verhindern. Bis zur Bestätigung nur die MFA-Schritte freigeben.
 - [ ] Einmalige Wiederherstellungscodes einmal anzeigen und gehasht speichern. Faktorwechsel und Deaktivierung durch frische Anmeldung mit bestehendem Faktor oder Wiederherstellungscode absichern und melden. Verlust aller Faktoren vor einer MFA-Pflicht regeln.
 
 ## 11. Passkeys
+
+- [ ] Hinzufügen und Entfernen von Passkeys im Sicherheitsprotokoll erfassen.
 
 - [ ] Passkeys über WebAuthn separat ergänzen. Mehrere Schlüssel je Konto, einmalige Challenges, feste erlaubte Origins und RP-ID, Benutzerverifikation verlangen. Für die spätere Domain neue Schlüssel registrieren.
 - [ ] Abnahme mit verlorenem Gerät, verbrauchtem Ersatzcode, Passwort-Reset bei aktiver MFA und direktem API-Aufruf während der zweiten Stufe.

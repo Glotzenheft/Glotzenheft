@@ -21,6 +21,8 @@ declare(strict_types=1);
 namespace App\Service\Authorization;
 
 use App\Entity\User;
+use App\Enum\SecurityEventType;
+use App\Repository\SecurityEventRepository;
 use App\Repository\MobileDeviceRepository;
 use App\Security\BrowserDevices;
 use Doctrine\DBAL\Connection;
@@ -32,6 +34,7 @@ final readonly class DeviceSessions
         private BrowserDevices $browsers,
         private MobileDeviceRepository $mobile,
         private Connection $connection,
+        private SecurityEventRepository $events,
     ) {}
 
     /** @return list<array{id: string, label: string, createdAt: int, lastActive: int, current: bool, rememberedUntil: ?int, mobileUntil?: int}> */
@@ -56,14 +59,22 @@ final readonly class DeviceSessions
     public function revoke(User $user, ?string $id): bool
     {
         if ($id !== null) {
-            return str_starts_with($id, 'm_')
+            $mobile = str_starts_with($id, 'm_');
+            $revoked = $mobile
                 ? $this->mobile->revoke($user, substr($id, 2)) > 0
                 : $this->browsers->revoke($user, $id);
+            if ($revoked) {
+                $this->events->record((int) $user->getId(), $mobile
+                    ? SecurityEventType::MOBILE_REVOKED : SecurityEventType::BROWSER_REVOKED);
+            }
+
+            return $revoked;
         }
 
         return $this->connection->transactional(function () use ($user): bool {
             $this->mobile->revoke($user, null);
             $this->browsers->revoke($user, null);
+            $this->events->record((int) $user->getId(), SecurityEventType::ALL_REVOKED);
 
             return true;
         });
