@@ -23,18 +23,18 @@ export interface LoginCredentials {
 export interface RegisterCredentials {
     username: string;
     password: string;
-    security_question: string;
-    security_answer: string;
     terms_accepted: boolean;
 }
 
-export interface LoginAndMessageResponse {
+export interface RegistrationResponse {
     message: string;
+}
+
+export interface LoginAndMessageResponse extends RegistrationResponse {
     token: string;
 }
 
 export interface ResetPasswordCredentials {
-    security_question: string;
-    security_answer: string;
+    current_password: string;
     new_password: string;
 }

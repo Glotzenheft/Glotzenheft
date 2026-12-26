@@ -17,7 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import { Observable } from 'rxjs';
 import {
-    LoginAndMessageResponse,
+    RegistrationResponse,
     RegisterCredentials,
 } from '../../../shared/interfaces/login';
 import {
@@ -35,7 +35,7 @@ export class UC_RegisterAccount {
 
     public execute = (
         registerData: RegisterCredentials,
-    ): Observable<LoginAndMessageResponse> => {
+    ): Observable<RegistrationResponse> => {
         return this.userRepository.registerAccount(registerData);
     };
 }

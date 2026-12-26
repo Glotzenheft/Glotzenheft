@@ -15,36 +15,37 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-.login,
-.deleteAccountWrapper {
-    display: flex;
-    justify-content: center;
-    padding-block: var(--padding--top-bottom);
-}
-.loginWindow,
-.register,
-.deleteAccountWindow {
+.account-panel {
     box-sizing: border-box;
-    width: min(100%, 34rem);
-    padding: clamp(1rem, 3vw, 2rem);
-    background: var(--glass-sheen), var(--glass-overlay);
-    color: var(--glass-ink);
-    border: 1px solid var(--glass-line);
-    border-radius: var(--glass-radius);
-    box-shadow: var(--glass-shadow);
-    -webkit-backdrop-filter: var(--glass-filter);
-    backdrop-filter: var(--glass-filter);
+    width: min(calc(100% - 1.5rem), 32rem);
+    margin: clamp(.75rem, 5vh, 3rem) auto;
+    padding: clamp(.875rem, 3vw, 2rem);
+    --glass-fill: var(--glass-overlay);
 }
-:is(.loginWindow, .register, .deleteAccountWindow) form {
+.account-panel form, .account-panel .account-field {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 1.25rem;
+    gap: 1.1rem;
 }
-.loginActions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: .75rem;
+.account-panel .account-field { gap: .45rem; }
+.account-panel :is(h1, p) { margin: 0; line-height: 1.45; }
+.account-panel h1 { font-size: clamp(1.35rem, 4vw, 1.75rem); }
+.account-panel .account-field label { font-weight: 600; }
+.account-panel .account-confirm { display: flex; gap: .65rem; align-items: flex-start; }
+.account-panel .account-confirm :is(label, div) { display: block; min-width: 0; overflow-wrap: anywhere; }
+.account-panel :is(.p-password, .p-inputtext) { width: 100%; min-width: 0; }
+.account-panel .p-inputtext {
+    box-sizing: border-box;
+    min-height: 2.9rem;
+    color: inherit;
+    background: var(--glass-tile-background);
+    border: 1px solid var(--glass-line);
+    box-shadow: var(--glass-tile-shadow);
 }
-.loginActions > * { flex: 1 1 10rem; }
-.loginActions .p-button, .userInput, .p-password { width: 100%; }
+.account-panel .p-inputtext:enabled:hover { background-color: var(--glass-hover); }
+.account-panel :is(input, button, a):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.account-panel .footer-row { flex-wrap: wrap; }
+.account-panel button[type=submit] { margin-inline-start: auto; }
+.account-panel [role=alert] { font-weight: 600; color: var(--action-danger); }
+.account-panel a { color: var(--action-primary); text-underline-offset: .2em; }
+.account-panel a:hover { color: var(--primary-hover); }

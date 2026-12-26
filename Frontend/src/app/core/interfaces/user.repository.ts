@@ -20,6 +20,7 @@ import {
     LoginAndMessageResponse,
     LoginCredentials,
     RegisterCredentials,
+    RegistrationResponse,
     ResetPasswordCredentials,
 } from '../../shared/interfaces/login';
 import { DeleteUserRequest } from '../../shared/interfaces/user-interfaces';
@@ -40,16 +41,14 @@ export interface I_UserRepository {
     ) => Observable<LoginAndMessageResponse>;
     registerAccount: (
         registerData: RegisterCredentials,
-    ) => Observable<LoginAndMessageResponse>;
+    ) => Observable<RegistrationResponse>;
     logoutOfAccount: () => void;
     resetPassword: (
         resetPasswordCredentials: ResetPasswordCredentials,
-    ) => Observable<any> | null;
+    ) => Observable<string> | null;
     showLoginMessage: () => void;
     showNoAccessMessage: () => void;
-    isUserLoginValid: () => boolean;
-    increaseLoginTries: () => void;
-    deleteUserAccount: (userData: DeleteUserRequest) => Observable<any> | null;
+    deleteUserAccount: (userData: DeleteUserRequest) => Observable<string> | null;
     getUserName: () => string | null;
     getUserStatisticWatchTime: () => Observable<WatchTimeStatistic> | null;
     getUserRatings: () => Observable<RatingStatistic> | null;

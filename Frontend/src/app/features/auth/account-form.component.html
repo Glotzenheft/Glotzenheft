@@ -1,0 +1,87 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+<section class="glass-surface account-panel" aria-labelledby="account-title">
+    <form (ngSubmit)="submit()" [attr.aria-busy]="busy()">
+        <h1 id="account-title">{{ title() }}</h1>
+        @if (guest()) {
+            <div class="account-field">
+                <label for="username">Nutzername</label>
+                <input pInputText id="username" name="username" autocomplete="username" maxlength="180"
+                       [(ngModel)]="username" [disabled]="busy()" required />
+                @if (mode() === 'register') {
+                    <small>Buchstaben, Zahlen und Unterstriche sind erlaubt.</small>
+                }
+            </div>
+        }
+        @if (mode() === 'change') {
+            <p>Nach der Änderung wirst du auf allen Geräten abgemeldet.</p>
+        }
+        @if (mode() === 'delete') {
+            <p>Deine Tracklisten, Bewertungen und dein Sehverlauf werden endgültig gelöscht.
+                Diese Aktion lässt sich nicht rückgängig machen.</p>
+        }
+        @if (mode() !== 'register') {
+            <div class="account-field">
+                <label for="current">{{ guest() ? 'Passwort' : 'Aktuelles Passwort' }}</label>
+                <p-password inputId="current" name="current" autocomplete="current-password" fluid
+                            [feedback]="false" [toggleMask]="true" [disabled]="busy()" [(ngModel)]="current" required />
+            </div>
+        }
+        @if (createsPassword()) {
+            <div class="account-field">
+                <label for="password">{{ guest() ? 'Passwort' : 'Neues Passwort' }}</label>
+                <p-password inputId="password" name="password" autocomplete="new-password" fluid
+                            [feedback]="false" [toggleMask]="true" [disabled]="busy()" [(ngModel)]="password" required />
+                <small>15 bis 128 Zeichen. Du kannst auch einen ganzen Satz verwenden.</small>
+            </div>
+            <div class="account-field">
+                <label for="repeat">Passwort wiederholen</label>
+                <p-password inputId="repeat" name="repeat" autocomplete="new-password" fluid
+                            [feedback]="false" [toggleMask]="true" [disabled]="busy()" [(ngModel)]="repeat" required />
+            </div>
+        }
+        @if (mode() === 'register' || mode() === 'delete') {
+            <div class="account-confirm">
+                <p-checkbox inputId="accepted" name="accepted" [binary]="true" [(ngModel)]="accepted" [disabled]="busy()" />
+                @if (mode() === 'register') {
+                    <div>
+                        <label for="accepted">Ich akzeptiere die Nutzungsbedingungen.</label>
+                        <a [routerLink]="['/', terms]" target="_blank" rel="noopener">Nutzungsbedingungen lesen</a>
+                    </div>
+                } @else {
+                    <label for="accepted">Ich möchte mein Konto endgültig löschen.</label>
+                }
+            </div>
+        }
+        @if (guest()) {
+            <a [routerLink]="['/', mode() === 'login' ? auth.register : auth.logIn]">
+                {{ mode() === 'login' ? 'Neues Konto erstellen' : 'Mit bestehendem Konto einloggen' }}
+            </a>
+        }
+        <footer class="glass-form-footer tracklist-footer">
+            @if (error()) { <p role="alert">{{ error() }}</p> }
+            <div class="footer-row">
+                <button type="button" class="action-tile" [routerLink]="guest() ? '/' : '/' + settings" [disabled]="busy()">Abbrechen</button>
+                <button type="submit" class="action-tile" [class.footer-primary]="mode() !== 'delete'"
+                        [class.footer-danger]="mode() === 'delete'" [disabled]="busy()">
+                    {{ busy() ? 'Bitte warten …' : title() }}
+                </button>
+            </div>
+        </footer>
+    </form>
+</section>

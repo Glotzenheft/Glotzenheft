@@ -30,7 +30,7 @@ export class UC_DeleteUserAccount {
         private readonly userRepository: I_UserRepository,
     ) {}
 
-    public execute = (userData: DeleteUserRequest): Observable<any> | null => {
+    public execute = (userData: DeleteUserRequest): Observable<string> | null => {
         return this.userRepository.deleteUserAccount(userData);
     };
 }

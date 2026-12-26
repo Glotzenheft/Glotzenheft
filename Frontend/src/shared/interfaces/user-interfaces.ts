@@ -26,11 +26,6 @@ export interface UserMenuList {
     items: UserMenuItem[];
 }
 
-export interface DeleteUserRequest {
-    security_question: string;
-    security_answer: string;
-}
-
 export interface UserActivitiesResponse {
     page: number;
     total_pages: number;
