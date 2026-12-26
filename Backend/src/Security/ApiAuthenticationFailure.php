@@ -22,11 +22,18 @@ namespace App\Security;
 
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Http\EntryPoint\AuthenticationEntryPointInterface;
+use Symfony\Component\Security\Http\EntryPoint\ReAuthenticationEntryPointInterface;
 
-final class ApiAuthenticationFailure implements AuthenticationEntryPointInterface
+final class ApiAuthenticationFailure implements AuthenticationEntryPointInterface, ReAuthenticationEntryPointInterface
 {
+    public function startReAuthentication(Request $request, TokenInterface $token): JsonResponse
+    {
+        return new JsonResponse(['error' => 'reauthentication_required'], 403);
+    }
+
     public function start(Request $request, ?AuthenticationException $authException = null): JsonResponse
     {
         return new JsonResponse(['error' => 'Authentication required'], 401);

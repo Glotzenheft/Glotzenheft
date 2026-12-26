@@ -21,15 +21,20 @@ declare(strict_types=1);
 namespace App\Service\User;
 
 use App\Entity\User;
+use App\Security\AccountActionVoter;
 use App\Service\Authorization\CredentialLimiter;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\Security\Core\Authentication\AuthenticationMethod;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 final readonly class UserService
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
+        private TokenStorageInterface $tokens,
         private CredentialLimiter $limits,
         private UserPasswordHasherInterface $passwordHasher,
     ) {}
@@ -40,40 +45,37 @@ final readonly class UserService
         $this->entityManager->flush();
     }
 
-    public function deleteUser(User $user, string $password): bool
+    public function deleteUser(User $user): void
     {
-        if (!$this->confirmPassword($user, $password)) {
-            return false;
-        }
-
         $this->entityManager->remove($user);
         $this->entityManager->flush();
-
-        return true;
     }
 
-    public function changePassword(User $user, string $current, string $new): bool
+    public function changePassword(User $user, string $new): void
     {
-        if (!$this->confirmPassword($user, $current)) {
-            return false;
-        }
-
         $user->setPassword($this->passwordHasher->hashPassword($user, $new));
         $user->revokeSessions();
         $user->setUpdatedAt(new DateTimeImmutable());
         $this->entityManager->flush();
-
-        return true;
     }
 
-    private function confirmPassword(User $user, string $password): bool
+    public function confirmAction(User $user, string $action, #[\SensitiveParameter] string $password, SessionInterface $session): bool
     {
+        $token = $this->tokens->getToken();
+        if (!$token || $token->getUser() !== $user) {
+            return false;
+        }
+        $token->setAttribute(AccountActionVoter::CONFIRMATION, null);
         $attempts = $this->limits->password($user->getUserIdentifier());
         if (!$this->passwordHasher->isPasswordValid($user, $password)) {
             return false;
         }
 
         $attempts->reset();
+        $session->migrate(true);
+        $now = time();
+        $token->setAuthenticationProofs([AuthenticationMethod::PASSWORD => $now] + $token->getAuthenticationProofs());
+        $token->setAttribute(AccountActionVoter::CONFIRMATION, [$action, $now]);
 
         return true;
     }

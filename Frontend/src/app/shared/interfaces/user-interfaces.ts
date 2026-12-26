@@ -27,5 +27,5 @@ export interface UserMenuList {
 }
 
 export interface DeleteUserRequest {
-    current_password: string;
+    confirm_deletion: true;
 }

@@ -22,19 +22,19 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     padding: clamp(.875rem, 3vw, 2rem);
     --glass-fill: var(--glass-overlay);
 }
-.account-panel form, .account-panel .account-field {
+:is(.account-panel, .account-confirmation) form, :is(.account-panel, .account-confirmation) .account-field {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1.1rem;
 }
-.account-panel .account-field { gap: .45rem; }
-.account-panel :is(h1, p) { margin: 0; line-height: 1.45; }
-.account-panel h1 { font-size: clamp(1.35rem, 4vw, 1.75rem); }
-.account-panel .account-field label { font-weight: 600; }
+:is(.account-panel, .account-confirmation) .account-field { gap: .45rem; }
+:is(.account-panel, .account-confirmation) :is(h1, p) { margin: 0; line-height: 1.45; }
+:is(.account-panel, .account-confirmation) h1 { font-size: clamp(1.35rem, 4vw, 1.75rem); }
+:is(.account-panel, .account-confirmation) .account-field label { font-weight: 600; }
 .account-panel .account-confirm { display: flex; gap: .65rem; align-items: flex-start; }
 .account-panel .account-confirm :is(label, div) { display: block; min-width: 0; overflow-wrap: anywhere; }
-.account-panel :is(.p-password, .p-inputtext) { width: 100%; min-width: 0; }
-.account-panel .p-inputtext {
+:is(.account-panel, .account-confirmation) :is(.p-password, .p-inputtext) { width: 100%; min-width: 0; }
+:is(.account-panel, .account-confirmation) .p-inputtext {
     box-sizing: border-box;
     min-height: 2.9rem;
     color: inherit;
@@ -42,10 +42,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     border: 1px solid var(--glass-line);
     box-shadow: var(--glass-tile-shadow);
 }
-.account-panel .p-inputtext:enabled:hover { background-color: var(--glass-hover); }
-.account-panel :is(input, button, a):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
-.account-panel .footer-row { flex-wrap: wrap; }
-.account-panel button[type=submit] { margin-inline-start: auto; }
-.account-panel [role=alert] { font-weight: 600; color: var(--action-danger); }
+:is(.account-panel, .account-confirmation) .p-inputtext:enabled:hover { background-color: var(--glass-hover); }
+:is(.account-panel, .account-confirmation) :is(input, button, a):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+:is(.account-panel, .account-confirmation) .footer-row { flex-wrap: wrap; }
+:is(.account-panel, .account-confirmation) button[type=submit] { margin-inline-start: auto; }
+:is(.account-panel, .account-confirmation) [role=alert] { font-weight: 600; color: var(--action-danger); }
 .account-panel a { color: var(--action-primary); text-underline-offset: .2em; }
 .account-panel a:hover { color: var(--primary-hover); }
+.account-confirmation .p-dialog-content { padding-bottom: .5rem; }
+.account-confirmation .footer-row { gap: .5rem; }
+.account-confirmation .footer-row button { white-space: normal; }

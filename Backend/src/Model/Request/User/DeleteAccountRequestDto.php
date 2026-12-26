@@ -25,8 +25,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 final readonly class DeleteAccountRequestDto
 {
     public function __construct(
-        #[Assert\NotBlank]
-        #[Assert\Length(max: 4096, countUnit: Assert\Length::COUNT_BYTES)]
-        public string $current_password = '',
+        #[Assert\IsTrue]
+        public bool $confirm_deletion = false,
     ) {}
 }

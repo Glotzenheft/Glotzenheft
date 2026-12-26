@@ -35,9 +35,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             <p>Deine Tracklisten, Bewertungen und dein Sehverlauf werden endgültig gelöscht.
                 Diese Aktion lässt sich nicht rückgängig machen.</p>
         }
-        @if (mode() !== 'register') {
+        @if (mode() === 'login') {
             <div class="account-field">
-                <label for="current">{{ guest() ? 'Passwort' : 'Aktuelles Passwort' }}</label>
+                <label for="current">Passwort</label>
                 <p-password inputId="current" name="current" autocomplete="current-password" fluid
                             [feedback]="false" [toggleMask]="true" [disabled]="busy()" [(ngModel)]="current" required />
             </div>
@@ -74,14 +74,45 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             </a>
         }
         <footer class="glass-form-footer tracklist-footer">
-            @if (error()) { <p role="alert">{{ error() }}</p> }
+            @if (error() && !confirming()) { <p role="alert">{{ error() }}</p> }
             <div class="footer-row">
                 <button type="button" class="action-tile" [routerLink]="guest() ? '/' : '/' + settings" [disabled]="busy()">Abbrechen</button>
-                <button type="submit" class="action-tile" [class.footer-primary]="mode() !== 'delete'"
+                <button type="submit" class="action-tile" [attr.aria-haspopup]="guest() ? null : 'dialog'" [class.footer-primary]="mode() !== 'delete'"
                         [class.footer-danger]="mode() === 'delete'" [disabled]="busy()">
-                    {{ busy() ? 'Bitte warten …' : title() }}
+                    {{ busy() ? 'Bitte warten …' : guest() ? title() : 'Weiter' }}
                 </button>
             </div>
         </footer>
     </form>
 </section>
+
+@if (confirming()) {
+    <p-dialog header="Identität bestätigen" styleClass="glass-dialog account-confirmation" appendTo="body"
+              [modal]="true" [visible]="true" [resizable]="false" [draggable]="false" [closable]="false"
+              [closeOnEscape]="false"
+              [style]="{ width: 'min(28rem, 96vw)' }">
+        <form (ngSubmit)="submit(true)" [attr.aria-busy]="busy()">
+            <p id="confirmation-hint">
+                {{ mode() === 'delete'
+                    ? 'Gib dein aktuelles Passwort ein, um dein Konto endgültig zu löschen.'
+                    : 'Gib dein aktuelles Passwort ein, um das neue Passwort zu speichern.' }}
+            </p>
+            <div class="account-field">
+                <label for="confirm-password">Aktuelles Passwort</label>
+                <p-password inputId="confirm-password" name="confirm-password" autocomplete="current-password"
+                            [autofocus]="true" fluid [feedback]="false" [toggleMask]="true"
+                            [disabled]="busy()" [(ngModel)]="current" required />
+            </div>
+            @if (error()) { <p role="alert">{{ error() }}</p> }
+            <footer class="glass-form-footer tracklist-footer">
+                <div class="footer-row">
+                    <button type="button" class="action-tile" [disabled]="busy()" (click)="cancelConfirmation()">Abbrechen</button>
+                    <button type="submit" class="action-tile" [class.footer-primary]="mode() === 'change'"
+                            [class.footer-danger]="mode() === 'delete'" [disabled]="busy()">
+                        {{ busy() ? 'Bitte warten …' : title() }}
+                    </button>
+                </div>
+            </footer>
+        </form>
+    </p-dialog>
+}

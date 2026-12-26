@@ -36,6 +36,5 @@ export interface LoginAndMessageResponse extends RegistrationResponse {
 }
 
 export interface ResetPasswordCredentials {
-    current_password: string;
     new_password: string;
 }

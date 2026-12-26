@@ -21,14 +21,16 @@ declare(strict_types=1);
 namespace App\Controller\API\User;
 
 use App\Entity\User;
-use App\Security\BrowserSession;
-use Symfony\Component\HttpFoundation\Request;
 use App\Model\Request\User\ChangePasswordRequestDto;
+use App\Model\Request\User\ConfirmAccountActionDto;
 use App\Model\Request\User\DeleteAccountRequestDto;
 use App\Model\Request\User\SfwSettingsRequestDto;
+use App\Security\AccountActionVoter;
+use App\Security\BrowserSession;
 use App\Service\User\UserService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
@@ -56,6 +58,21 @@ class UserController extends AbstractController
     }
 
     #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    #[Route('/api/auth/confirm', name: 'confirm_account_action', methods: ['POST'], format: 'json')]
+    public function confirmAction(
+        #[CurrentUser] User $user,
+        Request $request,
+        #[MapRequestPayload(acceptFormat: 'json')] ConfirmAccountActionDto $data,
+    ): JsonResponse {
+        if (!$this->userService->confirmAction($user, $data->action, $data->current_password, $request->getSession())) {
+            return $this->json(['error' => 'Invalid current password'], 403);
+        }
+
+        return $this->json(null, 204);
+    }
+
+    #[IsGranted('IS_AUTHENTICATED_VERY_RECENTLY')]
+    #[IsGranted(AccountActionVoter::DELETE_ACCOUNT)]
     #[Route('/api/user', name: 'user_delete', methods: ['DELETE'], format: 'json')]
     public function deleteUser(
         #[CurrentUser] User $user,
@@ -63,15 +80,13 @@ class UserController extends AbstractController
         BrowserSession $session,
         #[MapRequestPayload(acceptFormat: 'json')] DeleteAccountRequestDto $data,
     ): JsonResponse {
-        if (!$this->userService->deleteUser($user, $data->current_password)) {
-            return $this->json(['error' => 'Invalid current password'], 403);
-        }
-
+        $this->userService->deleteUser($user);
         $session->end($request);
         return $this->json('User deleted successfully');
     }
 
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    #[IsGranted('IS_AUTHENTICATED_VERY_RECENTLY')]
+    #[IsGranted(AccountActionVoter::CHANGE_PASSWORD)]
     #[Route('/api/user', name: 'user_change_password', methods: ['POST'], format: 'json')]
     public function changePassword(
         #[CurrentUser] User $user,
@@ -79,10 +94,7 @@ class UserController extends AbstractController
         BrowserSession $session,
         #[MapRequestPayload(acceptFormat: 'json')] ChangePasswordRequestDto $data,
     ): JsonResponse {
-        if (!$this->userService->changePassword($user, $data->current_password, $data->new_password)) {
-            return $this->json(['error' => 'Invalid current password'], 403);
-        }
-
+        $this->userService->changePassword($user, $data->new_password);
         $session->end($request);
         return $this->json('Password successfully changed');
     }

@@ -26,9 +26,6 @@ final readonly class ChangePasswordRequestDto
 {
     public function __construct(
         #[Assert\NotBlank]
-        #[Assert\Length(max: 4096, countUnit: Assert\Length::COUNT_BYTES)]
-        public string $current_password = '',
-        #[Assert\NotBlank]
         #[Assert\Length(min: 15, max: 128)]
         #[Assert\Regex(pattern: '/^\s*$/u', match: false)]
         public string $new_password = '',

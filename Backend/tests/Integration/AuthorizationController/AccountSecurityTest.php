@@ -58,7 +58,9 @@ final class AccountSecurityTest extends WebTestCase
         self::assertSame([
             'id' => $profile['id'], 'username' => $account['username'], 'roles' => ['ROLE_USER'], 'status' => 'active',
         ], json_decode($client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR));
-        $client->jsonRequest('DELETE', '/api/user', ['current_password' => self::PASSWORD]);
+        $client->jsonRequest('POST', '/api/auth/confirm', ['action' => 'delete_account', 'current_password' => self::PASSWORD]);
+        self::assertResponseStatusCodeSame(204);
+        $client->jsonRequest('DELETE', '/api/user', ['confirm_deletion' => true]);
         self::assertResponseIsSuccessful();
     }
 

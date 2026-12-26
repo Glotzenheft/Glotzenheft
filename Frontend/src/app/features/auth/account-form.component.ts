@@ -16,10 +16,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MessageService } from '@openng/optimus-ui/api';
+import { DialogModule } from '@openng/optimus-ui/dialog';
+import { ConfirmActionService } from '../../core/auth/confirm-action.service';
 import { CheckboxModule } from '@openng/optimus-ui/checkbox';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { PasswordModule } from '@openng/optimus-ui/password';
@@ -43,7 +45,8 @@ const titles = {
 
 @Component({
     selector: 'app-account-form',
-    imports: [FormsModule, RouterLink, InputTextModule, PasswordModule, CheckboxModule],
+    host: { '(document:keydown.escape)': 'confirming() && cancelConfirmation()' },
+    imports: [FormsModule, RouterLink, InputTextModule, PasswordModule, CheckboxModule, DialogModule],
     providers: [UC_IsValidUserName, UC_LoginIntoAccount, UC_RegisterAccount, UC_ResetPassword, UC_DeleteUserAccount, UC_LogoutOfAccount],
     templateUrl: './account-form.component.html',
 })
@@ -52,6 +55,9 @@ export class AccountFormComponent {
     readonly title = computed(() => titles[this.mode()]);
     readonly guest = computed(() => this.mode() === 'login' || this.mode() === 'register');
     readonly createsPassword = computed(() => this.mode() === 'register' || this.mode() === 'change');
+    readonly confirming = signal(false);
+    private readonly confirmation = inject(ConfirmActionService);
+    private readonly destroyRef = inject(DestroyRef);
     readonly busy = signal(false);
     readonly error = signal('');
     readonly auth = AUTHENTICATION_URLS;
@@ -79,7 +85,7 @@ export class AccountFormComponent {
         if (this.mode() === 'register' && !this.validName.execute(this.username)) {
             return 'Verwende im Nutzernamen nur Buchstaben, Zahlen und Unterstriche.';
         }
-        if (this.mode() !== 'register' && !this.current) return 'Bitte gib dein aktuelles Passwort ein.';
+        if (this.mode() === 'login' && !this.current) return 'Bitte gib dein aktuelles Passwort ein.';
         if (this.createsPassword()) {
             const length = Array.from(this.password).length;
             if (length < 15 || length > 128 || !this.password.trim()) {
@@ -92,10 +98,25 @@ export class AccountFormComponent {
         return '';
     }
 
-    async submit(): Promise<void> {
+    cancelConfirmation(): void {
         if (this.busy()) return;
+        this.current = '';
+        this.error.set('');
+        this.confirming.set(false);
+    }
+
+    async submit(fromDialog = false): Promise<void> {
+        if (this.busy() || fromDialog !== this.confirming()) return;
         this.error.set(this.validate());
         if (this.error()) return;
+        if (!this.guest() && !fromDialog) {
+            this.confirming.set(true);
+            return;
+        }
+        if (fromDialog && !this.current) {
+            this.error.set('Bitte gib dein aktuelles Passwort ein.');
+            return;
+        }
         this.busy.set(true);
         try {
             const mode = this.mode();
@@ -112,12 +133,18 @@ export class AccountFormComponent {
                     username: this.username, password: this.password, terms_accepted: this.accepted,
                 }));
             } else {
-                const credentials = { current_password: this.current };
+                const hint = sessionHint();
+                const proof = this.confirmation.confirm(mode === 'delete' ? 'delete_account' : 'change_password', this.current);
+                this.current = '';
+                await proof;
+                if (this.destroyRef.destroyed || sessionHint() !== hint || this.mode() !== mode) return;
                 const operation = mode === 'delete'
-                    ? this.remove.execute(credentials)
-                    : this.change.execute({ ...credentials, new_password: this.password });
+                    ? this.remove.execute({ confirm_deletion: true })
+                    : this.change.execute({ new_password: this.password });
                 if (operation) {
                     await firstValueFrom(operation);
+                    if (sessionHint() !== hint) return;
+                    this.confirming.set(false);
                     this.logout.execute();
                 } else {
                     await this.router.navigateByUrl('/' + this.auth.logIn);
@@ -141,6 +168,9 @@ export class AccountFormComponent {
 
     private errorMessage(error: unknown): string {
         if (error instanceof HttpErrorResponse) {
+            if (error.status === 403 && error.error?.error === 'reauthentication_required') {
+                return 'Die Bestätigung ist abgelaufen. Bitte gib dein Passwort erneut ein.';
+            }
             switch (error.status) {
                 case 0: return 'Der Server ist nicht erreichbar. Bitte prüfe deine Verbindung.';
                 case 401: return 'Nutzername oder Passwort ist falsch.';

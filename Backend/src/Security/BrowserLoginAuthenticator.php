@@ -26,21 +26,29 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\HttpKernel\Exception\UnsupportedMediaTypeHttpException;
+use Symfony\Component\Security\Core\Authentication\AuthenticationMethod;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Http\Authenticator\AbstractAuthenticator;
+use Symfony\Component\Security\Http\Authenticator\InteractiveAuthenticatorInterface;
+use Symfony\Component\Security\Http\Authenticator\Passport\Badge\AuthenticationMethodBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
 use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
-final class BrowserLoginAuthenticator extends AbstractAuthenticator
+final class BrowserLoginAuthenticator extends AbstractAuthenticator implements InteractiveAuthenticatorInterface
 {
     public function __construct(
         private readonly AuthorizationService $accounts,
         private readonly ValidatorInterface $validator,
     ) {}
+
+    public function isInteractive(): bool
+    {
+        return true;
+    }
 
     public function supports(Request $request): bool
     {
@@ -65,7 +73,10 @@ final class BrowserLoginAuthenticator extends AbstractAuthenticator
             throw new BadCredentialsException();
         }
 
-        return new SelfValidatingPassport(new UserBadge($user->getUserIdentifier(), static fn () => $user));
+        return new SelfValidatingPassport(
+            new UserBadge($user->getUserIdentifier(), static fn () => $user),
+            [new AuthenticationMethodBadge(AuthenticationMethod::PASSWORD)],
+        );
     }
 
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): ?JsonResponse

@@ -34,39 +34,60 @@ class ChangePasswordTest extends WebTestCase
         $this->loginUser();
     }
 
+    private function confirmPasswordChange(): void
+    {
+        $this->client->jsonRequest('POST', '/api/auth/confirm', [
+            'action' => 'change_password', 'current_password' => $this->password,
+        ]);
+        self::assertResponseStatusCodeSame(204);
+    }
+
+    public function testConfirmationIsExplicitAndBoundToOneAction(): void
+    {
+        $this->client->jsonRequest('POST', '/api/auth/confirm', [
+            'action' => 'change_password', 'security_question' => 'ignored', 'security_answer' => 'ignored',
+        ]);
+        self::assertResponseStatusCodeSame(422);
+        $this->client->jsonRequest('POST', '/api/auth/confirm', [
+            'action' => 'unsupported', 'current_password' => $this->password,
+        ]);
+        self::assertResponseStatusCodeSame(422);
+        $this->client->jsonRequest('POST', '/api/auth/confirm', [
+            'action' => 'change_password', 'current_password' => 'incorrect',
+        ]);
+        self::assertResponseStatusCodeSame(403);
+        $this->client->jsonRequest('POST', '/api/user', ['new_password' => 'New Test Password 123!']);
+        self::assertResponseStatusCodeSame(403);
+        self::assertJsonStringEqualsJsonString('{"error":"reauthentication_required"}', $this->client->getResponse()->getContent());
+        $original = $this->client->getCookieJar()->get('MOCKSESSID', '/api');
+        $this->confirmPasswordChange();
+        self::assertNotSame($original->getValue(), $this->client->getCookieJar()->get('MOCKSESSID', '/api')->getValue());
+        $this->client->jsonRequest('DELETE', '/api/user', ['confirm_deletion' => true]);
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('GET', '/api/auth/me');
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testExpiredPasswordProofRequiresReauthentication(): void
+    {
+        $this->confirmPasswordChange();
+        $session = $this->client->getRequest()->getSession();
+        $token = unserialize($session->get('_security_api'));
+        $past = time() - 301;
+        $token->setAuthenticationProofs(['pwd' => $past]);
+        $token->setAttribute('account_confirmation', ['change_password', $past]);
+        $session->set('_security_api', serialize($token));
+        $session->save();
+        $this->client->jsonRequest('POST', '/api/user', ['new_password' => 'New Test Password 123!']);
+        self::assertResponseStatusCodeSame(403);
+        self::assertJsonStringEqualsJsonString('{"error":"reauthentication_required"}', $this->client->getResponse()->getContent());
+    }
+
     public function testChangePassword(): void
     {
-        foreach (['POST', 'DELETE'] as $method) {
-            $this->client->jsonRequest($method, '/api/user', [
-                'current_password' => 'incorrect', 'new_password' => 'New Test Password 123!',
-            ]);
-            self::assertResponseStatusCodeSame(403);
-            $this->client->jsonRequest($method, '/api/user', [
-                'security_question' => $this->user->getSecurityQuestion()->value,
-                'security_answer' => $this->securityAnswer, 'new_password' => 'New Test Password 123!',
-            ]);
-            self::assertResponseStatusCodeSame(422);
-        }
-        $this->client->request('GET', '/api/auth/check');
-        self::assertResponseIsSuccessful();
-
-        // Arrange
-        $changePasswordData = [
-            'current_password' => $this->password,
-            'new_password' => 'New Test Password 123!',
-        ];
-
-        // Act
-        $this->client->request(
-            'POST',
-            '/api/user',
-            [],
-            [],
-            [
-                'CONTENT_TYPE' => 'application/json',
-            ],
-            json_encode($changePasswordData)
-        );
+        $this->confirmPasswordChange();
+        $changePasswordData = ['new_password' => 'New Test Password 123!'];
+        $this->client->jsonRequest('POST', '/api/user', $changePasswordData);
         $changePasswordResponse = json_decode($this->client->getResponse()->getContent(), true);
 
         //Assert
@@ -102,8 +123,9 @@ class ChangePasswordTest extends WebTestCase
             $jar->expire('MOCKSESSID', '/api');
             $this->loginUser();
             self::assertResponseIsSuccessful();
+            $this->confirmPasswordChange();
             $this->client->jsonRequest('POST', '/api/user', [
-                'current_password' => $this->password, 'new_password' => 'Updated test password',
+                'new_password' => 'Updated test password',
             ]);
             self::assertResponseIsSuccessful();
 
