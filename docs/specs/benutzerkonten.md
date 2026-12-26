@@ -22,11 +22,12 @@ Arbeitsplan für Angular 22 und Symfony 8.2.2. Die Zeitwerte sind Vorschläge. J
 - [x] Gültige, fehlende, abgelaufene und ungültige Tokens, fremde Ziel-URLs, Passwortfehler, Limits und zwei getrennte Konten geprüft. 129 Backend- und 453 Angular-Tests erfolgreich. Im Browser Registrierung, Login, Passwortwechsel mit falschem und richtigem Passwort, Neuanmeldung und Löschung mit einem temporären Konto auf der Testdatenbank geprüft.
 - [x] Kontoformulare in WSL manuell getestet und abgenommen.
 
-## 2. Symfony Security als zentrale Instanz
+## 2. Symfony Security als zentrale Instanz (abgeschlossen)
 
-- [ ] Bestehende JWT vorübergehend über den [Access Token Handler](https://symfony.com/doc/7.4/security/access_token.html) prüfen. Bei direktem Umstieg auf Sessions entfällt dieser Zwischenschritt. Benutzer über Symfony laden. Request-Attribute und UserValueResolver nach Migration aller Aufrufer entfernen.
-- [ ] Öffentliche Ausnahmen in access_control nach Pfad und Methode zuerst festlegen, anschließend die übrige API schützen. Optionale Suche ohne Anmeldung erhalten. Privaten Zugriff über CurrentUser, IsGranted, Voter und nutzerbezogene Repository-Abfragen prüfen. Bestehende Fehlerantworten für Validierung und TMDB getrennt halten.
-- [ ] Abnahme mit automatischer Prüfung neuer Routen und Tests für fremde Tracklisten, Episoden und Einstellungen. Dasselbe Medium in zwei Tracklisten darf keinen gemeinsamen Sehfortschritt erzeugen.
+- [x] Die zustandslose API-Firewall von Symfony 8.2 prüft bestehende JWT über einen [Access Token Handler](https://symfony.com/doc/8.2/security/access_token.html). Der Handler lädt das Konto anhand der signierten ID und prüft die Sitzungsversion. Alle Controller erhalten den Benutzer über `#[CurrentUser]`. Der eigene Listener, `IsAuthenticated` und `UserValueResolver` sind entfernt.
+- [x] `access_control` erlaubt Registrierung und Login per POST sowie fünf optionale Suchrouten per GET. Alle weiteren API-Routen erfordern `ROLE_USER`. Bei der Suche darf der Header fehlen, ungültige Anmeldedaten führen zu HTTP 401. Für Passwortänderung und Löschung gilt zusätzlich `#[IsGranted('IS_AUTHENTICATED_FULLY')]`. Die bestehenden Eigentümerfilter bleiben erhalten. Eigene Voter erst bei komplexeren Freigaberegeln ergänzen.
+- [x] 131 Backend-Tests mit 1.204 Assertions bestanden. Geprüft sind auch die Zugriffsregeln aller 68 API-Routen, getrennte Einstellungen, zwei Konten mit derselben Serie und unabhängiger Fortschritt pro Trackliste. Browserablauf mit temporärem Konto auf der Testdatenbank einschließlich Passwortwechsel und Kontolöschung erfolgreich.
+- [x] Mit bestehendem Konto in WSL manuell getestet und abgenommen.
 
 ## 3. Benutzer und Rollen
 
