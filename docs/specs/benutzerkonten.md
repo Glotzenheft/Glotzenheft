@@ -1,0 +1,87 @@
+# Benutzerkonten und Zugriffsschutz
+
+Arbeitsplan für Angular 22 und Symfony 8.2.2. Die Zeitwerte sind Vorschläge. Jeder Abschnitt soll separat prüfbar sein.
+
+## 0. Symfony und PHP in WSL aktualisieren (abgeschlossen)
+
+- [x] WSL und Symfony CLI verwenden PHP 8.6.1. `Backend/.php-version` wählt 8.6. Docker bleibt bis zur Veröffentlichung außen vor.
+- [x] 7.4.27 mit Unit- und Integrationstests prüfen. Composer blockiert 8.0 wegen Sicherheitsmeldungen, daher direkt auf 8.1.15 wechseln.
+- [x] 8.1.15 mit MonologBundle 4 und aktualisierten Serializer-Attributen prüfen. 121 Tests bestanden, PHPStan meldet 196 bestehende Fehler. Der anonyme Aufruf von `/api/auth/check` liefert direkt und über den Angular-Proxy HTTP 401.
+- [x] 8.1.15 manuell in WSL abnehmen. Anmeldung, Suche, Tracklisten, Episoden mit Datum und Abmeldung prüfen.
+- [x] Symfony 8.2.2 installiert. Composer-Audit und Containerprüfung ohne Befund. Alle 121 Tests mit 755 Assertions bestanden. PHPStan meldet dieselben 196 Fehler wie unter 8.1.15. Der anonyme Aufruf von `/api/auth/check` liefert direkt und über den Angular-Proxy HTTP 401.
+- [x] 8.2.2 manuell in WSL getestet und abgenommen.
+
+## 1. Bestehende Anmeldung absichern
+
+- [ ] Routenliste aus Symfony mit den Kategorien öffentlich, optional personalisiert und geschützt abgleichen. Insbesondere die optionale TMDB-Suche und die öffentlichen Einstiegsseiten erfassen. Für jede Kategorie Integrationstests ergänzen.
+- [ ] In Angular die manuell gesetzten Authorization-Header und den Interceptor zusammenführen. Zugangsdaten ausschließlich an den konfigurierten API-Ursprung und dessen API-Pfad schicken. Guard beim Start über den Server prüfen lassen. Bei 401 die Anmeldung beenden, bei 403 die Sitzung behalten. Netzfehler getrennt behandeln.
+- [ ] Login und Registrierung auf validierte DTOs umstellen. Passwortlänge und Eingabegrenzen serverseitig prüfen, Passwortmanager und Einfügen zulassen. Eindeutigkeit des Nutzernamens auch bei paralleler Registrierung absichern. Anmeldeversuche pro IP und Konto begrenzen, mit anfrageübergreifendem Speicher. Einheitliche Fehlermeldungen für unbekannte Konten und falsche Passwörter.
+- [ ] Passwortänderung und Löschung durch erneute Passwortprüfung schützen. Sicherheitsfragen aus neuen Formularen entfernen, Spalten zunächst optional machen. Alte Clients koordiniert ablösen. Bei Passwortänderung alte Anmeldungen widerrufen, solange JWT genutzt werden etwa über eine geprüfte Sitzungsversion.
+- [ ] Abnahme mit gültigem, fehlendem, abgelaufenem und ungültigem Token, fremder Ziel-URL, falschem Passwort, wiederholten Fehlversuchen und zwei verschiedenen Nutzern.
+
+## 2. Symfony Security als zentrale Instanz
+
+- [ ] Bestehende JWT vorübergehend über den [Access Token Handler](https://symfony.com/doc/7.4/security/access_token.html) prüfen. Bei direktem Umstieg auf Sessions entfällt dieser Zwischenschritt. Benutzer über Symfony laden. Request-Attribute und UserValueResolver nach Migration aller Aufrufer entfernen.
+- [ ] Öffentliche Ausnahmen in access_control nach Pfad und Methode zuerst festlegen, anschließend die übrige API schützen. Optionale Suche ohne Anmeldung erhalten. Privaten Zugriff über CurrentUser, IsGranted, Voter und nutzerbezogene Repository-Abfragen prüfen. Bestehende Fehlerantworten für Validierung und TMDB getrennt halten.
+- [ ] Abnahme mit automatischer Prüfung neuer Routen und Tests für fremde Tracklisten, Episoden und Einstellungen. Dasselbe Medium in zwei Tracklisten darf keinen gemeinsamen Sehfortschritt erzeugen.
+
+## 3. Benutzer und Rollen
+
+- [ ] Rollen-Array behalten und mit PHP-Enum typisieren. Kontostatus getrennt von Rollen, Tarif und Beta-Zugang modellieren. Bestehende Eigentümerfilter erhalten und Voter für komplexere Regeln ergänzen.
+
+## 4. Browser-Sitzungen und Sudo Mode
+
+- [ ] Symfony 8.2 Sudo Mode und nachgewiesene Faktoren für sensible Aktionen mit einem Angular-Dialog zur erneuten Anmeldung verbinden.
+
+- [ ] Für den Browser Angular und /api unter demselben Ursprung betreiben, lokal bei Bedarf per Entwicklungsproxy. Alle stateless-Markierungen auf betroffenen Routen prüfen und für Session-Zugriff entfernen. CORS auf tatsächlich benötigte Ursprünge begrenzen.
+- [ ] Serverseitige Symfony-Session mit HttpOnly, SameSite=Lax und Secure über HTTPS. CSRF-Schutz einschließlich Login und Logout mit Angular abstimmen. Sitzungs-ID nach Anmeldung und Rechtewechsel erneuern. Inaktivität und absolute Laufzeit serverseitig prüfen, zum Beispiel 60 Minuten und 24 Stunden. Hintergrundabfragen dürfen die Sitzung nicht unbegrenzt verlängern.
+- [ ] Optional „Angemeldet bleiben“ mit widerrufbarem persistentem Token je Gerät für 30 Tage. Geräteübersicht, einzeln abmelden und überall abmelden. Für sensible Aktionen eine frische vollständige Anmeldung verlangen. Authentifizierungsstatus über /api/auth/me liefern, keine Geheimnisse in localStorage. Alte JWT bei Umstellung ablehnen und einmalige Neuanmeldung ankündigen.
+- [ ] Abnahme mit zwei Browsern, Neuladen, Ablauf, Logout, Sperrung, fehlendem CSRF-Token und Wiederanmeldung. Bei serverseitigem Angular-Rendering private Antworten nicht gemeinsam zwischenspeichern.
+
+## 5. Mobile API
+
+- [ ] Separate Bearer-Firewall für native Clients vorsehen. Gemeinsame Benutzer, Rechte und Services mit dem Browser nutzen. JWT mit Refresh oder undurchsichtige Tokens bei Umsetzung bewerten. Kurzlebige Access Tokens, rotierende Refresh Tokens pro Gerät, serverseitig nur Hashes, atomarer Austausch, Wiederverwendung erkennen und die betroffene Tokenfamilie sperren. Parallele Erneuerungen koordinieren.
+
+## 6. Geräte und Sicherheitsprotokoll
+
+- [ ] Sitzungen und mobile Geräte einzeln widerrufen. Anmeldung, Faktorwechsel und Rechteänderungen ohne Geheimnisse protokollieren.
+
+## 7. Mailer und 8. Registrierung mit Bestandskonten
+
+- [ ] Symfony Mailer mit Mailpit in der lokalen Entwicklungsumgebung verbinden. Testpostfach nur lokal zugänglich machen. Für echte Zustellung SMTP-Zugang per Umgebung konfigurieren.
+- [ ] E-Mail zunächst optional und mit eindeutigem normalisiertem Vergleichswert, Bestätigungszeitpunkt und ausstehender Änderung modellieren. Neue Konten per Code bestätigen. Bestehende Nutzer weiter per Nutzername anmelden und nach erneuter Authentifizierung eine Adresse ergänzen lassen. Unbestätigte Adressen niemals für Wiederherstellung verwenden.
+- [ ] Sechsstelligen Zufallscode an Konto, Zweck und Zieladresse binden, mit serverseitigem Schlüssel geschützt speichern, nach zehn Minuten oder fünf Fehlversuchen verwerfen. Neuversand begrenzen und alten Code ersetzen. Bestätigung atomar verbrauchen. Bei Adresswechsel bisherige Adresse bis zur Bestätigung behalten und benachrichtigen.
+- [ ] Abnahme mit Bestandskonto, falschem und abgelaufenem Code, paralleler Bestätigung, doppelter Adresse und Versandfehler. Für lokale Konten ohne Mail einen protokollierten Konsolenbefehl zur Wiederherstellung vorsehen.
+
+## 9. Passwort vergessen
+
+- [ ] Öffentliche Anforderung mit gleicher Antwort und vergleichbarer Antwortzeit für alle Adressen. Versand begrenzen. Einmaligen Reset-Link mit fest konfigurierter Basis-URL und kurzer Laufzeit an die bestätigte Adresse senden. SymfonyCasts ResetPasswordBundle auf Kompatibilität prüfen.
+- [ ] Erst beim Absenden des neuen Passworts den Token verbrauchen. Alle Sitzungen, dauerhaften Anmeldungen und übrigen Reset-Tokens widerrufen. Bestätigungsmail senden. Reguläre Anmeldung inklusive MFA verlangen. Alte Sicherheitsfragen und Antwort-Hashes nach Migration entfernen.
+- [ ] Abnahme mit unbekannter Adresse, Link-Vorschau, abgelaufenem Link, doppeltem Absenden und bereits angemeldetem Zweitgerät.
+
+## 10. TOTP und Wiederherstellungscodes
+
+- [ ] TOTP mit einer gepflegten Bibliothek wie SchebTwoFactorBundle nach Kompatibilitätsprüfung integrieren. Geheimnis verschlüsselt speichern, Einrichtung per erstem Code bestätigen, Versuche begrenzen und Wiederverwendung verhindern. Bis zur Bestätigung nur die MFA-Schritte freigeben.
+- [ ] Einmalige Wiederherstellungscodes einmal anzeigen und gehasht speichern. Faktorwechsel und Deaktivierung durch frische Anmeldung mit bestehendem Faktor oder Wiederherstellungscode absichern und melden. Verlust aller Faktoren vor einer MFA-Pflicht regeln.
+
+## 11. Passkeys
+
+- [ ] Passkeys über WebAuthn separat ergänzen. Mehrere Schlüssel je Konto, einmalige Challenges, feste erlaubte Origins und RP-ID, Benutzerverifikation verlangen. Für die spätere Domain neue Schlüssel registrieren.
+- [ ] Abnahme mit verlorenem Gerät, verbrauchtem Ersatzcode, Passwort-Reset bei aktiver MFA und direktem API-Aufruf während der zweiten Stufe.
+
+## 12. Google über Symfony OpenID Connect und 13. Discord über OAuth2
+
+- [ ] Zuerst Google über OpenID Connect, danach bei Bedarf Discord über OAuth2 und die Benutzer-API. Authorization Code Flow im Backend, state, PKCE soweit unterstützt, bei OIDC nonce und ID-Token prüfen. Minimale Scopes und feste Callback-URLs je Umgebung.
+- [ ] Anbieter und stabile externe Nutzer-ID eindeutig verknüpfen. Keine automatische Zusammenführung anhand der E-Mail. Bestehende Konten erst nach erneuter Anmeldung verbinden. Nutzungsbedingungen und Nutzernamen auch bei externer Registrierung erfassen.
+- [ ] Abnahme mit abgebrochenem Login, bereits belegter Identität, aktiver lokaler MFA und Versuch, die letzte Anmeldemethode zu entfernen.
+
+## 14. Adminbereich und 15. Feature Flags und Abonnements
+
+- [ ] ROLE_USER und ROLE_ADMIN nutzen. ROLE_MODERATOR erst mit konkreten Befugnissen einführen. Beta-Zugang per Feature-Flag und bezahlte Funktionen über serverseitig geprüfte Berechtigungen mit Gültigkeitszeitraum abbilden. Rollen nie aus Registrierungs- oder Profilfeldern übernehmen.
+- [ ] Ersten Admin per Konsolenbefehl ernennen. MFA verpflichtend machen. Sperren, Rollenwechsel und Sitzungswiderruf protokollieren. Letzten aktiven Admin schützen. Keine pauschale Einsicht in private Listen.
+- [ ] Abnahme mit Rechteentzug bei laufender Sitzung, abgelaufener Freischaltung und direktem Zugriff ohne passende Berechtigung.
+
+## 16. Vor öffentlicher Freigabe
+
+- [ ] HTTPS, Proxy-Vertrauen, Cookies, Produktionsmodus, Geheimnisse, Abhängigkeitsprüfung, Versanddomain, Missbrauchsschutz, Aufbewahrung und Löschung von Kontodaten prüfen. Keine Passwörter, Codes, Tokens oder Reset-URLs protokollieren.
+- [ ] Migration mit synthetischen Bestandskonten auf der Testdatenbank proben. PHPUnit, Angular-Tests und Produktionsbuild ausführen. Registrierung bis Kontolöschung im Browser prüfen. Backup-Import und -Export bleiben außerhalb dieses Plans.
