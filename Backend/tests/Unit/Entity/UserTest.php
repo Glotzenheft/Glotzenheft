@@ -20,7 +20,6 @@ namespace App\Tests\Entity;
 
 use App\Entity\User;
 use App\Enum\AccountStatus;
-use App\Enum\SecurityQuestions;
 use App\Enum\UserRole;
 use PHPUnit\Framework\TestCase;
 use Doctrine\Common\Collections\Collection;
@@ -43,7 +42,7 @@ class UserTest extends TestCase
 
     public function testSessionSnapshotExcludesCredentialsAndRelations(): void
     {
-        $user = (new User())->setUsername('Ada')->setPassword('private-hash')->setSecurityAnswer('private-answer');
+        $user = (new User())->setUsername('Ada')->setPassword('private-hash');
         $user->grantRole(UserRole::ADMIN);
         $snapshot = serialize($user);
         self::assertStringNotContainsString('private-', $snapshot);
@@ -97,32 +96,6 @@ class UserTest extends TestCase
 
         // Assert
         $this->assertEquals($expectedPassword, $user->getPassword());
-    }
-
-    public function testSecurityQuestion()
-    {
-        // Arrange
-        $user = new User();
-        $expectedQuestion = SecurityQuestions::PET_COLOR;
-
-        // Act
-        $user->setSecurityQuestion($expectedQuestion);
-
-        // Assert
-        $this->assertEquals($expectedQuestion, $user->getSecurityQuestion());
-    }
-
-    public function testSecurityAnswer()
-    {
-        // Arrange
-        $user = new User();
-        $expectedAnswer = 'Dog';
-
-        // Act
-        $user->setSecurityAnswer($expectedAnswer);
-
-        // Assert
-        $this->assertEquals($expectedAnswer, $user->getSecurityAnswer());
     }
 
     public function testTracklistsInitialization()

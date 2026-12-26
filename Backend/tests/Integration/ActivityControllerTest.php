@@ -27,7 +27,6 @@ use App\Entity\TracklistSeason;
 use App\Entity\TracklistTag;
 use App\Entity\User;
 use App\Enum\MediaType;
-use App\Enum\SecurityQuestions;
 use App\Enum\TracklistStatus;
 use App\Enum\TracklistTagType;
 use App\Service\WatchActivity\WatchActivitySynchronizer;
@@ -68,7 +67,6 @@ final class ActivityControllerTest extends WebTestCase
     private function newUser(): User
     {
         $user = (new User())->setUsername(uniqid('act-'))->setPassword('unused')
-            ->setSecurityQuestion(SecurityQuestions::PET_COLOR)->setSecurityAnswer('unused')
             ->setTermsAccepted(true)->setTermsAcceptedAt(new DateTimeImmutable());
         $this->em->persist($user);
         return $user;

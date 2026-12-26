@@ -23,7 +23,6 @@ namespace App\Tests\Integration\IntegrationTestTrait;
 use App\Tests\Integration\BrowserSessionFixture;
 
 use App\Entity\User;
-use App\Enum\SecurityQuestions;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -35,7 +34,6 @@ trait TestUserTrait
     private EntityManagerInterface $entityManager;
     private KernelBrowser $client;
 
-    private string $securityAnswer = 'Grey';
     private string $username = 'testuser';
     private string $password = 'p123456677!';
 
@@ -56,11 +54,8 @@ trait TestUserTrait
             $this->user->setUsername($this->username);
 
             $hashedPassword = $passwordHasher->hashPassword($this->user, $this->password);
-            $hashedSecurityAnswer = $passwordHasher->hashPassword($this->user, $this->securityAnswer);
 
             $this->user->setPassword($hashedPassword);
-            $this->user->setSecurityQuestion(SecurityQuestions::PET_COLOR);
-            $this->user->setSecurityAnswer($hashedSecurityAnswer);
             $this->user->setTermsAccepted($this->termsAccepted);
             $this->user->setTermsAcceptedAt(new DateTimeImmutable());
 

@@ -22,7 +22,6 @@ namespace App\Entity;
 
 use App\Entity\Traits\TimestampsTrait;
 use App\Enum\AccountStatus;
-use App\Enum\SecurityQuestions;
 use App\Enum\UserRole;
 use App\Repository\UserRepository;
 use DateTimeImmutable;
@@ -75,12 +74,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
      */
     #[ORM\OneToMany(targetEntity: Tracklist::class, mappedBy: 'user', orphanRemoval: true)]
     private Collection $tracklists;
-
-    #[ORM\Column(nullable: true, enumType: SecurityQuestions::class)]
-    private ?SecurityQuestions $securityQuestion = null;
-
-    #[ORM\Column(length: 255, nullable: true)]
-    private ?string $securityAnswer = null;
 
     #[ORM\Column]
     private ?bool $termsAccepted = null;
@@ -257,30 +250,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
     public function getTracklists(): Collection
     {
         return $this->tracklists;
-    }
-
-    public function getSecurityQuestion(): ?SecurityQuestions
-    {
-        return $this->securityQuestion;
-    }
-
-    public function setSecurityQuestion(SecurityQuestions $securityQuestion): static
-    {
-        $this->securityQuestion = $securityQuestion;
-
-        return $this;
-    }
-
-    public function getSecurityAnswer(): ?string
-    {
-        return $this->securityAnswer;
-    }
-
-    public function setSecurityAnswer(string $securityAnswer): static
-    {
-        $this->securityAnswer = $securityAnswer;
-
-        return $this;
     }
 
     public function isTermsAccepted(): ?bool

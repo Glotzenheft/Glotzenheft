@@ -30,7 +30,6 @@ use App\Entity\TracklistSeason;
 use App\Entity\TracklistTag;
 use App\Entity\User;
 use App\Enum\MediaType;
-use App\Enum\SecurityQuestions;
 use App\Enum\TracklistStatus;
 use App\Enum\TracklistTagType;
 use App\Enum\WatchActivityVisibility;
@@ -81,8 +80,6 @@ final class MediaDetailLookupTest extends KernelTestCase
         $this->user = (new User())
             ->setUsername(uniqid('media-lookup-'))
             ->setPassword('unused')
-            ->setSecurityQuestion(SecurityQuestions::PET_COLOR)
-            ->setSecurityAnswer('unused')
             ->setTermsAccepted(true)
             ->setTermsAcceptedAt(new DateTimeImmutable());
         $this->entityManager->persist($this->user);
@@ -109,7 +106,6 @@ final class MediaDetailLookupTest extends KernelTestCase
         ]);
         $season = $this->series->getSeasons()->first();
         $other = (new User())->setUsername(uniqid('search-'))->setPassword('unused')
-            ->setSecurityQuestion(SecurityQuestions::PET_COLOR)->setSecurityAnswer('unused')
             ->setTermsAccepted(true)->setTermsAcceptedAt(new DateTimeImmutable());
         $this->entityManager->persist($other);
         $this->user->setPassword(self::getContainer()->get(UserPasswordHasherInterface::class)
@@ -525,8 +521,8 @@ final class MediaDetailLookupTest extends KernelTestCase
         ]]);
         $season = $this->series->getSeasons()->first();
         $episode = $season->getEpisodes()->first();
-        $secondUser = (new User())->setUsername(uniqid('archive-'))->setSecurityQuestion(SecurityQuestions::PET_COLOR)
-            ->setSecurityAnswer('unused')->setTermsAccepted(true)->setTermsAcceptedAt(new DateTimeImmutable());
+        $secondUser = (new User())->setUsername(uniqid('archive-'))
+            ->setTermsAccepted(true)->setTermsAcceptedAt(new DateTimeImmutable());
         $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
         foreach ([$this->user, $secondUser] as $user) {
             $user->setPassword($hasher->hashPassword($user, 'test-password'));
@@ -641,8 +637,8 @@ final class MediaDetailLookupTest extends KernelTestCase
         ]];
         $this->refreshSeries($tmdb, [$first, $second], $firstDetails, $secondDetails);
         [$otherSeason, $season] = $this->series->getSeasons()->getValues();
-        $watcher = (new User())->setUsername(uniqid('season-archive-'))->setSecurityQuestion(SecurityQuestions::PET_COLOR)
-            ->setSecurityAnswer('unused')->setTermsAccepted(true)->setTermsAcceptedAt(new DateTimeImmutable());
+        $watcher = (new User())->setUsername(uniqid('season-archive-'))
+            ->setTermsAccepted(true)->setTermsAcceptedAt(new DateTimeImmutable());
         $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
         foreach ([$this->user, $watcher] as $user) {
             $user->setPassword($hasher->hashPassword($user, 'test-password'));

@@ -29,6 +29,8 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 
 final readonly class BrowserSession
 {
+    public const PUBLIC_ACTIONS = ['login', 'register', 'register_confirm', 'reset_request', 'reset_check', 'reset_confirm'];
+
     public function __construct(private TokenStorageInterface $tokens, private BrowserDevices $devices) {}
 
     // After routing, before Symfony reads the security context.
@@ -43,7 +45,7 @@ final readonly class BrowserSession
             $event->setResponse(new JsonResponse(['error' => 'Invalid CSRF token'], 403));
             return;
         }
-        if ($request->headers->has('Authorization') && !in_array($request->attributes->get('_route'), ['login', 'register', 'register_confirm'], true)) {
+        if ($request->headers->has('Authorization') && !in_array($request->attributes->get('_route'), self::PUBLIC_ACTIONS, true)) {
             $event->setResponse(new JsonResponse(['error' => 'Unsupported credentials'], 401));
             return;
         }

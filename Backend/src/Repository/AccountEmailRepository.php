@@ -24,6 +24,8 @@ use Doctrine\DBAL\Connection;
 
 final readonly class AccountEmailRepository
 {
+    private const CLEAR_RESET = ['reset_digest' => null, 'reset_expires_at' => null, 'reset_version' => null];
+
     public function __construct(private Connection $db) {}
 
     /** @return array<string,mixed> */
@@ -55,6 +57,41 @@ final readonly class AccountEmailRepository
             [$id, $address, $digest, $expires, $purpose]);
     }
 
+    public function issueReset(string $address, string $digest, int $now): bool
+    {
+        $id = $this->db->fetchOne('SELECT user_id FROM account_email WHERE address = ?', [$address]);
+        if ($id === false) {
+            return false;
+        }
+        return $this->locked((int) $id, function (array $row) use ($id, $address, $digest, $now): bool {
+            if (($row['address'] ?? null) !== $address || !isset($row['verified_at'])
+                || ($row['reset_expires_at'] ?? 0) > $now + 900 - 60) {
+                return false;
+            }
+            $version = $this->db->fetchOne("SELECT session_version FROM user WHERE id = ? AND account_status = 'active' FOR UPDATE", [$id]);
+            if ($version === false) {
+                return false;
+            }
+            $this->db->update('account_email', [
+                'reset_digest' => $digest, 'reset_expires_at' => $now + 900, 'reset_version' => $version,
+            ], ['user_id' => $id]);
+            return true;
+        });
+    }
+
+    public function resetOwner(string $digest): ?int
+    {
+        $id = $this->db->fetchOne("SELECT e.user_id FROM account_email e JOIN user u ON u.id = e.user_id
+            WHERE e.reset_digest = ? AND e.reset_expires_at > ? AND e.reset_version = u.session_version
+            AND e.address IS NOT NULL AND e.verified_at IS NOT NULL AND u.account_status = 'active'", [$digest, time()]);
+        return $id === false ? null : (int) $id;
+    }
+
+    public function clearReset(int $id): void
+    {
+        $this->db->update('account_email', self::CLEAR_RESET, ['user_id' => $id]);
+    }
+
     public function remove(int $id): void
     {
         $this->db->delete('account_email', ['user_id' => $id]);
@@ -75,7 +112,7 @@ final readonly class AccountEmailRepository
     {
         $fields = ['pending' => null, 'digest' => null, 'expires_at' => null, 'failures' => 0, 'purpose' => 'add'];
         if ($address !== null) {
-            $fields += ['address' => $address, 'verified_at' => time()];
+            $fields += ['address' => $address, 'verified_at' => time()] + self::CLEAR_RESET;
         }
         $this->db->update('account_email', $fields, ['user_id' => $id]);
     }

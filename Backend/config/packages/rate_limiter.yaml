@@ -1,5 +1,13 @@
 framework:
     rate_limiter:
+        recovery_ip:
+            policy: sliding_window
+            limit: 20
+            interval: '10 minutes'
+        recovery_address:
+            policy: fixed_window
+            limit: 1
+            interval: '60 seconds'
         mobile_refresh:
             policy: sliding_window
             limit: 120

@@ -25,6 +25,7 @@ use Symfony\Component\Serializer\Attribute\Ignore;
 
 #[ORM\Entity]
 #[ORM\UniqueConstraint(name: 'uniq_verified_email', columns: ['address'])]
+#[ORM\UniqueConstraint(name: 'uniq_reset_digest', columns: ['reset_digest'])]
 class AccountEmail
 {
     #[ORM\Id, ORM\OneToOne]
@@ -36,6 +37,15 @@ class AccountEmail
 
     #[ORM\Column(nullable: true)]
     public ?int $verifiedAt = null;
+
+    #[ORM\Column(length: 64, nullable: true), Ignore]
+    public private(set) ?string $resetDigest = null;
+
+    #[ORM\Column(nullable: true), Ignore]
+    public private(set) ?int $resetExpiresAt = null;
+
+    #[ORM\Column(nullable: true), Ignore]
+    public private(set) ?int $resetVersion = null;
 
     #[ORM\Column(options: ['default' => false])]
     public private(set) bool $requireEmailCode = false;

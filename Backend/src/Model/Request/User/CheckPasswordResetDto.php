@@ -18,14 +18,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 declare(strict_types=1);
 
-namespace App\Enum;
+namespace App\Model\Request\User;
 
-enum SecurityQuestions: string
+use Symfony\Component\Validator\Constraints as Assert;
+
+final readonly class CheckPasswordResetDto
 {
-    case FIRST_SERIES = 'Welche Serie haben Sie zuerst geschaut?';
-    case APP_USAGE_REASON = 'Warum benutzen Sie das Glotzenheft?';
-    case PET_COLOR = 'Was war die Farbe Ihres ersten Haustieres?';
-    case FAVORITE_MEDIA =  'Was ist Ihre Lieblingsfilm bzw. Ihre Lieblingsserie?';
-    case MOST_SHOCKED_ANIME = 'Welcher Anime hat Sie bisher am meisten schockiert?';
-    case FAVORITE_STREAMING_SERVICE= 'Was ist Ihr Lieblings-Streamingdienst?';
+    public function __construct(
+        #[Assert\Regex(pattern: '/^[a-f0-9]{64}$/D'), Assert\NotBlank]
+        public string $token = '',
+    ) {}
 }

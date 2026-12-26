@@ -52,6 +52,16 @@ final readonly class AccountMailer
             ->text($action.". Falls du das nicht selbst veranlasst hast, ändere sofort dein Passwort und prüfe das Sicherheitsprotokoll."));
     }
 
+    public function sendPasswordReset(string $address, string $link): void
+    {
+        $this->mailer->send((new Email())
+            ->from('Glotzenheft <konto@glotzenheft.test>')
+            ->to($address)
+            ->subject('Glotzenheft: Passwort zurücksetzen')
+            ->text("Lege hier ein neues Passwort fest:\n\n$link\n\nDer Link gilt 15 Minuten und nur einmal. "
+                ."Gib ihn nicht weiter. Falls du das nicht angefordert hast, ignoriere diese Nachricht."));
+    }
+
     public function sendLocalTest(): void
     {
         $this->mailer->send((new Email())

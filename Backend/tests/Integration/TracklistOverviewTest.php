@@ -29,7 +29,6 @@ use App\Entity\Tracklist;
 use App\Entity\TracklistTag;
 use App\Entity\User;
 use App\Enum\MediaType;
-use App\Enum\SecurityQuestions;
 use App\Enum\TracklistStatus;
 use App\Enum\TracklistTagType;
 use App\Model\Request\Tracklist\TracklistOverviewRequestDto;
@@ -196,7 +195,6 @@ final class TracklistOverviewTest extends KernelTestCase
     private function newUser(): User
     {
         return (new User())->setUsername(uniqid('page-'))->setPassword('unused')
-            ->setSecurityQuestion(SecurityQuestions::PET_COLOR)->setSecurityAnswer('unused')
             ->setTermsAccepted(true)->setTermsAcceptedAt(new DateTimeImmutable());
     }
 }
