@@ -39,6 +39,9 @@ class AccountMfa
     #[Ignore]
     public private(set) int $lastStep;
 
+    #[ORM\Column(options: ['default' => true])]
+    public private(set) bool $requirePasskeyCode = true;
+
     /** @var list<string> */
     #[ORM\Column(type: 'json')]
     #[Ignore]

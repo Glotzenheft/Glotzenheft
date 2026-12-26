@@ -67,6 +67,11 @@ final readonly class AuthorizationService
         return $this->complete($user);
     }
 
+    public function afterVerifiedPasskey(User $user, bool $remember, bool $requireCode): User|string
+    {
+        return $requireCode ? $this->challenges->create($user, 'browser', $remember) : $this->complete($user);
+    }
+
     /** @return array{user:User,remember:bool}|null */
     public function secondFactor(MfaProofDto $proof, string $ip, string $channel): ?array
     {

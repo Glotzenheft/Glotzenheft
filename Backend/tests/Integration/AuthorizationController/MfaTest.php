@@ -66,6 +66,10 @@ final class MfaTest extends WebTestCase
         parent::tearDown();
     }
 
+    /**
+     * @param array<string,mixed> $body
+     * @return array<string,mixed>
+     */
     private function post(string $path, array $body, int $status = 200): array
     {
         $this->client->jsonRequest('POST', $path, $body);
@@ -73,16 +77,19 @@ final class MfaTest extends WebTestCase
         return json_decode($this->client->getResponse()->getContent(), true) ?? [];
     }
 
+    /** @return array{username:string,password:string} */
     private function credentials(): array
     {
         return ['username' => $this->user->getUsername(), 'password' => self::PASSWORD];
     }
 
+    /** @return array<string,mixed> */
     private function manage(string $action, string $code = '', int $status = 200): array
     {
         return $this->post('/api/auth/mfa/manage', compact('action', 'code') + ['password' => self::PASSWORD], $status);
     }
 
+    /** @return array{TOTP,list<string>,string} */
     private function enroll(): array
     {
         $this->post('/api/login', $this->credentials());
@@ -103,6 +110,114 @@ final class MfaTest extends WebTestCase
         self::assertStringNotContainsString(str_replace('-', '', $codes[0]), $row['recovery']);
         self::assertEmailCount(1);
         return [$otp, $codes, $proof['code']];
+    }
+
+    /** @return array{\Closure(string=,int=): array{token:string,credential:string},string,list<string>} */
+    private function passkey(bool $mfa = false, string $label = 'Laptop', int $existing = 0): array
+    {
+        $encode = static fn (string $raw) => sodium_bin2base64($raw, SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
+        $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
+        $ec = openssl_pkey_get_details($key)['ec'];
+        $id = random_bytes(32);
+        $rp = hash('sha256', 'localhost', true);
+        $data = ['password' => self::PASSWORD, 'label' => $label];
+        if ($mfa) {
+            [, $codes] = $this->enroll();
+            $this->post('/api/auth/passkeys/manage', $data, 403);
+            $data['code'] = $codes[0];
+        } else {
+            $this->post('/api/login', $this->credentials());
+        }
+        $setup = $this->post('/api/auth/passkeys/manage', $data);
+        self::assertCount($existing, $setup['options']['excludeCredentials']);
+        self::assertSame('required', $setup['options']['authenticatorSelection']['residentKey']);
+        $client = static fn ($type, $challenge, $origin = 'http://localhost:4200') =>
+            json_encode(compact('type', 'challenge', 'origin') + ['crossOrigin' => false], JSON_THROW_ON_ERROR);
+
+        // CTAP2 test authenticator: COSE EC2 public key and a "none" attestation.
+        $cose = "\xa5\x01\x02\x03\x26\x20\x01\x21\x58\x20".str_pad($ec['x'], 32, "\0", STR_PAD_LEFT)
+            ."\x22\x58\x20".str_pad($ec['y'], 32, "\0", STR_PAD_LEFT);
+        $auth = $rp."\x45".pack('N', 0).str_repeat("\0", 16).pack('n', 32).$id.$cose;
+        $attestation = "\xa3\x63fmt\x64none\x67attStmt\xa0\x68authData\x58".chr(strlen($auth)).$auth;
+        $base = ['type' => 'public-key', 'id' => $encode($id), 'rawId' => $encode($id)];
+        $proof = ['token' => $setup['token'], 'credential' => json_encode($base + ['response' => [
+            'clientDataJSON' => $encode($client('webauthn.create', $setup['options']['challenge'])),
+            'attestationObject' => $encode($attestation), 'transports' => ['internal'],
+        ]], JSON_THROW_ON_ERROR)];
+        $this->post('/api/auth/passkeys/confirm', $proof);
+        $this->post('/api/auth/passkeys/confirm', $proof, 410);
+        $this->client->request('GET', '/api/auth/passkeys');
+        $list = json_decode($this->client->getResponse()->getContent(), true);
+        self::assertCount($existing + 1, $list['keys']);
+        self::assertContains(['id' => hash('sha256', $id), 'label' => $label], $list['keys']);
+        $this->post('/api/logout', [], 204);
+
+        $sign = function (string $origin = 'http://localhost:4200', int $flags = 5) use ($rp, $key, $client, $base, $encode, $setup) {
+            $options = $this->post('/api/login/passkey/options', []);
+            self::assertSame('required', $options['options']['userVerification']);
+            $json = $client('webauthn.get', $options['options']['challenge'], $origin);
+            $auth = $rp.chr($flags).pack('N', 0);
+            openssl_sign($auth.hash('sha256', $json, true), $signature, $key, OPENSSL_ALGO_SHA256);
+            return ['token' => $options['token'], 'credential' => json_encode($base + ['response' => [
+                'clientDataJSON' => $encode($json), 'authenticatorData' => $encode($auth),
+                'signature' => $encode($signature), 'userHandle' => $setup['options']['user']['id'],
+            ]], JSON_THROW_ON_ERROR)];
+        };
+        return [$sign, hash('sha256', $id), $codes ?? []];
+    }
+
+    public function testPasskeyRequiresOriginVerificationAndSingleUseChallenge(): void
+    {
+        [$sign, $id] = $this->passkey();
+        [$other] = $this->passkey(label: 'Telefon', existing: 1);
+        $this->post('/api/login/passkey', $sign('http://localhost:4201'), 401);
+        $this->post('/api/login/passkey', $sign('http://localhost:4200', 1), 401);
+        $proof = $sign();
+        $this->post('/api/login/passkey', $proof);
+        $this->post('/api/logout', [], 204);
+        $this->post('/api/login/passkey', $proof, 401);
+        $this->post('/api/login', $this->credentials());
+        $this->post('/api/auth/passkeys/manage', ['password' => self::PASSWORD, 'remove' => $id]);
+        $this->post('/api/logout', [], 204);
+        $this->post('/api/login/passkey', $sign(), 401);
+        $this->post('/api/login/passkey', $other());
+        $events = self::getContainer()->get(SecurityEventRepository::class)->recent($this->user);
+        $counts = array_count_values(array_column($events, 'type'));
+        self::assertSame(2, $counts['passkey_added']);
+        self::assertSame(1, $counts['passkey_removed']);
+    }
+
+    public function testVerifiedPasskeyCodePreferenceIsProtectedAndDoesNotAffectPasswords(): void
+    {
+        [$sign, $id, $codes] = $this->passkey(true);
+        $challenge = $this->post('/api/login/passkey', $sign(), 202);
+        $this->post('/api/login/mfa', $challenge + ['code' => $codes[1]]);
+        $url = '/api/auth/passkeys/manage';
+        $change = ['password' => self::PASSWORD, 'requirePasskeyCode' => false];
+        $this->post($url, $change + ['code' => $codes[1]], 403);
+        $this->post($url, $change + ['code' => $codes[2]]);
+        $this->post($url, ['password' => self::PASSWORD, 'remove' => $id], 403);
+        $this->post('/api/logout', [], 204);
+        $this->post('/api/login', $this->credentials(), 202);
+        $this->post('/mobile/api/login', $this->credentials(), 202);
+        $this->post('/api/login/passkey', $sign('http://localhost:4200', 1), 401);
+        $this->post('/api/login/passkey', $sign());
+        $this->client->request('GET', '/api/auth/passkeys');
+        self::assertFalse(json_decode($this->client->getResponse()->getContent(), true)['requirePasskeyCode']);
+        $this->post($url, ['requirePasskeyCode' => true, 'code' => $codes[3]] + $change);
+        $this->post('/api/logout', [], 204);
+        $this->post('/api/login/passkey', $sign(), 202);
+    }
+
+    public function testPasskeyStillRequiresSecondFactor(): void
+    {
+        [$sign, $id, $codes] = $this->passkey(true);
+        $challenge = $this->post('/api/login/passkey', $sign(), 202);
+        $this->client->request('GET', '/api/auth/passkeys');
+        self::assertResponseStatusCodeSame(401);
+        $this->post('/api/login/mfa', $challenge + ['code' => $codes[0]], 401);
+        $this->post('/api/login/mfa', $challenge + ['code' => $codes[1]]);
+        $this->post('/api/auth/passkeys/manage', ['password' => self::PASSWORD, 'remove' => $id, 'code' => $codes[2]]);
     }
 
     public function testPasswordAloneCreatesNoSessionAndCodesAreSingleUse(): void
@@ -160,7 +275,9 @@ final class MfaTest extends WebTestCase
         $before = $this->post('/api/login', $this->credentials(), 202);
         $this->post('/api/password-reset/request', ['email' => $this->email], 202);
         $messages = self::getMailerMessages();
-        self::assertSame(1, preg_match('~/auth/recover#([a-f0-9]{64})~', end($messages)->getTextBody(), $match));
+        $message = end($messages);
+        self::assertInstanceOf(\Symfony\Component\Mime\Email::class, $message);
+        self::assertSame(1, preg_match('~/auth/recover#([a-f0-9]{64})~', $message->getTextBody() ?? '', $match));
         $password = 'Another strong password for testing';
         $this->post('/api/password-reset/confirm', ['token' => $match[1], 'new_password' => $password], 204);
         $this->post('/api/login/mfa', $before + ['code' => $codes[0]], 401);

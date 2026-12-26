@@ -52,7 +52,8 @@
         "symfony/web-link": "8.2.*",
         "symfony/yaml": "8.2.*",
         "twig/extra-bundle": "^2.12|^3.31",
-        "twig/twig": "^2.12|^3.32.1"
+        "twig/twig": "^2.12|^3.32.1",
+        "web-auth/webauthn-lib": "^5.4.1"
     },
     "config": {
         "allow-plugins": {

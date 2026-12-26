@@ -29,6 +29,7 @@ final class ApiAccessTest extends WebTestCase
 {
     private const PUBLIC_ENDPOINTS = [
         'POST /api/login', 'POST /api/login/mfa', 'POST /api/register', 'POST /api/register/confirm',
+        'POST /api/login/passkey', 'POST /api/login/passkey/options',
         'POST /api/password-reset/request', 'POST /api/password-reset/check', 'POST /api/password-reset/confirm',
     ];
     private const OPTIONAL_ENDPOINTS = [
@@ -77,12 +78,13 @@ final class ApiAccessTest extends WebTestCase
         $client = BrowserSessionFixture::prepare(self::createClient());
         foreach (self::PUBLIC_ENDPOINTS as $endpoint) {
             [$method, $path] = explode(' ', $endpoint);
+            $expected = $path === '/api/login/passkey/options' ? 200 : 422;
             $client->jsonRequest($method, $path, []);
-            self::assertResponseStatusCodeSame(422, $endpoint);
+            self::assertResponseStatusCodeSame($expected, $endpoint);
 
             // A stale header must not prevent a new login or registration.
             $client->jsonRequest($method, $path, [], ['HTTP_AUTHORIZATION' => 'Bearer invalid']);
-            self::assertResponseStatusCodeSame(422, $endpoint);
+            self::assertResponseStatusCodeSame($expected, $endpoint);
         }
     }
 

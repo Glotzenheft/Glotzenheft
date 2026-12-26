@@ -27,16 +27,17 @@ final readonly class AccountMfaRepository
 {
     public function __construct(private Connection $db) {}
 
-    /** @return array{ciphertext:string, lastStep:int, recovery:list<string>}|null */
+    /** @return array{ciphertext:string, lastStep:int, recovery:list<string>, requirePasskeyCode:bool}|null */
     public function find(int $id, bool $lock = false): ?array
     {
-        $row = $this->db->fetchAssociative('SELECT ciphertext, last_step, recovery FROM account_mfa WHERE user_id = ?'
+        $row = $this->db->fetchAssociative('SELECT ciphertext, last_step, recovery, require_passkey_code FROM account_mfa WHERE user_id = ?'
             .($lock ? ' FOR UPDATE' : ''), [$id]);
         if (!$row) {
             return null;
         }
         return [
             'ciphertext' => $row['ciphertext'], 'lastStep' => (int) $row['last_step'],
+            'requirePasskeyCode' => (bool) $row['require_passkey_code'],
             'recovery' => json_decode($row['recovery'], true, flags: JSON_THROW_ON_ERROR),
         ];
     }
@@ -58,6 +59,11 @@ final readonly class AccountMfaRepository
         $this->db->executeStatement('INSERT INTO account_mfa (user_id, ciphertext, last_step, recovery) VALUES (?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE ciphertext = VALUES(ciphertext), last_step = VALUES(last_step), recovery = VALUES(recovery)',
             [$id, $ciphertext, $step, json_encode($hashes, JSON_THROW_ON_ERROR)]);
+    }
+
+    public function requirePasskeyCode(int $id, bool $required): void
+    {
+        $this->db->update('account_mfa', ['require_passkey_code' => (int) $required], ['user_id' => $id]);
     }
 
     public function remove(int $id): void

@@ -129,7 +129,7 @@ final readonly class MfaManagement
         }) ?? ['status' => 410];
     }
 
-    private function changed(User $user, Request $request, SecurityEventType $event, string $message): void
+    public function changed(User $user, Request $request, SecurityEventType $event, string $message): void
     {
         $id = (int) $user->getId();
         $user->revokeSessions();
@@ -156,7 +156,7 @@ final readonly class MfaManagement
         try {
             $this->mailer->notifyChange($address, $message);
         } catch (TransportExceptionInterface) {
-            $this->logger->warning('MFA notification delivery failed.');
+            $this->logger->warning('Security notification delivery failed.');
         }
     }
 }

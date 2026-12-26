@@ -29,7 +29,8 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 
 final readonly class BrowserSession
 {
-    public const PUBLIC_ACTIONS = ['login', 'login_mfa', 'register', 'register_confirm', 'reset_request', 'reset_check', 'reset_confirm'];
+    public const PUBLIC_ACTIONS = ['login', 'login_mfa', 'login_passkey', 'passkey_options',
+        'register', 'register_confirm', 'reset_request', 'reset_check', 'reset_confirm'];
 
     public function __construct(private TokenStorageInterface $tokens, private BrowserDevices $devices) {}
 

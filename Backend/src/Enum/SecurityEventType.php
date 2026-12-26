@@ -39,6 +39,10 @@ enum SecurityEventType: string
     case EMAIL_RELAXED = 'email_relaxed';
     case PASSWORD_CHANGED = 'password_changed';
     case MFA_ENABLED = 'mfa_enabled';
+    case PASSKEY_ADDED = 'passkey_added';
+    case PASSKEY_REMOVED = 'passkey_removed';
+    case PASSKEY_CODE_ON = 'passkey_code_on';
+    case PASSKEY_CODE_OFF = 'passkey_code_off';
     case MFA_REPLACED = 'mfa_replaced';
     case MFA_DISABLED = 'mfa_disabled';
     case RECOVERY_RENEWED = 'recovery_renewed';
