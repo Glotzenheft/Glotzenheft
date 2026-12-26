@@ -37,7 +37,7 @@ Arbeitsplan für Angular 22 und Symfony 8.2.2. Die Zeitwerte sind Vorschläge. J
 - [x] Migration und Schema auf `Glotzenheft_test` geprüft. 134 Backend-Tests mit 1.258 Assertions, 456 Angular-Tests und Produktionsbuild bestanden. In Chromium Registrierung, Login, Kontoübersicht bei 320 und 1.280 Pixeln, Passwortwechsel, erneuten Login und Kontolöschung geprüft.
 - [x] Kontoübersicht und Anmeldung in WSL manuell getestet und abgenommen.
 
-## 4. Browser-Sitzungen und Sudo Mode
+## 4. Browser-Sitzungen und Sudo Mode (abgeschlossen)
 
 ### Browser-Anmeldung
 
@@ -61,9 +61,15 @@ Der Backup-Dienst bleibt auf ausdrücklichen Wunsch unverändert. Ohne das früh
 - [x] Backend-Tests decken falsche Passwörter, getrennte Aktionen, Ablauf der Bestätigung und Wechsel der Sitzungs-ID ab. In Chromium mit zwei Profilen bei 320 und 1.280 Pixeln geprüft, einschließlich Passwortwechsel, erneuter Anmeldung und Löschung eines temporären Kontos.
 - [x] Bestätigungsdialog und Passwortwechsel in WSL manuell getestet und abgenommen.
 
-### Weitere Schritte
+### Angemeldet bleiben und Geräte verwalten
 
-- [ ] Optional „Angemeldet bleiben“ mit widerrufbarem persistentem Token je Gerät für 30 Tage. Geräteübersicht, einzeln abmelden und überall abmelden.
+- [x] „30 Tage angemeldet bleiben“ ist beim Login standardmäßig ausgeschaltet. Ohne Auswahl gelten die bisherigen Sitzungsgrenzen. Mit Auswahl kann Symfony nach einem Browserneustart oder Sitzungsablauf die Anmeldung bis zum festen Ablaufdatum wiederherstellen.
+- [x] Die Tabelle `browser_device` erfasst je Anmeldung eine zufällige Verwaltungs-ID, die Kontozuordnung, eine kurze Browser- und Systembezeichnung sowie Zeitpunkte. Das dauerhafte HttpOnly-Cookie ist vom Sitzungscookie getrennt. Nur sein Hash wird gespeichert. Eine Wiederanmeldung ersetzt das Cookie atomar, ohne die 30 Tage zu verlängern.
+- [x] Die automatische Anmeldung liefert keinen Passwortnachweis. Für sensible Änderungen bleibt der Bestätigungsdialog erforderlich. Änderungen an Passwort, Rollen und Kontostatus entwerten auch die dauerhafte Anmeldung.
+- [x] Unter „Einstellungen → Mein Konto → Geräte verwalten“ lassen sich einzelne Sitzungen und alle eigenen Sitzungen beenden. Betroffene Browser erkennen den Widerruf beim nächsten API-Zugriff. Mehrere Tabs desselben Browserprofils teilen ihre Sitzung.
+- [x] Migration `Version20261226000002` und Schema ausschließlich auf `Glotzenheft_test` geprüft. Tests für die Trennung von Konten, Ablauf, Cookie-Wechsel, Kontosperrung und Widerruf ergänzt. Zwei getrennte Chromium-Profile mit und ohne dauerhafte Anmeldung sowie den Dialog bei 320 und 1.280 Pixeln geprüft.
+- [x] Dauerhafte Anmeldung und Geräteverwaltung in WSL manuell getestet und abgenommen.
+- [x] Angular bestätigt erfolgreiche Abmeldungen. Andere Browser melden die beendete Sitzung beim nächsten geschützten API-Zugriff.
 
 ## 5. Mobile API
 
