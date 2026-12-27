@@ -15,26 +15,29 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-export interface LoginCredentials {
+export type LoginCredentials = { challenge: string; code: string } | { token: string; credential: string; remember: boolean } | {
+    remember: boolean;
     username: string;
     password: string;
-}
+};
 
 export interface RegisterCredentials {
+    email?: string;
     username: string;
     password: string;
-    security_question: string;
-    security_answer: string;
     terms_accepted: boolean;
 }
 
-export interface LoginAndMessageResponse {
+export type RegistrationResponse = { challenge: string } | { created: true };
+
+export type RegistrationConfirmation = { challenge: string } & ({ code: string } | { resend: true });
+
+export type LoginAndMessageResponse = { challenge: string } | {
     message: string;
-    token: string;
-}
+    id: number;
+    username: string;
+};
 
 export interface ResetPasswordCredentials {
-    security_question: string;
-    security_answer: string;
     new_password: string;
 }

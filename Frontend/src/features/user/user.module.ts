@@ -20,7 +20,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule, Routes } from '@angular/router';
 import { UserStartComponent } from './user-start/user-start.component';
 import { UserLayoutComponent } from './user-layout/user-layout.component';
-import { DeleteUserAccountPageComponent } from './delete-user-account-page/delete-user-account-page.component';
+import { AccountFormComponent } from '../../app/features/auth/account-form.component';
 import { ROUTES_LIST } from '../../app/shared/variables/routes-list';
 import { TMDB_SIDEBAR_PATHS } from "../../app/core/constants/paths.constants";
 
@@ -35,7 +35,8 @@ const userModuleRoutes: Routes = [
             },
             {
                 path: ROUTES_LIST[13].shortUrl,
-                component: DeleteUserAccountPageComponent,
+                component: AccountFormComponent,
+                data: { mode: 'delete' },
             },
             {
                 path: TMDB_SIDEBAR_PATHS.activities,

@@ -4,6 +4,7 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    env(PASSWORD_RESET_ORIGIN): 'http://localhost:4200'
 
 services:
     # default configuration for services in *this* file
@@ -19,10 +20,6 @@ services:
             - '../src/DependencyInjection/'
             - '../src/Entity/'
             - '../src/Kernel.php'
-
-    App\Security\JwtAuthenticator:
-        tags:
-            - { name: kernel.event_listener, event: kernel.controller, priority: 10 }
 
     App\TmdbApi\:
         resource: '../openapi/src/TmdbApi/lib/'

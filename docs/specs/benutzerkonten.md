@@ -1,0 +1,262 @@
+# Benutzerkonten und Zugriffsschutz
+
+Arbeitsplan für Angular 22 und Symfony 8.2.2. Die Zeitwerte sind Vorschläge. Jeder Abschnitt soll separat prüfbar sein.
+
+## Umfang des lokalen Abschlusses (27.12.2026)
+
+Die aktuelle Entwicklung der Benutzerkonten soll mit dem lokal abgenommenen Funktionsumfang der Phasen 0 bis 11 und 14 enden. Das ist keine Freigabe für den öffentlichen Betrieb. Offene Prüfpunkte bleiben sichtbar und sind kein Auftrag, den Funktionsumfang vor dem Abschluss zu erweitern.
+
+- **Später nachprüfen:** Parallele E-Mail-Bestätigungen und Versandfehler (8c), Passwortmanager und tatsächlicher Geräteverlust (11), Admin-Navigation und Dialoge auf einem echten Smartphone (14g).
+- **Vor öffentlichem Betrieb abstimmen:** Wiederherstellung bei Verlust aller Faktoren und Notfallverfahren für den einzigen Administrator (10 und 14e). Erst das Verfahren vereinbaren, keine MFA-Rücksetzung allein per E-Mail.
+- **Getrennt weiterplanen:** Google und Discord (12/13) bleiben zurückgestellt. Standard und Premium (15) sind als Ziel festgelegt, die Umsetzung folgt separat. Die Prüfungen vor einer Veröffentlichung (16) sind kein Auftrag zur Veröffentlichung.
+
+## 0. Symfony und PHP in WSL aktualisieren (abgeschlossen)
+
+- [x] WSL und Symfony CLI verwenden PHP 8.6.1. `Backend/.php-version` wählt 8.6. Docker bleibt bis zur Veröffentlichung außen vor.
+- [x] 7.4.27 mit Unit- und Integrationstests prüfen. Composer blockiert 8.0 wegen Sicherheitsmeldungen, daher direkt auf 8.1.15 wechseln.
+- [x] 8.1.15 mit MonologBundle 4 und aktualisierten Serializer-Attributen prüfen. 121 Tests bestanden, PHPStan meldet 196 bestehende Fehler. Der anonyme Aufruf von `/api/auth/check` liefert direkt und über den Angular-Proxy HTTP 401.
+- [x] 8.1.15 manuell in WSL abnehmen. Anmeldung, Suche, Tracklisten, Episoden mit Datum und Abmeldung prüfen.
+- [x] Symfony 8.2.2 installiert. Composer-Audit und Containerprüfung ohne Befund. Alle 121 Tests mit 755 Assertions bestanden. PHPStan meldet dieselben 196 Fehler wie unter 8.1.15. Der anonyme Aufruf von `/api/auth/check` liefert direkt und über den Angular-Proxy HTTP 401.
+- [x] 8.2.2 manuell in WSL getestet und abgenommen.
+
+## 1. Bestehende Anmeldung absichern (abgeschlossen)
+
+- [x] 68 API-Routen abgeglichen. Login und Registrierung sind öffentlich, fünf TMDB-Suchrouten optional personalisiert und 61 Routen geschützt. `ApiAccessTest` prüft alle drei Kategorien und verlangt für neue API-Routen standardmäßig HTTP 401 ohne Anmeldung.
+- [x] Angular setzt den Bearer-Header zentral für den API-Ursprung und den Pfad `/api/`. Login und Registrierung bleiben ausgenommen. Der Guard prüft gespeicherte Tokens über `/api/auth/check`. Bei 401 endet die Anmeldung, bei 403 und Netzfehlern bleibt sie erhalten. Der Backup-Service behält bis zur separaten Überarbeitung seine eigene Header-Erzeugung.
+- [x] Im Browser Anmeldung, Neuladen einer geschützten Seite, Navigation, Abmeldung und erneuten Direktaufruf prüfen. Automatisiert sind 451 Angular-Tests erfolgreich.
+- [x] Alle vier Kontoaktionen mit validierten JSON-DTOs umsetzen. Neue Passwörter haben 15 bis 128 Zeichen. Bestehende Passwörter bleiben gültig. Nutzernamen bei Registrierung auf 1 bis 180 Buchstaben, Zahlen oder Unterstriche begrenzen. Doppelte Namen einschließlich konkurrierender Registrierungen über den Unique Index abfangen.
+- [x] Anmeldefehler vereinheitlichen und Versuche serverseitig begrenzen. Pro Konto sind fünf Passwortprüfungen pro Minute erlaubt, eine erfolgreiche Prüfung setzt den Kontozähler zurück. Pro IP gelten 60 Anmeldeversuche pro Minute und zehn Registrierungsversuche in zehn Minuten. Symfony Rate Limiter und Lock synchronisieren den Zugriff in WSL. Vor dem Betrieb auf mehreren Servern gemeinsamen Speicher und Locks einrichten.
+- [x] Passwortänderung und Löschung über das aktuelle Passwort schützen. Die Sicherheitsfrage entfällt in allen Formularen. Bestehende Antworten bleiben bis Phase 9 gespeichert. Seit Migration `Version20261226000000` widerruft ein Passwortwechsel frühere JWTs des Kontos einschließlich der vor dem Update ausgestellten Tokens. Alte Clients müssen für die neuen JSON-Anfragen neu geladen werden.
+- [x] Gültige, fehlende, abgelaufene und ungültige Tokens, fremde Ziel-URLs, Passwortfehler, Limits und zwei getrennte Konten geprüft. 129 Backend- und 453 Angular-Tests erfolgreich. Im Browser Registrierung, Login, Passwortwechsel mit falschem und richtigem Passwort, Neuanmeldung und Löschung mit einem temporären Konto auf der Testdatenbank geprüft.
+- [x] Kontoformulare in WSL manuell getestet und abgenommen.
+
+## 2. Symfony Security als zentrale Instanz (abgeschlossen)
+
+- [x] Die zustandslose API-Firewall von Symfony 8.2 prüft bestehende JWT über einen [Access Token Handler](https://symfony.com/doc/8.2/security/access_token.html). Der Handler lädt das Konto anhand der signierten ID und prüft die Sitzungsversion. Alle Controller erhalten den Benutzer über `#[CurrentUser]`. Der eigene Listener, `IsAuthenticated` und `UserValueResolver` sind entfernt.
+- [x] `access_control` erlaubt Registrierung und Login per POST sowie fünf optionale Suchrouten per GET. Alle weiteren API-Routen erfordern `ROLE_USER`. Bei der Suche darf der Header fehlen, ungültige Anmeldedaten führen zu HTTP 401. Für Passwortänderung und Löschung gilt zusätzlich `#[IsGranted('IS_AUTHENTICATED_FULLY')]`. Die bestehenden Eigentümerfilter bleiben erhalten. Eigene Voter erst bei komplexeren Freigaberegeln ergänzen.
+- [x] 131 Backend-Tests mit 1.204 Assertions bestanden. Geprüft sind auch die Zugriffsregeln aller 68 API-Routen, getrennte Einstellungen, zwei Konten mit derselben Serie und unabhängiger Fortschritt pro Trackliste. Browserablauf mit temporärem Konto auf der Testdatenbank einschließlich Passwortwechsel und Kontolöschung erfolgreich.
+- [x] Mit bestehendem Konto in WSL manuell getestet und abgenommen.
+
+## 3. Benutzer und Rollen (abgeschlossen)
+
+- [x] Rollen im vorhandenen JSON-Array mit `UserRole` typisieren. Jedes Konto hat `ROLE_USER`, zusätzlich ist `ROLE_ADMIN` möglich. Tarif und Beta-Zugang bleiben getrennt. Bestehende Eigentümerfilter bleiben erhalten. Eigene Voter folgen bei komplexeren Freigaberegeln.
+- [x] `AccountStatus` separat speichern. Neue und bestehende Konten sind aktiv. Unbestätigte, gesperrte und deaktivierte Konten erhalten keinen Zugang. Änderungen an Rollen oder Status entwerten vorhandene JWT.
+- [x] Der Angular-Guard prüft die Anmeldung jetzt über `GET /api/auth/me`. Unter „Einstellungen → Mein Konto“ stehen Nutzername, Rollen und Kontostatus schreibgeschützt. Die Rollenverwaltung folgt mit dem Adminbereich.
+- [x] Migration und Schema auf `Glotzenheft_test` geprüft. 134 Backend-Tests mit 1.258 Assertions, 456 Angular-Tests und Produktionsbuild bestanden. In Chromium Registrierung, Login, Kontoübersicht bei 320 und 1.280 Pixeln, Passwortwechsel, erneuten Login und Kontolöschung geprüft.
+- [x] Kontoübersicht und Anmeldung in WSL manuell getestet und abgenommen.
+
+## 4. Browser-Sitzungen und Sudo Mode (abgeschlossen)
+
+### Browser-Anmeldung
+
+- [x] Angular und `/api` verwenden denselben Ursprung über den Entwicklungsproxy. Die API benötigt keine CORS-Freigaben. Die Symfony-Firewall und die Routen erlauben Sitzungen.
+- [x] Das Sitzungscookie `GLOTZENSESSID` gilt für `/api` mit HttpOnly, SameSite=Lax und Secure bei HTTPS. Symfony verwaltet die Sitzungs-ID beim Login. Bei Änderungen an Rollen, Kontostatus oder Passwort müssen sich die betroffenen Nutzer erneut anmelden.
+- [x] Schreibende Anfragen einschließlich Registrierung, Anmeldung und Abmeldung erfordern ein CSRF-Cookie und den passenden Header. `POST /api/logout` beendet die aktuelle Sitzung serverseitig.
+- [x] Nach 60 Minuten ohne durch Browserinteraktion gekennzeichnete API-Anfrage oder spätestens nach 24 Stunden endet die Sitzung. Der Server prüft beide Grenzen beim nächsten Zugriff. Hintergrundabfragen allein verlängern die Sitzung nicht.
+- [x] `GET /api/auth/me` prüft die Sitzung. Angular entfernt alte JWT beim Start. Einmalige Neuanmeldung erforderlich. Die lokale Kontokennung ordnet Geräteeinstellungen zu und gewährt keinen Zugriff. Private API-Antworten werden weder im HTTP-Cache noch im Angular-Transfercache abgelegt.
+- [x] Automatisch geprüft mit zwei getrennten Chromium-Profilen, Neuladen, Logout, Passwortänderung, Wiederanmeldung und Kontolöschung. Backend-Tests decken außerdem Sperrung, Sitzungsablauf und fehlenden CSRF-Schutz ab.
+- [x] Browser-Anmeldung in WSL manuell getestet und abgenommen.
+
+**Bekannte Einschränkung**
+
+Der Backup-Dienst bleibt auf ausdrücklichen Wunsch unverändert. Ohne das frühere JWT sendet er keine Anfragen. Die Anmeldung für Backups wird bei der separaten Überarbeitung angepasst.
+
+### Erneute Bestätigung für sensible Aktionen (Sudo Mode)
+
+- [x] Symfony 8.2 erfasst das Passwort als nachgewiesenen Faktor. Passwortwechsel und Kontolöschung verlangen zusätzlich zum Login eine ausdrückliche Bestätigung über `POST /api/auth/confirm`. Das bestehende Versuchslimit gilt auch für die Bestätigung.
+- [x] Nach erfolgreicher Prüfung wechselt die Sitzungs-ID. `IS_AUTHENTICATED_VERY_RECENTLY` und `AccountActionVoter` beschränken die Bestätigung auf die aktuelle Sitzung, die ausgewählte Aktion und höchstens fünf Minuten. Bei fehlender oder abgelaufener Bestätigung liefert das Backend HTTP 403 mit `reauthentication_required`. Die Anmeldung bleibt bestehen.
+- [x] Angular prüft zuerst die Formulareingaben. „Weiter“ öffnet den Dialog „Identität bestätigen“. Erst nach erfolgreicher Bestätigung sendet Angular die Änderung oder Löschung. Abbrechen und Escape verwerfen das aktuelle Passwort und bewahren die übrigen Eingaben.
+- [x] Backend-Tests decken falsche Passwörter, getrennte Aktionen, Ablauf der Bestätigung und Wechsel der Sitzungs-ID ab. In Chromium mit zwei Profilen bei 320 und 1.280 Pixeln geprüft, einschließlich Passwortwechsel, erneuter Anmeldung und Löschung eines temporären Kontos.
+- [x] Bestätigungsdialog und Passwortwechsel in WSL manuell getestet und abgenommen.
+
+### Angemeldet bleiben und Geräte verwalten
+
+- [x] „30 Tage angemeldet bleiben“ ist beim Login standardmäßig ausgeschaltet. Ohne Auswahl gelten die bisherigen Sitzungsgrenzen. Mit Auswahl kann Symfony nach einem Browserneustart oder Sitzungsablauf die Anmeldung bis zum festen Ablaufdatum wiederherstellen.
+- [x] Die Tabelle `browser_device` erfasst je Anmeldung eine zufällige Verwaltungs-ID, die Kontozuordnung, eine kurze Browser- und Systembezeichnung sowie Zeitpunkte. Das dauerhafte HttpOnly-Cookie ist vom Sitzungscookie getrennt. Nur sein Hash wird gespeichert. Eine Wiederanmeldung ersetzt das Cookie atomar, ohne die 30 Tage zu verlängern.
+- [x] Die automatische Anmeldung liefert keinen Passwortnachweis. Für sensible Änderungen bleibt der Bestätigungsdialog erforderlich. Änderungen an Passwort, Rollen und Kontostatus entwerten auch die dauerhafte Anmeldung.
+- [x] Unter „Einstellungen → Mein Konto → Geräte verwalten“ lassen sich einzelne Sitzungen und alle eigenen Sitzungen beenden. Betroffene Browser erkennen den Widerruf beim nächsten API-Zugriff. Mehrere Tabs desselben Browserprofils teilen ihre Sitzung.
+- [x] Migration `Version20261226000002` und Schema ausschließlich auf `Glotzenheft_test` geprüft. Tests für die Trennung von Konten, Ablauf, Cookie-Wechsel, Kontosperrung und Widerruf ergänzt. Zwei getrennte Chromium-Profile mit und ohne dauerhafte Anmeldung sowie den Dialog bei 320 und 1.280 Pixeln geprüft.
+- [x] Dauerhafte Anmeldung und Geräteverwaltung in WSL manuell getestet und abgenommen.
+- [x] Angular bestätigt erfolgreiche Abmeldungen. Andere Browser melden die beendete Sitzung beim nächsten geschützten API-Zugriff.
+
+## 5. Mobile API (abgeschlossen)
+
+- [x] Eigene zustandslose Firewall für `/mobile/api/`. Mobile Clients nutzen dieselben Konten, Passwortprüfungen, Rollen und fachlichen Controller wie Angular. Browser-Cookies gelten nur im Browserbereich.
+- [x] Zufällige undurchsichtige Tokens gewählt. Der Datenbankzugriff pro Anfrage ermöglicht den sofortigen Widerruf einzelner Geräte. Ein lokal validiertes JWT würde dafür ebenfalls eine serverseitige Prüfung benötigen.
+- [x] Zugriff für zehn Minuten, mobile Anmeldung für höchstens 30 Tage. Die Datenbank speichert nur Token-Hashes. Beim Erneuern sperrt die Datenbank die betroffenen Zeilen. Die erneute Verwendung eines verbrauchten Tokens beendet genau diese mobile Anmeldung.
+- [x] Mobile Anmeldungen im Browser einzeln und gemeinsam mit Browser-Sitzungen widerrufen. Den WSL-Testclient und das Verhalten bei parallelen Anfragen beschreibt die [mobile API](../mobile-api.md).
+- [x] Mobile Anmeldung, Kontoprüfung, Erneuerung und Abmeldung in WSL mit dem Testclient erfolgreich abgenommen.
+
+## 6. Geräte und Sicherheitsprotokoll (abgeschlossen)
+
+- [x] Sitzungen und mobile Geräte einzeln widerrufen (in Phase 5 vorgezogen).
+- [x] Anmeldungen im Browser und in der mobilen App, automatische Wiederanmeldungen und fehlgeschlagene Anmeldungen bekannter Konten erfassen. Abmeldungen, Gerätewiderrufe und Wiederverwendung verbrauchter Refresh-Tokens protokollieren.
+- [x] Änderungen von Passwort, Rollen und Kontostatus über Doctrine erfassen. Weitere Faktoren folgen mit ihrer Einführung in Phase 10 und 11.
+- [x] Unter „Einstellungen → Mein Konto → Sicherheitsprotokoll“ die letzten 50 Ereignisse des eigenen Kontos nach Eintragsreihenfolge anzeigen. Die API `GET /api/auth/security-events` liefert nur Ereignisart und Unix-Zeit. Die Anzeige verwendet die lokale Zeitzone des Browsers. Bei Kontolöschung entfernt die Datenbank die zugehörigen Einträge.
+- [x] Sicherheitsprotokoll und Geräteverwaltung in WSL manuell getestet und abgenommen.
+
+## 7. Lokaler Mailversand
+
+- [x] Symfony Mailer in der Entwicklung direkt mit Mailpit auf der Loopback-Adresse verbinden. Der [WSL-Startbefehl und die Konfiguration](../lokaler-mailversand.md) sind dokumentiert. Die Produktion behält ihre eigene SMTP-Konfiguration über `MAILER_DSN`.
+- [x] In den Entwicklungseinstellungen eine Testmail ohne Kontodaten an eine feste lokale Adresse senden. Der angemeldete Benutzer kann den Posteingang öffnen und erhält Feedback zu Ausfall und Versandlimit.
+- [x] Versand unter „Einstellungen → Lokaler Mailversand“ in WSL mit Mailpit getestet und abgenommen.
+
+## 8. Registrierung mit Bestandskonten
+
+### Erster Testpunkt: Bestandskonto
+
+- [x] Unter „Einstellungen → Mein Konto → E-Mail-Adresse“ eine erste Adresse nach Passwortprüfung hinzufügen. Erst ein gültiger Code belegt die normalisierte Adresse. Die Anmeldung per Nutzername bleibt unverändert.
+- [x] Sechsstelliger Code, zehn Minuten Gültigkeit, fünf Fehlversuche, begrenzter Neuversand, serverseitiger HMAC und einmaliger Verbrauch unter Zeilensperre. Unbestätigte Adressen dienen nicht zur Wiederherstellung.
+- [x] Erster lokaler Test mit Mailpit nach Migration Version20261226000005: Bestätigung am Bestandskonto funktioniert. Die Rückmeldung bei einer bereits vergebenen Adresse wurde anschließend überarbeitet.
+- [x] Gleiche Antwort und gleicher Bestätigungsdialog für freie und belegte Adressen, auch beim Neuversand und nach dem Neuladen. Bei belegter Adresse keine Mail verschicken. SMTP-Versand nach der Antwort über Symfony kernel.terminate; Transportfehler nur serverseitig protokollieren.
+- [x] Mit Mailpit abgenommen: Bei belegter Adresse keine neue Mail, bei freier Adresse gültiger Code. Beim späteren Registrierungsablauf ebenfalls keine Auskunft über fremde E-Mail-Adressen geben.
+
+### Zweiter Testpunkt: Neuregistrierung
+
+- [x] Die E-Mail-Adresse ist optional. Ohne Adresse legt `POST /api/register` das Konto sofort an (HTTP 201). Eine Adresse lässt sich später in den Einstellungen ergänzen. Ohne bestätigte Adresse ist keine Wiederherstellung per E-Mail möglich. Ein bereits vergebener Nutzername wird gemeldet, eine bereits vergebene Adresse nicht.
+- [x] Mit E-Mail-Adresse antwortet `POST /api/register` mit HTTP 202 und einer zufälligen Vorgangskennung. Der Browser hält sie nur im Formular. Ein Neuladen startet die Eingabe von vorn. Bis zur Bestätigung bestehen weder ein neues Konto noch eine Reservierung des Namens.
+- [x] Nach der ersten Anforderung und jedem Neuversand 60 Sekunden Countdown für denselben Vorgang. Das Backend weist vorzeitigen Neuversand mit HTTP 429 und Retry-After zurück. Der aktuelle Code kann sofort bestätigt werden.
+- [x] `POST /api/register/confirm` nimmt die Kennung und einen sechsstelligen Code oder `resend: true` entgegen. Zehn Minuten Gültigkeit, höchstens fünf Fehlversuche, begrenzter Neuversand. Der Server speichert den Passwort-Hash und den zweckgebundenen Code-HMAC im Symfony-Cache. Bei Cacheverlust muss die Registrierung neu gestartet werden. Vor dem Mehrserverbetrieb Cache, Limits und Locks gemeinsam bereitstellen.
+- [x] Nach der Bestätigung Nutzer und bestätigte Adresse gemeinsam anlegen. Ein zweiter Vorgang für dieselbe Adresse darf kein zusätzliches Konto erzeugen. Erfolgreiche Registrierung führt zum Login, nicht zur automatischen Anmeldung.
+- [x] In WSL mit Mailpit manuell abgenommen: Konto ohne E-Mail, freie Adresse, falscher Code, Countdown und Neuversand, alter Code, erfolgreicher Login, belegte Adresse mit neuem Namen und belegter Nutzername.
+
+### Dritter Testpunkt (8c): Adresse ändern, schützen und entfernen
+
+- [x] Einstellungen in Mein Konto, Erscheinungsbild, Suche und Tags sowie den lokalen Mailtest (nur Entwicklung) aufteilen.
+- [x] Migration `Version20261226000006`: Zweck des laufenden Vorgangs und Schutzwahl pro bestätigter Adresse speichern. Vorgänge mit Passwort beginnen. Die alte Adresse bleibt bis zur erfolgreichen Bestätigung der neuen aktiv und erhält anschließend einen Sicherheitshinweis.
+- [x] Standard: Nur Passwort zum Entfernen. Optional zusätzlich Code an die bisherige Adresse, auch beim Wechsel und beim Abschalten dieses Schutzes. Der Schutz bleibt nach einem Wechsel aktiv. Passkey und TOTP sind noch nicht auswählbar.
+- [x] `GET /api/auth/email` liefert den laufenden Schritt und die Restwartezeit. Unter diesem Pfad dienen `request`, `manage`, `verify`, `resend` und `cancel` als POST-Aktionen. Pro Konto ist ein Vorgang aktiv. Bestätigung unter Zeilensperre, sechsstelliger zweckgebundener Code, zehn Minuten, fünf Fehlversuche und 60 Sekunden bis zum Neuversand.
+- [x] Phase 8c lokal abgenommen, einschließlich der überarbeiteten Schutzauswahl und des Abstands der schwebenden Aktionen.
+- [ ] Parallele Bestätigung und Versandfehler gesondert prüfen.
+
+### 8d: Administrative Wiederherstellung (siehe 14e)
+
+Konten ohne bestätigte Adresse können keine E-Mail-Wiederherstellung nutzen. Der Adminbereich kann den bestehenden Reset für aktive Konten mit bestätigter Adresse anstoßen. Es gibt keinen Konsolenbefehl zum Setzen fremder Passwörter.
+
+## 9. Passwort vergessen
+
+### 9a: Link anfordern
+
+- [x] Vom Login über „Passwort vergessen?“ zu `/auth/forgot-password`. Für gültig formatierte Adressen liefert `POST /api/password-reset/request` unabhängig vom Konto HTTP 202 ohne Inhalt. Kontosuche und Versand erst in `kernel.terminate`. Nur aktive Konten mit bestätigter Adresse sind berechtigt.
+- [x] 60 Sekunden Wartezeit im Formular und serverseitig pro Adresse, höchstens fünf Sendungen pro zehn Minuten je Adresse. Je API-Aktion maximal 20 Anfragen pro IP in zehn Minuten, danach HTTP 429 mit Retry-After. CSRF-Schutz auch für die drei öffentlichen POST-Routen.
+- [x] Ziel über `PASSWORD_RESET_ORIGIN` konfigurieren, lokal standardmäßig `http://localhost:4200`, außerhalb von localhost oder 127.0.0.1 nur HTTPS. Keine Ableitung aus dem Host-Header. Vor der Veröffentlichung den externen Ursprung explizit setzen und das Antwortzeitverhalten im Zielbetrieb prüfen.
+- [x] SymfonyCasts ResetPasswordBundle 1.27.0 laut Composer mit Symfony 8 kompatibel. Keine zusätzliche Abhängigkeit: Die bestehende, pro Konto gesperrte Adresszeile verbindet den Vorgang direkt mit Adresswechseln und Sitzungsversion.
+
+### 9b: Neues Passwort speichern
+
+- [x] Zufälliger 32-Byte-Token im URL-Fragment von `/auth/recover`, keine Übergabe im URL-Pfad oder Querystring. Angular entfernt das Fragment aus der Adresszeile und hält den Token nur im Speicher. Nach Neuladen den Link aus der Mail erneut öffnen. In der Datenbank stehen nur SHA-256-Digest, Ablaufzeit und Sitzungsversion. Gültigkeit 15 Minuten, ein aktiver Link pro Konto.
+- [x] `POST /api/password-reset/check` prüft ohne Verbrauch. Erst `POST /api/password-reset/confirm` speichert unter Zeilensperre das neue Passwort (15 bis 128 Zeichen). Ungültige oder verbrauchte Links liefern HTTP 410. Ein neuer Link, Adresswechsel, Entfernen der Adresse oder Änderung der Sitzungsversion machen ältere Links ungültig.
+- [x] Browser- und Mobilgeräte einschließlich dauerhafter Anmeldungen widerrufen, ausstehende E-Mail-Bestätigungen abbrechen, Passwortänderung protokollieren und Sicherheitsmail senden. Keine automatische Anmeldung. Regulärer Login, künftig einschließlich MFA.
+
+### 9c: Bereinigung und Abnahme
+
+- [x] Migration `Version20261226000007` ergänzt die Reset-Felder und löscht die bisherigen Spalten `security_question` und `security_answer` endgültig. Die alten Antwort-Hashes sind nicht wiederherstellbar. Vor der Ausführung auf der Entwicklungsdatenbank bei Bedarf eine Sicherung anlegen.
+- [x] Automatisierte Tests für unbekannte, unbestätigte und gesperrte Konten, CSRF, Versandbegrenzung, Linkvorschau, Ablauf, Ersetzung, Mehrfachverwendung, Passwortregeln und Sitzungswiderruf. Separater Paralleltest mit zwei PHP-Prozessen auf der Testdatenbank: einmal 204, einmal 410, ein Sicherheitsereignis.
+- [x] Lokale Abnahme über Mailpit: Link aufrufen, neues Passwort speichern, Bestätigungsmail und Abmeldung auf einem zweiten Gerät prüfen. Verbrauchte Links und eine unbekannte Adresse testen.
+
+## 10. TOTP und Wiederherstellungscodes
+
+- [x] Optional unter Einstellungen → Mein Konto → Zwei-Faktor-Anmeldung. Migration `Version20261226000008` legt `account_mfa` an. OTPHP übernimmt TOTP und Endroid erzeugt den QR-Code lokal. PHP benötigt GD und Sodium. Keine externe Übermittlung des Einrichtungsschlüssels.
+- [x] Einrichtung mit aktuellem Passwort, bei Wechsel zusätzlich mit einem noch nicht benutzten App- oder Wiederherstellungscode. Den ersten sechsstelligen Code der neuen App innerhalb von fünf Minuten bestätigen. Die alte App bleibt bis dahin aktiv. Einrichtungsdaten im Cache sind an Konto, Gerät und Sitzungsversion gebunden.
+- [x] Secretbox-Verschlüsselung mit kontogebundenem, aus dem Symfony-Servergeheimnis abgeleitetem Schlüssel. `APP_SECRET` dauerhaft sicher aufbewahren und nicht ohne Schlüsselwechselkonzept ändern. Aktive und vorläufige TOTP-Schlüssel werden verschlüsselt gespeichert. Zeitfenster 30 Sekunden mit einer Stufe Toleranz in beide Richtungen. Nur höhere Zeitschritte unter Zeilensperre akzeptieren. Nach fünf Fehlversuchen pro Konto innerhalb einer Minute greift die Sperre.
+- [x] Browser und mobile API: Bei aktiver MFA liefert das Passwort nur HTTP 202 und eine zufällige Challenge. Erst `POST /api/login/mfa` bzw. `POST /mobile/api/login/mfa` mit `challenge` und `code` erzeugt eine Sitzung oder Tokens. Die Challenge gilt fünf Minuten, ist kanalgebunden und wird bei Erfolg verbraucht. Passwort-Reset widerruft die Challenge, nicht den Faktor.
+- [x] Zehn einmalige Wiederherstellungscodes werden einmal angezeigt, optional lokal als Textdatei gespeichert und serverseitig nur als Hash hinterlegt. Zur Anmeldung und anschließenden Änderung bei Geräteverlust werden zwei einzelne Codes benötigt. Rechtzeitig erneuern. Erneuerung, Wechsel und Entfernung verlangen Passwort und frischen Faktor. Andere Sitzungen werden widerrufen. Änderungen werden im Sicherheitsprotokoll und bei bestätigter Adresse per Mail gemeldet, der Verbrauch eines Ersatzcodes im Protokoll.
+- [x] Automatisierte Prüfungen für Browser und mobile API, Wiederverwendung, Ersatzcodes, Erneuerung, Gerätewechsel, Deaktivierung, Rate-Limit und Passwort-Reset bei aktiver MFA. Einstellungen bei 320 und 1440 Pixeln geprüft.
+- [x] Phase 10 lokal mit Authenticator-App, Ersatzcode, Mailpit und Zweitgerät abgenommen.
+- [ ] Vor einer MFA-Pflicht einen sicheren administrativen Ablauf für den Verlust aller Faktoren festlegen. Aktuell gibt es keinen Umgehungsweg über E-Mail.
+
+## 11. Passkeys (lokal abgenommen)
+
+- [x] Einstellungen → Mein Konto → Passkeys: Mehrere benannte Schlüssel je Konto. Hinzufügen und Entfernen erfordern das aktuelle Passwort und bei aktiver MFA einen frischen App- oder Wiederherstellungscode. Dieser wird schon vor dem Gerätedialog verbraucht. Änderungen melden andere Geräte ab, erscheinen im Sicherheitsprotokoll und lösen bei bestätigter Adresse eine E-Mail aus.
+- [x] Migration `Version20261226000009` legt `account_passkey` an. WebAuthn-Prüfung über `web-auth/webauthn-lib`, private Schlüssel verbleiben beim Authenticator. Einmalige, browsergebundene Challenges (120 Sekunden), bei der Einrichtung zusätzlich an Konto, Gerät und Sitzungsversion gebunden. Benutzerverifikation und auffindbare Passkeys erforderlich.
+- [x] Browser-Anmeldung ohne Nutzernamen und Passwort über „Mit Passkey anmelden“. Ein Passkey setzt kein Passwort zurück. Die Grundfunktion wurde lokal abgenommen.
+- [x] Migration `Version20261226000010`: Bei aktiver MFA ist „Zusätzlicher Code bei Passkey-Anmeldung“ standardmäßig eingeschaltet (HTTP 202). Ausschalten gilt für alle Passkeys des Kontos und nur nach erfolgreicher WebAuthn-Benutzerverifikation. Passwortanmeldung, mobile API und Passkey-Verwaltung verlangen bei aktiver MFA weiterhin einen Code. Umschalten erfordert Passwort und frischen Code, widerruft andere Sitzungen und wird protokolliert. Nach Deaktivierung und Neueinrichtung von MFA gilt wieder der Standard.
+- [x] Der Passkey-Name steht außerhalb des Passwortformulars. Bestätigungsformulare kennzeichnen den Kontonamen für Passwortmanager separat.
+- [x] Lokale Origin ausschließlich `http://localhost:4200`, RP-ID `localhost`. Nicht über die IP-Adresse öffnen. Bei Umstellung auf die spätere HTTPS-Domain Origin und RP-ID anpassen und Schlüssel neu registrieren.
+- [x] Lokale Abnahme der Passkey-Funktion und der Designanpassungen an Anmeldung, Registrierung und Kontoeinstellungen. Fehlende Pflichtfelder im Passkey-Dialog werden einzeln markiert.
+- [x] Automatisierte Tests für beide Schalterstellungen, mehrere Passkeys, Widerruf, verbrauchte Ersatzcodes, Passwort-Reset bei aktiver MFA und direkten API-Aufruf während der zweiten Stufe.
+- [ ] Vor Veröffentlichung die Zuordnung im Chrome-Passwortmanager und den Verlust eines echten Geräts nochmals manuell prüfen.
+
+## 12. Google über Symfony OpenID Connect und 13. Discord über OAuth2
+
+Beide Phasen sind vorerst zurückgestellt.
+
+- [ ] Zuerst Google über OpenID Connect, danach bei Bedarf Discord über OAuth2 und die Benutzer-API. Authorization Code Flow im Backend, state, PKCE soweit unterstützt, bei OIDC nonce und ID-Token prüfen. Minimale Scopes und feste Callback-URLs je Umgebung.
+- [ ] Anbieter und stabile externe Nutzer-ID eindeutig verknüpfen. Keine automatische Zusammenführung anhand der E-Mail. Bestehende Konten erst nach erneuter Anmeldung verbinden. Nutzungsbedingungen und Nutzernamen auch bei externer Registrierung erfassen.
+- [ ] Abnahme mit abgebrochenem Login, bereits belegter Identität, aktiver lokaler MFA und Versuch, die letzte Anmeldemethode zu entfernen.
+
+## 14. Administration (lokal abgenommen)
+
+### Ersteinrichtung
+
+1. Im Verzeichnis `Backend` mit `php bin/console doctrine:migrations:migrate` ausstehende Migrationen ausführen. `Version20261226000011` ergänzt die Sperrfrist sowie die Tabellen `admin_audit` und `site_policy`. `Version20261226000012` ergänzt die optionale Sperrnachricht sowie die Ursache und den Kanal von Fehlanmeldungen. Keine der Migrationen vergibt Rechte.
+2. Für das bestehende aktive Konto unter Einstellungen die Authenticator-App einrichten und Wiederherstellungscodes außerhalb des Browsers sicher aufbewahren. Ein zusätzlicher Passkey und eine bestätigte E-Mail sind empfehlenswert.
+3. Nur solange noch kein Administrator existiert: `php bin/console app:admin:promote BENUTZERNAME`. Den Platzhalter durch den exakten Glotzenheft-Nutzernamen ersetzen. Dies beendet alle Sitzungen dieses Kontos. Weitere Rechte werden im Adminbereich vergeben.
+4. Erneut anmelden. In der Sidebar **Administration** öffnen oder `/admin` aufrufen. Der Eintrag erscheint nur für Administratoren. Für die Freigabe genügt ein frisch verifizierter Passkey ohne Passwort. Alternativ das Passwort und einen neuen, noch nicht für den Login verwendeten App-Code eingeben. Ein Wiederherstellungscode ist kein Nachweis für die Admin-Freigabe.
+
+### 14a: Zugang
+
+- [x] Angular lädt die Adminrouten separat. Symfony prüft unter `/api/admin/` die Rolle und für Verwaltungsdaten zusätzlich die Freigabe über den Voter. Administrationsrechte sind unabhängig von Tarifen und Feature Flags.
+- [x] Die Freigabe ist an Konto, Sitzung, Gerät und Sitzungsversion gebunden. Sie gilt standardmäßig 15 Minuten ohne gleitende Verlängerung. Eine erneute Geräteanmeldung übernimmt keine Freigabe. **Sperren** beendet nur die Admin-Freigabe.
+- [x] Eine interne Begründung ist für Benutzeraktionen und Systemänderungen Pflicht. Sperren, Entsperren, Deaktivieren, Reaktivieren und Systemänderungen können mit dem eigenen Passwort oder einem Passkey bestätigt werden. Andere Benutzeraktionen erfordern weiterhin das Passwort.
+- [x] Derselbe Passkey und dieselbe Begründung können beliebig oft verwendet werden. Jeder Vorgang erfordert eine neue Bestätigung. Sie gilt einmalig für das gewählte Konto und die konkrete Aktion einschließlich Frist, Nachricht und Begründung bzw. für die konkreten Systemeinstellungen einschließlich Revision und Begründung.
+- [x] Administrative Schreibvorgänge werden serialisiert und die Berechtigung wird unter Sperre neu geprüft. Das eigene Konto ist hier schreibgeschützt. Admins können weder ihre MFA deaktivieren noch ihr Konto löschen.
+
+### 14b bis 14d: Übersicht und Kontoverwaltung
+
+- [x] `/admin`: Konten, Status, Registrierungen der letzten 7 und 30 Berliner Kalendertage, Geräte, Tracklisten, Filme, Serien und letzte Aktionen. Die Kennzahlen, das Liniendiagramm und das Verteilungsdiagramm in `Frontend/src/app/shared/charts` kennen keine Admin-API. Apache ECharts wird modular nachgeladen.
+- [x] `/admin/users`: Suche per Name oder ID, Filter für Status, Rolle und Anmeldeverfahren, Sortierung, 25 Konten pro Seite und Spaltenauswahl. `/admin/users/:id`: Übersicht, Sicherheit, Geräte, Rollen und Verlauf. Keine privaten Listen, Passwort-Hashes, Faktoren oder Wiederherstellungscodes.
+- [x] Sperren, deaktivieren, reaktivieren, Rechte vergeben und entziehen sowie einzelne Browser- oder Mobilgeräte abmelden oder alle Sitzungen entwerten. Sperren sind unbefristet oder für 1 bis 365 mal 24 Stunden möglich. Die nächste Login-, Admin-, Profil- oder Passwort-Reset-Anfrage berücksichtigt abgelaufene Sperren; es ist kein Hintergrundjob nötig.
+- [x] **Sperren** entzieht den Zugang befristet oder unbefristet. Bei der Anmeldung erscheint die Frist oder der Hinweis auf die unbefristete Sperre sowie optional eine Nachricht mit bis zu 500 Zeichen. Entsperrung und Fristablauf löschen die Nachricht.
+- [x] **Deaktivieren** legt das Konto ohne Frist still. Bei der Anmeldung erscheint ein fester Hinweis zur Reaktivierung durch die Administration. Wie bei einer unbefristeten Sperre muss ein Administrator das Konto manuell reaktivieren. Beide Aktionen beenden bestehende Sitzungen, ohne Kontodaten zu löschen.
+- [x] Nur bei gültigem Passwort oder verifiziertem Passkey liefert die Anmeldung HTTP 403 mit `account_suspended` bzw. `account_deactivated`. Es entsteht keine Sitzung. Die interne Begründung wird nicht ausgegeben. Bei falschen Anmeldedaten bleibt die Antwort unspezifisch.
+- [x] `/admin/roles` zeigt die Rechte und führt zur Benutzerverwaltung. `/admin/security` zählt die in den begrenzten Kontoverläufen vorhandenen Fehlanmeldungen der letzten 24 Stunden und zeigt bis zu 100 davon mit Konto, Zeitpunkt, Kanal und Ursache. Historische Ereignisse ohne aufgezeichnete Ursache sind entsprechend gekennzeichnet.
+
+### 14e und 14f: Wiederherstellung und Protokoll
+
+- [x] Der Passwort-Reset unter **Sicherheit** nutzt den Versand aus Phase 9. Die Zustellung ist an das ausgewählte Konto und seine bestätigte Adresse gebunden. Der Inhaber muss den Link aus dem Postfach verwenden. Er gilt einmalig für 15 Minuten. Versandlimits gelten weiterhin, eine bestätigte Anforderung ist keine Zustellgarantie. Nach dem Reset folgen Sitzungswiderruf und Benachrichtigung. MFA und Passkeys bleiben erhalten.
+- [x] `/admin/audit`: Nur lesbar über die Anwendung. Protokolliert Akteur, Ziel, Zeitpunkt, Aktion, Begründung und relevante Zustandsänderungen. Abgelehnte Freigaben und fachlich abgelehnte Änderungen werden getrennt ausgewiesen. Einladungsliste und Hinweistext werden nicht in den Änderungsverlauf kopiert. Keine Geheimnisse oder personenbezogenen Details in Freitext eintragen.
+- [ ] Für den Verlust sämtlicher Nachweise existiert kein automatischer Ersatz. Vor öffentlichem Betrieb ein unabhängiges Verfahren zur Identitätsprüfung und einen Notfallprozess für den einzigen Admin festlegen. Kein Zurücksetzen von MFA allein aufgrund einer E-Mail.
+
+### 14g: System
+
+- [x] `/admin/system` steuert Registrierung (offen, E-Mail-Bestätigung erforderlich, Adressfreigabe oder geschlossen), Wartungsmodus, öffentlichen Hinweis, Admin-Frist, Inaktivitätsgrenze und Dauer neuer gespeicherter Browseranmeldungen. Bestehende Geräte behalten ihre Ablaufzeit. Mobillaufzeiten bleiben unverändert.
+- [x] Bei Einladungen die Adresse eintragen und den Registrierungslink selbst weitergeben. Kein automatischer Einladungsversand. Nur freigegebene Adressen erhalten den Bestätigungscode. Die Freigabeliste bleibt bis zur Bearbeitung bestehen.
+- [x] Im Wartungsmodus sehen Gäste und normale Konten statt der Anwendung die Wartungsseite. Nur Anmeldung einschließlich MFA und Passkey, Abmeldung, öffentlicher Betriebsstatus und Sitzungsprüfung bleiben für sie erreichbar. Symfony blockiert die übrigen API-Aufrufe mit HTTP 503. Über `/admin` können sich Administratoren weiterhin anmelden. Der Status wird beim Start, bei Rückkehr zum Tab und bei Wartungsantworten aktualisiert. Die Entwicklungsumgebung kann eine feste Testmail an Mailpit schicken; es werden keine Transportgeheimnisse ausgegeben.
+- [x] Lokale Abnahme des Adminbereichs einschließlich der nachgebesserten Kontostatus-Dialoge. Sperren, Entsperren, Deaktivieren und Reaktivieren mit Passkey wurden bestätigt.
+- [ ] Vor Veröffentlichung die mobile Navigation und die Dialoge auf einem echten Smartphone prüfen. Gerätewiderruf, Rollenwechsel, Reset über Mailpit, Protokoll und Rückkehr zum Normalbetrieb in den abschließenden Gesamttest aufnehmen.
+
+## 15. Standard und Premium, Feature Flags und optionale Abrechnung
+
+**Entschieden:** Neben dem normalen Zugang (Standard) soll es Premium mit zusätzlichen Funktionen geben. Premium muss auch ohne Zahlung vergeben werden können. Eine spätere Paywall soll technisch möglich bleiben, ohne dass die Funktionen selbst von einem Zahlungsanbieter abhängen.
+
+**Offen:** Welche Zusatzfunktionen Premium bietet und wie Nutzer den Zugang erhalten. Erweiterte Analysen oder individuelle Dashboards sind Beispiele, keine beschlossene Aufteilung. Weder eine Paywall noch ein Abo, Preise oder ein Zahlungsanbieter sind festgelegt. Vor einer kostenpflichtigen Einführung das Modell und die rechtlichen Fragen klären.
+
+### Vorschlag für den späteren Einstieg (noch nicht umgesetzt)
+
+Zuerst eine konkrete Zusatzfunktion auswählen und die Freigabe dafür durchgängig umsetzen. Dafür ist weder ein Tarifeditor noch ein Bezahlsystem erforderlich.
+
+1. **Berechtigung prüfen:** Symfony entscheidet für die konkrete Funktion, Angular zeigt die verfügbaren Funktionen an. Bestehende Konten behalten ihren bisherigen Funktionsumfang. Premium verleiht keine Adminrechte. `ROLE_USER` und `ROLE_ADMIN` bleiben getrennt vom Funktionsumfang, `ROLE_MODERATOR` erst bei konkreten Befugnissen einführen. Rollen und Premiumstatus nicht aus Registrierungs- oder Profilfeldern übernehmen.
+2. **Zugang vergeben:** Als erste Vergabeart Premium in der bestehenden Administration befristet oder unbefristet erteilen und entziehen. Herkunft, Gültigkeit und Änderungen nachvollziehbar festhalten. Im eigenen Konto den Status und gegebenenfalls das Ablaufdatum anzeigen.
+3. **Abnahme:** Dieselbe Funktion mit Standard, aktivem, abgelaufenem und entzogenem Premiumzugang prüfen, auch bei laufender Sitzung. Vorab festlegen, was nach Ablauf mit bereits angelegten Inhalten geschieht.
+
+### Optionale Ausbaustufen
+
+- **Feature Flags und Beta-Zugang:** Unabhängig vom Kontomodell steuern, ob eine Funktion deaktiviert, im Test oder allgemein verfügbar ist. Eine Testgruppe oder einzelne Konten könnten vorab Zugriff erhalten, ohne Premium oder Adminrechte zu bekommen.
+- **Abrechnung:** Nur bei einer späteren Entscheidung dafür eine weitere Vergabeart ergänzen. Ein Zahlungsdienst könnte Beginn, Verlängerung oder Ende einer Berechtigung melden. Die Anwendung prüft weiterhin dieselbe Berechtigung wie bei manueller Vergabe. Überschneidungen mehrerer Freigaben und Kündigungen vorab regeln.
+
+## 16. Vor öffentlicher Freigabe (offen)
+
+### Lokal vorbereiten, wenn die Arbeiten wieder aufgenommen werden
+
+- [ ] **Daten und Protokolle:** Aufbewahrung, Bereinigung und Löschung für Konten, Geräte, abgelaufene Sitzungen, Sicherheitsereignisse und Adminprotokoll festlegen. Keine Passwörter, Codes, Tokens oder Reset-URLs protokollieren.
+- [ ] **Betrieb:** Abhängigkeiten, Fehlerbehandlung, Missbrauchsschutz und Versandlimits prüfen. E-Mail-Vorlagen und Fehlerfälle mit Mailpit testen.
+- [ ] **Migrationsprobe:** Ausschließlich auf `Glotzenheft_test` mit synthetischen Bestandskonten prüfen, dass die Migrationen in Reihenfolge funktionieren und Anmeldung ohne E-Mail, Tracklisten, Bewertungen und Sehfortschritte erhalten bleiben.
+- [ ] **Gesamttest:** PHPUnit, Angular-Tests und Produktionsbuild ausführen. Im Browser von der Registrierung über E-Mail, MFA, Passkey, Gerätewechsel und Passwort-Reset bis zur Kontolöschung testen. Die offenen Admin-Prüfungen aus 14g einbeziehen. Prüfen, welche Abläufe sich dauerhaft automatisieren lassen.
+
+### Erst mit feststehender Zielumgebung
+
+- [ ] **Domain und Server:** HTTPS, Proxy-Vertrauen, Cookies, Produktionsmodus, Geheimnisse, öffentliche Reset-URLs sowie WebAuthn-Origin und RP-ID einrichten. Wechsel der lokalen Passkeys berücksichtigen (11).
+- [ ] **Versand und Betrieb:** Produktiven Mailversand und Versanddomain, Überwachung, Wartungsablauf und regelmäßige Bereinigung prüfen. Docker und nginx erst im Rahmen der beauftragten Veröffentlichung anpassen.
+
+Backup-Import und -Export bleiben ein separates Vorhaben. Die bekannte Einschränkung des bisherigen Backup-Dienstes ist in Phase 4 beschrieben.

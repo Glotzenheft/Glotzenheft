@@ -1,0 +1,76 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+<p-dialog [header]="target() ? 'Abmeldung bestätigen' : 'Angemeldete Geräte'"
+          styleClass="glass-dialog" appendTo="body" [visible]="true" [modal]="true"
+          [draggable]="false" [resizable]="false" [closeOnEscape]="false" [closable]="false"
+          [style]="{ width: 'min(34rem, 96vw)' }" [contentStyle]="{ paddingBottom: '.5rem' }">
+    @if (target(); as selected) {
+        @if (selected === 'all') {
+            <p>Du wirst auf allen Geräten abgemeldet, auch in diesem Browser.</p>
+        } @else if (selected.current) {
+            <p>Du wirst in diesem Browser abgemeldet. Andere Geräte bleiben angemeldet.</p>
+        } @else {
+            <p>Die Sitzung von <strong>{{ selected.label }}</strong> vom
+                {{ selected.createdAt * 1000 | date:'dd.MM.yyyy, HH:mm' }} Uhr wird beendet.</p>
+        }
+        <p>Für die nächste Anmeldung ist das Passwort erforderlich.</p>
+    } @else if (loading()) {
+        <p role="status">Geräte werden geladen …</p>
+    } @else if (!error()) {
+        <p>Hier siehst du deine Browser und mobilen Anmeldungen.</p>
+        <ul>
+            @for (device of sessions(); track device.id) {
+                <li>
+                    <div>
+                        @if (device.current) { <strong class="current">Dieser Browser</strong> }
+                        <strong>{{ device.label }}</strong>
+                        <span>Angemeldet {{ device.createdAt * 1000 | date:'dd.MM.yyyy, HH:mm' }}</span>
+                        <span>Zuletzt aktiv {{ device.lastActive * 1000 | date:'dd.MM.yyyy, HH:mm' }}</span>
+                        @if (device.mobileUntil; as until) {
+                            <span>Mobile Anmeldung bis {{ until * 1000 | date:'dd.MM.yyyy, HH:mm' }}</span>
+                        }
+                        @if (device.rememberedUntil; as until) {
+                            <span>Automatische Anmeldung bis {{ until * 1000 | date:'dd.MM.yyyy, HH:mm' }}</span>
+                        }
+                    </div>
+                    <button class="action-tile" type="button" (click)="target.set(device)"
+                            [attr.aria-label]="(device.current ? 'Diesen Browser' : device.label) + ' abmelden'">Abmelden</button>
+                </li>
+            }
+        </ul>
+    }
+    @if (error()) { <p role="alert">{{ error() }}</p> }
+    <ng-template #footer>
+        <footer class="glass-form-footer tracklist-footer">
+            <div class="footer-row">
+                <button type="button" class="action-tile" [disabled]="saving()" (click)="cancel()">
+                    {{ target() ? 'Abbrechen' : 'Schließen' }}
+                </button>
+                @if (target()) {
+                    <button type="button" class="action-tile footer-danger" [disabled]="saving()" (click)="revoke()">
+                        {{ saving() ? 'Bitte warten …' : 'Jetzt abmelden' }}
+                    </button>
+                } @else if (!loading() && error()) {
+                    <button type="button" class="action-tile footer-primary" (click)="load()">Erneut laden</button>
+                } @else if (!loading()) {
+                    <button type="button" class="action-tile footer-danger" (click)="target.set('all')">Überall abmelden</button>
+                }
+            </div>
+        </footer>
+    </ng-template>
+</p-dialog>

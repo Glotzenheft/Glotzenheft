@@ -1,0 +1,52 @@
+/*
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+:host { display:block; min-width:0; }
+.tools { position:sticky; top:var(--toolbar-top,var(--mobile-sticky-top,.5rem)); z-index:2; padding:.7rem; display:grid; gap:.6rem; align-items:center;
+    grid-template-columns:1fr auto 1fr; }
+.tools .left { flex-wrap:nowrap; min-width:0; gap:.4rem; }
+.tools input { max-width:12rem; flex:1; }
+.tools p-select { width:10rem; justify-self:end; }
+.table-wrap { padding:.75rem; }
+table { width:100%; border-collapse:collapse; text-align:left; font-variant-numeric:tabular-nums; }
+th,td { padding:.9rem .65rem; text-align:start; }
+tbody tr { border-top:1px solid var(--glass-line); }
+tbody tr:hover { background:var(--glass-hover); }
+td a { font-weight:650; color:inherit; text-underline-offset:.22rem; }
+small { opacity:.75; }
+@container (max-width:65rem) {
+    .count { display:none; }
+    .tools { grid-template-columns:minmax(0,1fr) auto auto; }
+}
+@container (max-width:51rem) {
+    .tools { grid-template-columns:1fr 1fr; }
+    .tools .left { grid-column:1/-1; }
+    .tools input { max-width:none; }
+    table, tbody, tr { display:block; }
+    thead { display:none; }
+    tr:first-child { border:0; }
+    tr { padding:.4rem; }
+    td { display:flex; justify-content:space-between; gap:.5rem; padding:.4rem 0; }
+    td[data-label]::before { content:attr(data-label); opacity:.75; }
+}
+@container (max-width:24rem) {
+    .tools { grid-template-columns:minmax(0,1fr); position:static; }
+    .tools .left { flex-wrap:wrap; }
+    .tools input { flex-basis:100%; }
+    .tools p-select { width:100%; }
+    .tools .pager, .tools .left { justify-content:center; }
+}

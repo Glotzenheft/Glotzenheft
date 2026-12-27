@@ -30,7 +30,6 @@ use App\Entity\TracklistSeason;
 use App\Entity\TracklistTag;
 use App\Entity\User;
 use App\Enum\MediaType;
-use App\Enum\SecurityQuestions;
 use App\Enum\TracklistStatus;
 use App\Enum\TracklistTagType;
 use App\Enum\WatchActivityVisibility;
@@ -58,7 +57,7 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\HttpFoundation\Request;
+use App\Tests\Integration\BrowserSessionFixture;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
@@ -81,8 +80,6 @@ final class MediaDetailLookupTest extends KernelTestCase
         $this->user = (new User())
             ->setUsername(uniqid('media-lookup-'))
             ->setPassword('unused')
-            ->setSecurityQuestion(SecurityQuestions::PET_COLOR)
-            ->setSecurityAnswer('unused')
             ->setTermsAccepted(true)
             ->setTermsAcceptedAt(new DateTimeImmutable());
         $this->entityManager->persist($this->user);
@@ -109,7 +106,6 @@ final class MediaDetailLookupTest extends KernelTestCase
         ]);
         $season = $this->series->getSeasons()->first();
         $other = (new User())->setUsername(uniqid('search-'))->setPassword('unused')
-            ->setSecurityQuestion(SecurityQuestions::PET_COLOR)->setSecurityAnswer('unused')
             ->setTermsAccepted(true)->setTermsAcceptedAt(new DateTimeImmutable());
         $this->entityManager->persist($other);
         $this->user->setPassword(self::getContainer()->get(UserPasswordHasherInterface::class)
@@ -123,7 +119,7 @@ final class MediaDetailLookupTest extends KernelTestCase
             ->setTracklistName('Film')->setStatus(TracklistStatus::WATCHING)->setIsRewatching(false));
         $this->entityManager->flush();
 
-        $token = $this->loginForUser($this->user);
+        $cookies = $this->loginForUser($this->user);
         $handler = new MockHandler();
         self::getContainer()->set(SearchApi::class, new SearchApi(new Client(['handler' => $handler])));
         foreach (['movie', 'tv'] as $type) {
@@ -131,9 +127,7 @@ final class MediaDetailLookupTest extends KernelTestCase
                 ['id' => $this->tmdbId, 'genre_ids' => [$this->tmdbId, -1]],
                 ['id' => 1, 'genre_ids' => []],
             ]]));
-            $response = self::getContainer()->get('http_kernel')->handle(Request::create(
-                '/api/search/personal/'.$type.'?q=test', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$token]
-            ));
+            $response = self::getContainer()->get('http_kernel')->handle(BrowserSessionFixture::request($cookies, '/api/search/personal/'.$type.'?q=test'));
             self::assertSame(200, $response->getStatusCode(), substr($response->getContent(), 0, 500));
             self::assertTrue($response->headers->hasCacheControlDirective('no-store'));
             [$hit, $otherHit] = json_decode($response->getContent(), true, flags: JSON_THROW_ON_ERROR)['results'];
@@ -151,6 +145,42 @@ final class MediaDetailLookupTest extends KernelTestCase
                 self::assertSame(['plan to watch', 'completed'], array_column($lists, 'status'));
             }
         }
+    }
+
+    public function testPrivateTracklistSeasonAndSightingOnlyAcceptTheirOwner(): void
+    {
+        $this->refreshSeries($this->mockTmdb(), [['id' => 42, 'season_number' => 1]], [
+            'id' => 42, 'season_number' => 1, 'episodes' => [['id' => 81, 'episode_number' => 1, 'name' => 'Pilot']],
+        ]);
+        $season = $this->series->getSeasons()->first();
+        $owner = $this->user;
+        $other = (new User())->setUsername(uniqid('other-'))
+            ->setTermsAccepted(true)->setTermsAcceptedAt(new DateTimeImmutable());
+        $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
+        foreach ([$owner, $other] as $user) {
+            $user->setPassword($hasher->hashPassword($user, 'test-password'));
+            $this->entityManager->persist($user);
+        }
+        $list = $this->plannedTracklist($season);
+        $sighting = (new TracklistEpisode())->setEpisode($season->getEpisodes()->first());
+        $list->getTracklistSeason()->addTracklistEpisode($sighting);
+        $this->plannedTracklist($season)->setUser($other);
+        $this->entityManager->flush();
+
+        $kernel = self::getContainer()->get('http_kernel');
+        $ownerCookies = $this->loginForUser($owner);
+        $otherCookies = $this->loginForUser($other);
+        $listUrl = '/api/tracklists/'.$list->getId();
+        $seasonUrl = '/api/tracklist-seasons/'.$list->getTracklistSeason()->getId();
+        $episodeUrl = '/api/tracklist-episodes/'.$sighting->getId();
+        foreach ([['GET', $listUrl], ['GET', $seasonUrl], ['DELETE', $episodeUrl], ['DELETE', $listUrl]] as [$method, $url]) {
+            $response = $kernel->handle(BrowserSessionFixture::request($otherCookies, $url, $method));
+            self::assertSame(404, $response->getStatusCode(), $method.' '.$url);
+        }
+
+        self::assertSame(200, $kernel->handle(BrowserSessionFixture::request($ownerCookies, $listUrl))->getStatusCode());
+        self::assertSame(200, $kernel->handle(BrowserSessionFixture::request($ownerCookies, $seasonUrl))->getStatusCode());
+        self::assertSame(204, $kernel->handle(BrowserSessionFixture::request($ownerCookies, $episodeUrl, 'DELETE'))->getStatusCode());
     }
 
     public function testTmdbIdSharedByMovieAndSeriesResolvesByType(): void
@@ -491,8 +521,8 @@ final class MediaDetailLookupTest extends KernelTestCase
         ]]);
         $season = $this->series->getSeasons()->first();
         $episode = $season->getEpisodes()->first();
-        $secondUser = (new User())->setUsername(uniqid('archive-'))->setSecurityQuestion(SecurityQuestions::PET_COLOR)
-            ->setSecurityAnswer('unused')->setTermsAccepted(true)->setTermsAcceptedAt(new DateTimeImmutable());
+        $secondUser = (new User())->setUsername(uniqid('archive-'))
+            ->setTermsAccepted(true)->setTermsAcceptedAt(new DateTimeImmutable());
         $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
         foreach ([$this->user, $secondUser] as $user) {
             $user->setPassword($hasher->hashPassword($user, 'test-password'));
@@ -547,10 +577,10 @@ final class MediaDetailLookupTest extends KernelTestCase
         self::assertNotSame($episode->getId(), $newId);
         self::assertSame(0, (int) $db->fetchOne('SELECT COUNT(*) FROM tracklist_episode WHERE episode_id = ?', [$newId]));
 
-        $firstToken = $this->loginForUser($this->user);
-        $secondToken = $this->loginForUser($secondUser);
-        $first = $this->personalArchive($firstToken);
-        $second = $this->personalArchive($secondToken);
+        $firstCookies = $this->loginForUser($this->user);
+        $secondCookies = $this->loginForUser($secondUser);
+        $first = $this->personalArchive($firstCookies);
+        $second = $this->personalArchive($secondCookies);
         self::assertCount(2, $first);
         self::assertCount(1, $second);
         $byList = array_column(array_column($first, 'snapshot'), null, 'tracklistName');
@@ -563,10 +593,10 @@ final class MediaDetailLookupTest extends KernelTestCase
         self::assertSame(24, $second[0]['snapshot']['runtime']);
         $path = '/api/archive/episodes/' . $second[0]['id'];
         $kernel = self::getContainer()->get('http_kernel');
-        self::assertSame(404, $kernel->handle(Request::create($path, 'DELETE', server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $firstToken]))->getStatusCode());
-        self::assertSame(204, $kernel->handle(Request::create($path, 'DELETE', server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $secondToken]))->getStatusCode());
-        self::assertSame([], $this->personalArchive($secondToken));
-        self::assertCount(2, $this->personalArchive($firstToken));
+        self::assertSame(404, $kernel->handle(BrowserSessionFixture::request($firstCookies, $path, 'DELETE'))->getStatusCode());
+        self::assertSame(204, $kernel->handle(BrowserSessionFixture::request($secondCookies, $path, 'DELETE'))->getStatusCode());
+        self::assertSame([], $this->personalArchive($secondCookies));
+        self::assertCount(2, $this->personalArchive($firstCookies));
     }
 
     public function testArchiveSkipsReturnedEpisodeAndDefersMissingSeason(): void
@@ -607,8 +637,8 @@ final class MediaDetailLookupTest extends KernelTestCase
         ]];
         $this->refreshSeries($tmdb, [$first, $second], $firstDetails, $secondDetails);
         [$otherSeason, $season] = $this->series->getSeasons()->getValues();
-        $watcher = (new User())->setUsername(uniqid('season-archive-'))->setSecurityQuestion(SecurityQuestions::PET_COLOR)
-            ->setSecurityAnswer('unused')->setTermsAccepted(true)->setTermsAcceptedAt(new DateTimeImmutable());
+        $watcher = (new User())->setUsername(uniqid('season-archive-'))
+            ->setTermsAccepted(true)->setTermsAcceptedAt(new DateTimeImmutable());
         $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
         foreach ([$this->user, $watcher] as $user) {
             $user->setPassword($hasher->hashPassword($user, 'test-password'));
@@ -673,10 +703,10 @@ final class MediaDetailLookupTest extends KernelTestCase
         $watcher = $this->entityManager->find(User::class, $watcher->getId());
         $this->refreshSeries($tmdb, [$first, $second], $firstDetails, $secondDetails);
         self::assertSame(1, (int) $db->fetchOne('SELECT COUNT(*) FROM tracklist WHERE media_id = ?', [$this->series->getId()]));
-        $plannerToken = $this->loginForUser($this->user);
-        $watcherToken = $this->loginForUser($watcher);
-        $plannerArchive = $this->personalArchive($plannerToken, 'seasons');
-        $watcherArchive = $this->personalArchive($watcherToken, 'seasons');
+        $plannerCookies = $this->loginForUser($this->user);
+        $watcherCookies = $this->loginForUser($watcher);
+        $plannerArchive = $this->personalArchive($plannerCookies, 'seasons');
+        $watcherArchive = $this->personalArchive($watcherCookies, 'seasons');
         self::assertCount(1, $plannerArchive);
         self::assertCount(1, $watcherArchive);
         $plan = $plannerArchive[0]['snapshot'];
@@ -697,10 +727,10 @@ final class MediaDetailLookupTest extends KernelTestCase
         self::assertSame('private', $watched['sightings'][0]['visibilityOverride']);
         $path = '/api/archive/seasons/' . $plannerArchive[0]['id'];
         $kernel = self::getContainer()->get('http_kernel');
-        self::assertSame(404, $kernel->handle(Request::create($path, 'DELETE', server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $watcherToken]))->getStatusCode());
-        self::assertSame(204, $kernel->handle(Request::create($path, 'DELETE', server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $plannerToken]))->getStatusCode());
-        self::assertSame([], $this->personalArchive($plannerToken, 'seasons'));
-        self::assertCount(1, $this->personalArchive($watcherToken, 'seasons'));
+        self::assertSame(404, $kernel->handle(BrowserSessionFixture::request($watcherCookies, $path, 'DELETE'))->getStatusCode());
+        self::assertSame(204, $kernel->handle(BrowserSessionFixture::request($plannerCookies, $path, 'DELETE'))->getStatusCode());
+        self::assertSame([], $this->personalArchive($plannerCookies, 'seasons'));
+        self::assertCount(1, $this->personalArchive($watcherCookies, 'seasons'));
     }
 
     public function testExistingSeasonConfirmationIsQueuedAndReturnCancelsItsArchive(): void
@@ -749,17 +779,16 @@ final class MediaDetailLookupTest extends KernelTestCase
         self::fail('The confirmed episode must have a queued archive message.');
     }
 
-    private function loginForUser(User $user): string
+    /** @return array<string, string> */
+    private function loginForUser(User $user): array
     {
-        $request = Request::create('/api/login', 'POST', content: json_encode(['username' => $user->getUsername(), 'password' => 'test-password'], JSON_THROW_ON_ERROR));
-        $response = self::getContainer()->get('http_kernel')->handle($request);
-        self::assertSame(200, $response->getStatusCode());
-        return json_decode($response->getContent(), true, flags: JSON_THROW_ON_ERROR)['token'];
+        return BrowserSessionFixture::login(self::getContainer()->get('http_kernel'), $user->getUsername());
     }
 
-    private function personalArchive(string $token, string $resource = 'episodes'): array
+    /** @param array<string, string> $cookies */
+    private function personalArchive(array $cookies, string $resource = 'episodes'): array
     {
-        $response = self::getContainer()->get('http_kernel')->handle(Request::create('/api/archive/' . $resource, server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $token]));
+        $response = self::getContainer()->get('http_kernel')->handle(BrowserSessionFixture::request($cookies, '/api/archive/' . $resource));
         self::assertSame(200, $response->getStatusCode());
         return json_decode($response->getContent(), true, flags: JSON_THROW_ON_ERROR);
     }

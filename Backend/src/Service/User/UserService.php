@@ -21,19 +21,25 @@ declare(strict_types=1);
 namespace App\Service\User;
 
 use App\Entity\User;
-use App\Service\RequestTrait;
+use App\Security\AccountActionVoter;
+use App\Service\Authorization\CredentialLimiter;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\Security\Core\Authentication\AuthenticationMethod;
+use Symfony\Component\Security\Core\Authentication\Token\RememberMeToken;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken;
 
-class UserService
+final readonly class UserService
 {
-    use RequestTrait;
     public function __construct(
-        private readonly EntityManagerInterface $entityManager,
-        private readonly UserPasswordHasherInterface $passwordHasher
-    ){}
+        private EntityManagerInterface $entityManager,
+        private TokenStorageInterface $tokens,
+        private CredentialLimiter $limits,
+        private UserPasswordHasherInterface $passwordHasher,
+    ) {}
 
     public function updateSfwMode(User $user, bool $enabled): void
     {
@@ -41,62 +47,47 @@ class UserService
         $this->entityManager->flush();
     }
 
-    /**
-     * @param Request $request
-     * @return array
-     */
-    public function deleteUser(Request $request): array
+    public function deleteUser(User $user): void
     {
-        $this->data = $this->handleRequest($request);
-        $isValid = $this->validateRequest();
-        if (!$isValid)
-        {
-            return $this->returnInvalidRequest();
-        }
-
-        $this->entityManager->remove($this->data['user']);
-        $this->entityManager->flush();
-
-        $user = $this->entityManager->getRepository(User::class)->find($this->data['user_id']);
-        if ($user instanceof User)
-        {
-            return $this->returnUserDeleteError();
-        }
-
-        return [
-            'message' => 'User deleted successfully'
-        ];
+        $this->entityManager->wrapInTransaction(function () use ($user) {
+            $this->entityManager->refresh($user, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+            if (in_array('ROLE_ADMIN', $user->getRoles(), true)) {
+                throw new \Symfony\Component\HttpKernel\Exception\ConflictHttpException();
+            }
+            $this->entityManager->remove($user);
+        });
     }
 
-    /**
-     * @param Request $request
-     * @return array
-     */
-    public function changePassword(Request $request): array
+    public function changePassword(User $user, string $new): void
     {
-        $this->data = $this->handleRequest($request);
-        $isValid = $this->validateRequest();
-        if (!$isValid || !isset($this->data['new_password']))
-        {
-            return $this->returnInvalidRequest();
-        }
-
-        $hashedPassword = $this->passwordHasher->hashPassword($this->data['user'], $this->data['new_password']);
-        $this->data['user']
-            ->setPassword($hashedPassword)
-            ->setUpdatedAt(new DateTimeImmutable())
-        ;
-
-        $this->entityManager->persist($this->data['user']);
+        $user->setPassword($this->passwordHasher->hashPassword($user, $new));
+        $user->revokeSessions();
+        $user->setUpdatedAt(new DateTimeImmutable());
         $this->entityManager->flush();
+    }
 
-        if ($this->data['user']->getPassword() !== $hashedPassword)
-        {
-            return $this->returnPasswordChangeError();
+    public function confirmAction(User $user, string $action, #[\SensitiveParameter] string $password, SessionInterface $session): bool
+    {
+        $token = $this->tokens->getToken();
+        if (!$token || $token->getUser() !== $user) {
+            return false;
+        }
+        $token->setAttribute(AccountActionVoter::CONFIRMATION, null);
+        $attempts = $this->limits->password($user->getUserIdentifier());
+        if (!$this->passwordHasher->isPasswordValid($user, $password)) {
+            return false;
         }
 
-        return [
-            'message' => 'Password successfully changed'
-        ];
+        $attempts->reset();
+        $session->migrate(true);
+        if ($token instanceof RememberMeToken) {
+            $token = new PostAuthenticationToken($user, $token->getFirewallName(), $user->getRoles());
+            $this->tokens->setToken($token);
+        }
+        $now = time();
+        $token->setAuthenticationProofs([AuthenticationMethod::PASSWORD => $now] + $token->getAuthenticationProofs());
+        $token->setAttribute(AccountActionVoter::CONFIRMATION, [$action, $now]);
+
+        return true;
     }
 }

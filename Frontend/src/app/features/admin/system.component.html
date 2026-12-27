@@ -1,0 +1,94 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+@if (data.hasValue()) {
+    @let config = data.value();
+    @let s = config.settings;
+    <form class="stack" (ngSubmit)="save()">
+        <div class="pair system-cards" [attr.inert]="busy() ? '' : null">
+            <article class="sheet glass-surface">
+                <h2>Registrierung</h2>
+                <label>Neue Konten
+                    <p-select name="registration" ariaLabel="Neue Konten" appendTo="body" [(ngModel)]="s.registration"
+                              [options]="modes" optionLabel="label" optionValue="value" />
+                </label>
+                @if (s.registration==='invite') {
+                    <label>Freigeschaltete E-Mail-Adressen
+                        <textarea name="invited" rows="5" maxlength="4000" [(ngModel)]="s.invited"></textarea>
+                    </label>
+                    <small>Eine Adresse pro Zeile. Teile den Registrierungslink selbst mit. Die Adresse muss per Code bestätigt werden.</small>
+                }
+            </article>
+            <article class="sheet glass-surface">
+                <h2>Betrieb</h2>
+                <label class="toggle"><p-toggleswitch name="maintenance" ariaLabel="Wartungsmodus" [(ngModel)]="s.maintenance" />Wartungsmodus</label>
+                <small>Nur Administratoren können die Website nutzen. Alle anderen sehen die Wartungsseite und können sich nur an- oder abmelden. Admin-Zugang über /admin.</small>
+                <label>Öffentlicher Hinweis
+                    <textarea name="notice" rows="3" maxlength="240" [(ngModel)]="s.notice"></textarea>
+                </label>
+            </article>
+            <article class="sheet glass-surface">
+                <h2>Sitzungen</h2>
+                <label>Dauer neuer Admin-Freigaben
+                    <p-select name="minutes" ariaLabel="Dauer" appendTo="body" [(ngModel)]="s.minutes"
+                              [options]="durations" optionLabel="label" optionValue="value" />
+                </label>
+                <label>Inaktivität im Browser
+                    <p-select name="idle" ariaLabel="Inaktivität" appendTo="body" [(ngModel)]="s.idle"
+                              [options]="idleOptions" optionLabel="label" optionValue="value" />
+                </label>
+                <label>Angemeldet bleiben
+                    <p-select name="remember" ariaLabel="Angemeldet bleiben" appendTo="body" [(ngModel)]="s.rememberDays"
+                              [options]="rememberOptions" optionLabel="label" optionValue="value" />
+                </label>
+                <small>Gilt für neue Sitzungen. Bereits gespeicherte Geräte behalten ihre bisherige Laufzeit.</small>
+            </article>
+            <article class="sheet glass-surface">
+                <h2>Systemstatus</h2>
+                <p>Umgebung: {{config.environment}} · Datenbank erreichbar</p>
+                <p>Mailversand: {{config.mail}}</p>
+                <small>Konfiguration, kein Zustelltest.</small>
+                @if (config.environment==='dev') {
+                    <button type="button" class="action-tile" [disabled]="mail()==='Versand läuft …'" (click)="testMail()">Testmail an Mailpit senden</button>
+                    @if (mail()) { <p role="status">{{mail()}}</p> }
+                }
+            </article>
+        </div>
+        <div class="sheet glass-surface" [attr.inert]="busy() ? '' : null">
+            <input appAccountUsername />
+            <label>Begründung für das Protokoll
+                <input pInputText name="reason" autocomplete="off" maxlength="300" aria-required="true"
+                       [invalid]="!!attempted && !reason.trim()" [(ngModel)]="reason" />
+            </label>
+            <label>Dein Admin-Passwort{{supported ? ' (entfällt bei Passkey)' : ''}}
+                <input pInputText type="password" name="password" autocomplete="current-password"
+                       [invalid]="attempted === 'password' && !password" [(ngModel)]="password" />
+            </label>
+            @if (error()) { <p role="alert">{{error()}}</p> }
+        </div>
+        <footer class="glass-form-footer tracklist-footer"><div class="footer-row">
+            <button class="action-tile" type="button" (click)="reload()" [disabled]="busy()">Neu laden</button>
+            @if (supported) {
+                <button class="action-tile end" type="button" (click)="save(true)" [disabled]="busy() || data.isLoading()">
+                    <i class="pi pi-key" aria-hidden="true"></i>Mit Passkey speichern
+                </button>
+            }
+            <button type="submit" class="action-tile footer-primary" [disabled]="busy() || data.isLoading()">{{supported ? 'Mit Passwort speichern' : 'Speichern'}}</button>
+        </div></footer>
+    </form>
+} @else if (data.error()) { <button class="action-tile" (click)="data.reload()">Erneut laden</button> }
+@else { <p>Einstellungen werden geladen …</p> }

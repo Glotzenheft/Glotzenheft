@@ -55,7 +55,7 @@ describe('TracklistTagOverviewComponent', () => {
             getItem: (key: string) => storage.get(key) ?? null,
             setItem: (key: string, value: string) => storage.set(key, value)
         });
-        localStorage.setItem('token', 'header.' + btoa(JSON.stringify({ sub: 17 })) + '.signature');
+        localStorage.setItem('glotzenheft.account', String(17));
         getTagOverview.mockClear();
         TestBed.configureTestingModule({
             imports: [TracklistTagOverviewComponent],
@@ -210,7 +210,7 @@ describe('TracklistTagOverviewComponent', () => {
         restored.spoiler.set(null);
         expect(restored.groupedTags().map(group => group.type)).toEqual([GENRE, FRANCHISE]);
 
-        localStorage.setItem('token', 'header.' + btoa(JSON.stringify({ sub: 18 })) + '.signature');
+        localStorage.setItem('glotzenheft.account', String(18));
         const other = TestBed.createComponent(TracklistTagOverviewComponent).componentInstance;
         expect(other.hasFilters()).toBe(false);
         expect(other.descending()).toBe(false);

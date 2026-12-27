@@ -21,7 +21,8 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Entity\Traits\TimestampsTrait;
-use App\Enum\SecurityQuestions;
+use App\Enum\AccountStatus;
+use App\Enum\UserRole;
 use App\Repository\UserRepository;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -31,12 +32,14 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Security\Core\User\EquatableInterface;
 
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
+#[ORM\Index(name: 'idx_user_suspended_until', columns: ['suspended_until'])]
 #[ORM\UniqueConstraint(name: 'UNIQ_IDENTIFIER_USERNAME', fields: ['username'])]
 #[ORM\HasLifecycleCallbacks]
-class User implements UserInterface, PasswordAuthenticatedUserInterface
+class User implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface
 {
     use TimestampsTrait;
 
@@ -48,11 +51,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(length: 180)]
     private ?string $username = null;
 
-    /**
-     * @var list<string> The user roles
-     */
-    #[ORM\Column]
+    /** @var list<UserRole> */
+    #[ORM\Column(type: Types::JSON, enumType: UserRole::class)]
     private array $roles = [];
+
+    #[ORM\Column(length: 32, enumType: AccountStatus::class, options: ['default' => AccountStatus::ACTIVE->value])]
+    private AccountStatus $accountStatus = AccountStatus::ACTIVE;
+
+    #[ORM\Column(nullable: true)]
+    public private(set) ?int $suspendedUntil = null;
+
+    #[ORM\Column(length: 500, nullable: true)]
+    public private(set) ?string $suspensionMessage = null;
 
     #[ORM\Column(name: 'sfw_mode', options: ['default' => false])]
     private bool $sfwMode = false;
@@ -63,17 +73,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     private ?string $password = null;
 
+    #[ORM\Column(options: ['default' => 0])]
+    private int $sessionVersion = 0;
+
     /**
      * @var Collection<int, Tracklist>
      */
     #[ORM\OneToMany(targetEntity: Tracklist::class, mappedBy: 'user', orphanRemoval: true)]
     private Collection $tracklists;
-
-    #[ORM\Column(enumType: SecurityQuestions::class)]
-    private ?SecurityQuestions $securityQuestion = null;
-
-    #[ORM\Column(length: 255)]
-    private ?string $securityAnswer = null;
 
     #[ORM\Column]
     private ?bool $termsAccepted = null;
@@ -101,6 +108,36 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->tracklists = new ArrayCollection();
         $this->backups = new ArrayCollection();
         $this->watchActivities = new ArrayCollection();
+    }
+
+    /** @return array{id: ?int, username: ?string, roles: list<UserRole>, version: int} */
+    public function __serialize(): array
+    {
+        // The firewall reloads the full entity. Keep secrets and Doctrine relations out of the session.
+        return [
+            'id' => $this->id,
+            'username' => $this->username,
+            'roles' => $this->roles,
+            'version' => $this->sessionVersion,
+        ];
+    }
+
+    /** @param array{id: ?int, username: ?string, roles: list<UserRole>, version: int} $data */
+    public function __unserialize(array $data): void
+    {
+        $this->id = $data['id'];
+        $this->username = $data['username'];
+        $this->roles = $data['roles'];
+        $this->sessionVersion = $data['version'];
+    }
+
+    public function isEqualTo(UserInterface $user): bool
+    {
+        return $user instanceof self && $user->getId() === $this->id
+            && $user->getUserIdentifier() === $this->getUserIdentifier()
+            && $user->getSessionVersion() === $this->sessionVersion
+            && $user->getAccountStatus()->allowsLogin()
+            && $user->getRoles() === $this->getRoles();
     }
 
     public function getId(): ?int
@@ -140,33 +177,61 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return (string) $this->username;
     }
 
-    /**
-     * @see UserInterface
-     *
-     * @return list<string>
-     */
+    /** @return list<string> */
     public function getRoles(): array
     {
-        $roles = $this->roles;
-        // guarantee every user at least has ROLE_USER
-        $roles[] = 'ROLE_USER';
+        $roles = [UserRole::USER->value];
+        foreach ($this->roles as $role) {
+            $roles[] = $role->value;
+        }
 
-        return array_unique($roles);
+        return array_values(array_unique($roles));
     }
 
-    /**
-     * @param list<string> $roles
-     */
-    public function setRoles(array $roles): static
+    public function grantRole(UserRole $role): void
     {
-        $this->roles = $roles;
+        if ($role !== UserRole::USER && !in_array($role, $this->roles, true)) {
+            $this->roles[] = $role;
+            $this->revokeSessions();
+        }
+    }
 
-        return $this;
+    public function revokeRole(UserRole $role): void
+    {
+        if ($role !== UserRole::USER && in_array($role, $this->roles, true)) {
+            $this->roles = array_values(array_filter($this->roles, static fn (UserRole $r) => $r !== $role));
+            $this->revokeSessions();
+        }
+    }
+
+    public function getAccountStatus(): AccountStatus
+    {
+        return $this->accountStatus;
+    }
+
+    public function setAccountStatus(AccountStatus $status, ?int $until = null, string $message = ''): void
+    {
+        $this->suspendedUntil = $status === AccountStatus::SUSPENDED ? $until : null;
+        $this->suspensionMessage = $status === AccountStatus::SUSPENDED && trim($message) !== '' ? trim($message) : null;
+        if ($this->accountStatus !== $status) {
+            $this->accountStatus = $status;
+            $this->revokeSessions();
+        }
     }
 
     /**
-     * @see PasswordAuthenticatedUserInterface
+     * Symfony compares this version with the snapshot saved at login.
      */
+    public function getSessionVersion(): int
+    {
+        return $this->sessionVersion;
+    }
+
+    public function revokeSessions(): void
+    {
+        ++$this->sessionVersion;
+    }
+
     public function getPassword(): ?string
     {
         return $this->password;
@@ -194,30 +259,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function getTracklists(): Collection
     {
         return $this->tracklists;
-    }
-
-    public function getSecurityQuestion(): ?SecurityQuestions
-    {
-        return $this->securityQuestion;
-    }
-
-    public function setSecurityQuestion(SecurityQuestions $securityQuestion): static
-    {
-        $this->securityQuestion = $securityQuestion;
-
-        return $this;
-    }
-
-    public function getSecurityAnswer(): ?string
-    {
-        return $this->securityAnswer;
-    }
-
-    public function setSecurityAnswer(string $securityAnswer): static
-    {
-        $this->securityAnswer = $securityAnswer;
-
-        return $this;
     }
 
     public function isTermsAccepted(): ?bool

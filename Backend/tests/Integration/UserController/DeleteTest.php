@@ -36,24 +36,15 @@ class DeleteTest extends WebTestCase
 
     public function testUserDelete(): void
     {
-        // Arrange
-        $deleteData = [
-            'security_question' => $this->user->getSecurityQuestion(),
-            'security_answer' => $this->securityAnswer,
-        ];
-
-        // Act
-        $this->client->request(
-            'DELETE',
-            '/api/user',
-            [],
-            [],
-            [
-                'CONTENT_TYPE' => 'application/json',
-                'HTTP_Authorization' => 'Bearer ' . $this->token,
-            ],
-            json_encode($deleteData)
-        );
+        $this->client->jsonRequest('DELETE', '/api/user', ['confirm_deletion' => true]);
+        self::assertResponseStatusCodeSame(403);
+        $this->client->jsonRequest('POST', '/api/auth/confirm', [
+            'action' => 'delete_account', 'current_password' => $this->password,
+        ]);
+        self::assertResponseStatusCodeSame(204);
+        $this->client->jsonRequest('DELETE', '/api/user', ['confirm_deletion' => false]);
+        self::assertResponseStatusCodeSame(422);
+        $this->client->jsonRequest('DELETE', '/api/user', ['confirm_deletion' => true]);
         $deleteResponse = json_decode($this->client->getResponse()->getContent(), true);
 
 

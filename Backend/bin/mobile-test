@@ -1,0 +1,107 @@
+<?php
+/*
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+declare(strict_types=1);
+
+use Symfony\Component\Console\Helper\QuestionHelper;
+use Symfony\Component\Console\Input\ArgvInput;
+use Symfony\Component\Console\Output\ConsoleOutput;
+use Symfony\Component\Console\Question\Question;
+
+require dirname(__DIR__).'/vendor/autoload.php';
+
+function mobileRequest(string $path, #[SensitiveParameter] ?array $data = null, #[SensitiveParameter] ?string $access = null): array
+{
+    $headers = ['Accept: application/json'];
+    if ($access !== null) {
+        $headers[] = 'Authorization: Bearer '.$access;
+    }
+    $curl = curl_init('http://127.0.0.1:4200/mobile/api/'.$path);
+    if ($data !== null) {
+        $headers[] = 'Content-Type: application/json';
+        curl_setopt($curl, CURLOPT_POSTFIELDS, json_encode($data, JSON_THROW_ON_ERROR));
+    }
+    curl_setopt_array($curl, [
+        CURLOPT_PROXY => '',
+        CURLOPT_HTTPHEADER => $headers,
+        CURLOPT_USERAGENT => 'Glotzenheft WSL (Android-Test)',
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 15,
+    ]);
+    $body = curl_exec($curl);
+    $status = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+    echo "$path → HTTP $status\n";
+    if ($body === false || $status === 0) {
+        fwrite(STDERR, "Verbindung zum Angular-Proxy auf Port 4200 fehlgeschlagen.\n");
+        exit(1);
+    }
+    if ($status === 204) {
+        return [];
+    }
+    $result = json_decode($body, true);
+    if ($path === 'login' && $status === 202 && is_string($result['challenge'] ?? null)) {
+        return ['challenge' => $result['challenge']];
+    }
+    if ($status !== 200 || !is_array($result)) {
+        if ($status === 401 && $path === 'auth/me') {
+            echo "Zugriff beendet oder abgelaufen. Versuche die Anmeldung mit r zu erneuern.\n";
+            return [];
+        }
+        if ($status === 401 && $path === 'login/mfa') {
+            fwrite(STDERR, "Code ungültig oder Anmeldung abgelaufen. Starte die Anmeldung erneut.\n");
+            exit(1);
+        }
+        if ($status === 401 && $path !== 'login') {
+            exit("Die mobile Anmeldung ist abgelaufen oder wurde beendet.\n");
+        }
+        fwrite(STDERR, "Anfrage fehlgeschlagen. Prüfe Zugangsdaten und lokalen Proxy.\n");
+        exit(1);
+    }
+
+    return $result;
+}
+
+$helper = new QuestionHelper();
+$input = new ArgvInput();
+$output = new ConsoleOutput();
+$username = $helper->ask($input, $output, new Question('Nutzername: '));
+$password = (new Question('Passwort: '))->setHidden(true)->setHiddenFallback(false)->setTrimmable(false);
+$tokens = mobileRequest('login', [
+    'username' => $username,
+    'password' => rtrim((string) $helper->ask($input, $output, $password), "\r\n"),
+]);
+
+if (isset($tokens['challenge'])) {
+    $code = (new Question('App- oder Wiederherstellungscode: '))->setHidden(true)->setHiddenFallback(false);
+    $tokens = mobileRequest('login/mfa', [
+        'challenge' => $tokens['challenge'],
+        'code' => trim((string) $helper->ask($input, $output, $code)),
+    ]);
+}
+
+while (true) {
+    $choice = $helper->ask($input, $output, new Question('[p] Prüfen   [r] Erneuern   [a] Abmelden: '));
+    if ($choice === 'r') {
+        $tokens = mobileRequest('refresh', ['refresh_token' => $tokens['refresh_token']]);
+    } elseif ($choice === 'p') {
+        mobileRequest('auth/me', access: $tokens['access_token']);
+    } elseif ($choice === 'a') {
+        mobileRequest('logout', [], $tokens['access_token']);
+        break;
+    }
+}

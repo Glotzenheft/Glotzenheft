@@ -25,7 +25,6 @@ use App\Entity\Tracklist;
 use App\Entity\TracklistTag;
 use App\Entity\User;
 use App\Enum\MediaType;
-use App\Enum\SecurityQuestions;
 use App\Enum\TracklistStatus;
 use App\Enum\TracklistTagType;
 use App\Model\Request\TracklistTag\CreateTracklistTagRequestDto;
@@ -50,7 +49,6 @@ final class TracklistTagCounterTest extends KernelTestCase
         $em->beginTransaction();
         try {
             $user = (new User())->setUsername(uniqid('counter-'))->setPassword('unused')
-                ->setSecurityQuestion(SecurityQuestions::PET_COLOR)->setSecurityAnswer('unused')
                 ->setTermsAccepted(true)->setTermsAcceptedAt(new DateTimeImmutable());
             $media = (new Media())->setType(MediaType::Movie)->setTmdbID(random_int(1000000000, 2000000000))
                 ->setName('Test')->setOriginalName('Test')->setDescription('');

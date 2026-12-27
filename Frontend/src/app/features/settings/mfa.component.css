@@ -1,0 +1,35 @@
+/*
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+form, .options, details[open] { display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr); }
+h3 { margin: 0 0 .5rem; }
+p { text-align: start; margin: 0 0 .85rem; line-height: 1.45; }
+form p { margin: 0; }
+.status { display: flex; align-items: center; gap: .65rem; font-weight: 600; }
+.options button { min-height: 2.75rem; padding: .7rem 1rem; white-space: normal; overflow-wrap: anywhere; }
+.danger, [role=alert] { color: var(--action-danger); }
+img { width: min(100%, 14rem); height: auto; justify-self: center; border-radius: .85rem; }
+summary { cursor: pointer; color: var(--action-primary); }
+small { color: var(--glass-muted); }
+label { font-weight: 600; }
+input { width: 100%; min-width: 0; background: var(--glass-tile-background); border: 1px solid var(--glass-line); }
+:is(summary, input, button):focus-visible { outline: 2px solid var(--action-primary); outline-offset: 2px; }
+.codes { padding: 0; list-style: none; display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+code { display: block; overflow-wrap: anywhere; user-select: all; text-align: center; padding: .55rem .4rem; border-radius: .75rem; background: var(--glass-hover); font-size: .85rem; }
+footer { width: 100%; }
+.footer-row { flex-wrap: wrap; }
+.footer-row button:last-child:not(:first-child) { margin-inline-start: auto; }

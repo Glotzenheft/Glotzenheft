@@ -48,6 +48,8 @@ export const ACTIVITY_PATHS = {
 export const AUTHENTICATION_PATHS = {
     base: 'auth',
     logIn: 'login',
+    forgot: 'forgot-password',
+    recover: 'recover',
     register: 'register',
     resetPassword: 'reset-password',
     deleteAccount: 'delete-account',

@@ -22,12 +22,12 @@ namespace App\Controller\API\Media;
 
 use App\Model\Request\Media\MediaIdDto;
 use App\Entity\User;
-use App\Security\IsAuthenticated;
 use App\Service\Media\MediaService;
 use App\TmdbApi\ApiException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 
 class MediaIDController extends AbstractController
@@ -45,15 +45,13 @@ class MediaIDController extends AbstractController
      * @return JsonResponse
      * @throws ApiException
      */
-    #[IsAuthenticated]
     #[Route(
         path: '/api/media',
         name: 'get_media_id',
         methods: ['GET'],
-        stateless: true,
     )]
     public function mediaIdEndpoint(
-        User $user,
+        #[CurrentUser] User $user,
         #[MapQueryString] MediaIdDto $params
     ): JsonResponse
     {

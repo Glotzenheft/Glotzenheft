@@ -34,50 +34,126 @@ class ChangePasswordTest extends WebTestCase
         $this->loginUser();
     }
 
+    private function confirmPasswordChange(): void
+    {
+        $this->client->jsonRequest('POST', '/api/auth/confirm', [
+            'action' => 'change_password', 'current_password' => $this->password,
+        ]);
+        self::assertResponseStatusCodeSame(204);
+    }
+
+    public function testConfirmationIsExplicitAndBoundToOneAction(): void
+    {
+        $this->client->jsonRequest('POST', '/api/auth/confirm', [
+            'action' => 'change_password', 'security_question' => 'ignored', 'security_answer' => 'ignored',
+        ]);
+        self::assertResponseStatusCodeSame(422);
+        $this->client->jsonRequest('POST', '/api/auth/confirm', [
+            'action' => 'unsupported', 'current_password' => $this->password,
+        ]);
+        self::assertResponseStatusCodeSame(422);
+        $this->client->jsonRequest('POST', '/api/auth/confirm', [
+            'action' => 'change_password', 'current_password' => 'incorrect',
+        ]);
+        self::assertResponseStatusCodeSame(403);
+        $this->client->jsonRequest('POST', '/api/user', ['new_password' => 'New Test Password 123!']);
+        self::assertResponseStatusCodeSame(403);
+        self::assertJsonStringEqualsJsonString('{"error":"reauthentication_required"}', $this->client->getResponse()->getContent());
+        $original = $this->client->getCookieJar()->get('MOCKSESSID', '/api');
+        $this->confirmPasswordChange();
+        self::assertNotSame($original->getValue(), $this->client->getCookieJar()->get('MOCKSESSID', '/api')->getValue());
+        $this->client->jsonRequest('DELETE', '/api/user', ['confirm_deletion' => true]);
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('GET', '/api/auth/me');
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testExpiredPasswordProofRequiresReauthentication(): void
+    {
+        $this->confirmPasswordChange();
+        $session = $this->client->getRequest()->getSession();
+        $token = unserialize($session->get('_security_api'));
+        $past = time() - 301;
+        $token->setAuthenticationProofs(['pwd' => $past]);
+        $token->setAttribute('account_confirmation', ['change_password', $past]);
+        $session->set('_security_api', serialize($token));
+        $session->save();
+        $this->client->jsonRequest('POST', '/api/user', ['new_password' => 'New Test Password 123!']);
+        self::assertResponseStatusCodeSame(403);
+        self::assertJsonStringEqualsJsonString('{"error":"reauthentication_required"}', $this->client->getResponse()->getContent());
+    }
+
     public function testChangePassword(): void
     {
-        // Arrange
-        $changePasswordData = [
-            'security_question' => $this->user->getSecurityQuestion()->value,
-            'security_answer' => $this->securityAnswer,
-            'new_password' => '123456767!',
-        ];
-
-        // Act
-        $this->client->request(
-            'POST',
-            '/api/user',
-            [],
-            [],
-            [
-                'CONTENT_TYPE' => 'application/json',
-                'HTTP_Authorization' => 'Bearer ' . $this->token,
-            ],
-            json_encode($changePasswordData)
-        );
+        $this->confirmPasswordChange();
+        $changePasswordData = ['new_password' => 'New Test Password 123!'];
+        $this->client->jsonRequest('POST', '/api/user', $changePasswordData);
         $changePasswordResponse = json_decode($this->client->getResponse()->getContent(), true);
 
         //Assert
         $this->assertResponseIsSuccessful('Password change failed');
         $this->assertEquals('Password successfully changed', $changePasswordResponse ?? '', 'Unexpected password change message');
 
-        echo PHP_EOL . 'User password changed successfully.' . PHP_EOL;
+        $this->client->request('GET', '/api/auth/check');
+        self::assertResponseStatusCodeSame(401);
+        $this->loginUser();
+        self::assertResponseStatusCodeSame(401);
+        $this->password = $changePasswordData['new_password'];
+        $this->loginUser();
+        self::assertResponseIsSuccessful();
+        $this->client->request('GET', '/api/auth/check');
+        self::assertResponseIsSuccessful();
     }
 
-    public function tearDown(): void
+    public function testRevokesSessionsForOnlyTheChangedAccount(): void
     {
-        if ($this->user instanceof User)
-        {
-            $managedUser = $this->entityManager->find(User::class, $this->user->getId());
-            if ($managedUser)
-            {
-                $this->entityManager->remove($managedUser);
-                $this->entityManager->flush();
+        $other = (new User())->setUsername(uniqid('second_'))
+            ->setPassword($this->user->getPassword())
+            ->setTermsAccepted(true)->setTermsAcceptedAt(new \DateTimeImmutable());
+        $this->entityManager->persist($other);
+        $this->entityManager->flush();
 
-                echo PHP_EOL . 'Testuser deleted.' . PHP_EOL;
-            }
+        try {
+            $jar = $this->client->getCookieJar();
+            $first = $jar->get('MOCKSESSID', '/api');
+            $jar->expire('MOCKSESSID', '/api');
+            $this->client->jsonRequest('POST', '/api/login', ['username' => $other->getUsername(), 'password' => $this->password]);
+            self::assertResponseIsSuccessful();
+            $independent = $jar->get('MOCKSESSID', '/api');
+            $jar->expire('MOCKSESSID', '/api');
+            $this->loginUser();
+            self::assertResponseIsSuccessful();
+            $this->confirmPasswordChange();
+            $this->client->jsonRequest('POST', '/api/user', [
+                'new_password' => 'Updated test password',
+            ]);
+            self::assertResponseIsSuccessful();
+
+            $jar->set($first);
+            $this->client->request('GET', '/api/auth/check');
+            self::assertResponseStatusCodeSame(401);
+            $jar->set($independent);
+            $this->client->request('GET', '/api/auth/check');
+            self::assertResponseIsSuccessful();
+        } finally {
+            $this->removeUser($other);
         }
+    }
 
+    private function removeUser(User $user): void
+    {
+        $managed = $this->entityManager->find(User::class, $user->getId());
+        if ($managed) {
+            $this->entityManager->remove($managed);
+            $this->entityManager->flush();
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->user)) {
+            $this->removeUser($this->user);
+        }
         parent::tearDown();
     }
 }

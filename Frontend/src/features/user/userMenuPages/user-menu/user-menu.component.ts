@@ -19,12 +19,10 @@ import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { MenuModule } from '@openng/optimus-ui/menu';
 import { Router } from '@angular/router';
-import { MessageService } from '@openng/optimus-ui/api';
 import { TooltipModule } from '@openng/optimus-ui/tooltip';
 import { UserMenuList } from '../../../../app/shared/interfaces/user-interfaces';
-import { isUserLoggedIn } from '../../../../guards/auth.guard';
+import { isUserLoggedIn } from '../../../../app/core/auth/session-hint';
 import { ROUTES_LIST } from '../../../../app/shared/variables/routes-list';
-import { getMessageObject } from '../../../../app/shared/variables/message-vars';
 import { UC_IsSearchBarVisible } from '../../../../app/core/use-cases/user/get-is-search-bar-visible.use-case';
 import { UC_VisibleUserName } from '../../../../app/core/use-cases/user/get-visible-user-name.use-case';
 import { UC_LogoutOfAccount } from '../../../../app/core/use-cases/user/log-out-of-account.use-case';
@@ -78,14 +76,8 @@ export class UserMenuComponent implements OnInit {
                 {
                     label: 'Ausloggen',
                     icon: 'pi pi-sign-out',
-                    command: () => {
-                        this.logoutOfAccountUseCase.execute();
-                        this.messageService.add(
-                            getMessageObject(
-                                'success',
-                                'Erfolgreich ausgeloggt',
-                            ),
-                        );
+                    command: async () => {
+                        if (!await this.logoutOfAccountUseCase.endSession()) return;
                         this.navigateToSpecificPageUseCase.execute(
                             ROUTES_LIST[10].fullUrl,
                         );
@@ -125,7 +117,6 @@ export class UserMenuComponent implements OnInit {
     public isUserMenuVisible: boolean = false;
 
     constructor(
-        private messageService: MessageService,
         private isSearchBarVisibleUseCase: UC_IsSearchBarVisible,
         private visibleUserNameUseCase: UC_VisibleUserName,
         private logoutOfAccountUseCase: UC_LogoutOfAccount,

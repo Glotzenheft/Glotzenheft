@@ -80,6 +80,11 @@ Farbschema „System“. Reduzierte Transparenz im Betriebssystem hat Vorrang.
   Listen und die gemeinsamen Anzeigeoptionen. Für Trennlinien in eigenen
   Tabellen `--table-line` verwenden. `--glass-line` ist für Glasränder vorgesehen.
 - `Frontend/src/styles/account.css` steuert die Kontoformulare.
+  Kontokarten und „Mein Konto“ nutzen `--account-panel-padding`
+  (`clamp(.75rem, 2vw, 1rem)`). Der schwebende Footer in Anmeldung,
+  Registrierung und E-Mail-Verwaltung hat mit `--account-footer-inset`
+  einen Abstand von `.375rem` zur nutzbaren Unterkante. Im Scrollbereich
+  nur die Safe Area und bis 850 px die mobile Navigation reservieren.
 - Für Formularaktionen `glass-form-footer tracklist-footer`
   mit `footer-row` verwenden. Bei Optimus steht der Submit-Button rechts.
 - Gemeinsame Filter über `--glass-filter`, `--glass-tile-filter` oder

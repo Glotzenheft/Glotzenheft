@@ -1,0 +1,111 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+<p-dialog header="Zwei-Faktor-Anmeldung" styleClass="glass-dialog mfa-dialog" appendTo="body"
+          [visible]="true" [modal]="true" [draggable]="false" [resizable]="false"
+          [closable]="!busy() && !codes().length" [closeOnEscape]="!busy() && !codes().length"
+          [style]="{ width: 'min(34rem, 96vw)' }" [contentStyle]="{ paddingBottom: '.5rem' }"
+          (onHide)="closed.emit()">
+    @if (codes().length) {
+        <h3>Wiederherstellungscodes sichern</h3>
+        <p>Dein Schutz ist aktiv. Diese Codes werden nur jetzt angezeigt. Bewahre sie getrennt von deinem Gerät auf, zum Beispiel in einem Passwortmanager.</p>
+        <ul class="codes">
+            @for (item of codes(); track $index) { <li><code>{{ item }}</code></li> }
+        </ul>
+        <p>Jeder Code gilt einmal. Bei Geräteverlust brauchst du einen Code zur Anmeldung und einen weiteren zum Wechseln der App.</p>
+    } @else if (action(); as task) {
+        <form id="mfa-proof" (ngSubmit)="submit()">
+            @if (setup(); as data) {
+                <h3>App verbinden</h3>
+                <p>Scanne den QR-Code mit deiner Authenticator-App. Gib dann innerhalb von fünf Minuten den ersten sechsstelligen Code ein.</p>
+                <img [src]="data.qr" alt="QR-Code für die Authenticator-App" />
+                <details>
+                    <summary>Schlüssel manuell eingeben</summary>
+                    <code>{{ data.secret }}</code>
+                    <small>Zeitbasiert (TOTP), 30 Sekunden, 6 Stellen, SHA-1.</small>
+                </details>
+                <label for="mfa-first">Code der neuen App</label>
+                <input pInputText id="mfa-first" name="first" required autocomplete="one-time-code" inputmode="numeric"
+                       maxlength="6" [(ngModel)]="code" [readonly]="busy()" />
+            } @else {
+                <h3>{{ labels[task] }}</h3>
+                @switch (task) {
+                    @case ('enable') { <p>Du brauchst eine Authenticator-App. Nach der Einrichtung erhältst du zehn einmalige Wiederherstellungscodes.</p> }
+                    @case ('replace') { <p>Die bisherige App funktioniert bis zur Bestätigung der neuen App. Danach werden auch die bisherigen Wiederherstellungscodes ungültig.</p> }
+                    @case ('renew') { <p>Alle bisherigen Wiederherstellungscodes werden sofort ungültig. Deine Authenticator-App bleibt verbunden.</p> }
+                    @case ('disable') { <p>Künftig genügt dein Passwort zur Anmeldung. Deine App und alle Wiederherstellungscodes werden vom Konto getrennt.</p> }
+                }
+                <p>Nach der Änderung werden alle anderen Geräte abgemeldet.</p>
+                <label for="mfa-password">Aktuelles Passwort</label>
+                <input appAccountUsername />
+                <input pInputText id="mfa-password" type="password" name="password" autocomplete="current-password"
+                       required [(ngModel)]="password" [readonly]="busy()" />
+                @if (state()?.enabled) {
+                    <label for="mfa-current">App- oder Wiederherstellungscode</label>
+                    <input pInputText id="mfa-current" name="current" autocomplete="one-time-code" maxlength="32"
+                           required [(ngModel)]="code" [readonly]="busy()" />
+                    <small>Bereits verwendete Codes sind ungültig. Warte gegebenenfalls auf den nächsten App-Code.</small>
+                }
+            }
+        </form>
+    } @else if (state(); as info) {
+        <p class="status"><i class="pi pi-shield" aria-hidden="true"></i>
+            {{ info.enabled ? 'Aktiv · Authenticator-App' : 'Nicht aktiviert' }}
+        </p>
+        @if (info.enabled) {
+            <p>Verbleibende Wiederherstellungscodes: <strong>{{ info.remaining }}</strong></p>
+            @if (info.remaining < 3) { <p role="alert">Erneuere deine Codes, solange du noch Zugriff hast.</p> }
+            <div class="options">
+                <button class="action-tile" type="button" (click)="select('replace')">Authenticator wechseln</button>
+                <button class="action-tile" type="button" (click)="select('renew')">Wiederherstellungscodes erneuern</button>
+                @if (account()?.roles?.includes('ROLE_ADMIN')) {
+                    <p>Für Administratoren ist die Zwei-Faktor-Anmeldung verpflichtend.</p>
+                } @else {
+                    <button class="action-tile danger" type="button" (click)="select('disable')">Zwei-Faktor-Anmeldung deaktivieren</button>
+                }
+            </div>
+        } @else {
+            <p>Schütze dein Konto bei der Anmeldung zusätzlich mit einem Einmalcode aus einer Authenticator-App.</p>
+            <p>Ein neues Passwort ersetzt den zweiten Faktor nicht. Ohne App und Wiederherstellungscodes kannst du dich nicht mehr anmelden.</p>
+        }
+    } @else if (busy()) { <p role="status">Schutz wird geladen …</p> }
+    @if (notice()) { <p role="status">{{ notice() }}</p> }
+    <ng-template #footer>
+        <footer class="glass-form-footer tracklist-footer">
+            @if (error()) { <p role="alert">{{ error() }}</p> }
+            <div class="footer-row">
+                @if (codes().length) {
+                    <button type="button" class="action-tile" (click)="download()">Als TXT speichern</button>
+                    <button type="button" class="action-tile footer-primary" (click)="closed.emit()">Codes gesichert</button>
+                } @else if (action(); as task) {
+                    <button type="button" class="action-tile" [disabled]="busy()" (click)="select(null); load()">Abbrechen</button>
+                    <button type="submit" form="mfa-proof" class="action-tile" [disabled]="busy()"
+                            [class.footer-primary]="task !== 'disable'" [class.footer-danger]="task === 'disable'">
+                        {{ setup() ? 'Bestätigen' : task === 'disable' || task === 'renew' ? labels[task] : 'Weiter' }}
+                    </button>
+                } @else {
+                    <button type="button" class="action-tile" (click)="closed.emit()">Schließen</button>
+                    @if (!state()) {
+                        <button type="button" class="action-tile footer-primary" [disabled]="busy()" (click)="load()">Erneut laden</button>
+                    } @else if (!state()?.enabled) {
+                        <button type="button" class="action-tile footer-primary" (click)="select('enable')">Einrichten</button>
+                    }
+                }
+            </div>
+        </footer>
+    </ng-template>
+</p-dialog>

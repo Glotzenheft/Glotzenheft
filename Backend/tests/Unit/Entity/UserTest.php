@@ -19,7 +19,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 namespace App\Tests\Entity;
 
 use App\Entity\User;
-use App\Enum\SecurityQuestions;
+use App\Enum\AccountStatus;
+use App\Enum\UserRole;
 use PHPUnit\Framework\TestCase;
 use Doctrine\Common\Collections\Collection;
 
@@ -39,18 +40,49 @@ class UserTest extends TestCase
         $this->assertEquals($expectedUsername, $user->getUsername());
     }
 
-    public function testRoles()
+    public function testSessionSnapshotExcludesCredentialsAndRelations(): void
     {
-        // Arrange
+        $user = (new User())->setUsername('Ada')->setPassword('private-hash');
+        $user->grantRole(UserRole::ADMIN);
+        $snapshot = serialize($user);
+        self::assertStringNotContainsString('private-', $snapshot);
+        self::assertStringNotContainsString('tracklists', $snapshot);
+        $original = unserialize($snapshot);
+        self::assertTrue($original->isEqualTo($user));
+        $user->revokeSessions();
+        self::assertFalse($original->isEqualTo($user));
+    }
+
+    public function testEffectiveRoleChangesRevokeSessionsExactlyOnce(): void
+    {
         $user = new User();
-        $roles = ['ROLE_ADMIN'];
+        $user->grantRole(UserRole::USER);
+        $user->revokeRole(UserRole::USER);
+        self::assertSame(['ROLE_USER'], $user->getRoles());
+        self::assertSame(0, $user->getSessionVersion());
 
-        // Act
-        $user->setRoles($roles);
+        $user->grantRole(UserRole::ADMIN);
+        $user->grantRole(UserRole::ADMIN);
+        self::assertSame(['ROLE_USER', 'ROLE_ADMIN'], $user->getRoles());
+        self::assertSame(1, $user->getSessionVersion());
 
-        // Assert
-        $this->assertContains('ROLE_ADMIN', $user->getRoles());
-        $this->assertContains('ROLE_USER', $user->getRoles()); // Standardrolle
+        $user->revokeRole(UserRole::ADMIN);
+        $user->revokeRole(UserRole::ADMIN);
+        self::assertSame(['ROLE_USER'], $user->getRoles());
+        self::assertSame(2, $user->getSessionVersion());
+    }
+
+    public function testStatusChangesPreserveRolesAndInvalidateOldTokens(): void
+    {
+        $user = new User();
+        $user->grantRole(UserRole::ADMIN);
+        self::assertSame(AccountStatus::ACTIVE, $user->getAccountStatus());
+        $user->setAccountStatus(AccountStatus::SUSPENDED);
+        $user->setAccountStatus(AccountStatus::SUSPENDED);
+        self::assertSame(2, $user->getSessionVersion());
+        $user->setAccountStatus(AccountStatus::ACTIVE);
+        self::assertSame(3, $user->getSessionVersion());
+        self::assertContains('ROLE_ADMIN', $user->getRoles());
     }
 
     public function testPassword()
@@ -64,32 +96,6 @@ class UserTest extends TestCase
 
         // Assert
         $this->assertEquals($expectedPassword, $user->getPassword());
-    }
-
-    public function testSecurityQuestion()
-    {
-        // Arrange
-        $user = new User();
-        $expectedQuestion = SecurityQuestions::PET_COLOR;
-
-        // Act
-        $user->setSecurityQuestion($expectedQuestion);
-
-        // Assert
-        $this->assertEquals($expectedQuestion, $user->getSecurityQuestion());
-    }
-
-    public function testSecurityAnswer()
-    {
-        // Arrange
-        $user = new User();
-        $expectedAnswer = 'Dog';
-
-        // Act
-        $user->setSecurityAnswer($expectedAnswer);
-
-        // Assert
-        $this->assertEquals($expectedAnswer, $user->getSecurityAnswer());
     }
 
     public function testTracklistsInitialization()

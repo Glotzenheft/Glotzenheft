@@ -21,154 +21,98 @@ declare(strict_types=1);
 namespace App\Service\Authorization;
 
 use App\Entity\User;
-use App\Enum\SecurityQuestions;
-use App\Service\RequestTrait;
+use App\Enum\SecurityEventType;
+use App\Repository\SecurityEventRepository;
+use App\Model\Request\User\LoginRequestDto;
+use App\Model\Request\User\MfaProofDto;
+use App\Repository\AccountMfaRepository;
+use App\Repository\UserRepository;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
-use Firebase\JWT\JWT;
-use Psr\Container\ContainerExceptionInterface;
-use Psr\Container\NotFoundExceptionInterface;
-use Symfony\Component\DependencyInjection\ParameterBag\ContainerBagInterface;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
-class AuthorizationService
+final readonly class AuthorizationService
 {
-    use RequestTrait;
+    // Do the password check for unknown usernames too.
+    private const DUMMY_HASH = '$2y$12$wcxNrrbpwD32hQv.HbNfR.KhNMOIN6vMoqXpI84VOUzHOjimQP8Je';
 
-    private string $projectDir;
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private UserRepository $users,
+        private UserPasswordHasherInterface $passwordHasher,
+        private CredentialLimiter $limits,
+        private SecurityEventRepository $events,
+        private AccountMfaRepository $factors,
+        private MfaChallenges $challenges,
+        private AuthenticatorCodes $codes,
+    ) {}
 
-    private bool $hasError = false;
-
-    public function __construct
-    (
-        private readonly EntityManagerInterface $entityManager,
-        private readonly UserPasswordHasherInterface $passwordHasher,
-        private readonly ContainerBagInterface $params
-    )
+    public function loginUser(LoginRequestDto $data, string $ip, string $channel): User|BlockedLogin|string|null
     {
-        try
-        {
-            $this->projectDir = $params->get('kernel.project_dir');
+        $this->limits->login($ip);
+        $user = $this->users->findOneBy(['username' => $data->username]);
+        $attempts = $this->limits->password($user?->getUsername() ?? $data->username);
+        $candidate = $user ?? (new User())->setPassword(self::DUMMY_HASH);
+        $correct = $this->passwordHasher->isPasswordValid($candidate, $data->password);
+        if (!$correct || !$user?->getAccountStatus()->allowsLogin()) {
+            if ($user !== null) {
+                if ($correct && $user->getAccountStatus()->isBlocked()) {
+                    $attempts->reset();
+                    return $this->blocked($user, $channel);
+                }
+                $this->events->record((int) $user->getId(), SecurityEventType::LOGIN_FAILED, $correct ? 'inactive' : 'password', $channel);
+            }
+            return null;
         }
-        catch (NotFoundExceptionInterface|ContainerExceptionInterface $exception)
-        {
-            $this->hasError = true;
+
+        $attempts->reset();
+        if ($this->factors->find((int) $user->getId()) !== null) {
+            return $this->challenges->create($user, $channel, $data->remember);
         }
+        return $this->complete($user);
     }
 
-    /**
-     * @param Request $request
-     * @return array
-     */
-    public function registerUser(Request $request): array
+    public function blocked(User $user, string $channel): BlockedLogin
     {
-        $this->data = $this->handleRequest($request);
-
-        if (!isset(
-            $this->data['user_name'],
-            $this->data['user_password'],
-            $this->data['security_question'],
-            $this->data['security_answer'],
-            $this->data['terms_accepted'],
-            )
-        )
-        {
-            return $this->returnInvalidRequest();
-        }
-
-        $termsAccepted = $this->data['terms_accepted'];
-        if ($termsAccepted !== true)
-        {
-            return $this->returnTermsNotAccepted();
-        }
-
-        $existingUser = $this->entityManager->getRepository(User::class)->findOneBy(['username' => $this->data['user_name']]);
-        if ($existingUser instanceof User)
-        {
-            return $this->returnUserAlreadyExists();
-        }
-
-        $securityQuestionEnum = SecurityQuestions::tryFrom($this->data['security_question']);
-        if (!$securityQuestionEnum)
-        {
-            return $this->returnInvalidSecurityQuestion();
-        }
-
-        // Neuen User anlegen
-        $user = new User();
-        $user->setUsername($this->data['user_name']);
-
-        // Passwort hashen
-        $hashedPassword = $this->passwordHasher->hashPassword($user, $this->data['user_password']);
-        $user->setPassword($hashedPassword);
-
-        // Sicherheitsfrage setzen
-        $user->setSecurityQuestion($securityQuestionEnum);
-
-        // Sicherheitsantwort hashen
-        $hashedAnswer = $this->passwordHasher->hashPassword($user, $this->data['security_answer']);
-        $user->setSecurityAnswer($hashedAnswer);
-
-        $user->setTermsAccepted($this->data['terms_accepted']);
-        $user->setTermsAcceptedAt(new DateTimeImmutable());
-
-        $this->entityManager->persist($user);
-        $this->entityManager->flush();
-
-        $newUser = $this->entityManager->getRepository(User::class)->findOneBy(['username' => $this->data['user_name']]);
-        if (!$newUser instanceof User)
-        {
-            return $this->returnDatabaseError();
-        }
-
-        return $this->returnUserRegisteredSuccessfully();
+        $this->events->record((int) $user->getId(), SecurityEventType::LOGIN_FAILED, $user->getAccountStatus()->value, $channel);
+        return new BlockedLogin($user);
     }
 
-    /**
-     * @param Request $request
-     * @return array
-     */
-    public function loginUser(Request $request): array
+    public function afterVerifiedPasskey(User $user, bool $remember, bool $requireCode): User|string
     {
-        $this->data = $this->handleRequest($request);
+        return $requireCode ? $this->challenges->create($user, 'browser', $remember) : $this->complete($user);
+    }
 
-        if (!isset(
-            $this->data['user_name'],
-            $this->data['user_password'],
-            )
-        )
-        {
-            return $this->returnInvalidRequest();
+    /** @return array{user:User,remember:bool}|null */
+    public function secondFactor(MfaProofDto $proof, string $ip, string $channel): ?array
+    {
+        $this->limits->login($ip);
+        $state = $this->challenges->read($proof->challenge, $channel);
+        if (!$state) {
+            return null;
         }
+        $id = $state['id'];
+        return $this->factors->locked($id, $state['version'], function (?array $factor) use ($proof, $channel, $state, $id) {
+            if (!$factor || !$this->challenges->read($proof->challenge, $channel)) {
+                return null;
+            }
+            $user = $this->users->find($id);
+            if (!$user || $user->getSessionVersion() !== $state['version']) {
+                return null;
+            }
+            if (!$this->codes->consume($id, $factor, $proof->code)) {
+                $this->events->record($id, SecurityEventType::LOGIN_FAILED, 'factor', $channel);
+                return null;
+            }
+            $this->challenges->forget($proof->challenge);
+            return ['user' => $this->complete($user), 'remember' => $state['remember']];
+        });
+    }
 
-        $user = $this->entityManager->getRepository(User::class)->findOneBy(['username' => $this->data['user_name']]);
-        if (!$user instanceof User || !$this->passwordHasher->isPasswordValid($user, $this->data['user_password']))
-        {
-            return $this->returnInvalidCredentials();
-        }
+    private function complete(User $user): User
+    {
         $user->setLastLogin(new DateTimeImmutable());
-        $this->entityManager->persist($user);
         $this->entityManager->flush();
-
-        if ($this->hasError)
-        {
-            return $this->returnInternalServerError();
-        }
-
-        $privateKeyPath = $this->projectDir . '/config/private.pem';
-        $privateKey = file_get_contents($privateKeyPath);
-        $payload = [
-            'sub' => $user->getId(),  // User-ID als Subject
-            'username' => $user->getUsername(),
-            'iat' => time(),
-            'exp' => time() + (604800 * 4), // 4 Woche gültig
-        ];
-        $jwt = JWT::encode($payload, $privateKey, 'RS256');
-
-        return [
-            'message' => 'Login successful',
-            'token' => $jwt,
-        ];
+        return $user;
     }
 }

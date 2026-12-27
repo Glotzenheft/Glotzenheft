@@ -1,0 +1,60 @@
+<?php
+/*
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+declare(strict_types=1);
+
+namespace App\Entity;
+
+use App\Repository\MobileDeviceRepository;
+use Doctrine\ORM\Mapping as ORM;
+
+#[ORM\Entity(repositoryClass: MobileDeviceRepository::class)]
+#[ORM\Index(name: 'idx_mobile_expiry', columns: ['expires_at'])]
+#[ORM\Index(name: 'idx_mobile_user', columns: ['user_id'])]
+#[ORM\UniqueConstraint(name: 'uniq_mobile_access', columns: ['access_hash'])]
+class MobileDevice
+{
+    #[ORM\Id, ORM\Column(length: 32)]
+    public readonly string $id;
+
+    #[ORM\Column]
+    public readonly int $version;
+
+    #[ORM\Column]
+    public readonly int $lastActive;
+
+    public function __construct(
+        #[ORM\ManyToOne]
+        #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+        public readonly User $user,
+        #[ORM\Column(length: 64)]
+        public readonly string $label,
+        #[ORM\Column]
+        public readonly int $createdAt,
+        #[ORM\Column]
+        public readonly int $expiresAt,
+        #[ORM\Column(length: 64)]
+        public readonly string $accessHash,
+        #[ORM\Column]
+        public readonly int $accessExpiresAt,
+    ) {
+        $this->id = bin2hex(random_bytes(16));
+        $this->version = $user->getSessionVersion();
+        $this->lastActive = $createdAt;
+    }
+}

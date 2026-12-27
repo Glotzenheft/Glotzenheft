@@ -15,13 +15,13 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { isUserLoggedIn } from '../../core/auth/session-hint';
 import {HttpClient, HttpErrorResponse} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {CreateTracklistEpisode, UpdateTracklistEpisode} from '../../shared/interfaces/tracklist-episode-interfaces';
 import {catchError, Observable, shareReplay, throwError} from 'rxjs';
 import { ROUTE_TRACKLIST_EPISODES } from '../../shared/variables/api-routes';
 import {I_EpisodeRepository} from '../../core/interfaces/episode.repository';
-import {UC_GetHeader} from '../../core/use-cases/media/get-header.use-case';
 
 @Injectable({
     providedIn: 'root',
@@ -29,15 +29,12 @@ import {UC_GetHeader} from '../../core/use-cases/media/get-header.use-case';
 export class R_EpisodeHttp implements I_EpisodeRepository {
     constructor(
         private http: HttpClient,
-        private getHeaderUseCase: UC_GetHeader,
     ) {}
 
     public createTracklistEpisode = (
         tracklistEpisode: CreateTracklistEpisode,
     ): Observable<any> | null => {
-        const header = this.getHeaderUseCase.execute();
-
-        if (!header) {
+        if (!isUserLoggedIn()) {
             return null;
         }
 
@@ -48,7 +45,7 @@ export class R_EpisodeHttp implements I_EpisodeRepository {
             watch_date_time: tracklistEpisode.watchDateTime,
         };
 
-        return this.http.post<any>(ROUTE_TRACKLIST_EPISODES, body, { headers: header }).pipe(
+        return this.http.post<any>(ROUTE_TRACKLIST_EPISODES, body).pipe(
             shareReplay(1),
             catchError((error: HttpErrorResponse) => {
                 return throwError(() => error);
@@ -59,9 +56,7 @@ export class R_EpisodeHttp implements I_EpisodeRepository {
     public updateTracklistEpisode = (
         tracklistEpisode: UpdateTracklistEpisode,
     ): Observable<any> | null => {
-        const header = this.getHeaderUseCase.execute();
-
-        if (!header) {
+        if (!isUserLoggedIn()) {
             return null;
         }
 
@@ -71,7 +66,7 @@ export class R_EpisodeHttp implements I_EpisodeRepository {
 
         const url: string = ROUTE_TRACKLIST_EPISODES + '/' + tracklistEpisode.tracklistEpisodeId;
 
-        return this.http.patch<any>(url, body, { headers: header }).pipe(
+        return this.http.patch<any>(url, body).pipe(
             shareReplay(1),
             catchError((error: HttpErrorResponse) => {
                 return throwError(() => error);
@@ -82,13 +77,11 @@ export class R_EpisodeHttp implements I_EpisodeRepository {
     public deleteTracklistEpisode = (
         tracklistEpisodeId: number,
     ): Observable<any> | null => {
-        const header = this.getHeaderUseCase.execute();
-
-        if (!header) return null;
+        if (!isUserLoggedIn()) return null;
 
         const url: string = `${ROUTE_TRACKLIST_EPISODES}/${tracklistEpisodeId}`;
 
-        return this.http.delete<any>(url, { headers: header }).pipe(
+        return this.http.delete<any>(url).pipe(
             shareReplay(1),
             catchError((error: HttpErrorResponse) => {
                 return throwError(() => error);

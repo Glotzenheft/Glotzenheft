@@ -22,13 +22,13 @@ namespace App\Controller\API\Search;
 
 use App\API\TheMovieDB\MultiSearch\TMDBMultiSearchService;
 use App\Entity\User;
-use App\Security\IsAuthenticated;
 use Exception;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 /** @deprecated Use TMDBSearchController for media searches. */
 class TMDBMultiSearchController extends AbstractController
@@ -45,9 +45,8 @@ class TMDBMultiSearchController extends AbstractController
      * @return JsonResponse
      */
     #[\Deprecated('Use GET /api/search/multi instead.')]
-    #[IsAuthenticated(optional: true)]
     #[Route('/api/multi-search', methods: ['GET'])]
-    public function multiSearch(Request $request, ?User $user = null): JsonResponse
+    public function multiSearch(Request $request, #[CurrentUser] ?User $user = null): JsonResponse
     {
         $q = $request->query->get('q', '');
         $page = (int) $request->query->get('page', 1);

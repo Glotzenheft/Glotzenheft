@@ -20,6 +20,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { fromEvent, merge } from 'rxjs';
 import { MenuItem } from '@openng/optimus-ui/api';
+import { CurrentAccountService } from '../../auth/current-account.service';
 import { DialogModule } from '@openng/optimus-ui/dialog';
 import { FullscreenButtonComponent } from './fullscreen-button.component';
 import { MenuModule } from '@openng/optimus-ui/menu';
@@ -67,7 +68,11 @@ export class SidebarComponent {
     readonly choosing = signal(false);
     readonly choices = SIDEBAR_MAIN_MENU.slice(3);
     readonly preferred = signal(this.loadPreference());
-    readonly destinations = computed(() => this.signedIn() ? SIDEBAR_MAIN_MENU : SIDEBAR_GUEST_MENU);
+    private readonly adminLink: SidebarMenuItem = {label:'Administration', icon:'pi pi-shield', routerLink:'admin'};
+    readonly destinations = computed(() => {
+        if (!this.signedIn()) return SIDEBAR_GUEST_MENU;
+        return this.profile()?.roles.includes('ROLE_ADMIN') ? [...SIDEBAR_MAIN_MENU, this.adminLink] : SIDEBAR_MAIN_MENU;
+    });
     readonly active = computed(() => {
         this.router.lastSuccessfulNavigation();
         return [...this.destinations(), ...SIDEBAR_LEGAL_MENU, ...SIDEBAR_OPTION_MENU].find(item =>
@@ -84,7 +89,14 @@ export class SidebarComponent {
         return links;
     });
 
-    readonly accountMenu = computed(() => (this.signedIn() ? SIDEBAR_OPTION_MENU : SIDEBAR_GUEST_MENU).map(item => this.menuItem(item)));
+    private readonly profile = inject(CurrentAccountService).account;
+    readonly accountMenu = computed(() => {
+        const items = (this.signedIn() ? SIDEBAR_OPTION_MENU : SIDEBAR_GUEST_MENU).map(item => this.menuItem(item));
+        if (this.signedIn() && this.profile()?.roles.includes('ROLE_ADMIN')) {
+            return items.filter(item => item.routerLink !== '/' + AUTHENTICATION_URLS.deleteAccount);
+        }
+        return items;
+    });
     readonly websiteMenu = computed(() => SIDEBAR_LEGAL_MENU.map(item => this.menuItem(item)));
     readonly moreMenu = computed(() => {
         const more = this.destinations().filter(item => !this.visibleLinks().includes(item)).map(item => this.menuItem(item));
@@ -217,9 +229,9 @@ export class SidebarComponent {
             entry.url = EXTERNAL_URLS.gitHubRepo;
             entry.target = '_blank';
         }
-        if (item.action === 'logout') entry.command = () => {
+        if (item.action === 'logout') entry.command = async () => {
             this.searching.set(false);
-            this.logout.execute();
+            if (!await this.logout.endSession()) return;
             void this.router.navigateByUrl('/' + AUTHENTICATION_URLS.logIn);
         };
         return entry;

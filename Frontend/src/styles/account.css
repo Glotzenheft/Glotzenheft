@@ -15,36 +15,68 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-.login,
-.deleteAccountWrapper {
-    display: flex;
-    justify-content: center;
-    padding-block: var(--padding--top-bottom);
+:root {
+    --account-panel-padding: clamp(.75rem, 2vw, 1rem);
+    --account-footer-inset: .375rem;
 }
-.loginWindow,
-.register,
-.deleteAccountWindow {
+.account-panel {
+    overflow-wrap: anywhere;
     box-sizing: border-box;
-    width: min(100%, 34rem);
-    padding: clamp(1rem, 3vw, 2rem);
-    background: var(--glass-sheen), var(--glass-overlay);
-    color: var(--glass-ink);
-    border: 1px solid var(--glass-line);
-    border-radius: var(--glass-radius);
-    box-shadow: var(--glass-shadow);
-    -webkit-backdrop-filter: var(--glass-filter);
-    backdrop-filter: var(--glass-filter);
+    width: min(calc(100% - 1.5rem), 32rem);
+    margin: 1rem auto;
+    padding: var(--account-panel-padding);
+    --glass-fill: var(--glass-overlay);
 }
-:is(.loginWindow, .register, .deleteAccountWindow) form {
+.account-panel .glass-form-footer { bottom: var(--account-footer-inset); }
+:is(.account-panel, .account-confirmation) form, :is(.account-panel, .account-confirmation) .account-field {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 1.25rem;
+    gap: 1.1rem;
 }
-.loginActions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: .75rem;
+.account-panel form { gap: .875rem; }
+.registration-closed { display:grid; gap:1rem; }
+.registration-closed a.action-tile {
+    min-height:2.9rem; justify-content:center; gap:.6rem; padding:.65rem 1.2rem;
+    text-decoration:none; font-weight:650; border-color:currentColor;
 }
-.loginActions > * { flex: 1 1 10rem; }
-.loginActions .p-button, .userInput, .p-password { width: 100%; }
+.registration-closed a.action-tile:hover { background-color:var(--glass-hover); }
+:is(.account-panel, .account-confirmation) .account-field { gap: .45rem; }
+:is(.account-panel, .account-confirmation) :is(h1, p) { margin: 0; line-height: 1.45; }
+:is(.account-panel, .account-confirmation) h1 { font-size: clamp(1.35rem, 4vw, 1.75rem); }
+:is(.account-panel, .account-confirmation) .account-field label { font-weight: 600; }
+.signup-code-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 2.875rem;
+    gap: .5rem;
+    align-items: stretch;
+}
+.signup-code-row .action-tile {
+    display: grid;
+    place-items: center;
+    min-height: 2.875rem;
+    padding: 0;
+}
+.signup-code-row .action-tile:disabled { opacity: .55; cursor: wait; }
+.account-panel .passkey-login { min-height: 2.75rem; gap: .6rem; padding: .65rem 1rem; white-space: normal; }
+.signup-code-row ~ [role=status]:empty { display: none; }
+.account-panel .account-confirm { display: flex; gap: .65rem; align-items: flex-start; }
+.account-panel .account-confirm :is(label, div) { display: block; min-width: 0; overflow-wrap: anywhere; }
+:is(.account-panel, .account-confirmation) :is(.p-password, .p-inputtext) { width: 100%; min-width: 0; }
+:is(.account-panel, .account-confirmation) .p-inputtext {
+    box-sizing: border-box;
+    min-height: 2.9rem;
+    color: inherit;
+    background: var(--glass-tile-background);
+    border: 1px solid var(--glass-line);
+    box-shadow: var(--glass-tile-shadow);
+}
+:is(.account-panel, .account-confirmation) .p-inputtext:enabled:hover { background-color: var(--glass-hover); }
+:is(.account-panel, .account-confirmation) :is(input, button, a):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+:is(.account-panel, .account-confirmation) .footer-row { flex-wrap: wrap; }
+:is(.account-panel, .account-confirmation) button[type=submit] { margin-inline-start: auto; }
+:is(.account-panel, .account-confirmation) [role=alert] { font-weight: 600; color: var(--action-danger); }
+.account-panel a { color: var(--action-primary); text-underline-offset: .2em; }
+.account-panel a:hover { color: var(--primary-hover); }
+.account-confirmation .p-dialog-content { padding-bottom: .5rem; }
+.account-confirmation .footer-row { gap: .5rem; }
+.account-confirmation .footer-row button { white-space: normal; }

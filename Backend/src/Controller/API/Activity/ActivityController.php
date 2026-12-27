@@ -23,7 +23,6 @@ namespace App\Controller\API\Activity;
 use App\Entity\User;
 use App\Model\Request\Activity\TracklistActivitiesRequestDto;
 use App\Model\Request\Activity\WatchActivitiesRequestDto;
-use App\Security\IsAuthenticated;
 use App\Service\Activity\TracklistActivityService;
 use App\Service\Activity\WatchActivityService;
 use Doctrine\DBAL\Exception as DatabaseException;
@@ -32,14 +31,14 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 class ActivityController extends AbstractController
 {
-    #[IsAuthenticated]
-    #[Route('/api/user-activities', name: 'get_user_activities', methods: ['GET'], stateless: true)]
-    #[Route('/api/activities/watch', name: 'get_watch_activities', methods: ['GET'], stateless: true)]
+    #[Route('/api/user-activities', name: 'get_user_activities', methods: ['GET'])]
+    #[Route('/api/activities/watch', name: 'get_watch_activities', methods: ['GET'])]
     public function watch(
-        User $user,
+        #[CurrentUser] User $user,
         WatchActivityService $service,
         #[MapQueryString(validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
         WatchActivitiesRequestDto $request = new WatchActivitiesRequestDto(),
@@ -51,10 +50,9 @@ class ActivityController extends AbstractController
         }
     }
 
-    #[IsAuthenticated]
-    #[Route('/api/activities/tracklists', name: 'get_tracklist_activities', methods: ['GET'], stateless: true)]
+    #[Route('/api/activities/tracklists', name: 'get_tracklist_activities', methods: ['GET'])]
     public function tracklists(
-        User $user,
+        #[CurrentUser] User $user,
         TracklistActivityService $service,
         #[MapQueryString(validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
         TracklistActivitiesRequestDto $request = new TracklistActivitiesRequestDto(),

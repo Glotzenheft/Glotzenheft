@@ -1,0 +1,211 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+<section class="glass-surface account-panel" aria-labelledby="account-title">
+    @if (mode() === 'register' && (site().registration === 'closed' || site().maintenance)) {
+        <div class="registration-closed">
+            <h1 id="account-title">Registrierung geschlossen</h1>
+            <p>Derzeit können keine neuen Konten erstellt werden.</p>
+            <a class="action-tile" [routerLink]="'/' + auth.logIn"><i class="pi pi-sign-in" aria-hidden="true"></i>Zur Anmeldung</a>
+        </div>
+    } @else if (mode() === 'login' && loginChallenge()) {
+        <form (ngSubmit)="submit()" [attr.aria-busy]="busy()">
+            <h1 id="account-title">Anmeldung bestätigen</h1>
+            <p>{{ useRecovery() ? 'Jeder Wiederherstellungscode kann nur einmal verwendet werden.' :
+                'Öffne deine Authenticator-App und gib den aktuellen Code für Glotzenheft ein.' }}</p>
+            <div class="account-field">
+                <label for="second-factor">{{ useRecovery() ? 'Wiederherstellungscode' : 'Sechsstelliger App-Code' }}</label>
+                <input pInputText id="second-factor" name="factor" autocomplete="one-time-code" required
+                       [attr.inputmode]="useRecovery() ? 'text' : 'numeric'" [maxlength]="useRecovery() ? 32 : 6"
+                       [disabled]="busy()" [(ngModel)]="code" />
+                <small>Die Anmeldung bleibt fünf Minuten offen.</small>
+            </div>
+            <button type="button" class="action-tile" style="padding: .75rem" [disabled]="busy()" (click)="resetFactor()">
+                {{ useRecovery() ? 'App-Code verwenden' : 'Wiederherstellungscode verwenden' }}
+            </button>
+            <footer class="glass-form-footer tracklist-footer">
+                @if (error()) { <p role="alert">{{ error() }}</p> }
+                <div class="footer-row">
+                    <button type="button" class="action-tile" [disabled]="busy()" (click)="resetFactor(true)">Zurück</button>
+                    <button type="submit" class="action-tile footer-primary" [disabled]="busy() || !code.trim()">Einloggen</button>
+                </div>
+            </footer>
+        </form>
+    } @else if (mode() === 'register' && challenge()) {
+        <form (ngSubmit)="confirmRegistration()" [attr.aria-busy]="busy()">
+            <h1 id="account-title">E-Mail-Adresse bestätigen</h1>
+            <p>Wenn du <strong>{{ email }}</strong> verwenden kannst, erhältst du einen sechsstelligen Code.
+                Prüfe auch deinen Spam-Ordner.</p>
+            <div class="account-field">
+                <label for="signup-code">Bestätigungscode</label>
+                <div class="signup-code-row">
+                    <input pInputText id="signup-code" name="code" inputmode="numeric" autocomplete="one-time-code"
+                           maxlength="6" pattern="[0-9]{6}" required [(ngModel)]="code" [disabled]="busy()" />
+                    <button class="action-tile" type="button" (click)="confirmRegistration(true)" [disabled]="busy() || resendSeconds() > 0"
+                            aria-label="Neuen Code anfordern" pTooltip="Neuen Code anfordern" tooltipPosition="left">
+                        <i class="pi pi-refresh" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <small>Der Code gilt zehn Minuten und verfällt nach fünf Fehlversuchen.</small>
+                @if (resendSeconds()) {
+                    <small role="timer">Neuer Code in {{ resendSeconds() }} s verfügbar.</small>
+                }
+                <small role="status">{{ notice() }}</small>
+            </div>
+            <footer class="glass-form-footer tracklist-footer">
+                @if (error()) { <p role="alert">{{ error() }}</p> }
+                <div class="footer-row">
+                    <button class="action-tile" type="button" (click)="editRegistration()" [disabled]="busy()">Zurück</button>
+                    <button class="action-tile footer-primary" type="submit" [disabled]="busy()">
+                        {{ busy() ? 'Bitte warten …' : 'Konto erstellen' }}
+                    </button>
+                </div>
+            </footer>
+        </form>
+    } @else {
+    <form (ngSubmit)="submit()" [attr.aria-busy]="busy()">
+        <h1 id="account-title">{{ title() }}</h1>
+        @if (mode() === 'login' && passkeysSupported()) {
+            <button type="button" class="action-tile passkey-login" [disabled]="busy()" (click)="submit(false, true)">
+                <i class="pi pi-key" aria-hidden="true"></i> Mit Passkey anmelden
+            </button>
+        }
+        @if (guest()) {
+            <div class="account-field">
+                <label for="username">Nutzername</label>
+                <input pInputText id="username" name="username" autocomplete="username" maxlength="180"
+                       [(ngModel)]="username" [disabled]="busy()" required />
+                @if (mode() === 'register') {
+                    <small>Buchstaben, Zahlen und Unterstriche sind erlaubt.</small>
+                }
+            </div>
+        }
+        @if (mode() === 'register') {
+            <div class="account-field">
+                <label for="signup-email">E-Mail-Adresse{{ needsEmail() ? '' : ' (optional)' }}</label>
+                <input pInputText id="signup-email" type="email" name="email" autocomplete="email" maxlength="254"
+                       [(ngModel)]="email" [disabled]="busy()" [required]="needsEmail()" />
+                @if (site().registration === 'invite') {
+                    <small>Gib die für dich freigeschaltete E-Mail-Adresse ein.</small>
+                } @else if (needsEmail()) {
+                    <small>Die Bestätigung der Adresse ist erforderlich.</small>
+                } @else {
+                <small>Du kannst deine Adresse auch später in den Einstellungen ergänzen. Ohne bestätigte Adresse kannst du dein Passwort nicht per E-Mail zurücksetzen.</small>
+                }
+            </div>
+        }
+        @if (mode() === 'change') {
+            <input appAccountUsername />
+            <p>Nach der Änderung wirst du auf allen Geräten abgemeldet.</p>
+        }
+        @if (mode() === 'delete') {
+            <p>Deine Tracklisten, Bewertungen und dein Sehverlauf werden endgültig gelöscht.
+                Diese Aktion lässt sich nicht rückgängig machen.</p>
+        }
+        @if (mode() === 'login') {
+            <div class="account-field">
+                <label for="current">Passwort</label>
+                <p-password inputId="current" name="current" autocomplete="current-password" fluid
+                            [feedback]="false" [toggleMask]="true" [disabled]="busy()" [(ngModel)]="current" required />
+            </div>
+            <div class="account-confirm">
+                <p-checkbox inputId="remember" name="remember" [binary]="true" [(ngModel)]="remember" [disabled]="busy()" />
+                <div>
+                    <label for="remember">{{site().rememberDays}} {{site().rememberDays === 1 ? 'Tag' : 'Tage'}} angemeldet bleiben</label>
+                    <small>Nur auf einem privaten Gerät verwenden.</small>
+                </div>
+            </div>
+        }
+        @if (createsPassword()) {
+            <div class="account-field">
+                <label for="password">{{ guest() ? 'Passwort' : 'Neues Passwort' }}</label>
+                <p-password inputId="password" name="password" autocomplete="new-password" fluid
+                            [feedback]="false" [toggleMask]="true" [disabled]="busy()" [(ngModel)]="password" required />
+                <small>15 bis 128 Zeichen. Du kannst auch einen ganzen Satz verwenden.</small>
+            </div>
+            <div class="account-field">
+                <label for="repeat">Passwort wiederholen</label>
+                <p-password inputId="repeat" name="repeat" autocomplete="new-password" fluid
+                            [feedback]="false" [toggleMask]="true" [disabled]="busy()" [(ngModel)]="repeat" required />
+            </div>
+        }
+        @if (mode() === 'register' || mode() === 'delete') {
+            <div class="account-confirm">
+                <p-checkbox inputId="accepted" name="accepted" [binary]="true" [(ngModel)]="accepted" [disabled]="busy()" />
+                @if (mode() === 'register') {
+                    <div>
+                        <label for="accepted">Ich akzeptiere die Nutzungsbedingungen.</label>
+                        <a [routerLink]="['/', terms]" target="_blank" rel="noopener">Nutzungsbedingungen lesen</a>
+                    </div>
+                } @else {
+                    <label for="accepted">Ich möchte mein Konto endgültig löschen.</label>
+                }
+            </div>
+        }
+        @if (guest() && !site().maintenance) {
+            <a [routerLink]="'/' + (mode() === 'login' ? auth.register : auth.logIn)">
+                {{ mode() === 'login' ? 'Neues Konto erstellen' : 'Mit bestehendem Konto einloggen' }}
+            </a>
+            @if (mode() === 'login') {
+                <a [routerLink]="'/' + auth.forgot">Passwort vergessen?</a>
+            }
+        }
+        <footer class="glass-form-footer tracklist-footer">
+            @if (error() && !confirming()) { <p role="alert">{{ error() }}</p> }
+            <div class="footer-row">
+                <button type="button" class="action-tile" [routerLink]="guest() ? '/' : '/' + settings" [disabled]="busy()">Abbrechen</button>
+                <button type="submit" class="action-tile" [attr.aria-haspopup]="guest() ? null : 'dialog'" [class.footer-primary]="mode() !== 'delete'"
+                        [class.footer-danger]="mode() === 'delete'" [disabled]="busy()">
+                    {{ busy() ? 'Bitte warten …' : mode() === 'register' ? (email.trim() ? 'Code anfordern' : 'Konto erstellen') : guest() ? title() : 'Weiter' }}
+                </button>
+            </div>
+        </footer>
+    </form>
+    }
+</section>
+
+@if (confirming()) {
+    <p-dialog header="Identität bestätigen" styleClass="glass-dialog account-confirmation" appendTo="body"
+              [modal]="true" [visible]="true" [resizable]="false" [draggable]="false" [closable]="false"
+              [closeOnEscape]="false"
+              [style]="{ width: 'min(28rem, 96vw)' }">
+        <form (ngSubmit)="submit(true)" [attr.aria-busy]="busy()">
+            <input appAccountUsername />
+            <p id="confirmation-hint">
+                {{ mode() === 'delete'
+                    ? 'Gib dein aktuelles Passwort ein, um dein Konto endgültig zu löschen.'
+                    : 'Gib dein aktuelles Passwort ein, um das neue Passwort zu speichern.' }}
+            </p>
+            <div class="account-field">
+                <label for="confirm-password">Aktuelles Passwort</label>
+                <p-password inputId="confirm-password" name="confirm-password" autocomplete="current-password"
+                            [autofocus]="true" fluid [feedback]="false" [toggleMask]="true"
+                            [disabled]="busy()" [(ngModel)]="current" required />
+            </div>
+            @if (error()) { <p role="alert">{{ error() }}</p> }
+            <footer class="glass-form-footer tracklist-footer">
+                <div class="footer-row">
+                    <button type="button" class="action-tile" [disabled]="busy()" (click)="cancelConfirmation()">Abbrechen</button>
+                    <button type="submit" class="action-tile" [class.footer-primary]="mode() === 'change'"
+                            [class.footer-danger]="mode() === 'delete'" [disabled]="busy()">
+                        {{ busy() ? 'Bitte warten …' : title() }}
+                    </button>
+                </div>
+            </footer>
+        </form>
+    </p-dialog>
+}

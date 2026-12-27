@@ -1,0 +1,38 @@
+framework:
+    rate_limiter:
+        mfa_proof:
+            policy: sliding_window
+            limit: 5
+            interval: '1 minute'
+        recovery_ip:
+            policy: sliding_window
+            limit: 20
+            interval: '10 minutes'
+        recovery_address:
+            policy: fixed_window
+            limit: 1
+            interval: '60 seconds'
+        mobile_refresh:
+            policy: sliding_window
+            limit: 120
+            interval: '1 minute'
+        login_ip:
+            policy: sliding_window
+            limit: 60
+            interval: '1 minute'
+        account_password:
+            policy: sliding_window
+            limit: 5
+            interval: '1 minute'
+        registration_ip:
+            policy: sliding_window
+            limit: 10
+            interval: '10 minutes'
+        email_code:
+            policy: sliding_window
+            limit: 5
+            interval: '10 minutes'
+        mail_test:
+            policy: sliding_window
+            limit: 5
+            interval: '1 minute'

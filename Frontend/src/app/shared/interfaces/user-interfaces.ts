@@ -27,6 +27,5 @@ export interface UserMenuList {
 }
 
 export interface DeleteUserRequest {
-    security_question: string;
-    security_answer: string;
+    confirm_deletion: true;
 }

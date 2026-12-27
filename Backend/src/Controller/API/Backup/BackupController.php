@@ -28,7 +28,6 @@ use App\Message\Backup\CreateBackupMessage;
 use App\Message\Backup\ImportBackupMessage;
 use App\Model\Request\Backup\BackupIdDto;
 use App\Repository\BackupRepository;
-use App\Security\IsAuthenticated;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -41,6 +40,7 @@ use Symfony\Component\HttpKernel\Attribute\MapUploadedFile;
 use Symfony\Component\Messenger\Exception\ExceptionInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Validator\Constraints as Assert;
 
 class BackupController extends AbstractController
@@ -55,14 +55,13 @@ class BackupController extends AbstractController
      * @param BackupRepository $backupRepository
      * @return JsonResponse
      */
-    #[IsAuthenticated]
     #[Route(
         path: '/api/backup',
         name: 'list_all_user_backups',
         methods: ['GET'],
     )]
     public function listAllUserBackupsEndpoint(
-        User $user,
+        #[CurrentUser] User $user,
         BackupRepository $backupRepository,
     ): JsonResponse
     {
@@ -85,14 +84,13 @@ class BackupController extends AbstractController
      * @return JsonResponse
      * @throws ExceptionInterface
      */
-    #[IsAuthenticated]
     #[Route(
         path: '/api/backup',
         name: 'create_user_backup',
         methods: ['POST'],
     )]
     public function createBackupEndpoint(
-        User $user,
+        #[CurrentUser] User $user,
         MessageBusInterface $messageBus,
     ): JsonResponse
     {
@@ -114,7 +112,6 @@ class BackupController extends AbstractController
      * @return JsonResponse
      * @throws ExceptionInterface
      */
-    #[IsAuthenticated]
     #[Route(
         path:'/api/backup/import',
         name: 'import_backup',
@@ -133,7 +130,7 @@ class BackupController extends AbstractController
             name: 'backupFile'
         )]
         UploadedFile $backupFile,
-        User $user,
+        #[CurrentUser] User $user,
         MessageBusInterface $messageBus,
         EntityManagerInterface $entityManager
     ): JsonResponse
@@ -173,7 +170,6 @@ class BackupController extends AbstractController
      * @param BackupRepository $backupRepository
      * @return BinaryFileResponse|JsonResponse
      */
-    #[IsAuthenticated]
     #[Route(
         path:'/api/backup/download',
         name: 'download_backup',
@@ -181,7 +177,7 @@ class BackupController extends AbstractController
     )]
     public function downloadBackupEndpoint(
         #[MapQueryString] BackupIdDto $dto,
-        User $user,
+        #[CurrentUser] User $user,
         BackupRepository $backupRepository,
     ): BinaryFileResponse | JsonResponse
     {

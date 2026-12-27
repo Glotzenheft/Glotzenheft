@@ -25,7 +25,6 @@ use App\Entity\Tracklist;
 use App\Entity\TracklistTag;
 use App\Entity\User;
 use App\Enum\MediaType;
-use App\Enum\SecurityQuestions;
 use App\Enum\TracklistStatus;
 use App\Enum\TracklistTagType;
 use App\Service\WatchActivity\WatchActivitySynchronizer;
@@ -50,7 +49,7 @@ final class SfwSettingsTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->client = self::createClient();
+        $this->client = BrowserSessionFixture::prepare(self::createClient());
         $this->client->disableReboot();
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
         $this->em->beginTransaction();
@@ -71,7 +70,6 @@ final class SfwSettingsTest extends WebTestCase
     private function newUser(): User
     {
         $user = (new User())->setUsername(uniqid('act-'))->setPassword('unused')
-            ->setSecurityQuestion(SecurityQuestions::PET_COLOR)->setSecurityAnswer('unused')
             ->setTermsAccepted(true)->setTermsAcceptedAt(new DateTimeImmutable());
         $this->em->persist($user);
         return $user;
@@ -83,8 +81,7 @@ final class SfwSettingsTest extends WebTestCase
             'username' => $this->owner->getUsername(), 'password' => 'test-password',
         ]);
         self::assertResponseIsSuccessful();
-        $token = json_decode($this->client->getResponse()->getContent(), true)['token'];
-        $this->client->setServerParameter('HTTP_AUTHORIZATION', 'Bearer '.$token);
+        self::assertResponseIsSuccessful();
     }
 
     /** @return array<string, mixed> */

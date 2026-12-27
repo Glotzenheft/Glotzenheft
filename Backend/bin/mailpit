@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Local Glotzenheft inbox for WSL. Keep the executable outside the tracked sources.
+set -euo pipefail
+
+version=v1.35.1
+digest=f4c0d62fcb32faa9747037990dc7667a255224055c9ed482511448fd85e94e20
+if command -v mailpit >/dev/null; then
+    binary=$(command -v mailpit)
+else
+    if [[ $(uname -sm) != 'Linux x86_64' ]]; then
+        echo 'Bitte Mailpit für diese Plattform installieren und erneut starten.' >&2
+        exit 1
+    fi
+    tools="$(cd "$(dirname "$0")/.." && pwd)/var/tools"
+    binary="$tools/mailpit-$version"
+    if [[ ! -x "$binary" ]]; then
+        mkdir -p "$tools"
+        tmp=$(mktemp -d "$tools/download.XXXXXXXX")
+        trap 'rm -rf -- "$tmp"' EXIT
+        curl --fail --silent --show-error --location --proto '=https' --max-time 120 \
+            "https://github.com/axllent/mailpit/releases/download/$version/mailpit-linux-amd64.tar.gz" -o "$tmp/release.tar.gz"
+        echo "$digest  $tmp/release.tar.gz" | sha256sum --check
+        tar -xzf "$tmp/release.tar.gz" -C "$tmp" mailpit
+        chmod 755 "$tmp/mailpit"
+        mv "$tmp/mailpit" "$binary"
+        rm -- "$tmp/release.tar.gz"
+        rmdir "$tmp"
+        trap - EXIT
+    fi
+fi
+
+# Ignore machine-wide forwarding, relay and persistence settings.
+exec env -i PATH="$PATH" HOME="$HOME" "$binary" --listen 127.0.0.1:8025 --smtp 127.0.0.1:1025

@@ -22,6 +22,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Inject, Injectable, PLATFORM_ID } from '@angular/core';
 import {
     BehaviorSubject,
+    firstValueFrom,
     catchError,
     Observable,
     shareReplay,
@@ -31,11 +32,15 @@ import {
 import { isPlatformBrowser } from '@angular/common';
 import { MessageService } from '@openng/optimus-ui/api';
 import { Router } from '@angular/router';
-import { isUserLoggedIn } from '../../../guards/auth.guard';
+import { CurrentAccountService } from '../../core/auth/current-account.service';
+import { ACCOUNT_HINT_KEY } from '../../shared/variables/local-storage-keys';
+import { isUserLoggedIn, sessionHint } from '../../core/auth/session-hint';
 import {
     LoginAndMessageResponse,
     LoginCredentials,
     RegisterCredentials,
+    RegistrationConfirmation,
+    RegistrationResponse,
     ResetPasswordCredentials,
 } from '../../shared/interfaces/login';
 import {
@@ -52,16 +57,11 @@ import {
 } from '../../shared/variables/message-vars';
 import { ROUTES_LIST } from '../../shared/variables/routes-list';
 import {
-    KEY_LOCAL_STORAGE_LAST_LOG_IN,
-    KEY_LOCAL_STORAGE_LOG_IN_TRIES,
-} from '../../shared/variables/local-storage-keys';
-import {
     RatingStatistic,
     WatchTimeStatistic,
 } from '../../shared/statistic-interfaces';
 import { DeleteUserRequest } from '../../shared/interfaces/user-interfaces';
 import { I_UserRepository } from '../../core/interfaces/user.repository';
-import { UC_GetHeader } from '../../core/use-cases/media/get-header.use-case';
 
 @Injectable({
     providedIn: 'root',
@@ -77,62 +77,62 @@ export class R_UserHTTP implements I_UserRepository {
     public visibleUserName$: Observable<string> =
         this.visibleUserName.asObservable();
 
-    // variables for checking validation of user logins
-    private USER_LOGIN_LIMIT: number = 3;
-
     constructor(
+        private readonly currentAccount: CurrentAccountService,
         private readonly settings: SettingsService,
         private readonly sfw: SfwService,
         private http: HttpClient,
         @Inject(PLATFORM_ID) private platformId: Object,
         private messageService: MessageService,
         private router: Router,
-        private getHeaderUseCase: UC_GetHeader,
     ) {}
 
     // functions -----------------------------------------------------------------------
-    loginIntoAccount = (
-        loginData: LoginCredentials,
-    ): Observable<LoginAndMessageResponse> => {
-        return this.http
-            .post<LoginAndMessageResponse>(
-                ROUTE_LOGIN,
-                JSON.stringify(loginData),
-            )
-            .pipe(
-                tap(() => {
-                    this.isSearchBarVisible.next(true);
-                    this.visibleUserName.next(loginData.username);
-                }),
-                catchError((error: HttpErrorResponse) => {
-                    return throwError(() => error);
-                }),
-            );
-    };
+    loginIntoAccount = (loginData: LoginCredentials): Observable<LoginAndMessageResponse> =>
+        this.http.post<LoginAndMessageResponse>(ROUTE_LOGIN + ('challenge' in loginData ? '/mfa' :
+            'credential' in loginData ? '/passkey' : ''), loginData).pipe(
+            tap(result => {
+                if ('id' in result) this.rememberAccount(result.id, result.username);
+            }),
+        );
 
-    registerAccount = (
-        registerData: RegisterCredentials,
-    ): Observable<LoginAndMessageResponse> => {
-        return this.http
-            .post<LoginAndMessageResponse>(
-                ROUTE_REGISTER,
-                JSON.stringify(registerData),
-            )
-            .pipe(
-                tap(() => {
-                    this.isSearchBarVisible.next(true);
-                    this.visibleUserName.next(registerData.username);
-                }),
+    rememberAccount(id: number, username: string): void {
+        this.currentAccount.account.set(null);
+        clearAccountData();
+        // This random suffix distinguishes consecutive logins, including to the same account.
+        localStorage.setItem(ACCOUNT_HINT_KEY, id + '.' + crypto.randomUUID());
+        localStorage.setItem('username', username);
+        this.settings.reloadContent();
+        this.isSearchBarVisible.next(true);
+        this.visibleUserName.next(username);
+    }
 
-                catchError((error: HttpErrorResponse) => {
-                    return throwError(() => error);
-                }),
-            );
-    };
+    async endSession(): Promise<boolean> {
+        const hint = sessionHint();
+        try {
+            await firstValueFrom(this.http.post('/api/logout', {}, { timeout: 8000 }));
+        } catch (error) {
+            if (!(error instanceof HttpErrorResponse && error.status === 401)) {
+                this.messageService.add(getMessageObject('error', 'Abmeldung fehlgeschlagen', 'Bitte versuche es erneut.'));
+                return false;
+            }
+        }
+        if (hint !== sessionHint()) return false;
+        this.logoutOfAccount();
+        this.messageService.add({ severity: 'success', summary: 'In diesem Browser abgemeldet' });
+        return true;
+    }
+
+    registerAccount = (data: RegisterCredentials): Observable<RegistrationResponse> =>
+        this.http.post<RegistrationResponse>(ROUTE_REGISTER, data);
+
+    confirmRegistration = (data: RegistrationConfirmation): Observable<void> =>
+        this.http.post<void>(ROUTE_REGISTER + '/confirm', data);
 
     logoutOfAccount = () => {
         if (isUserLoggedIn()) {
             if (isPlatformBrowser(this.platformId)) {
+                this.currentAccount.account.set(null);
                 clearAccountData();
                 this.sfw.reset();
                 this.settings.reloadContent();
@@ -144,24 +144,12 @@ export class R_UserHTTP implements I_UserRepository {
 
     public resetPassword = (
         resetPasswordCredentials: ResetPasswordCredentials,
-    ): Observable<any> | null => {
-        const header = this.getHeaderUseCase.execute();
-
-        if (!header) {
+    ): Observable<string> | null => {
+        if (!isUserLoggedIn()) {
             return null;
         }
 
-        return this.http
-            .post<any>(
-                ROUTE_RESET_PASSWORD,
-                JSON.stringify(resetPasswordCredentials),
-                { headers: header },
-            )
-            .pipe(
-                catchError((error: HttpErrorResponse) => {
-                    return throwError(() => error);
-                }),
-            );
+        return this.http.post<string>(ROUTE_RESET_PASSWORD, resetPasswordCredentials);
     };
 
     public showLoginMessage = () => {
@@ -181,87 +169,14 @@ export class R_UserHTTP implements I_UserRepository {
         );
     };
 
-    // functions for checking if user login is valid (or blocked due to too many login tries)
-    public isUserLoginValid = (): boolean => {
-        const calculateTimeDifference = (lastLogin: Date): number => {
-            return Math.floor(
-                (new Date().getTime() - lastLogin.getTime()) / 60000, // in minutes
-            );
-        };
-
-        if (isPlatformBrowser(this.platformId)) {
-            const lastLogin: string | null = localStorage.getItem(
-                KEY_LOCAL_STORAGE_LAST_LOG_IN,
-            );
-            const loginTries: string | null = localStorage.getItem(
-                KEY_LOCAL_STORAGE_LAST_LOG_IN,
-            );
-
-            if (!lastLogin || !loginTries) {
-                localStorage.setItem(
-                    KEY_LOCAL_STORAGE_LAST_LOG_IN,
-                    new Date().toISOString(),
-                );
-                localStorage.setItem(KEY_LOCAL_STORAGE_LOG_IN_TRIES, '0');
-
-                return true;
-            }
-
-            const lastLoginDate: Date = new Date(lastLogin);
-            const isLoginLimitExceeded: boolean =
-                Number(loginTries) > this.USER_LOGIN_LIMIT;
-
-            if (isLoginLimitExceeded) {
-                // if login tries of user exceeds the number of valid login tries before locking out from login
-                return calculateTimeDifference(lastLoginDate) >= 1;
-            }
-            return true;
-        } else {
-            return false;
-        }
-    };
-
-    public increaseLoginTries = () => {
-        if (isPlatformBrowser(this.platformId)) {
-            const loginTries: string | null = localStorage.getItem(
-                KEY_LOCAL_STORAGE_LOG_IN_TRIES,
-            );
-
-            if (!loginTries) {
-                localStorage.setItem(KEY_LOCAL_STORAGE_LOG_IN_TRIES, '0');
-                return;
-            }
-
-            localStorage.setItem(
-                KEY_LOCAL_STORAGE_LOG_IN_TRIES,
-                `${Number(loginTries) + 1}`,
-            );
-        }
-    };
-
     public deleteUserAccount = (
         userData: DeleteUserRequest,
-    ): Observable<any> | null => {
-        const header = this.getHeaderUseCase.execute();
-
-        if (!header) {
+    ): Observable<string> | null => {
+        if (!isUserLoggedIn()) {
             return null;
         }
 
-        return this.http
-            .delete<any>(ROUTE_DELETE_USER_ACCOUNT, {
-                body: JSON.stringify({
-                    security_question: userData.security_question,
-                    security_answer: userData.security_answer,
-                }),
-                headers: header,
-            })
-            .pipe(
-                shareReplay(1),
-                catchError((error: HttpErrorResponse) => {
-                    return throwError(() => error);
-                }),
-            );
+        return this.http.delete<string>(ROUTE_DELETE_USER_ACCOUNT, { body: userData });
     };
 
     /**
@@ -294,18 +209,13 @@ export class R_UserHTTP implements I_UserRepository {
      */
     public getUserStatisticWatchTime =
         (): Observable<WatchTimeStatistic> | null => {
-            const header = this.getHeaderUseCase.execute();
-
-            if (!header) {
+            if (!isUserLoggedIn()) {
                 return null;
             }
 
             return this.http
                 .get<WatchTimeStatistic>(
                     ROUTE_STATISTIC_GET_WATCHTIME_PER_DAY,
-                    {
-                        headers: header,
-                    },
                 )
                 .pipe(
                     shareReplay(1),
@@ -316,15 +226,12 @@ export class R_UserHTTP implements I_UserRepository {
         };
 
     public getUserRatings = (): Observable<RatingStatistic> | null => {
-        const header = this.getHeaderUseCase.execute();
-        if (!header) {
+        if (!isUserLoggedIn()) {
             return null;
         }
 
         return this.http
-            .get<RatingStatistic>(ROUTE_STATISTICS_GET_USER_RATINGS, {
-                headers: header,
-            })
+            .get<RatingStatistic>(ROUTE_STATISTICS_GET_USER_RATINGS)
             .pipe(
                 shareReplay(1),
                 catchError((error: HttpErrorResponse) => {

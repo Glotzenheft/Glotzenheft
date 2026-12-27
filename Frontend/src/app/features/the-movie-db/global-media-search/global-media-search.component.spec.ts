@@ -51,7 +51,7 @@ describe('GlobalMediaSearchComponent', () => {
 
 describe('Local search history', () => {
     const navigate = vi.fn();
-    const token = (sub: number) => 'header.' + btoa(JSON.stringify({ sub })).replace(/=+$/, '') + '.signature';
+
 
     beforeEach(() => {
         navigate.mockClear();
@@ -61,7 +61,7 @@ describe('Local search history', () => {
             setItem: { value: (key: string, value: string) => { values[key] = value; } },
             removeItem: { value: (key: string) => { delete values[key]; } },
         }));
-        localStorage.setItem('token', token(17));
+        localStorage.setItem('glotzenheft.account', '17');
         TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: { navigate } }] });
     });
 
@@ -79,15 +79,15 @@ describe('Local search history', () => {
         localStorage.setItem(MOBILE_TAB_KEY, 'test-tab');
         localStorage.setItem('username', 'guest');
         clearAccountData();
-        expect(localStorage.getItem('token')).toBeNull();
+        expect(localStorage.getItem('glotzenheft.account')).toBeNull();
         expect(localStorage.getItem('username')).toBeNull();
         expect(localStorage.getItem(MOBILE_TAB_KEY)).toBe('test-tab');
         expect(history.read()).toEqual([]);
-        localStorage.setItem('token', token(18));
+        localStorage.setItem('glotzenheft.account', '18');
         expect(history.read()).toEqual([]);
         history.remember('Andere Suche');
         history.clear();
-        localStorage.setItem('token', token(17));
+        localStorage.setItem('glotzenheft.account', '17');
         expect(history.read()[0]).toBe('FILM 8');
     });
 
@@ -169,7 +169,7 @@ describe('Local search history', () => {
 
     it('does not use a shared fallback when storage or identity is missing', () => {
         const history = new SearchHistoryService();
-        localStorage.setItem('token', 'invalid');
+        localStorage.setItem('glotzenheft.account', 'invalid');
         history.remember('Private');
         expect(history.read()).toEqual([]);
         vi.stubGlobal('localStorage', undefined);

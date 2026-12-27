@@ -57,6 +57,8 @@ export const ACTIVITY_URLS = {
 } as const;
 
 export const AUTHENTICATION_URLS = {
+    forgot: `${AUTHENTICATION_PATHS.base}/${AUTHENTICATION_PATHS.forgot}`,
+    recover: `${AUTHENTICATION_PATHS.base}/${AUTHENTICATION_PATHS.recover}`,
     logIn: `${AUTHENTICATION_PATHS.base}/${AUTHENTICATION_PATHS.logIn}`,
     register: `${AUTHENTICATION_PATHS.base}/${AUTHENTICATION_PATHS.register}`,
     resetPassword: `${AUTHENTICATION_PATHS.base}/${AUTHENTICATION_PATHS.resetPassword}`,

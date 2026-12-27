@@ -15,7 +15,8 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Inject, Injectable, PLATFORM_ID } from '@angular/core';
+import { isUserLoggedIn } from '../../core/auth/session-hint';
+import { Injectable } from '@angular/core';
 import {
     catchError,
     EMPTY,
@@ -30,9 +31,7 @@ import {
 import {
     HttpClient,
     HttpErrorResponse,
-    HttpHeaders,
 } from '@angular/common/http';
-import { isPlatformBrowser } from '@angular/common';
 import {
     MediaIDResponse,
     UpdateTracklistRequest,
@@ -43,7 +42,6 @@ import {
     Tracklist,
 } from '../../shared/interfaces/tracklist-interfaces';
 import { REQUEST_THROTTLE_TIME } from '../../shared/variables/message-vars';
-import { KEY_LOCAL_STORAGE_LAST_AUTH_TOKEN } from '../../shared/variables/local-storage-keys';
 import {
     ROUTE_CREATE_NEW_TRACKLIST,
     ROUTE_DELETE_TRACKLIST,
@@ -90,7 +88,6 @@ export class R_MediaHttp implements I_MediaRepository {
 
     constructor(
         private http: HttpClient,
-        @Inject(PLATFORM_ID) private platformId: Object,
     ) {
         // controlling the request frequence (via throttle time)
         this.tracklistUPDATESubject
@@ -157,23 +154,6 @@ export class R_MediaHttp implements I_MediaRepository {
     }
 
     // functions ---------------------------------------------------------------------------------------
-    public getHeader = (): HttpHeaders | null => {
-        let userToken: string = '';
-
-        if (isPlatformBrowser(this.platformId)) {
-            userToken =
-                localStorage.getItem(KEY_LOCAL_STORAGE_LAST_AUTH_TOKEN) ?? '';
-        }
-
-        if (!userToken.trim()) {
-            return null;
-        }
-
-        return new HttpHeaders({
-            Authorization: `Bearer ${userToken}`,
-        });
-    };
-
     getAllFilms = (): Observable<MediaResponse[]> => {
         return this.http.get<MediaResponse[]>('');
     };
@@ -189,15 +169,14 @@ export class R_MediaHttp implements I_MediaRepository {
         tmdbId: number,
         isMovie: boolean,
     ): Observable<MediaIDResponse> => {
-        const header = this.getHeader();
-        if (!header) {
+        if (!isUserLoggedIn()) {
             return EMPTY;
         }
 
         const movieType: string = isMovie ? 'movie' : 'tv';
         const url: string = `${ROUTE_MEDIA_ID_FOR_MEDIA[0]}${tmdbId}${ROUTE_MEDIA_ID_FOR_MEDIA[1]}${movieType}`;
 
-        return this.http.get<MediaIDResponse>(url, { headers: header }).pipe(
+        return this.http.get<MediaIDResponse>(url).pipe(
             shareReplay(1),
             catchError((error: HttpErrorResponse) => {
                 return throwError(() => error);
@@ -206,15 +185,13 @@ export class R_MediaHttp implements I_MediaRepository {
     };
 
     public getSeasonForTV = (mediaID: string): Observable<MediaResponse> | null => {
-        const header = this.getHeader();
-
-        if (!header) {
+        if (!isUserLoggedIn()) {
             return null;
         }
 
         let url = ROUTE_MEDIA_DETAILS_SEARCH[0] + mediaID;
 
-        return this.http.get<MediaResponse>(url, { headers: header }).pipe(
+        return this.http.get<MediaResponse>(url).pipe(
             shareReplay(1),
             catchError((error: HttpErrorResponse) => {
                 return throwError(() => error);
@@ -223,15 +200,13 @@ export class R_MediaHttp implements I_MediaRepository {
     };
 
     public getFilmDetails = (movieID: string): Observable<MediaResponse> | null => {
-        const header = this.getHeader();
-
-        if (!header) {
+        if (!isUserLoggedIn()) {
             return null;
         }
 
         let url = ROUTE_MOVIE_DETAILS_SEARCH[0] + movieID;
 
-        return this.http.get<MediaResponse>(url, { headers: header }).pipe(
+        return this.http.get<MediaResponse>(url).pipe(
             shareReplay(1),
             catchError((error: HttpErrorResponse) => {
                 return throwError(() => error);
@@ -259,16 +234,12 @@ export class R_MediaHttp implements I_MediaRepository {
         // function for making the request to the backend for creating a new season tracklist
         data: CreateSeasonTracklistData,
     ): Observable<Tracklist> => {
-        const header = this.getHeader();
-
-        if (!header) {
+        if (!isUserLoggedIn()) {
             return EMPTY;
         }
 
         return this.http
-            .post<Tracklist>(ROUTE_CREATE_NEW_TRACKLIST, data, {
-                headers: header,
-            })
+            .post<Tracklist>(ROUTE_CREATE_NEW_TRACKLIST, data)
             .pipe(
                 shareReplay(1),
                 catchError((error: HttpErrorResponse) => {
@@ -292,14 +263,12 @@ export class R_MediaHttp implements I_MediaRepository {
     public createNewMovieTracklist = (
         data: CreateMovieTracklistData,
     ): Observable<any> => {
-        const header = this.getHeader();
-
-        if (!header) {
+        if (!isUserLoggedIn()) {
             return EMPTY;
         }
 
         return this.http
-            .post<any>(ROUTE_CREATE_NEW_TRACKLIST, data, { headers: header })
+            .post<any>(ROUTE_CREATE_NEW_TRACKLIST, data)
             .pipe(
                 shareReplay(1),
                 catchError((error: HttpErrorResponse) => {
@@ -324,16 +293,12 @@ export class R_MediaHttp implements I_MediaRepository {
     public updateTracklist = (
         tracklistData: UpdateTracklistRequest,
     ): Observable<Tracklist> => {
-        const header = this.getHeader();
-
-        if (!header) {
+        if (!isUserLoggedIn()) {
             return EMPTY;
         }
 
         return this.http
-            .patch<Tracklist>(ROUTE_UPDATE_TRACKLIST + '/' + tracklistData.tracklist_id, tracklistData, {
-                headers: header,
-            })
+            .patch<Tracklist>(ROUTE_UPDATE_TRACKLIST + '/' + tracklistData.tracklist_id, tracklistData)
             .pipe(
                 shareReplay(1),
                 catchError((error: HttpErrorResponse) => {
@@ -353,15 +318,13 @@ export class R_MediaHttp implements I_MediaRepository {
     };
 
     public deleteTracklist = (tracklistID: number): Observable<any> => {
-        const header = this.getHeader();
-
-        if (!header) {
+        if (!isUserLoggedIn()) {
             return EMPTY;
         }
 
         const url: string = ROUTE_DELETE_TRACKLIST + '/' + tracklistID;
 
-        return this.http.delete(url, { headers: header }).pipe(
+        return this.http.delete(url).pipe(
             shareReplay(1),
             catchError((error: HttpErrorResponse) => {
                 return throwError(() => error);
@@ -372,16 +335,12 @@ export class R_MediaHttp implements I_MediaRepository {
     // other functions --------------------------------------------------------------------------------
 
     public getAllUserTracklists = (): Observable<TracklistResponseDto[] | null> => {
-        const header = this.getHeader();
-
-        if (!header) {
+        if (!isUserLoggedIn()) {
             return of(null);
         }
 
         return this.http
-            .get<TracklistResponseDto[]>(ROUTE_GET_ALL_USER_TRACKLISTS, {
-                headers: header,
-            })
+            .get<TracklistResponseDto[]>(ROUTE_GET_ALL_USER_TRACKLISTS)
             .pipe(
                 shareReplay(1),
                 catchError((error: HttpErrorResponse) => {
@@ -394,13 +353,10 @@ export class R_MediaHttp implements I_MediaRepository {
         tmdbId: number,
         isMovie: boolean,
     ): Observable<I_APIRecommendationResponse | null> => {
-        const headers = this.getHeader();
-
-        if (!headers) return of(null);
+        if (!isUserLoggedIn()) return of(null);
 
         return this.http.get<I_APIRecommendationResponse>(
             `${isMovie ? ROUTE_GET_MOVIE_RECOMMENDATIONS : ROUTE_GET_TV_RECOMMENDATIONS}${tmdbId}`,
-            { headers },
         );
     };
 }

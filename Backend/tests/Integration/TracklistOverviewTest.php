@@ -29,7 +29,6 @@ use App\Entity\Tracklist;
 use App\Entity\TracklistTag;
 use App\Entity\User;
 use App\Enum\MediaType;
-use App\Enum\SecurityQuestions;
 use App\Enum\TracklistStatus;
 use App\Enum\TracklistTagType;
 use App\Model\Request\Tracklist\TracklistOverviewRequestDto;
@@ -132,13 +131,9 @@ final class TracklistOverviewTest extends KernelTestCase
             }
 
             $kernel = self::getContainer()->get('http_kernel');
-            $login = $kernel->handle(Request::create('/api/login', 'POST', content: json_encode([
-                'username' => $user->getUsername(), 'password' => 'test-password',
-            ], JSON_THROW_ON_ERROR)));
-            self::assertSame(200, $login->getStatusCode());
-            $token = json_decode($login->getContent(), true, flags: JSON_THROW_ON_ERROR)['token'];
-            $get = static fn(string $query) => $kernel->handle(Request::create(
-                '/api/tracklists/overview?'.$query, server: ['HTTP_AUTHORIZATION' => 'Bearer '.$token]
+            $cookies = BrowserSessionFixture::login($kernel, $user->getUsername());
+            $get = static fn(string $query) => $kernel->handle(BrowserSessionFixture::request(
+                $cookies, '/api/tracklists/overview?'.$query
             ));
             $response = $get('page=1&search=&status[]=plan%20to%20watch&mediaType[]=movie&rating[]=8&rating[]=9&sortOrder=desc');
             self::assertSame(200, $response->getStatusCode());
@@ -200,7 +195,6 @@ final class TracklistOverviewTest extends KernelTestCase
     private function newUser(): User
     {
         return (new User())->setUsername(uniqid('page-'))->setPassword('unused')
-            ->setSecurityQuestion(SecurityQuestions::PET_COLOR)->setSecurityAnswer('unused')
             ->setTermsAccepted(true)->setTermsAcceptedAt(new DateTimeImmutable());
     }
 }

@@ -24,6 +24,18 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 }
 
 app-sidebar { flex: none; z-index: 101; min-height: 0; }
+.site-notice { margin: 1rem; padding: 1rem; overflow-wrap: anywhere; }
+.maintenance-screen {
+    min-height:100dvh; box-sizing:border-box; display:grid; align-items:center;
+    grid-template-columns:minmax(0,1fr); background:var(--page-gradient); color:var(--glass-ink);
+}
+.maintenance-screen > router-outlet { display:none; }
+.maintenance-screen > section { justify-self:center; max-width:32rem; padding:clamp(1rem,4vw,2rem); margin:1rem; text-align:center; overflow-wrap:anywhere; }
+.maintenance-screen h1 { font-size:clamp(1.4rem,4vw,2rem); }
+.maintenance-screen i { font-size:2rem; }
+.maintenance-screen .action-tile { min-height:2.75rem; padding:.65rem 1.25rem; color:inherit; font:inherit; cursor:pointer; text-decoration:none; }
+.maintenance-screen .action-tile:hover { background-color:var(--glass-hover); }
+.maintenance-screen .action-tile:focus-visible { outline:2px solid currentColor; }
 
 .content {
     isolation: isolate;
@@ -65,6 +77,18 @@ app-sidebar { flex: none; z-index: 101; min-height: 0; }
     padding-top: var(--sidebar-margin);
     --toolbar-top: 0px;
 }
+.appwrapper:has(> app-sidebar.side-mode) .content:has(> .site-notice) {
+    padding-top:var(--sidebar-margin);
+    --toolbar-top:0px;
+}
+.appwrapper:has(> app-sidebar.side-mode) .site-notice { margin-block:0 1rem; }
+@media (width > 850px) {
+    .content:has(app-admin app-admin-system) {
+        padding-bottom:0;
+        --scrolltop-offset:6rem;
+        scroll-padding-bottom:6rem;
+    }
+}
 
 .appwrapper:has(> app-sidebar.top-mode) app-sidebar { align-self: start; pointer-events: none; }
 .appwrapper:has(> app-sidebar.top-mode) .content {
@@ -99,6 +123,18 @@ app-sidebar { flex: none; z-index: 101; min-height: 0; }
     }
     app-sidebar:has(> .mobile-head.scrolled-away):not(:has(> .mobile-head :is(:focus-visible, :popover-open))) + .content {
         --mobile-sticky-top: calc(.35rem + env(safe-area-inset-top));
+    }
+}
+
+/* Sticky actions start at the padded edge. Only reserve the mobile navigation here. */
+.content:has(> app-account-form, > app-settings app-account-email) {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    scroll-padding-bottom: 6rem;
+}
+@media (width <= 850px) {
+    .content:has(> app-account-form, > app-settings app-account-email) {
+        padding-bottom: calc(3.875rem + env(safe-area-inset-bottom, 0px));
+        scroll-padding-bottom: 10rem;
     }
 }
 

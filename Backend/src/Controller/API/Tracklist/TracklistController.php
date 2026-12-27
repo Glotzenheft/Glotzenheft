@@ -26,7 +26,6 @@ use App\Model\Request\Tracklist\TracklistOverviewRequestDto;
 use App\Model\Request\Tracklist\CreateTracklistDto;
 use App\Model\Request\Tracklist\TracklistSearchRequestDto;
 use App\Model\Request\Tracklist\UpdateTracklistDto;
-use App\Security\IsAuthenticated;
 use App\Service\Tracklist\TracklistService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -35,6 +34,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 class TracklistController extends AbstractController
 {
@@ -44,10 +44,9 @@ class TracklistController extends AbstractController
         private readonly TracklistService $tracklistService
     ){}
 
-    #[IsAuthenticated]
-    #[Route('/api/tracklists/overview', name: 'tracklist_overview', methods: ['GET'], stateless: true)]
+    #[Route('/api/tracklists/overview', name: 'tracklist_overview', methods: ['GET'])]
     public function overview(
-        User $user,
+        #[CurrentUser] User $user,
         #[MapQueryString(validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
         TracklistOverviewRequestDto $query = new TracklistOverviewRequestDto(),
     ): JsonResponse {
@@ -58,14 +57,12 @@ class TracklistController extends AbstractController
      * @param User $user
      * @return JsonResponse
      */
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tracklists',
         name: 'get_tracklists',
         methods: ['GET'],
-        stateless: true,
     )]
-    public function getTracklistsEndpoint(User $user): JsonResponse
+    public function getTracklistsEndpoint(#[CurrentUser] User $user): JsonResponse
     {
         return $this->json(
             data: $this->tracklistService->getUserTracklists($user),
@@ -78,16 +75,14 @@ class TracklistController extends AbstractController
      * @param int $tracklistId
      * @return JsonResponse
      */
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tracklists/{tracklistId}',
         name: 'get_tracklist',
         requirements: ['tracklistId' => '\d+'],
         methods: ['GET'],
-        stateless: true,
     )]
     public function getTracklistEndpoint(
-        User $user,
+        #[CurrentUser] User $user,
         int $tracklistId,
     ): JsonResponse
     {
@@ -121,16 +116,14 @@ class TracklistController extends AbstractController
      *          Optional header paramter:
      *          - `Prefer` - set to "return=minimal" for a 204 response
      */
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tracklists',
         name: 'create_tracklist',
         methods: ['POST'],
-        stateless: true,
     )]
     public function createTracklistEndpoint(
         #[MapRequestPayload] CreateTracklistDto $dto,
-        User $user,
+        #[CurrentUser] User $user,
         Request $request
     ): Response
     {
@@ -167,18 +160,16 @@ class TracklistController extends AbstractController
      *          Optional header paramter:
      *          - `Prefer` - set to "return=minimal" for a 204 response
      */
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tracklists/{tracklistId}',
         name: 'update_tracklist',
         requirements: ['tracklistId' => '\d+'],
         methods: ['PATCH'],
-        stateless: true,
     )]
     public function updateTracklistEndpoint(
         int $tracklistId,
         #[MapRequestPayload] UpdateTracklistDto $dto,
-        User $user,
+        #[CurrentUser] User $user,
         Request $request
     ): Response
     {
@@ -207,17 +198,15 @@ class TracklistController extends AbstractController
      *          Required request parameter:
      *          - `tracklist_id` (int) - The ID of the tracklist to delete.
      */
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tracklists/{tracklistId}',
         name: 'delete_tracklist',
         requirements: ['tracklistId' => '\d+'],
         methods: ['DELETE'],
-        stateless: true,
     )]
     public function deleteTracklist(
         int $tracklistId,
-        User $user
+        #[CurrentUser] User $user
     ): JsonResponse
     {
         $this->tracklistService->deleteTracklist(
@@ -231,15 +220,13 @@ class TracklistController extends AbstractController
         );
     }
 
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tracklists/search',
         name: 'search_tracklists',
         methods: ['GET'],
-        stateless: true
     )]
     public function searchTracklistsEndpoint(
-        User $user,
+        #[CurrentUser] User $user,
         #[MapQueryString] TracklistSearchRequestDto $dto
     ): JsonResponse
     {

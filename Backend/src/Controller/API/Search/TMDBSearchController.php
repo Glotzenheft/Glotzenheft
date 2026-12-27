@@ -25,7 +25,6 @@ use App\Enum\MediaType;
 use App\Model\Request\Movie\MovieSearchRequestDto;
 use App\Model\Request\Search\SearchRequestDto;
 use App\Model\Request\TV\TvSearchRequestDto;
-use App\Security\IsAuthenticated;
 use App\Service\TMDB\Search\PersonalSearchService;
 use App\Service\TMDB\Search\TMDBSearchService;
 use App\TmdbApi\ApiException;
@@ -33,6 +32,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 
 final class TMDBSearchController extends AbstractController
@@ -48,11 +48,10 @@ final class TMDBSearchController extends AbstractController
      * @return JsonResponse
      * @throws ApiException
      */
-    #[IsAuthenticated(optional: true)]
     #[Route('/api/search/multi', name: 'searchMultiEndpoint', methods: ['GET'])]
     public function searchMultiEndpoint(
         #[MapQueryString] SearchRequestDto $searchParams,
-        ?User $user = null,
+        #[CurrentUser] ?User $user = null,
     ): JsonResponse
     {
         return $this->json(
@@ -66,9 +65,8 @@ final class TMDBSearchController extends AbstractController
      * @return JsonResponse
      * @throws ApiException
      */
-    #[IsAuthenticated(optional: true)]
     #[Route('/api/search/movie', name: 'searchMovieEndpoint', methods: ['GET'])]
-    public function searchMovieEndpoint(#[MapQueryString] MovieSearchRequestDto $searchParams, ?User $user = null): JsonResponse
+    public function searchMovieEndpoint(#[MapQueryString] MovieSearchRequestDto $searchParams, #[CurrentUser] ?User $user = null): JsonResponse
     {
         return $this->json(
             $this->searchService->searchMovie($searchParams, $user),
@@ -81,9 +79,8 @@ final class TMDBSearchController extends AbstractController
      * @return JsonResponse
      * @throws ApiException
      */
-    #[IsAuthenticated(optional: true)]
     #[Route('/api/search/tv', name: 'searchTVEndpoint', methods: ['GET'])]
-    public function searchTVEndpoint(#[MapQueryString] TvSearchRequestDto $searchParams, ?User $user = null): JsonResponse
+    public function searchTVEndpoint(#[MapQueryString] TvSearchRequestDto $searchParams, #[CurrentUser] ?User $user = null): JsonResponse
     {
         return $this->json(
             $this->searchService->searchTV($searchParams, $user),
@@ -91,17 +88,15 @@ final class TMDBSearchController extends AbstractController
         );
     }
 
-    #[IsAuthenticated(optional: true)]
     #[Route('/api/search/person', name: 'searchPersonEndpoint', methods: ['GET'])]
-    public function searchPersonEndpoint(#[MapQueryString] SearchRequestDto $params, ?User $user = null): JsonResponse
+    public function searchPersonEndpoint(#[MapQueryString] SearchRequestDto $params, #[CurrentUser] ?User $user = null): JsonResponse
     {
         return $this->json($this->searchService->searchPerson($params, $user), headers: self::SEARCH_HEADERS);
     }
 
-    #[IsAuthenticated]
-    #[Route('/api/search/personal/movie', methods: ['GET'], stateless: true)]
+    #[Route('/api/search/personal/movie', methods: ['GET'])]
     public function personalMovies(
-        User $user,
+        #[CurrentUser] User $user,
         #[MapQueryString] MovieSearchRequestDto $params,
         PersonalSearchService $personalSearch,
     ): JsonResponse {
@@ -109,10 +104,9 @@ final class TMDBSearchController extends AbstractController
         return $this->json($personalSearch->enrich($page, MediaType::Movie, $user), headers: self::SEARCH_HEADERS);
     }
 
-    #[IsAuthenticated]
-    #[Route('/api/search/personal/tv', methods: ['GET'], stateless: true)]
+    #[Route('/api/search/personal/tv', methods: ['GET'])]
     public function personalSeries(
-        User $user,
+        #[CurrentUser] User $user,
         #[MapQueryString] TvSearchRequestDto $params,
         PersonalSearchService $personalSearch,
     ): JsonResponse {

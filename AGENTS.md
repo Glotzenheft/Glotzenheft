@@ -82,12 +82,15 @@ Die genauen Versionen stehen in package.json und composer.json.
 - Die bestehende Backup-Funktion soll grundlegend überarbeitet werden.
   Bis dahin bleiben Anpassungen an Backup-Export und -Import bei
   anderen Features außerhalb des Auftrags.
+- Docker erst für die spätere Veröffentlichung oder auf ausdrücklichen Auftrag anpassen. Für lokale Änderungen sind keine Docker-Builds nötig.
 
 ## Validierung
 - Prüfe Änderungen mit den passenden vorhandenen Tests.
 - Ergänze bei behobenen Logikfehlern einen Regressionstest,
   sofern das im vorhandenen Testaufbau sinnvoll möglich ist.
 - Führe Datenbanktests ausschließlich gegen die Testdatenbank aus.
+- Führe auf der Datenbank `Glotzenheft` keine Migrationen selbstständig aus.
+  Überlasse die Ausführung dem Nutzer, sofern er sie nicht ausdrücklich beauftragt.
 - Nenne nicht ausführbare Prüfungen und den Grund dafür.
 
 ## Kommunikation

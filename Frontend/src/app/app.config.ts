@@ -26,11 +26,14 @@ import { provideAnimationsAsync } from '@angular/platform-browser/animations/asy
 import { provideOptimus } from '@openng/optimus-ui/config';
 import { glassPreset } from './core/layout/glass-preset';
 import { SfwService } from './core/settings/sfw.service';
+import { SiteService } from './core/settings/site.service';
+import { CurrentAccountService } from './core/auth/current-account.service';
 import { ThemeService } from './core/settings/theme.service';
 
 import { routes } from './app.routes';
 import {
     provideClientHydration,
+    withNoHttpTransferCache,
     withEventReplay,
     withNoIncrementalHydration,
 } from '@angular/platform-browser';
@@ -48,11 +51,24 @@ registerLocaleData(localeDe);
 export const appConfig: ApplicationConfig = {
     providers: [
         provideAppInitializer(() => { inject(ThemeService); }),
-        provideAppInitializer(() => inject(SfwService).load()),
+        provideAppInitializer(() => {
+            if (typeof localStorage === 'undefined') return;
+            if (localStorage.getItem('token') !== null) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('username');
+            }
+            const site = inject(SiteService);
+            const account = inject(CurrentAccountService).account;
+            const sfw = inject(SfwService);
+            return site.initialize().then(() => {
+                if (!site.info().maintenance || account()?.roles.includes('ROLE_ADMIN')) return sfw.load();
+                return undefined;
+            });
+        }),
         provideZoneChangeDetection({ eventCoalescing: true }),
         provideRouter(routes, withComponentInputBinding()),
         { provide: TitleStrategy, useClass: CustomTitleStrategy },
-        provideClientHydration(withEventReplay(), withNoIncrementalHydration()),
+        provideClientHydration(withNoHttpTransferCache(), withEventReplay(), withNoIncrementalHydration()),
         provideAnimationsAsync(),
         provideOptimus({
             theme: {

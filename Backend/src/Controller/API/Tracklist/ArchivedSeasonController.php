@@ -22,27 +22,25 @@ namespace App\Controller\API\Tracklist;
 
 use App\Entity\User;
 use App\Repository\ArchivedSeasonRepository;
-use App\Security\IsAuthenticated;
 use App\Service\Media\ArchiveVisibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
-#[Route('/api/archive/seasons', stateless: true)]
+#[Route('/api/archive/seasons')]
 final class ArchivedSeasonController extends AbstractController
 {
-    #[IsAuthenticated]
     #[Route('', methods: ['GET'])]
-    public function list(User $user, ArchivedSeasonRepository $archive, ArchiveVisibility $visibility): JsonResponse
+    public function list(#[CurrentUser] User $user, ArchivedSeasonRepository $archive, ArchiveVisibility $visibility): JsonResponse
     {
         $entries = $archive->findBy(['user' => $user], ['archivedAt' => 'DESC', 'id' => 'DESC']);
         return $this->json($visibility->visibleEntries($user, $entries));
     }
 
-    #[IsAuthenticated]
     #[Route('/{archiveId<\d+>}', methods: ['DELETE'])]
-    public function dismiss(int $archiveId, User $user, ArchivedSeasonRepository $archive): Response
+    public function dismiss(int $archiveId, #[CurrentUser] User $user, ArchivedSeasonRepository $archive): Response
     {
         if (!$archive->dismiss($archiveId, $user)) {
             throw $this->createNotFoundException();

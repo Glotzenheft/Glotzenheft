@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-const API_ROUTE: string = '/api/';
+export const API_ROUTE: string = '/api/';
 
 export const ROUTE_MEDIA_DETAILS_SEARCH: string[] = [
     API_ROUTE + 'tv?media_id=',
@@ -74,8 +74,8 @@ export const ROUTE_STATISTIC_GET_WATCHTIME_PER_DAY: string =
 export const ROUTE_STATISTICS_GET_USER_RATINGS: string =
     API_ROUTE + 'statistic/user-ratings';
 
-export const ROUTE_CHECK_USER_AUTH: string =
-    'http://172.17.164.32:8000/api/auth/check';
+export const ROUTE_CURRENT_ACCOUNT: string =
+    API_ROUTE + 'auth/me';
 
 export const ROUTE_GET_TV_RECOMMENDATIONS: string =
     API_ROUTE + 'tv/recommendations?tmdb_series_id=';

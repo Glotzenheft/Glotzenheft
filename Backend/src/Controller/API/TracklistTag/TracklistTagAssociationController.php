@@ -23,13 +23,13 @@ namespace App\Controller\API\TracklistTag;
 use App\Entity\User;
 use App\Model\Request\TracklistTag\TracklistIdsRequestDto;
 use App\Model\Request\TracklistTag\TracklistTagIdsRequestDto;
-use App\Security\IsAuthenticated;
 use App\Service\TracklistTag\TracklistTagAssociationService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 class TracklistTagAssociationController extends AbstractController
 {
@@ -37,7 +37,6 @@ class TracklistTagAssociationController extends AbstractController
         private readonly TracklistTagAssociationService $tracklistTagAssociationService
     ){}
 
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tracklists/{tracklistId}/tags/{tagId}',
         name: 'add_tag_to_tracklist',
@@ -46,12 +45,11 @@ class TracklistTagAssociationController extends AbstractController
             'tagId' => '\d+',
         ],
         methods: ['POST'],
-        stateless: true
     )]
     public function addTagToTracklistEndpoint(
         int $tracklistId,
         int $tagId,
-        User $user
+        #[CurrentUser] User $user
     ): JsonResponse
     {
         $this->tracklistTagAssociationService->addTagToTracklist(
@@ -66,7 +64,6 @@ class TracklistTagAssociationController extends AbstractController
         );
     }
 
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tags/{tagId}/tracklists/{tracklistId}',
         name: 'add_tracklist_to_tag',
@@ -75,12 +72,11 @@ class TracklistTagAssociationController extends AbstractController
             'tracklistId' => '\d+',
         ],
         methods: ['POST'],
-        stateless: true
     )]
     public function addTracklistToTagEndpoint(
         int $tracklistId,
         int $tagId,
-        User $user
+        #[CurrentUser] User $user
     ): JsonResponse
     {
         $this->tracklistTagAssociationService->addTracklistToTag(
@@ -95,17 +91,15 @@ class TracklistTagAssociationController extends AbstractController
         );
     }
 
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tracklists/{tracklistId}/tags',
         name: 'add_tags_to_tracklist',
         requirements: ['tracklistId' => '\d+'],
         methods: ['POST'],
-        stateless: true
     )]
     public function addTagsToTracklistEndpoint(
         int $tracklistId,
-        User $user,
+        #[CurrentUser] User $user,
         #[MapRequestPayload] TracklistTagIdsRequestDto $dto,
     ): JsonResponse
     {
@@ -121,17 +115,15 @@ class TracklistTagAssociationController extends AbstractController
         );
     }
 
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tags/{tagId}/tracklists',
         name: 'add_tracklists_to_tag',
         requirements: ['tagId' => '\d+'],
         methods: ['POST'],
-        stateless: true
     )]
     public function addTracklistsToTagEndpoint(
         int $tagId,
-        User $user,
+        #[CurrentUser] User $user,
         #[MapRequestPayload] TracklistIdsRequestDto $dto,
     ): JsonResponse
     {
@@ -147,7 +139,6 @@ class TracklistTagAssociationController extends AbstractController
         );
     }
 
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tracklists/{tracklistId}/tags/{tagId}',
         name: 'remove_tag_from_tracklist',
@@ -156,12 +147,11 @@ class TracklistTagAssociationController extends AbstractController
             'tagId' => '\d+',
         ],
         methods: ['DELETE'],
-        stateless: true
     )]
     public function removeTagFromTracklistEndpoint(
         int $tracklistId,
         int $tagId,
-        User $user
+        #[CurrentUser] User $user
     ): JsonResponse
     {
         $this->tracklistTagAssociationService->removeTagFromTracklist(
@@ -176,7 +166,6 @@ class TracklistTagAssociationController extends AbstractController
         );
     }
 
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tags/{tagId}/tracklists/{tracklistId}',
         name: 'remove_tracklist_from_tag',
@@ -185,12 +174,11 @@ class TracklistTagAssociationController extends AbstractController
             'tracklistId' => '\d+',
         ],
         methods: ['DELETE'],
-        stateless: true
     )]
     public function removeTracklistFromTagEndpoint(
         int $tracklistId,
         int $tagId,
-        User $user
+        #[CurrentUser] User $user
     ): JsonResponse
     {
         $this->tracklistTagAssociationService->removeTracklistFromTag(
@@ -205,17 +193,15 @@ class TracklistTagAssociationController extends AbstractController
         );
     }
 
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tags/{tagId}/tracklists',
         name: 'remove_tracklists_from_tag',
         requirements: ['tagId' => '\d+'],
         methods: ['DELETE'],
-        stateless: true
     )]
     public function removeTracklistsFromTagEndpoint(
         int $tagId,
-        User $user,
+        #[CurrentUser] User $user,
         #[MapRequestPayload] TracklistIdsRequestDto $dto,
     ): JsonResponse
     {
@@ -231,17 +217,15 @@ class TracklistTagAssociationController extends AbstractController
         );
     }
 
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tracklists/{tracklistId}/tags',
         name: 'remove_tags_from_tracklist',
         requirements: ['tracklistId' => '\d+'],
         methods: ['DELETE'],
-        stateless: true
     )]
     public function removeTagsFromTracklistEndpoint(
         int $tracklistId,
-        User $user,
+        #[CurrentUser] User $user,
         #[MapRequestPayload] TracklistTagIdsRequestDto $dto,
     ): JsonResponse
     {

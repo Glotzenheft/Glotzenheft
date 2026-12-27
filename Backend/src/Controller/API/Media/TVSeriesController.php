@@ -27,7 +27,6 @@ use App\Model\Request\Recommendation\TVSeriesRecommendationDto;
 use App\Model\Request\TV\TVSeasonDetailDto;
 use App\Model\Request\TV\TVSeriesDetailDto;
 use App\Model\Response\Media\RecommendationsResponseDto;
-use App\Security\IsAuthenticated;
 use App\Service\Activity\WatchActivityService;
 use App\Service\TMDB\TVSeries\TMDBTVSeriesRecommendationService;
 use App\Service\TMDB\TVSeries\TVSeriesDetailService;
@@ -38,6 +37,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 class TVSeriesController extends AbstractController
 {
@@ -57,15 +57,13 @@ class TVSeriesController extends AbstractController
      * @return JsonResponse
      * @throws ApiException
      */
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tv',
         name: 'get_tv_series_details',
         methods: ['GET'],
-        stateless: true,
     )]
     public function getTVSeriesDetails(
-        User $user,
+        #[CurrentUser] User $user,
         #[MapQueryString] TVSeriesDetailDto $dto,
     ): JsonResponse
     {
@@ -85,15 +83,13 @@ class TVSeriesController extends AbstractController
      * @return JsonResponse
      * @throws ApiException
      */
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tv/recommendations',
         name: 'get_tv_series_recommendations',
         methods: ['GET'],
-        stateless: true,
     )]
     public function tvSeriesRecommendationsEndpoint(
-        User $user,
+        #[CurrentUser] User $user,
         #[MapQueryString] TVSeriesRecommendationDto $dto
     ): JsonResponse
     {
@@ -107,15 +103,13 @@ class TVSeriesController extends AbstractController
      * @return JsonResponse
      * @throws ApiException
      */
-    #[IsAuthenticated]
     #[Route(
         path: '/api/tv/season',
         name: 'get_tv_season_details',
         methods: ['GET'],
-        stateless: true,
     )]
     public function getTVSeasonDetails(
-        User $user,
+        #[CurrentUser] User $user,
         #[MapQueryString]
         TVSeasonDetailDto $dto
     ): JsonResponse
@@ -125,10 +119,9 @@ class TVSeriesController extends AbstractController
         );
     }
 
-    #[IsAuthenticated]
-    #[Route('/api/tv/{mediaId}/activities', name: 'get_tv_activities', requirements: ['mediaId' => '[1-9]\d*'], methods: ['GET'], stateless: true)]
+    #[Route('/api/tv/{mediaId}/activities', name: 'get_tv_activities', requirements: ['mediaId' => '[1-9]\d*'], methods: ['GET'])]
     public function getActivities(
-        User $user,
+        #[CurrentUser] User $user,
         int $mediaId,
         #[MapQueryString(validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
         ActivityPageRequestDto $request = new ActivityPageRequestDto(),

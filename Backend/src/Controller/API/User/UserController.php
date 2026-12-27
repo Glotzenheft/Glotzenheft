@@ -21,14 +21,20 @@ declare(strict_types=1);
 namespace App\Controller\API\User;
 
 use App\Entity\User;
+use App\Model\Request\User\ChangePasswordRequestDto;
+use App\Model\Request\User\ConfirmAccountActionDto;
+use App\Model\Request\User\DeleteAccountRequestDto;
 use App\Model\Request\User\SfwSettingsRequestDto;
-use App\Security\IsAuthenticated;
-use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use App\Security\AccountActionVoter;
+use App\Security\BrowserSession;
 use App\Service\User\UserService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class UserController extends AbstractController
 {
@@ -36,77 +42,61 @@ class UserController extends AbstractController
         private readonly UserService $userService
     ){}
 
-    #[IsAuthenticated]
-    #[Route('/api/user/settings/sfw', methods: ['GET'], stateless: true)]
-    public function sfwSettings(User $user): JsonResponse
+    #[Route('/mobile/api/user/settings/sfw', name: 'mobile_sfw_get', methods: ['GET'], stateless: true)]
+    #[Route('/api/user/settings/sfw', methods: ['GET'])]
+    public function sfwSettings(#[CurrentUser] User $user): JsonResponse
     {
         return $this->json(['sfwMode' => $user->isSfwMode()], headers: ['Cache-Control' => 'private, no-store']);
     }
 
-    #[IsAuthenticated]
-    #[Route('/api/user/settings/sfw', methods: ['PUT'], stateless: true)]
+    #[Route('/mobile/api/user/settings/sfw', name: 'mobile_sfw_put', methods: ['PUT'], stateless: true)]
+    #[Route('/api/user/settings/sfw', methods: ['PUT'])]
     public function updateSfwSettings(
-        User $user,
+        #[CurrentUser] User $user,
         #[MapRequestPayload(acceptFormat: 'json')] SfwSettingsRequestDto $settings,
     ): JsonResponse {
         $this->userService->updateSfwMode($user, $settings->sfwMode);
         return $this->sfwSettings($user);
     }
 
-    /**
-     * @example DELETE /api/user
-     *          Header: Authorization: Bearer <JWT-TOKEN>
-     *          Body (JSON):
-     *          {
-     *              "security_question": "Was ist Ihre Lieblingsfilm bzw. Ihre Lieblingsserie?",
-     *              "security_answer": "Frieren"
-     *          }
-     * @header Bearer Token
-     * @param Request $request
-     * @return JsonResponse
-     * @response 200 {"message": "User deleted successfully"}
-     * @response 401 {"error": "Invalid request"}
-     */
-    #[IsAuthenticated]
-    #[Route('/api/user', name: 'user_delete', methods: ['DELETE'])]
-    public function deleteUser(Request $request): JsonResponse
-    {
-        $response = $this->userService->deleteUser($request);
-
-        if (isset($response['error']))
-        {
-            return $this->json($response['error'], (int) $response['code']);
+    #[Route('/api/auth/confirm', name: 'confirm_account_action', methods: ['POST'], format: 'json')]
+    public function confirmAction(
+        #[CurrentUser] User $user,
+        Request $request,
+        #[MapRequestPayload(acceptFormat: 'json')] ConfirmAccountActionDto $data,
+    ): JsonResponse {
+        if (!$this->userService->confirmAction($user, $data->action, $data->current_password, $request->getSession())) {
+            return $this->json(['error' => 'Invalid current password'], 403);
         }
 
-        return $this->json($response['message']);
+        return $this->json(null, 204);
     }
 
-    /**
-     * @param Request $request
-     * @return JsonResponse
-     * @response 200 {"message": "Password successfully changed"}
-     * @response 401 {"error": "Invalid request"}
-     * @header Bearer Token
-     * @example POST /api/user
-     *           Header: Authorization: Bearer <JWT-TOKEN>
-     *           Body (JSON):
-     *           {
-     *               "security_question": "Was ist Ihre Lieblingsfilm bzw. Ihre Lieblingsserie?",
-     *               "security_answer": "Frieren",
-     *               "new_password": "newPassword123"
-     *           }
-     */
-    #[IsAuthenticated]
-    #[Route('/api/user', name: 'user_change_password', methods: ['POST'])]
-    public function changePassword(Request $request): JsonResponse
-    {
-        $response = $this->userService->changePassword($request);
+    #[IsGranted('IS_AUTHENTICATED_VERY_RECENTLY')]
+    #[IsGranted(AccountActionVoter::DELETE_ACCOUNT)]
+    #[Route('/api/user', name: 'user_delete', methods: ['DELETE'], format: 'json')]
+    public function deleteUser(
+        #[CurrentUser] User $user,
+        Request $request,
+        BrowserSession $session,
+        #[MapRequestPayload(acceptFormat: 'json')] DeleteAccountRequestDto $data,
+    ): JsonResponse {
+        $this->userService->deleteUser($user);
+        $session->end($request);
+        return $this->json('User deleted successfully');
+    }
 
-        if (isset($response['error']))
-        {
-            return $this->json($response['error'], (int) $response['code']);
-        }
-
-        return $this->json($response['message']);
+    #[IsGranted('IS_AUTHENTICATED_VERY_RECENTLY')]
+    #[IsGranted(AccountActionVoter::CHANGE_PASSWORD)]
+    #[Route('/api/user', name: 'user_change_password', methods: ['POST'], format: 'json')]
+    public function changePassword(
+        #[CurrentUser] User $user,
+        Request $request,
+        BrowserSession $session,
+        #[MapRequestPayload(acceptFormat: 'json')] ChangePasswordRequestDto $data,
+    ): JsonResponse {
+        $this->userService->changePassword($user, $data->new_password);
+        $session->end($request);
+        return $this->json('Password successfully changed');
     }
 }

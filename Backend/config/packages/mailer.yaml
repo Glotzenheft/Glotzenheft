@@ -1,3 +1,17 @@
 framework:
     mailer:
         dsn: '%env(MAILER_DSN)%'
+
+when@dev:
+    framework:
+        mailer:
+            dsn: 'smtp://127.0.0.1:1025'
+            message_bus: false
+
+when@test:
+    parameters:
+        env(TEST_MAILER_DSN): 'null://null'
+    framework:
+        mailer:
+            dsn: '%env(TEST_MAILER_DSN)%'
+            message_bus: false

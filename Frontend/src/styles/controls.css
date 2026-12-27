@@ -95,6 +95,14 @@ body .p-dialog .p-dialog-footer {
     flex-wrap: wrap;
 }
 
+/* The form already provides the glass platform inside the Optimus footer. */
+body .p-dialog .p-dialog-footer:has(> .glass-form-footer) {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
 /* Shared display options for tracklists and activity filters. */
 .view-tile {
     box-sizing: border-box;

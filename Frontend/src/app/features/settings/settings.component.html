@@ -16,10 +16,69 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 -->
 
 <h1>Einstellungen</h1>
+<p-tabs [value]="account() ? 'account' : 'appearance'" scrollable (valueChange)="emailOpen.set(false)">
+    <p-tablist aria-label="Einstellungsbereiche">
+        @if (account()) { <p-tab value="account">Mein Konto</p-tab> }
+        <p-tab value="appearance">Erscheinungsbild</p-tab>
+        <p-tab value="search">Suche und Tags</p-tab>
+        @if (development && account()) { <p-tab value="mail">Mailtest</p-tab> }
+    </p-tablist>
+    <p-tabpanels>
+@if (account(); as current) {
+    <p-tabpanel value="account">
+    <section class="glass-surface account-summary">
+        <h2>Mein Konto</h2>
+        <dl>
+            <div><dt>Nutzername</dt><dd>{{ current.username }}</dd></div>
+            <div><dt>Rollen</dt><dd>{{ roles() }}</dd></div>
+            <div><dt>Kontostatus</dt><dd>{{ statusLabels[current.status] }}</dd></div>
+        </dl>
+        <div class="account-actions">
+            <button type="button" class="action-tile" [attr.aria-expanded]="emailOpen()" (click)="emailOpen.set(!emailOpen())">
+                <i class="pi pi-envelope" aria-hidden="true"></i> E-Mail-Adresse
+            </button>
+            <button type="button" class="action-tile" aria-haspopup="dialog"
+                    [attr.aria-expanded]="mfaOpen()" (click)="mfaOpen.set(true)">
+                <i class="pi pi-key" aria-hidden="true"></i> Zwei-Faktor-Anmeldung
+            </button>
+            <button type="button" class="action-tile passkeys-button" aria-haspopup="dialog"
+                    [attr.aria-expanded]="passkeysOpen()" (click)="passkeysOpen.set(true)">
+                <i class="pi pi-lock" aria-hidden="true"></i> Passkeys
+            </button>
+            <button type="button" class="action-tile devices-button" aria-haspopup="dialog"
+                    [attr.aria-expanded]="devicesOpen()" (click)="devicesOpen.set(true)">
+                <i class="pi pi-desktop" aria-hidden="true"></i> Geräte verwalten
+            </button>
+            <button type="button" class="action-tile" aria-haspopup="dialog"
+                    [attr.aria-expanded]="historyOpen()" (click)="historyOpen.set(true)">
+                <i class="pi pi-shield" aria-hidden="true"></i> Sicherheitsprotokoll
+            </button>
+        </div>
+        @if (emailOpen()) {
+            <app-account-email />
+        }
+    </section>
+    </p-tabpanel>
+    @if (mfaOpen()) {
+        <app-mfa (closed)="mfaOpen.set(false)" />
+    }
+    @if (passkeysOpen()) {
+        <app-passkeys (closed)="passkeysOpen.set(false)" />
+    }
+    @if (historyOpen()) {
+        <app-security-history (closed)="historyOpen.set(false)" />
+    }
+    @if (devicesOpen()) {
+        <app-device-sessions (closed)="devicesOpen.set(false)" />
+    }
+}
+<p-tabpanel value="appearance">
 <section class="glass-surface">
     <h2>Erscheinungsbild</h2>
     <app-appearance-controls />
 </section>
+</p-tabpanel>
+<p-tabpanel value="search">
 <section class="glass-surface">
     <h2>Suche und Tags</h2>
     <div class="preference sfw">
@@ -95,3 +154,31 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         <small>Die übrigen Optionen werden für dein Konto in diesem Browser gespeichert.</small>
     }
 </section>
+</p-tabpanel>
+@if (development && account()) {
+    <p-tabpanel value="mail">
+    <section class="glass-surface mail-test" aria-labelledby="mail-test-title">
+        <h2 id="mail-test-title">Lokaler Mailversand</h2>
+        <p>Die Testmail landet nur im lokalen Postfach von Mailpit. Sie enthält keine Kontodaten.</p>
+        <div class="account-actions">
+            <button type="button" class="action-tile" (click)="sendTestMail()" [disabled]="mailTest() === 'sending'">
+                <i class="pi pi-send" aria-hidden="true"></i>
+                {{ mailTest() === 'sending' ? 'Wird gesendet …' : 'Testmail senden' }}
+            </button>
+            <a class="action-tile" href="http://127.0.0.1:8025/" target="_blank" rel="noopener noreferrer">
+                <i class="pi pi-external-link" aria-hidden="true"></i> Mailpit öffnen
+            </a>
+        </div>
+        <div role="status">
+            @switch (mailTest()) {
+                @case ('sent') { Mailpit hat die Testmail angenommen. }
+                @case ('unavailable') { Mailpit ist nicht erreichbar. Starte im Backend-Verzeichnis <code>bin/mailpit</code> und versuche es erneut. }
+                @case ('limited') { Zu viele Testmails. Versuche es in einer Minute erneut. }
+                @case ('error') { Der Versand konnte nicht bestätigt werden. Prüfe die Verbindung zum Backend. }
+            }
+        </div>
+    </section>
+    </p-tabpanel>
+}
+    </p-tabpanels>
+</p-tabs>

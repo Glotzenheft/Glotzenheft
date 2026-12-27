@@ -32,7 +32,7 @@ export class UC_ResetPassword {
 
     public execute = (
         resetPasswordCredentials: ResetPasswordCredentials,
-    ): Observable<any> | null => {
+    ): Observable<string> | null => {
         return this.userRepository.resetPassword(resetPasswordCredentials);
     };
 }

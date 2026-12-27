@@ -18,10 +18,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import type { SettingsComponent } from './features/settings/settings.component';
 import { Routes } from '@angular/router';
 import { WelcomeComponent } from './features/welcome/welcome.component';
-import { LoginComponent } from '../features/start/login/login.component';
-import { RegisterComponent } from '../features/start/register/register.component';
-import { authGuard } from '../guards/auth.guard';
-import { ResetPasswordComponent } from '../features/start/reset-password/reset-password.component';
+import { AccountFormComponent } from './features/auth/account-form.component';
+import { PasswordRecoveryComponent } from './features/auth/password-recovery.component';
+import { authGuard } from './core/auth/auth.guard';
 import { ImpressumComponent } from '../features/footerCOMPONENTS/impressum/impressum.component';
 import { AboutComponent } from '../features/footerCOMPONENTS/about/about.component';
 import { PrivacyPolicyComponent } from '../features/footerCOMPONENTS/privacy-policy/privacy-policy.component';
@@ -43,21 +42,35 @@ export const routes: Routes = [
     {
         // 1
         path: AUTHENTICATION_URLS.logIn,
-        component: LoginComponent,
+        component: AccountFormComponent,
+        data: { mode: 'login' },
         canActivate: [authGuard],
         title: 'Einloggen',
     },
     {
+        path: AUTHENTICATION_URLS.forgot,
+        component: PasswordRecoveryComponent,
+        title: 'Passwort vergessen',
+    },
+    {
+        path: AUTHENTICATION_URLS.recover,
+        component: PasswordRecoveryComponent,
+        data: { recoveryLink: true },
+        title: 'Passwort zurücksetzen',
+    },
+    {
         // 2
         path: AUTHENTICATION_URLS.register,
-        component: RegisterComponent,
+        component: AccountFormComponent,
+        data: { mode: 'register' },
         canActivate: [authGuard],
         title: 'Registrieren',
     },
     {
         // 3
         path: AUTHENTICATION_URLS.resetPassword,
-        component: ResetPasswordComponent,
+        component: AccountFormComponent,
+        data: { mode: 'change' },
         canActivate: [authGuard],
         title: 'Passwort ändern',
     },
@@ -128,12 +141,15 @@ export const routes: Routes = [
     {
         // 11
         path: AUTHENTICATION_URLS.deleteAccount,
-        loadComponent: () =>
-            import(
-                '../features/user/delete-user-account-page/delete-user-account-page.component'
-            ).then((c) => c.DeleteUserAccountPageComponent),
+        component: AccountFormComponent,
+        data: { mode: 'delete' },
         canActivate: [authGuard],
         title: 'Account löschen'
+    },
+    {
+        path: 'admin',
+        canActivate: [authGuard],
+        loadChildren: () => import('./features/admin/admin.routes').then(m => m.ADMIN_ROUTES),
     },
     {
         // rest

@@ -3,7 +3,15 @@ framework:
     secret: '%env(APP_SECRET)%'
 
     # Note that the session will be started ONLY if you read or write from it.
-    session: true
+    session:
+        name: GLOTZENSESSID
+        cookie_httponly: true
+        cookie_secure: auto
+        cookie_samesite: lax
+        cookie_path: /api
+        cookie_lifetime: 0
+        gc_maxlifetime: 86400
+        save_path: '%kernel.cache_dir%/sessions'
 
     #esi: true
     #fragments: true
