@@ -2,6 +2,14 @@
 
 Arbeitsplan für Angular 22 und Symfony 8.2.2. Die Zeitwerte sind Vorschläge. Jeder Abschnitt soll separat prüfbar sein.
 
+## Umfang des lokalen Abschlusses (27.12.2026)
+
+Die aktuelle Entwicklung der Benutzerkonten soll mit dem lokal abgenommenen Funktionsumfang der Phasen 0 bis 11 und 14 enden. Das ist keine Freigabe für den öffentlichen Betrieb. Offene Prüfpunkte bleiben sichtbar und sind kein Auftrag, den Funktionsumfang vor dem Abschluss zu erweitern.
+
+- **Später nachprüfen:** Parallele E-Mail-Bestätigungen und Versandfehler (8c), Passwortmanager und tatsächlicher Geräteverlust (11), Admin-Navigation und Dialoge auf einem echten Smartphone (14g).
+- **Vor öffentlichem Betrieb abstimmen:** Wiederherstellung bei Verlust aller Faktoren und Notfallverfahren für den einzigen Administrator (10 und 14e). Erst das Verfahren vereinbaren, keine MFA-Rücksetzung allein per E-Mail.
+- **Getrennt weiterplanen:** Google und Discord (12/13) bleiben zurückgestellt. Standard und Premium (15) sind als Ziel festgelegt, die Umsetzung folgt separat. Die Prüfungen vor einer Veröffentlichung (16) sind kein Auftrag zur Veröffentlichung.
+
 ## 0. Symfony und PHP in WSL aktualisieren (abgeschlossen)
 
 - [x] WSL und Symfony CLI verwenden PHP 8.6.1. `Backend/.php-version` wählt 8.6. Docker bleibt bis zur Veröffentlichung außen vor.
@@ -218,11 +226,37 @@ Beide Phasen sind vorerst zurückgestellt.
 - [x] Lokale Abnahme des Adminbereichs einschließlich der nachgebesserten Kontostatus-Dialoge. Sperren, Entsperren, Deaktivieren und Reaktivieren mit Passkey wurden bestätigt.
 - [ ] Vor Veröffentlichung die mobile Navigation und die Dialoge auf einem echten Smartphone prüfen. Gerätewiderruf, Rollenwechsel, Reset über Mailpit, Protokoll und Rückkehr zum Normalbetrieb in den abschließenden Gesamttest aufnehmen.
 
-## 15. Feature Flags und Abonnements (zurückgestellt)
+## 15. Standard und Premium, Feature Flags und optionale Abrechnung
 
-- [ ] ROLE_USER und ROLE_ADMIN nutzen. ROLE_MODERATOR erst mit konkreten Befugnissen einführen. Beta-Zugang per Feature-Flag und bezahlte Funktionen über serverseitig geprüfte Berechtigungen mit Gültigkeitszeitraum abbilden. Rollen nie aus Registrierungs- oder Profilfeldern übernehmen.
+**Entschieden:** Neben dem normalen Zugang (Standard) soll es Premium mit zusätzlichen Funktionen geben. Premium muss auch ohne Zahlung vergeben werden können. Eine spätere Paywall soll technisch möglich bleiben, ohne dass die Funktionen selbst von einem Zahlungsanbieter abhängen.
 
-## 16. Vor öffentlicher Freigabe
+**Offen:** Welche Zusatzfunktionen Premium bietet und wie Nutzer den Zugang erhalten. Erweiterte Analysen oder individuelle Dashboards sind Beispiele, keine beschlossene Aufteilung. Weder eine Paywall noch ein Abo, Preise oder ein Zahlungsanbieter sind festgelegt. Vor einer kostenpflichtigen Einführung das Modell und die rechtlichen Fragen klären.
 
-- [ ] HTTPS, Proxy-Vertrauen, Cookies, Produktionsmodus, Geheimnisse, Abhängigkeitsprüfung, Versanddomain, Missbrauchsschutz, Aufbewahrung und Löschung von Kontodaten prüfen. Keine Passwörter, Codes, Tokens oder Reset-URLs protokollieren.
-- [ ] Migration mit synthetischen Bestandskonten auf der Testdatenbank proben. PHPUnit, Angular-Tests und Produktionsbuild ausführen. Registrierung bis Kontolöschung im Browser prüfen. Backup-Import und -Export bleiben außerhalb dieses Plans.
+### Vorschlag für den späteren Einstieg (noch nicht umgesetzt)
+
+Zuerst eine konkrete Zusatzfunktion auswählen und die Freigabe dafür durchgängig umsetzen. Dafür ist weder ein Tarifeditor noch ein Bezahlsystem erforderlich.
+
+1. **Berechtigung prüfen:** Symfony entscheidet für die konkrete Funktion, Angular zeigt die verfügbaren Funktionen an. Bestehende Konten behalten ihren bisherigen Funktionsumfang. Premium verleiht keine Adminrechte. `ROLE_USER` und `ROLE_ADMIN` bleiben getrennt vom Funktionsumfang, `ROLE_MODERATOR` erst bei konkreten Befugnissen einführen. Rollen und Premiumstatus nicht aus Registrierungs- oder Profilfeldern übernehmen.
+2. **Zugang vergeben:** Als erste Vergabeart Premium in der bestehenden Administration befristet oder unbefristet erteilen und entziehen. Herkunft, Gültigkeit und Änderungen nachvollziehbar festhalten. Im eigenen Konto den Status und gegebenenfalls das Ablaufdatum anzeigen.
+3. **Abnahme:** Dieselbe Funktion mit Standard, aktivem, abgelaufenem und entzogenem Premiumzugang prüfen, auch bei laufender Sitzung. Vorab festlegen, was nach Ablauf mit bereits angelegten Inhalten geschieht.
+
+### Optionale Ausbaustufen
+
+- **Feature Flags und Beta-Zugang:** Unabhängig vom Kontomodell steuern, ob eine Funktion deaktiviert, im Test oder allgemein verfügbar ist. Eine Testgruppe oder einzelne Konten könnten vorab Zugriff erhalten, ohne Premium oder Adminrechte zu bekommen.
+- **Abrechnung:** Nur bei einer späteren Entscheidung dafür eine weitere Vergabeart ergänzen. Ein Zahlungsdienst könnte Beginn, Verlängerung oder Ende einer Berechtigung melden. Die Anwendung prüft weiterhin dieselbe Berechtigung wie bei manueller Vergabe. Überschneidungen mehrerer Freigaben und Kündigungen vorab regeln.
+
+## 16. Vor öffentlicher Freigabe (offen)
+
+### Lokal vorbereiten, wenn die Arbeiten wieder aufgenommen werden
+
+- [ ] **Daten und Protokolle:** Aufbewahrung, Bereinigung und Löschung für Konten, Geräte, abgelaufene Sitzungen, Sicherheitsereignisse und Adminprotokoll festlegen. Keine Passwörter, Codes, Tokens oder Reset-URLs protokollieren.
+- [ ] **Betrieb:** Abhängigkeiten, Fehlerbehandlung, Missbrauchsschutz und Versandlimits prüfen. E-Mail-Vorlagen und Fehlerfälle mit Mailpit testen.
+- [ ] **Migrationsprobe:** Ausschließlich auf `Glotzenheft_test` mit synthetischen Bestandskonten prüfen, dass die Migrationen in Reihenfolge funktionieren und Anmeldung ohne E-Mail, Tracklisten, Bewertungen und Sehfortschritte erhalten bleiben.
+- [ ] **Gesamttest:** PHPUnit, Angular-Tests und Produktionsbuild ausführen. Im Browser von der Registrierung über E-Mail, MFA, Passkey, Gerätewechsel und Passwort-Reset bis zur Kontolöschung testen. Die offenen Admin-Prüfungen aus 14g einbeziehen. Prüfen, welche Abläufe sich dauerhaft automatisieren lassen.
+
+### Erst mit feststehender Zielumgebung
+
+- [ ] **Domain und Server:** HTTPS, Proxy-Vertrauen, Cookies, Produktionsmodus, Geheimnisse, öffentliche Reset-URLs sowie WebAuthn-Origin und RP-ID einrichten. Wechsel der lokalen Passkeys berücksichtigen (11).
+- [ ] **Versand und Betrieb:** Produktiven Mailversand und Versanddomain, Überwachung, Wartungsablauf und regelmäßige Bereinigung prüfen. Docker und nginx erst im Rahmen der beauftragten Veröffentlichung anpassen.
+
+Backup-Import und -Export bleiben ein separates Vorhaben. Die bekannte Einschränkung des bisherigen Backup-Dienstes ist in Phase 4 beschrieben.
