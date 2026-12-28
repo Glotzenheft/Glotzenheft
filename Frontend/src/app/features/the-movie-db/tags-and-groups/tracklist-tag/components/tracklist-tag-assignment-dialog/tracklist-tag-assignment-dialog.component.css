@@ -95,7 +95,7 @@ app-assignment-changes { margin-inline-start: auto; }
     border-bottom: 1px solid color-mix(in srgb, currentColor 9%, transparent);
     white-space: nowrap;
 }
-.entry > span {
+.entry > span:not(.name) {
     box-sizing: border-box;
     border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
     background: linear-gradient(
@@ -110,11 +110,8 @@ app-assignment-changes { margin-inline-start: auto; }
 .name {
     min-width: 0;
     margin-right: auto;
-    padding: 0.25rem 0.7rem;
     overflow: hidden;
     text-overflow: ellipsis;
-    font-weight: 500;
-    letter-spacing: -0.015em;
 }
 .type,
 .count {

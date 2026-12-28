@@ -49,7 +49,6 @@ import { Image } from '@openng/optimus-ui/image';
 import { Message } from '@openng/optimus-ui/message';
 import { Panel } from '@openng/optimus-ui/panel';
 import { Select } from '@openng/optimus-ui/select';
-import { Tag } from '@openng/optimus-ui/tag';
 import { Tooltip } from '@openng/optimus-ui/tooltip';
 import { EMPTY, finalize, Observable, take, timeout } from 'rxjs';
 import { TracklistEpisodeDetailDataDto } from '../../../../../../../tracklists/tracklist/models/response/tracklist-season/tracklist-episode/tracklist-episode-detail-data.dto';
@@ -70,7 +69,6 @@ import { TracklistTagFormDialogComponent } from '../../../../../../../tags-and-g
 import { TracklistTagTableDialogComponent } from '../../../../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-table-dialog/tracklist-tag-table-dialog.component';
 import { applyTagChanges, TagChanges, TracklistTagAssociationService } from '../../../../../../../tags-and-groups/tracklist-tag/services/tracklist-tag-association.service';
 import { TracklistTagLightResponseDto } from '../../../../../../../tags-and-groups/tracklist-tag/models/response/tracklist-tag-light-response.dto';
-import { getTagTextColor } from '../../../../../../../tags-and-groups/tracklist-tag/utils/tracklist-tag.utils';
 import { TRACKLIST_STATUS_LABELS_DE } from '../../../../../../../tracklists/tracklist/models/constants/tracklist-status.constants';
 import { parseTracklistDate } from '../../../../../../../tracklists/tracklist/utils/tracklist-form.utils';
 import { LanguageNamePipe } from '../../../../../../../../../shared/pipes/language-name/language-name.pipe';
@@ -116,7 +114,6 @@ interface EpisodeRow {
         Panel,
         RouterLink,
         Select,
-        Tag,
         Tooltip,
     ],
     providers: [DialogService, TracklistFormDialogService, ConfirmationService],
@@ -739,10 +736,6 @@ export class MediaDetailTvSeriesTracklistsTabComponent {
         const date = parseTracklistDate(value);
         if (!date) return '–';
         return this.dateFormat.format(date) + (withTime ? ` ${this.timeFormat.format(date)} Uhr` : '');
-    }
-
-    tagTextColor(color: string | null): string | undefined {
-        return getTagTextColor(color);
     }
 
     private rememberSelection(seasonId: number, tracklistId: number | null): void {

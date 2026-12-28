@@ -42,7 +42,6 @@ import { Card } from '@openng/optimus-ui/card';
 import { DialogService, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
 import { Image } from '@openng/optimus-ui/image';
 import { SplitButton } from '@openng/optimus-ui/splitbutton';
-import { Tag } from '@openng/optimus-ui/tag';
 import { Tooltip } from '@openng/optimus-ui/tooltip';
 import { EMPTY, finalize, Observable, take } from 'rxjs';
 import { MEDIA_DETAILS_URLS, TRACKLIST_TAG_URLS } from '../../../../../../core/constants/urls.constants';
@@ -55,7 +54,6 @@ import { TracklistTagAssignmentDialogComponent } from '../../../../tags-and-grou
 import { TracklistTagTableDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-table-dialog/tracklist-tag-table-dialog.component';
 import { TracklistTagLightResponseDto } from '../../../../tags-and-groups/tracklist-tag/models/response/tracklist-tag-light-response.dto';
 import { applyTagChanges, TagChanges, TracklistTagAssociationService } from '../../../../tags-and-groups/tracklist-tag/services/tracklist-tag-association.service';
-import { getTagTextColor } from '../../../../tags-and-groups/tracklist-tag/utils/tracklist-tag.utils';
 import { TracklistResponseDto } from '../../models/response/tracklist-response.dto';
 import { TracklistStatusEnum } from '../../models/enums/tracklist-status.enum';
 import { TracklistService } from '../../services/tracklist.service';
@@ -83,7 +81,6 @@ export function totalEpisodes(row: TracklistCardResponseDto): number | null {
         MediaTypePipe,
         RouterLink,
         SplitButton,
-        Tag,
         Tooltip,
     ],
     providers: [DialogService],
@@ -113,7 +110,6 @@ export class TracklistCardComponent {
     readonly formatSeasonLabel = formatSeasonLabel;
     readonly totalEpisodes = totalEpisodes;
     readonly parseDate = parseTracklistDate;
-    readonly tagTextColor = getTagTextColor;
     readonly tagUrls = TRACKLIST_TAG_URLS;
     readonly tagToolbarButtonTokens = {
         outlined: { primary: { borderColor: '{button.text.primary.color}' } },

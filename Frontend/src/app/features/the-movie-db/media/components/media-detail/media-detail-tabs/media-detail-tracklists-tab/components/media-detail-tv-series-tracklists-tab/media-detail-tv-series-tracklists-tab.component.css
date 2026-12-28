@@ -310,9 +310,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 .inline-tags a {
     flex: 0 0 auto;
 }
-:host ::ng-deep .inline-tags .p-tag-label {
-    white-space: nowrap;
-}
 .episodeDIV {
     display: flex;
     align-items: center;

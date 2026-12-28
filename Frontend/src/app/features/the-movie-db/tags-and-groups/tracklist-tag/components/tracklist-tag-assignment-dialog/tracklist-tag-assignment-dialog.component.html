@@ -69,7 +69,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         </ng-template>
         <ng-template #item let-tag>
             <div class="entry">
-                <span class="name" [title]="tag.tagName">{{ tag.tagName }}</span>
+                <span class="name glass-tag tag-pill" [style.--tag-color]="tag.color" [title]="tag.tagName">{{ tag.tagName }}</span>
                 <span class="type">{{ tag.tracklistTagType | tracklistTagTypeLabel }}</span>
                 <span class="count" [style.border-color]="tag.color"
                     [title]="tag.tracklistCounter === 1 ? '1 verknüpfte Trackliste' : tag.tracklistCounter + ' verknüpfte Tracklisten'">

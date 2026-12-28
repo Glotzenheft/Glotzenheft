@@ -35,7 +35,8 @@ import { accountStorageKey, TAG_OVERVIEW_PREFIX } from '../../../../../../core/c
 import { MultiSelect } from '@openng/optimus-ui/multiselect';
 import { Slider } from '@openng/optimus-ui/slider';
 import { Select } from '@openng/optimus-ui/select';
-import { TRACKLIST_TAG_TYPE_OPTIONS } from '../../models/constants/tracklist-tag-type.constants';
+import { ActiveFilter, ActiveFiltersComponent } from '../../../../../../shared/components/active-filters/active-filters.component';
+import { TRACKLIST_TAG_TYPE_LABELS, TRACKLIST_TAG_TYPE_OPTIONS } from '../../models/constants/tracklist-tag-type.constants';
 import { TracklistTagOverviewResponseDto } from '../../models/response/tracklist-tag-overview-response.dto';
 import { TracklistTagType } from '../../models/tracklist-tag-type.enum';
 import { TracklistTagTypeLabelPipe } from '../../../../../../shared/pipes/tracklist-tags/tracklist-tag-type-label.pipe';
@@ -58,6 +59,7 @@ function normalizeTagName(name: string): string {
     selector: 'app-tracklist-tag-overview',
     standalone: true,
     imports: [
+        ActiveFiltersComponent,
         SpoilerDirective,
         CommonModule, FormsModule, InputText, Select, MultiSelect, Slider, DialogModule,
         RouterModule,
@@ -119,8 +121,6 @@ export class TracklistTagOverviewComponent implements OnInit {
     readonly selectedCategories = signal<TracklistTagType[]>([]);
     readonly spoiler = signal<boolean | null>(null);
     readonly adult = signal<boolean | null>(null);
-    readonly hasFilters = computed(() => this.selectedCategories().length > 0 || this.spoiler() != null || this.adult() != null
-        || this.minCount() !== null || this.maxCount() !== null);
     readonly spoilerOptions = [
         { label: 'Nur Spoiler', value: true },
         { label: 'Ohne Spoiler', value: false }
@@ -133,6 +133,22 @@ export class TracklistTagOverviewComponent implements OnInit {
     readonly categories = computed(() => TRACKLIST_TAG_TYPE_OPTIONS.map(({ label, value }) => ({
         label: `${label} (${this.overview()?.countsByType[value] ?? 0})`, value
     })));
+
+    readonly activeFilters = computed(() => {
+        const filters: ActiveFilter[] = this.selectedCategories().map(value => ({
+            value, label: TRACKLIST_TAG_TYPE_LABELS[value]
+        }));
+        const spoiler = this.spoilerOptions.find(option => option.value === this.spoiler());
+        const adult = this.adultOptions.find(option => option.value === this.adult());
+        if (spoiler) filters.push({ value: 'spoiler', label: spoiler.label });
+        if (adult && !this.sfw.restricted()) filters.push({ value: 'adult', label: adult.label });
+        const min = this.minCount();
+        const max = this.maxCount();
+        if (min !== null) filters.push({ value: 'minCount', label: `Tracklisten ab ${min}` });
+        if (max !== null) filters.push({ value: 'maxCount', label: `Tracklisten bis ${max}` });
+        return filters;
+    });
+    readonly hasFilters = computed(() => this.activeFilters().length > 0);
 
     constructor() {
         const key = accountStorageKey(TAG_OVERVIEW_PREFIX, this.sfw.restricted());
@@ -236,7 +252,7 @@ export class TracklistTagOverviewComponent implements OnInit {
             : this.groups();
     });
 
-    private readonly searchQuery = computed(() => normalizeTagName(this.search()));
+    readonly searchQuery = computed(() => normalizeTagName(this.search()));
     readonly matchingCount = computed(() => {
         if (!this.searchQuery() && !this.hasFilters()) return null;
         return this.groupedTags().reduce((total, group) => total + group.tags.length, 0);
@@ -265,6 +281,16 @@ export class TracklistTagOverviewComponent implements OnInit {
     setCountRange([min, max]: number[]): void {
         this.minCount.set(min === 0 ? null : min);
         this.maxCount.set(max === this.highestCount() ? null : max);
+    }
+
+    removeFilter(value: string): void {
+        switch (value) {
+            case 'spoiler': this.spoiler.set(null); break;
+            case 'adult': this.adult.set(null); break;
+            case 'minCount': this.minCount.set(null); break;
+            case 'maxCount': this.maxCount.set(null); break;
+            default: this.selectedCategories.update(types => types.filter(type => type !== value));
+        }
     }
 
     resetFilters(): void {

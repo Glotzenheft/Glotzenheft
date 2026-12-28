@@ -342,6 +342,42 @@ describe('TracklistTagOverviewComponent', () => {
         await page.viewport(1280, 800);
     });
 
+    it('removes active filters independently and resets the remaining search', async () => {
+        await page.viewport(320, 720);
+        component.selectedCategories.set([GENRE, FRANCHISE]);
+        component.spoiler.set(false);
+        component.adult.set(false);
+        component.minCount.set(0);
+        component.maxCount.set(0);
+        component.search.set('Drama');
+        fixture.detectChanges();
+        const root = fixture.nativeElement as HTMLElement;
+        const filters = root.querySelector<HTMLElement>('.active-filters')!;
+        expect(filters.scrollWidth).toBeLessThanOrEqual(filters.clientWidth);
+        expect(filters.querySelectorAll('.filter-chip')).toHaveLength(6);
+        expect(component.matchingCount()).toBe(0);
+        const remove = (label: string) => {
+            filters.querySelector<HTMLButtonElement>(`[aria-label="Filter entfernen: ${label}"]`)!.click();
+            fixture.detectChanges();
+        };
+        remove('Franchise');
+        expect(component.selectedCategories()).toEqual([GENRE]);
+        remove('Ohne Spoiler');
+        expect(component.matchingCount()).toBe(1);
+        remove('Tracklisten ab 0');
+        expect(component.maxCount()).toBe(0);
+        remove('Tracklisten bis 0');
+        remove('Ohne 18+');
+        remove('Genre');
+        expect(component.hasFilters()).toBe(false);
+        expect(component.search()).toBe('Drama');
+        filters.querySelector<HTMLButtonElement>('.reset-filters')!.click();
+        fixture.detectChanges();
+        expect(component.matchingCount()).toBeNull();
+        expect(root.querySelector('.active-filters')).toBeNull();
+        await page.viewport(1280, 800);
+    });
+
     it('combines category and boolean filters and restores empty categories on reset', () => {
         component.spoiler.set(true);
         component.adult.set(false);

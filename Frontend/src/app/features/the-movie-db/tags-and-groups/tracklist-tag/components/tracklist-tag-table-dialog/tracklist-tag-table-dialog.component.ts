@@ -21,10 +21,9 @@ import { RouterLink } from '@angular/router';
 import { MessageService } from '@openng/optimus-ui/api';
 import { Button } from '@openng/optimus-ui/button';
 import { DynamicDialogConfig, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
-import { Tag } from '@openng/optimus-ui/tag';
 import { TRACKLIST_TAG_URLS } from '../../../../../../core/constants/urls.constants';
 import { TracklistTagLightResponseDto } from '../../models/response/tracklist-tag-light-response.dto';
-import { getTagTextColor, groupTagsByCategory } from '../../utils/tracklist-tag.utils';
+import { groupTagsByCategory } from '../../utils/tracklist-tag.utils';
 
 export interface TracklistTagTableDialogData {
     tags: TracklistTagLightResponseDto[];
@@ -34,7 +33,7 @@ export interface TracklistTagTableDialogData {
     changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-tracklist-tag-table-dialog',
     standalone: true,
-    imports: [SpoilerDirective, Button, RouterLink, Tag],
+    imports: [SpoilerDirective, Button, RouterLink],
     templateUrl: './tracklist-tag-table-dialog.component.html',
     styleUrl: './tracklist-tag-table-dialog.component.css',
 })
@@ -46,10 +45,6 @@ export class TracklistTagTableDialogComponent {
     readonly tags = (this.dialogConfig.data as TracklistTagTableDialogData | undefined)?.tags ?? [];
     readonly categories = computed(() => groupTagsByCategory(this.tags));
     readonly tagUrls = TRACKLIST_TAG_URLS;
-
-    tagTextColor(color: string | null): string | undefined {
-        return getTagTextColor(color);
-    }
 
     async copyTagIds(tags: TracklistTagLightResponseDto[]): Promise<void> {
         if (!tags.length) return;

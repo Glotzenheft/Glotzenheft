@@ -17,6 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import type { MockedObject } from 'vitest';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { MessageService } from '@openng/optimus-ui/api';
 import {
     DynamicDialogConfig,
@@ -84,6 +85,7 @@ describe('TracklistTagTableDialogComponent', () => {
         };
         TestBed.configureTestingModule({
             providers: [
+                provideRouter([]),
                 { provide: DynamicDialogConfig, useValue: { data: { tags } } },
                 { provide: DynamicDialogRef, useValue: dialogRef },
                 { provide: MessageService, useValue: messageService },
@@ -92,6 +94,18 @@ describe('TracklistTagTableDialogComponent', () => {
         component = TestBed.runInInjectionContext(
             () => new TracklistTagTableDialogComponent(),
         );
+    });
+
+    it('renders the tag color as a glass gradient on each link', () => {
+        const fixture = TestBed.createComponent(TracklistTagTableDialogComponent);
+        fixture.detectChanges();
+        const links = Array.from(fixture.nativeElement.querySelectorAll('.category-tags a')) as HTMLElement[];
+        expect(links).toHaveLength(tags.length);
+        for (const tag of tags) {
+            const link = links.find(element => element.textContent?.trim() === tag.tagName)!;
+            expect(link.style.getPropertyValue('--tag-color')).toBe(tag.color ?? '');
+            expect(getComputedStyle(link).backgroundImage).toContain('linear-gradient(115deg');
+        }
     });
 
     it('groups the provided tags by category', () => {

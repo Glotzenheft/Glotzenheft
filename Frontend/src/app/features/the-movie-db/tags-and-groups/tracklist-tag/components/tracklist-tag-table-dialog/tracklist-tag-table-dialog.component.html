@@ -51,14 +51,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                         <td>
                             <div class="category-tags">
                                 @for (tag of category.tags; track tag.id) {
-                                    <a *appSpoiler="tag"
-                                        [routerLink]="['/' + tagUrls.detailTracklist(tag.id)]"
-                                        (click)="close()"
-                                        ><p-tag
-                                            [value]="tag.tagName"
-                                            [style.background-color]="tag.color"
-                                            [style.color]="tagTextColor(tag.color)"
-                                    /></a>
+                                    <a *appSpoiler="tag" class="glass-tag tag-pill" [style.--tag-color]="tag.color"
+                                       [routerLink]="['/' + tagUrls.detailTracklist(tag.id)]" (click)="close()">{{ tag.tagName }}</a>
                                 }
                             </div>
                         </td>

@@ -79,6 +79,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             </button>
         </section>
 
+        <app-active-filters [filters]="activeFilters()" [search]="searchQuery()"
+                            (removed)="removeFilter($event)" (reset)="resetFilters()" />
+
         <p-dialog header="Tags filtern" [(visible)]="filtersOpen" [modal]="true" appendTo="body" [draggable]="false"
                   [style]="{ width: 'min(28rem, 94vw)' }">
             <div class="tag-filters">
@@ -133,7 +136,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 @let isExpanded = expanded().has(group.type);
                 <div #grid class="tag-grid">
                     @for (tag of (isExpanded ? group.tags : group.tags.slice(0, previewLimit())); track tag.id) {
-                        <article class="tag-card" [style.--tag-color]="tag.color">
+                        <article class="tag-card glass-tag" [style.--tag-color]="tag.color">
                             <a *appSpoiler="tag" [routerLink]="['/' + getTagDetailUrl(tag.id)]" class="tag-link"
                                [title]="tag.tagName" [attr.aria-describedby]="'tag-count-' + tag.id">
                                 <span class="tag-name">{{ tag.tagName }}</span>
