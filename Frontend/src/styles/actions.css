@@ -96,17 +96,21 @@ body .p-splitbutton > .p-button:focus-visible {
     outline-offset: -4px;
 }
 
-body .p-button.glass-clear {
+body .p-button:is(.glass-clear, .glass-round) {
     width: 2.75rem;
     height: 2.75rem;
     padding: 0;
     border-radius: 50%;
     border: 1px solid currentColor;
-    color: var(--action-danger);
+    color: var(--glass-ink);
     background: var(--glass-tile-background);
     background-color: var(--glass-action-tint, transparent);
     box-shadow: var(--glass-tile-shadow);
 }
-body .p-button.glass-clear:enabled:hover {
+body .p-button:is(.glass-clear, .glass-round):enabled:hover {
     background-color: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+body .p-button.glass-clear {
+    color: var(--action-danger);
 }

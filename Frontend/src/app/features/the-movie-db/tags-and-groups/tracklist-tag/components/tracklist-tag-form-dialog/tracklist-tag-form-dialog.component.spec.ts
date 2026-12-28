@@ -69,6 +69,20 @@ describe('TracklistTagFormDialogComponent', () => {
             const group = field.closest<HTMLElement>('.custom-color-group, .custom-input-group')!;
             const clear = group.querySelector<HTMLButtonElement>('button.glass-clear')!;
             const bounds = clear.getBoundingClientRect();
+            if (id === 'color') {
+                const random = group.querySelector<HTMLButtonElement>('button[aria-label="Zufällige Farbe auswählen"]')!;
+                const rect = random.getBoundingClientRect();
+                expect(rect.left).toBeGreaterThan(field.getBoundingClientRect().right);
+                expect(rect.right).toBeLessThan(bounds.left);
+                expect(rect.width).toBe(bounds.width);
+                clear.click();
+                fixture.detectChanges();
+                expect(field.value).toBe('');
+                random.click();
+                fixture.detectChanges();
+                expect(field.value).toMatch(/^#[0-9a-f]{6}$/);
+                expect(group.querySelector<HTMLInputElement>('input[type=color]')!.value).toBe(field.value);
+            }
             expect(bounds.width).toBeGreaterThanOrEqual(44);
             expect(bounds.height).toBe(bounds.width);
             expect(getComputedStyle(clear).borderRadius).toBe('50%');

@@ -186,6 +186,11 @@ export class TracklistTagFormDialogComponent implements OnInit{
         this.form.controls.color.setValue(input.value);
     }
 
+    randomizeColor(): void {
+        const hex = Math.floor(Math.random() * 0x1000000).toString(16).padStart(6, '0');
+        this.form.controls.color.setValue('#' + hex);
+    }
+
     clearColor(): void {
         this.form.controls.color.setValue(null);
     }

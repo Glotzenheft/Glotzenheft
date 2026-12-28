@@ -76,6 +76,16 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             />
 
             <p-button
+                icon="pi pi-sparkles"
+                type="button"
+                styleClass="glass-round"
+                ariaLabel="Zufällige Farbe auswählen"
+                [rounded]="true"
+                [outlined]="true"
+                (onClick)="randomizeColor()"
+                pTooltip="Zufällige Farbe auswählen">
+            </p-button>
+            <p-button
                 icon="pi pi-times"
                 severity="danger"
                 type="button"
