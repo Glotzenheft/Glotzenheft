@@ -36,6 +36,16 @@ class TracklistTagRepository extends ServiceEntityRepository
         parent::__construct($registry, TracklistTag::class);
     }
 
+    /**
+     * @param list<int> $ids
+     * @return list<TracklistTag>
+     */
+    public function visibleSelection(User $user, array $ids): array
+    {
+        return $this->visibleTags($user)->andWhere('tag.id IN (:ids)')
+            ->setParameter('ids', $ids)->getQuery()->getResult();
+    }
+
     private function visibleTags(User $user): QueryBuilder
     {
         $query = $this->createQueryBuilder('tag')
@@ -78,7 +88,7 @@ class TracklistTagRepository extends ServiceEntityRepository
 
     /**
      * @param User $user
-     * @return array
+     * @return list<TracklistTag>
      */
     public function findAllTagsWithTracklistsByUser(User $user): array
     {
@@ -109,7 +119,7 @@ class TracklistTagRepository extends ServiceEntityRepository
 
     /**
      * @param User $user
-     * @return array
+     * @return list<TracklistTag>
      */
     public function findAllLightTagsByUser(User $user): array
     {
