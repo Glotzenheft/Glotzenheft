@@ -23,7 +23,7 @@ import { DialogModule } from '@openng/optimus-ui/dialog';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { ToggleSwitchModule } from '@openng/optimus-ui/toggleswitch';
-import { Account, accountDate, AdminApi, Page, statusNames } from './admin-api';
+import { Account, accountDate, AdminApi, Page, PlanSummary, statusNames } from './admin-api';
 
 const choices = (names: Record<string,string>) => Object.entries(names).map(([value,label]) => ({value,label}));
 
@@ -38,27 +38,27 @@ export class UsersComponent {
     private readonly initial = this.route.snapshot.queryParamMap;
     readonly names = statusNames;
     readonly accountDate = accountDate;
-    readonly sorts = choices({new:'Neueste',old:'Älteste',name:'Name A–Z',login:'Letzter Login',id:'ID'});
+    readonly sorts = choices({new:'Neueste',old:'Älteste',name:'Name A–Z',plan:'Tarif',login:'Letzter Login',id:'ID'});
     readonly filters = [
         {key:'status',label:'Status',options:choices({'':'Alle',...statusNames})},
         {key:'role',label:'Rolle',options:choices({'':'Alle',admin:'Administrator',user:'Nur Benutzer'})},
         {key:'security',label:'Sicherheit',options:choices({'':'Alle',mfa:'Mit TOTP',none:'Ohne TOTP',passkey:'Mit Passkey',verified:'E-Mail bestätigt'})},
     ];
-    readonly columns = choices({role:'Rolle',status:'Status',security:'Sicherheit',created:'Erstellt',last:'Letzter Login'});
-    readonly shown: Record<string,boolean> = {role:true,status:true,security:true,created:true,last:true};
+    readonly columns = choices({plan:'Tarif',role:'Rolle',status:'Status',security:'Sicherheit',created:'Erstellt',last:'Letzter Login'});
+    readonly shown: Record<string,boolean> = {plan:true,role:true,status:true,security:true,created:true,last:true};
     readonly query = signal({
-        q: this.initial.get('q') ?? '', sort:this.initial.get('sort') ?? 'new',
+        plan:this.initial.get('plan') ?? '', q: this.initial.get('q') ?? '', sort:this.initial.get('sort') ?? 'new',
         page: Math.max(1,Number(this.initial.get('page')) || 1),
         status:this.initial.get('status') ?? '', role:this.initial.get('role') ?? '', security:this.initial.get('security') ?? '',
     });
-    readonly data = inject(AdminApi).read<Page<Account>>(() => {
+    readonly data = inject(AdminApi).read<Page<Account> & {plans:PlanSummary[]}>(() => {
         const params = new URLSearchParams();
         for (const [k,v] of Object.entries(this.query())) if (v) params.set(k,String(v));
         return 'users?'+params;
     });
     readonly total = computed(() => this.data.hasValue() ? this.data.value().total : 0);
     readonly pages = computed(() => Math.max(1,Math.ceil(this.total()/25)));
-    readonly active = computed(() => !!(this.query().status || this.query().role || this.query().security));
+    readonly active = computed(() => !!(this.query().plan || this.query().status || this.query().role || this.query().security));
     private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
     searching = !!this.query().q;
     term = this.query().q;
@@ -86,8 +86,11 @@ export class UsersComponent {
     }
 
     filter() {
-        const {role,status,security} = this.query();
-        this.draft = {role,status,security};
+        const {plan,role,status,security} = this.query();
+        this.draft = {plan,role,status,security};
+        const plans = this.data.hasValue() ? this.data.value().plans ?? [] : [];
+        this.filters.splice(3,1,{key:'plan',label:'Tarif',options:[{label:'Alle',value:''},
+            ...plans.map(p => ({label:p.name,value:String(p.id)}))]});
         this.dialog = 'Filtern';
     }
 }

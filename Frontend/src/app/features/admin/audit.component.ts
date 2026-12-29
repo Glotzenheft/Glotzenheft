@@ -54,7 +54,38 @@ import { actions, AdminApi, Entry, Page, registrations, Snapshot, statusNames } 
 export class AuditListComponent {
     readonly items = input.required<Entry[]>();
     title(value: string) { return actions[value.replace(/_failed$/, '')] ?? value; }
+    private accessSummary(snapshot: Snapshot) {
+        const labels:Record<string,string> = {
+            id:'ID', name:'Name', description:'Beschreibung', archived:'Archiviert', fallback:'Standardtarif',
+            previousDefault:'Bisheriger Standardtarif', badge:'Farbe', icon:'Symbol', features:'Funktionen',
+            groups:'Testgruppen', requiresPlan:'Tarif erforderlich', state:'Status', mode:'Darstellung',
+            key:'Funktion', planId:'Tarif', startsAt:'Beginn', expiresAt:'Ende', exceptions:'Einzelfreigaben',
+        };
+        const values:Record<string,string> = {
+            released:'Freigegeben', disabled:'Deaktiviert', internal:'Intern', beta:'Beta', regular:'Regulär',
+            hidden:'Ausgeblendet', locked:'Sperrhinweis', preview:'Vorschau', info:'Information',
+            gold:'Gold', blue:'Blau', green:'Grün', violet:'Violett', none:'Keine',
+            heart:'Herz',star:'Stern',sparkles:'Funkeln',bolt:'Blitz',
+        };
+        const date = (seconds:number) => new Date(seconds*1000).toLocaleString('de-DE',{
+            day:'2-digit', month:'2-digit', year:'numeric',hour:'2-digit',minute:'2-digit',
+        });
+        return Object.entries(snapshot).filter(([key]) => labels[key]).map(([key,value]) => {
+            let text = String(value ?? '–');
+            if (key==='exceptions') {
+                text = Object.entries(value as Record<string,{kind:string;until:number|null}>).map(([feature,grant]) =>
+                    feature+' ('+values[grant.kind]+(grant.until ? ' bis '+date(grant.until) : '')+')').join(', ');
+            } else if (typeof value==='boolean') text = value ? 'Ja' : 'Nein';
+            else if (Array.isArray(value)) text = value.join(', ');
+            else if (key==='startsAt' || key==='expiresAt') text = value ? date(value) : '–';
+            else if (key==='planId' && !value) text = 'Standardtarif';
+            else if (['badge','icon','state','mode'].includes(key)) text = values[text] ?? text;
+            return labels[key]+': '+(text || '–');
+        }).join(' · ') || 'Neu';
+    }
+
     describe(s: Snapshot) {
+        if (!s.registration && !s.status && !s.roles) return this.accessSummary(s);
         if (s.registration) return [registrations[s.registration], s.maintenance ? 'Wartung' : 'Normalbetrieb',
             'Admin: '+s.minutes+' Min.', 'Inaktiv: '+s.idle+' Min.', 'Gerät: '+s.rememberDays+' Tage'].join(' · ');
         return [statusNames[s.status ?? ''], s.roles?.includes('ROLE_ADMIN') ? 'Admin' : 'Benutzer',

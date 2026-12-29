@@ -41,7 +41,7 @@ export class AdminComponent {
     readonly clock = computed(() => Math.floor(this.remaining()/60) + ':' + String(this.remaining()%60).padStart(2,'0'));
     readonly supported = passkeysSupported();
     readonly pages = [
-        ['', 'Übersicht', 'chart-line'], ['/users', 'Benutzer', 'users'], ['/roles', 'Rollen', 'shield'],
+        ['', 'Übersicht', 'chart-line'], ['/users', 'Benutzer', 'users'], ['/plans', 'Tarife', 'tags'], ['/roles', 'Rollen', 'shield'],
         ['/security', 'Sicherheit', 'lock'], ['/audit', 'Protokoll', 'history'], ['/system', 'System', 'cog'],
     ];
     password = '';

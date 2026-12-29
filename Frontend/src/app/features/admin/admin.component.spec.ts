@@ -351,3 +351,113 @@ it.each([true,false])('saves system changes and resets validation (passkey: %s)'
         toast.mockRestore();
     }
 });
+
+const plans = [
+    {id:1,name:'Standard',fallback:true,archived:false,count:2,features:['example.summary'],description:'',badge:'none',icon:'star'},
+    {id:2,name:'Premium',fallback:false,archived:false,count:0,features:[],description:'',badge:'gold',icon:'star'},
+];
+const catalog = {
+    revision:5, plans, groups:[], features:[{key:'example.summary',name:'Testauswertung',category:'Tests',
+        description:'Nur für Tests',state:'released',mode:'locked',requiresPlan:true,groups:[],configured:true}],
+};
+
+it.each([320,1440])('renders dynamic plan columns, search and edit dialog at %i px', async width => {
+    await page.viewport(width,850);
+    const {host,http,tick} = await render('/plans');
+    http.expectOne('/api/admin/access').flush({until:until()});
+    await tick();
+    http.expectOne('/api/admin/features').flush(catalog);
+    await tick();
+    expect(host.querySelectorAll('thead th').length).toBe(4);
+    expect(host.querySelector('tbody')?.textContent).toContain('Testauswertung');
+    expect(host.scrollWidth).toBeLessThanOrEqual(width+1);
+    host.querySelector<HTMLButtonElement>('[aria-label="Suchen"]')!.click();
+    await tick();
+    const search = host.querySelector<HTMLInputElement>('input[type=search]')!;
+    expect(document.activeElement).toBe(search);
+    expect(host.scrollWidth).toBeLessThanOrEqual(width+1);
+    search.value = 'unbekannt';
+    search.dispatchEvent(new Event('input'));
+    search.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));
+    await tick();
+    expect(host.textContent).toContain('Keine Treffer');
+    search.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
+    await tick();
+    expect(host.textContent).toContain('Testauswertung');
+    host.querySelector<HTMLButtonElement>('thead button')!.click();
+    await tick();
+    const dialog = document.querySelector<HTMLElement>('.admin-dialog')!;
+    expect(dialog.textContent).toContain('Standardtarif');
+    expect(dialog.getBoundingClientRect().right).toBeLessThanOrEqual(width+1);
+    expect(dialog.querySelector('footer')!.getBoundingClientRect().bottom).toBeLessThanOrEqual(851);
+    http.verify();
+});
+
+it('assigns a plan to the acting administrator and refreshes the session', async () => {
+    const {host,http,tick} = await render('/users/1');
+    http.expectOne('/api/admin/access').flush({until:until()});
+    await tick();
+    const detail = {user:{...user,id:1,admin:true},devices:[],events:[],history:[]};
+    http.expectOne('/api/admin/users/1').flush(detail);
+    await tick();
+    const click = (name:string) => [...host.querySelectorAll('button')].find(b => b.textContent.trim()===name)!.click();
+    click('Tarif');
+    await tick();
+    http.expectOne('/api/admin/features?target=1').flush({...catalog,account:{
+        plan:plans[1],planId:2,expiresAt:2000000000,groups:[],exceptions:{},features:{'example.summary':{reason:null}},
+    }});
+    await tick();
+    click('Verlängern');
+    await tick();
+    const dialog = document.querySelector<HTMLElement>('.admin-dialog')!;
+    for (const selector of ['textarea','input[type=password]']) {
+        const input = dialog.querySelector<HTMLInputElement>(selector)!;
+        input.value='Test';
+        input.dispatchEvent(new Event('input'));
+    }
+    await tick();
+    dialog.querySelector<HTMLButtonElement>('.footer-primary')!.click();
+    const change = http.expectOne('/api/admin/features');
+    expect(change.request.body).toMatchObject({action:'grant',target:1,id:2,extend:true,revision:5});
+    change.flush({ok:true});
+    await tick();
+    http.expectOne('/api/auth/me').flush({id:1,username:'Test',roles:['ROLE_ADMIN'],status:'active'});
+    http.expectOne('/api/admin/users/1').flush(detail);
+    http.match('/api/admin/features?target=1').forEach(req => { if (!req.cancelled) req.flush(catalog); });
+    await tick();
+    http.verify();
+});
+
+it('copies a tariff without inheriting its identity or changing the original selection', async () => {
+    const {host,http,tick} = await render('/plans');
+    http.expectOne('/api/admin/access').flush({until:until()});
+    await tick();
+    http.expectOne('/api/admin/features').flush(catalog);
+    await tick();
+    const button = [...host.querySelectorAll('button')].find(b => b.textContent.trim()==='Duplizieren')!;
+    button.click();
+    await tick();
+    const dialog = document.querySelector<HTMLElement>('.admin-dialog')!;
+    const name = dialog.querySelector<HTMLInputElement>('input.p-inputtext:not([type=password])')!;
+    expect(name.value).toBe('');
+    const color = dialog.querySelector<HTMLInputElement>('app-tag-color input[type=color]')!;
+    color.value = '#0a52fe';
+    color.dispatchEvent(new Event('input'));
+    await tick();
+    for (const input of [name,dialog.querySelector<HTMLTextAreaElement>('textarea[maxlength="300"]')!,dialog.querySelector<HTMLInputElement>('input[type=password]')!]) {
+        input.value='Kopie';
+        input.dispatchEvent(new Event('input'));
+    }
+    await tick();
+    dialog.querySelector<HTMLButtonElement>('.footer-primary')!.click();
+    const request = http.expectOne('/api/admin/features');
+    expect(request.request.body).toMatchObject({
+        action:'plan',name:'Kopie',badge:'#0a52fe',fallback:false,id:null,features:['example.summary'],archived:false,
+    });
+    request.flush({}, {status:409,statusText:'Conflict'});
+    await tick();
+    expect(dialog.querySelector('[role=alert]')?.textContent).toContain('Lade die Daten neu');
+    expect(dialog.querySelector<HTMLInputElement>('input[type=password]')!.value).toBe('');
+    expect(plans[0].name).toBe('Standard');
+    http.verify();
+});

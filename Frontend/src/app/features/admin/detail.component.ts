@@ -26,10 +26,11 @@ import { CurrentAccountService } from '../../core/auth/current-account.service';
 import { passkeysSupported } from '../../core/auth/passkeys';
 import { labels } from '../settings/security-history.component';
 import { accountDate, actions, AdminApi, Detail, statusNames } from './admin-api';
+import { PlansComponent } from './plans.component';
 import { AuditListComponent } from './audit.component';
 
 @Component({
-    imports: [FormsModule, InputTextModule, DialogModule, AccountUsernameDirective, RouterLink, DatePipe, AuditListComponent],
+    imports: [PlansComponent, FormsModule, InputTextModule, DialogModule, AccountUsernameDirective, RouterLink, DatePipe, AuditListComponent],
     templateUrl: './detail.component.html',
 })
 export class DetailComponent {
@@ -37,7 +38,7 @@ export class DetailComponent {
     readonly account = inject(CurrentAccountService).account;
     readonly api = inject(AdminApi);
     readonly data = this.api.read<Detail>(() => 'users/'+Number(this.id()));
-    readonly tabs = ['Übersicht','Sicherheit','Geräte','Rollen','Verlauf'];
+    readonly tabs = ['Übersicht','Tarif','Sicherheit','Geräte','Rollen','Verlauf'];
     readonly names = statusNames;
     readonly accountDate = accountDate;
     readonly events: Record<string,string> = labels;

@@ -48,13 +48,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                     @for (u of data.value().items; track u.id) {
                         <tr>
                             <td><a [routerLink]="['/admin/users',u.id]">{{u.username}} <small>#{{u.id}}</small></a></td>
+                            @if (shown['plan']) { <td data-label="Tarif">{{u.plan}}</td> }
                             @if (shown['role']) { <td data-label="Rolle">{{u.admin ? 'Admin' : 'Benutzer'}}</td> }
                             @if (shown['status']) { <td data-label="Status"><span class="badge" [class.off]="u.status!=='active'">{{names[u.status]}}</span></td> }
                             @if (shown['security']) { <td data-label="Sicherheit">{{u.mfa ? 'TOTP' : 'Ohne TOTP'}} · {{u.passkeys}} Passkeys</td> }
                             @if (shown['created']) { <td data-label="Erstellt">{{(accountDate(u.createdAt) | date:'dd.MM.yyyy') || 'Unbekannt'}}</td> }
                             @if (shown['last']) { <td data-label="Letzter Login">{{(accountDate(u.lastLogin) | date:'dd.MM.yyyy') || 'Noch nie'}}</td> }
                         </tr>
-                    } @empty { <tr><td colspan="6">Keine passenden Konten.</td></tr> }
+                    } @empty { <tr><td colspan="7">Keine passenden Konten.</td></tr> }
                 </tbody>
             </table>
         </div>
@@ -80,7 +81,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         <ng-template #footer>
             <footer class="glass-form-footer tracklist-footer"><div class="footer-row">
                 @if (dialog==='Filtern') {
-                    <button class="action-tile" (click)="draft={role:'',status:'',security:''}">Zurücksetzen</button>
+                    <button class="action-tile" (click)="draft={plan:'',role:'',status:'',security:''}">Zurücksetzen</button>
                     <button class="action-tile footer-primary" (click)="update(draft);dialog=''">Anwenden</button>
                 } @else { <button class="action-tile footer-primary" (click)="dialog=''">Fertig</button> }
             </div></footer>

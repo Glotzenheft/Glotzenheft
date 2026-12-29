@@ -22,7 +22,9 @@ import { firstValueFrom, tap } from 'rxjs';
 import type { SiteInfo } from '../../core/settings/site.service';
 import { PasskeyOptions, passkeyProof } from '../../core/auth/passkeys';
 
+export interface PlanSummary {id:number; name:string; count:number}
 export interface Account {
+    plan: string;
     id: number; username: string; status: string; admin: boolean; mfa: boolean; verified: boolean;
     passkeys: number; createdAt: string | null; lastLogin: string | null; suspendedUntil: number | null;
 }
@@ -43,6 +45,7 @@ export interface Detail {
     devices: {id: string; label: string; lastActive: number; createdAt: number}[];
 }
 export interface Overview {
+    plans?: PlanSummary[];
     failures: {id:number; userId:number; username:string; occurredAt:number; failure:string | null; channel:string | null}[];
     counts: Record<string, number>; series: Record<string, number>; recent: Entry[]; rights: string[];
 }
@@ -60,6 +63,8 @@ export const actions: Record<string,string> = {
     promote: 'Adminrechte vergeben', demote: 'Adminrechte entziehen', activate: 'Reaktivieren', suspend: 'Sperren',
     deactivate: 'Deaktivieren', revoke: 'Alle Sitzungen beenden', device: 'Sitzung beenden', reset: 'Passwort-Reset anfordern',
     unlock: 'Adminbereich freigeben', lock: 'Adminbereich sperren', bootstrap: 'Ersten Admin ernennen',
+    'access.plan':'Tarif bearbeiten', 'access.group':'Testgruppe bearbeiten', 'access.rule':'Freigaberegel ändern',
+    'access.grant':'Kontotarif ändern', 'access.membership':'Testgruppen zuweisen', 'access.exception':'Einzelfreigabe ändern',
     policy: 'Systemeinstellungen ändern', expired: 'Sperre abgelaufen',
 };
 
@@ -85,7 +90,7 @@ export class AdminApi {
         return firstValueFrom(this.http.post<T>(this.prefix + path, body, {timeout: 15000}));
     }
 
-    async passkey(path: 'options' | 'system/options' | `users/${number}/actions/options`, body: unknown = {}) {
+    async passkey(path: 'options' | 'features/options' | 'system/options' | `users/${number}/actions/options`, body: unknown = {}) {
         const options = await this.post<PasskeyOptions<PublicKeyCredentialRequestOptionsJSON>>(path, body);
         return passkeyProof(options.token, await navigator.credentials.get({
             publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options.options),

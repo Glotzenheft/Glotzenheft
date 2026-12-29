@@ -20,6 +20,7 @@ import { Router, Routes } from '@angular/router';
 import { CurrentAccountService } from '../../core/auth/current-account.service';
 import { AdminComponent } from './admin.component';
 import { OverviewComponent } from './overview.component';
+import { PlansComponent } from './plans.component';
 import { UsersComponent } from './users.component';
 import { DetailComponent } from './detail.component';
 import { SystemComponent } from './system.component';
@@ -33,6 +34,7 @@ export const ADMIN_ROUTES: Routes = [{
         {path: '', pathMatch: 'full', component: OverviewComponent, title: 'Administration'},
         {path: 'users', component: UsersComponent, title: 'Benutzerverwaltung'},
         {path: 'users/:id', component: DetailComponent, title: 'Benutzerkonto'},
+        {path: 'plans', component: PlansComponent, title: 'Tarife und Funktionen'},
         {path: 'roles', component: OverviewComponent, data: {view: 'roles'}, title: 'Rollen'},
         {path: 'security', component: OverviewComponent, data: {view: 'security'}, title: 'Sicherheit'},
         {path: 'audit', component: AuditComponent, title: 'Adminprotokoll'},
