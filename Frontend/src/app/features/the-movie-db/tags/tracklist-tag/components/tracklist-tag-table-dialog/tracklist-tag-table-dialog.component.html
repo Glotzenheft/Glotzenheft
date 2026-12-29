@@ -1,0 +1,69 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+<div class="tracklist-tag-table-dialog">
+    <header>
+        <h2 class="p-dialog-title" id="tag-table-title">{{ title }}</h2>
+        <div class="action-tile glass-header-actions">
+            <button type="button" aria-label="Alle Tag-IDs kopieren" pTooltip="Alle Tag-IDs kopieren"
+                    tooltipPosition="bottom" appendTo="body" [disabled]="!tags.length" (click)="copyTagIds(tags)">
+                <i class="pi pi-copy" aria-hidden="true"></i>
+            </button>
+            <button type="button" aria-label="Tag-Tabelle schließen" (click)="close()">
+                <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
+        </div>
+    </header>
+    <div class="tag-table-wrapper">
+        <table class="tracklist-tag-table">
+            <thead>
+                <tr>
+                    <th scope="col">Kategorie</th>
+                    <th scope="col">Tags</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (category of categories(); track category.value) {
+                    <tr>
+                        <th scope="row">
+                            <div class="category-label">
+                                <span>{{ category.label }}</span>
+                                <p-button
+                                    icon="pi pi-copy"
+                                    [text]="true"
+                                    [rounded]="true"
+                                    size="small"
+                                    [disabled]="!category.tags.length"
+                                    [ariaLabel]="'Tag-IDs der Kategorie ' + category.label + ' kopieren'"
+                                    (onClick)="copyTagIds(category.tags)"
+                                />
+                            </div>
+                        </th>
+                        <td>
+                            <div class="category-tags">
+                                @for (tag of category.tags; track tag.id) {
+                                    <a *appSpoiler="tag" class="glass-tag tag-pill" [style.--tag-color]="tag.color"
+                                       [routerLink]="['/' + tagUrls.detailTracklist(tag.id)]" (click)="close()">{{ tag.tagName }}</a>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

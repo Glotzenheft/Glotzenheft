@@ -1,0 +1,70 @@
+/*
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+.tracklist-tag-table-dialog {
+    min-width: 0;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding-block: 1rem .75rem;
+}
+h2 { margin: 0; overflow-wrap: anywhere; }
+
+.tag-table-wrapper {
+    max-height: min(65vh, 40rem);
+    overflow: auto;
+}
+
+.tracklist-tag-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.tracklist-tag-table th,
+.tracklist-tag-table td {
+    border-bottom: 1px solid var(--table-line);
+    padding: 0.5rem;
+}
+
+.tracklist-tag-table th:first-child {
+    width: 1%;
+    white-space: nowrap;
+}
+
+.category-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .35rem;
+}
+
+.category-tags {
+    contain: inline-size;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    overflow-x: auto;
+}
+
+.category-tags a {
+    flex-shrink: 0;
+}

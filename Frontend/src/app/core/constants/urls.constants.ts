@@ -44,7 +44,7 @@ export const TMDB_SIDEBAR_URLS = {
     analytics: `${TMDB_SIDEBAR_PATHS.base}/${TMDB_SIDEBAR_PATHS.analytics}`,
     activities: `${TMDB_SIDEBAR_PATHS.base}/${TMDB_SIDEBAR_PATHS.activities}`,
     tracklists: `${TMDB_SIDEBAR_PATHS.base}/${TMDB_SIDEBAR_PATHS.tracklists}`,
-    tagsAndGroups: `${TMDB_SIDEBAR_PATHS.base}/${TMDB_SIDEBAR_PATHS.tagsAndGroups}`,
+    tags: `${TMDB_SIDEBAR_PATHS.base}/${TMDB_SIDEBAR_PATHS.tags}`,
     calendar: `${TMDB_SIDEBAR_PATHS.base}/${TMDB_SIDEBAR_PATHS.calendar}`,
     customMedia: `${TMDB_SIDEBAR_PATHS.base}/${TMDB_SIDEBAR_PATHS.customMedia}`,
 } as const;
@@ -99,11 +99,14 @@ export const EXTERNAL_URLS = {
 } as const;
 
 export const TRACKLIST_TAG_URLS = {
-    overview: `${TMDB_SIDEBAR_PATHS.base}/${TMDB_SIDEBAR_PATHS.tagsAndGroups}/${TRACKLIST_TAG_PATHS.base}`,
+    overview: TMDB_SIDEBAR_URLS.tags,
+    templates: `${TMDB_SIDEBAR_URLS.tags}/${TRACKLIST_TAG_PATHS.templates}`,
+    templateDetail: (id: number) =>
+        `${TMDB_SIDEBAR_URLS.tags}/${TRACKLIST_TAG_PATHS.templates}/${id}`,
     detail: (tagId: number | string) =>
-        `${TMDB_SIDEBAR_PATHS.base}/${TMDB_SIDEBAR_PATHS.tagsAndGroups}/${TRACKLIST_TAG_PATHS.base}/${tagId}`,
+        `${TMDB_SIDEBAR_URLS.tags}/${tagId}`,
     detailTracklist: (tagId: number | string) =>
-        `${TMDB_SIDEBAR_PATHS.base}/${TMDB_SIDEBAR_PATHS.tagsAndGroups}/${TRACKLIST_TAG_PATHS.base}/${tagId}/${TRACKLIST_TAG_PATHS.tracklists}`,
+        `${TMDB_SIDEBAR_URLS.tags}/${tagId}/${TRACKLIST_TAG_PATHS.tracklists}`,
 } as const;
 
 export const TMDB_IMAGE_URLS = {

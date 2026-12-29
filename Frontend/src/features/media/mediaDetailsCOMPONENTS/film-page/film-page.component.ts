@@ -89,12 +89,12 @@ import {
     DatetimeWithUnitFormattingPipe
 } from '../../../../app/shared/pipes/datetime-with-unit-formatting/datetime-with-unit-formatting.pipe';
 import { DialogService, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
-import { TracklistTagSelectionDialogComponent } from '../../../../app/features/the-movie-db/tags-and-groups/tracklist-tag/components/tracklist-tag-selection-dialog/tracklist-tag-selection-dialog.component';
-import { TracklistTagUnlinkDialogComponent } from '../../../../app/features/the-movie-db/tags-and-groups/tracklist-tag/components/tracklist-tag-unlink-dialog/tracklist-tag-unlink-dialog.component';
-import { TracklistTagAssociationService } from '../../../../app/features/the-movie-db/tags-and-groups/tracklist-tag/services/tracklist-tag-association.service';
+import { TracklistTagSelectionDialogComponent } from '../../../../app/features/the-movie-db/tags/tracklist-tag/components/tracklist-tag-selection-dialog/tracklist-tag-selection-dialog.component';
+import { TracklistTagUnlinkDialogComponent } from '../../../../app/features/the-movie-db/tags/tracklist-tag/components/tracklist-tag-unlink-dialog/tracklist-tag-unlink-dialog.component';
+import { TracklistTagAssociationService } from '../../../../app/features/the-movie-db/tags/tracklist-tag/services/tracklist-tag-association.service';
 import {
     TracklistTagFormDialogComponent
-} from '../../../../app/features/the-movie-db/tags-and-groups/tracklist-tag/components/tracklist-tag-form-dialog/tracklist-tag-form-dialog.component';
+} from '../../../../app/features/the-movie-db/tags/tracklist-tag/components/tracklist-tag-form-dialog/tracklist-tag-form-dialog.component';
 import {TRACKLIST_TAG_URLS} from '../../../../app/core/constants/urls.constants';
 import {MediaResponse} from '../../../../app/features/the-movie-db/media/models/response/media-response.dto';
 import {

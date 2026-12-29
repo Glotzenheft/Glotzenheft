@@ -17,7 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import { MediaType } from '../../../../media/models/enums/media-type.enum';
 import {TracklistStatusEnum} from '../enums/tracklist-status.enum';
-import {TracklistTagLightResponseDto} from '../../../../tags-and-groups/tracklist-tag/models/response/tracklist-tag-light-response.dto';
+import {TracklistTagLightResponseDto} from '../../../../tags/tracklist-tag/models/response/tracklist-tag-light-response.dto';
 
 export interface TracklistCardResponseDto {
     tags: TracklistTagLightResponseDto[];

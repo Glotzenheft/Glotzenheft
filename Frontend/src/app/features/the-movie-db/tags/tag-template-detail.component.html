@@ -1,0 +1,68 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+@if (loading()) {
+    <p role="status">Vorlage wird geladen …</p>
+} @else if (template(); as item) {
+    <app-tag-header [name]="item.name" [color]="item.color"
+        [description]="item.description" [createdAt]="item.createdAt" [updatedAt]="item.updatedAt"
+        [overviewUrl]="overviewUrl" backLabel="Alle Vorlagen" menuLabel="Vorlagen-Aktionen"
+        primaryLabel="Vorlage bearbeiten" primaryIcon="pi pi-pencil" [actions]="actions"
+        [busy]="busy()" (primary)="edit(item)">
+        <button type="button" class="action-tile tag-table" [disabled]="busy() || !item.tags.length"
+                (click)="showTable(item)">
+            <i class="pi pi-table" aria-hidden="true"></i> Übersicht öffnen
+        </button>
+    </app-tag-header>
+
+    <section class="glass-surface">
+        <h2>Tag-Kategorien</h2>
+        <app-distribution-chart [entries]="entries()" [value]="item.tags.length.toString()"
+            [label]="item.tags.length === 1 ? 'Tag' : 'Tags'" emptyText="Keine Tags verknüpft."
+            [pressedKeys]="categories()" (entryClick)="toggleCategory($event)" />
+    </section>
+    @if (error() && !pending()) { <p role="alert">{{ error() }}</p> }
+    <app-tracklist-tag-overview [linkedOverview]="overview()" [(selectedCategories)]="categories"
+        [busy]="busy()" (addTags)="edit(item, { category: $event })" (unlink)="confirmRemoval(item, $event)" />
+} @else {
+    <p role="alert">Vorlage konnte nicht geladen werden.</p>
+    <a class="action-tile" [routerLink]="overviewUrl">Alle Vorlagen</a>
+}
+
+@if (pending(); as request) {
+    @let template = request.template;
+    <p-dialog [header]="request.tag ? 'Tag entfernen' : 'Vorlage löschen'" [visible]="true" (visibleChange)="pending.set(null); error.set('')" [modal]="true"
+              [closable]="!busy()" [closeOnEscape]="!busy()" [draggable]="false" appendTo="body"
+              styleClass="glass-dialog" [style]="{ width: 'min(28rem, 94vw)' }">
+        @if (request.tag; as tag) {
+            <p>Tag <strong *appSpoiler="tag">{{ tag.tagName }}</strong> aus der Vorlage „{{ template.name }}“ entfernen?
+                Der Tag und seine Zuordnungen zu Tracklisten bleiben erhalten.</p>
+        } @else {
+            <p>„{{ template.name }}“ löschen? Die Tags und ihre Zuordnungen zu Tracklisten bleiben erhalten.</p>
+        }
+        @if (error()) { <p role="alert">{{ error() }}</p> }
+        <footer class="glass-form-footer tracklist-footer">
+            <div class="footer-row">
+                <button type="button" class="action-tile" [disabled]="busy()" (click)="pending.set(null); error.set('')">Abbrechen</button>
+                <button type="button" class="action-tile footer-danger" [disabled]="busy()"
+                        (click)="request.tag ? unlink(template, request.tag.id) : remove(template)">
+                    {{ request.tag ? 'Entfernen' : 'Löschen' }}
+                </button>
+            </div>
+        </footer>
+    </p-dialog>
+}

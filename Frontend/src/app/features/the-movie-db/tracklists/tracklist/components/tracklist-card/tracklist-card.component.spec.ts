@@ -17,7 +17,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { AssignmentData } from '../../../../tags-and-groups/tracklist-tag/services/assignment-save';
+import { AssignmentData } from '../../../../tags/tracklist-tag/services/assignment-save';
 import { TestBed } from '@angular/core/testing';
 import {
     DialogService,
@@ -28,11 +28,11 @@ import {
     createMediaDetailResponse,
     createTracklistResponse,
 } from '../../../../media/testing/media-detail.fixtures';
-import { TracklistTagAssociationService } from '../../../../tags-and-groups/tracklist-tag/services/tracklist-tag-association.service';
-import { TracklistTagLightResponseDto } from '../../../../tags-and-groups/tracklist-tag/models/response/tracklist-tag-light-response.dto';
+import { TracklistTagAssociationService } from '../../../../tags/tracklist-tag/services/tracklist-tag-association.service';
+import { TracklistTagLightResponseDto } from '../../../../tags/tracklist-tag/models/response/tracklist-tag-light-response.dto';
 import { TracklistService } from '../../services/tracklist.service';
-import { TracklistTagFormDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-form-dialog/tracklist-tag-form-dialog.component';
-import { TracklistTagAssignmentDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-assignment-dialog/tracklist-tag-assignment-dialog.component';
+import { TracklistTagFormDialogComponent } from '../../../../tags/tracklist-tag/components/tracklist-tag-form-dialog/tracklist-tag-form-dialog.component';
+import { TracklistTagAssignmentDialogComponent } from '../../../../tags/tracklist-tag/components/tracklist-tag-assignment-dialog/tracklist-tag-assignment-dialog.component';
 import { MovieTracklistCardPipe } from './movie-tracklist-card.pipe';
 import { TracklistViewPreferences } from '../../../components/tracklist-view-preferences';
 import { TracklistCardComponent } from './tracklist-card.component';
@@ -94,6 +94,17 @@ describe('TracklistCardComponent', () => {
 
     it('keeps the menu model stable between change detection passes', () => {
         expect(component.tagActions).toBe(component.tagActions);
+    });
+
+    it('copies the movie selection to a template without editing the tracklist', () => {
+        component.tagActions.find(item => item.label === 'Als Vorlage speichern')!.command?.({});
+        expect(dialogs.open).toHaveBeenCalledWith(
+            TracklistTagAssignmentDialogComponent,
+            expect.objectContaining({ data: { tags: component.tracklist.tags, templateMode: true } }),
+        );
+        closed.next(true);
+        expect(api.getTracklist).not.toHaveBeenCalled();
+        expect(associations.addTagsToTracklist).not.toHaveBeenCalled();
     });
 
     it('opens the creation dialog from the split button menu', () => {

@@ -1,0 +1,58 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+<header class="hero glass-surface" [style.--tag-color]="color()">
+    <div class="tag-heading">
+        <a class="action-tile back" [routerLink]="overviewUrl()">
+            <i class="pi pi-chevron-left" aria-hidden="true"></i> {{ backLabel() }}
+        </a>
+        <div class="title">
+            <h1 class="action-tile">{{ name() }}</h1>
+            <div class="title-action"><ng-content /></div>
+            @if (category()) { <span class="category">{{ category() }}</span> }
+        </div>
+        <p-splitbutton class="action-tile tag-actions" [label]="primaryLabel()"
+            [icon]="primaryIcon()" size="small" [model]="actions()" [disabled]="busy()"
+            [menuButtonProps]="{ ariaLabel: 'Weitere ' + menuLabel() }"
+            appendTo="body" (onClick)="primary.emit()" />
+        <button type="button" class="action-tile mobile-actions" [attr.aria-label]="menuLabel()"
+                aria-haspopup="menu" [disabled]="busy()" (click)="mobileMenu.toggle($event)">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M2 6.5h20 M5 12h14 M8 17.5h8" />
+            </svg>
+        </button>
+    </div>
+    @if (description(); as description) {
+        <p id="tag-description">{{ expanded() || description.length <= 240 ? description : (description | slice:0:240) + '…' }}</p>
+        @if (description.length > 240) {
+            <button class="more" aria-controls="tag-description" [attr.aria-expanded]="expanded()"
+                (click)="expanded.set(!expanded())">{{ expanded() ? 'Weniger anzeigen' : 'Mehr anzeigen' }}</button>
+        }
+    }
+    @if (createdAt() || updatedAt()) {
+        <div class="dates">
+            @if (createdAt()) {
+                <span class="created">Erstellt am {{ createdAt() | date:'dd.MM.yyyy HH:mm' }}</span>
+            }
+            @if (updatedAt()) {
+                <span class="updated">Aktualisiert am {{ updatedAt() | date:'dd.MM.yyyy HH:mm' }}</span>
+            }
+        </div>
+    }
+</header>
+<p-menu #mobileMenu [model]="mobileActions()" [popup]="true" appendTo="body" [ariaLabel]="menuLabel()" />

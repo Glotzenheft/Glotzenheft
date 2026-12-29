@@ -14,7 +14,7 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
-import { AssignmentData } from '../../../../../../../tags-and-groups/tracklist-tag/services/assignment-save';
+import { AssignmentData } from '../../../../../../../tags/tracklist-tag/services/assignment-save';
 
 import type { MockedObject } from 'vitest';
 import { TestBed } from '@angular/core/testing';
@@ -30,10 +30,10 @@ import { MediaDetailService } from '../../../../../../services/media-detail.serv
 import { TracklistFormDialogService } from '../../../../../../../tracklists/tracklist/services/tracklist-form-dialog.service';
 import { TracklistSelectionService } from '../../../../../../../tracklists/tracklist/services/tracklist-selection.service';
 import { TracklistService } from '../../../../../../../tracklists/tracklist/services/tracklist.service';
-import { TracklistTagAssociationService } from '../../../../../../../tags-and-groups/tracklist-tag/services/tracklist-tag-association.service';
+import { TracklistTagAssociationService } from '../../../../../../../tags/tracklist-tag/services/tracklist-tag-association.service';
 import { TracklistStatusEnum } from '../../../../../../../tracklists/tracklist/models/enums/tracklist-status.enum';
-import { TracklistTagType } from '../../../../../../../tags-and-groups/tracklist-tag/models/tracklist-tag-type.enum';
-import { TracklistTagLightResponseDto } from '../../../../../../../tags-and-groups/tracklist-tag/models/response/tracklist-tag-light-response.dto';
+import { TracklistTagType } from '../../../../../../../tags/tracklist-tag/models/tracklist-tag-type.enum';
+import { TracklistTagLightResponseDto } from '../../../../../../../tags/tracklist-tag/models/response/tracklist-tag-light-response.dto';
 import {
     createSeriesMedia,
     createSeriesSeason,
@@ -449,6 +449,16 @@ describe('MediaDetailTvSeriesTracklistsTabComponent', () => {
 
         // Assert
         expect(dialogs.open).not.toHaveBeenCalled();
+    });
+
+    it('copies only the current season tags to a new template', () => {
+        const original = createSeriesTracklist({ tags: [tag(1)] });
+        load([original]);
+        component.panels()[0].tagMenu.find(item => item.label === 'Als Vorlage speichern')!.command?.({});
+        expect(dialogs.open.mock.calls[0][1]!.data).toEqual({ tags: original.tags, templateMode: true });
+        closed.next(true);
+        expect(tracklists.getTracklist).not.toHaveBeenCalled();
+        expect(associations.addTagsToTracklist).not.toHaveBeenCalled();
     });
 
     it('links selected tags and refreshes only that tracklist', () => {

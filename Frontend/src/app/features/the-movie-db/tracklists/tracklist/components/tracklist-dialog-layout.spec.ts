@@ -24,8 +24,8 @@ import { glassPreset } from '../../../../../core/layout/glass-preset';
 import { provideAppTesting } from '../../../../../../testing/app-test-providers';
 import { createSeriesSeason, createSeriesTracklist } from '../../../media/testing/media-detail.fixtures';
 import { MediaType } from '../../../media/models/enums/media-type.enum';
-import { TracklistTagAssignmentDialogComponent } from '../../../tags-and-groups/tracklist-tag/components/tracklist-tag-assignment-dialog/tracklist-tag-assignment-dialog.component';
-import { TracklistTagService } from '../../../tags-and-groups/tracklist-tag/services/tracklist-tag.service';
+import { TracklistTagAssignmentDialogComponent } from '../../../tags/tracklist-tag/components/tracklist-tag-assignment-dialog/tracklist-tag-assignment-dialog.component';
+import { TracklistTagService } from '../../../tags/tracklist-tag/services/tracklist-tag.service';
 import { TracklistFormDialogComponent } from './tracklist-form-dialog/tracklist-form-dialog.component';
 import { TracklistSeasonEpisodesDialogComponent } from './tracklist-season-episodes-dialog/tracklist-season-episodes-dialog.component';
 import {
@@ -47,6 +47,7 @@ const cases = {
     },
     edit: { component: TracklistFormDialogComponent, data: { mode: 'edit', tracklist } },
     tags: { component: TracklistTagAssignmentDialogComponent, data: { tags: [], save: () => of(undefined) } },
+    template: { component: TracklistTagAssignmentDialogComponent, data: { tags: [], templateMode: true } },
     episodes: {
         component: TracklistSeasonEpisodesDialogComponent,
         data: {
@@ -58,7 +59,7 @@ const cases = {
 };
 
 describe.each([320, 390, 760, 761, 1440])('Tracklist dialogs at %i px', (width) => {
-    it.each(['create', 'edit', 'tags', 'episodes'] as const)(
+    it.each(['create', 'edit', 'tags', 'template', 'episodes'] as const)(
         'keeps the %s footer accessible',
         async (mode) => {
             const height = width === 320 ? 568 : 850;
@@ -68,7 +69,7 @@ describe.each([320, 390, 760, 761, 1440])('Tracklist dialogs at %i px', (width) 
                     ...provideAppTesting(),
                     provideOptimus({ theme: { preset: glassPreset } }),
                     DialogService,
-                    { provide: TracklistTagService, useValue: { getAllTags: () => of([]) } },
+                    { provide: TracklistTagService, useValue: { getAllTags: () => of([]), getTemplates: () => of([]) } },
                 ],
             });
             const { component, data } = cases[mode];
@@ -82,7 +83,7 @@ describe.each([320, 390, 760, 761, 1440])('Tracklist dialogs at %i px', (width) 
                 width: TRACKLIST_DIALOG_SIZE.width,
                 style: TRACKLIST_DIALOG_SIZE,
                 contentStyle: TRACKLIST_EDITOR_CONTENT_STYLE,
-                ...(mode === 'tags' ? TAG_ASSIGNMENT_DIALOG_OPTIONS : {}),
+                ...(mode === 'tags' || mode === 'template' ? TAG_ASSIGNMENT_DIALOG_OPTIONS : {}),
                 breakpoints: TRACKLIST_DIALOG_BREAKPOINTS,
                 styleClass: 'glass-dialog',
             })!;
@@ -107,6 +108,17 @@ describe.each([320, 390, 760, 761, 1440])('Tracklist dialogs at %i px', (width) 
                     return visible.map((b) => b.textContent!.trim());
                 };
                 const actions = check();
+                if (mode === 'tags' || mode === 'template') {
+                    const lists = dialog.querySelectorAll<HTMLElement>('.p-listbox-list-container');
+                    expect(lists).toHaveLength(2);
+                    if (width > 760) {
+                        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+                        for (const list of lists) {
+                            expect(list.clientHeight).toBeGreaterThanOrEqual(height - 24 * rem);
+                        }
+                    }
+                    expect(footer().querySelector('app-assignment-changes')!.textContent).toContain('+0 / −0');
+                }
                 if (form) {
                     expect(actions).toEqual(
                         mode === 'create'
@@ -115,6 +127,22 @@ describe.each([320, 390, 760, 761, 1440])('Tracklist dialogs at %i px', (width) 
                               ? ['Löschen', 'Speichern']
                               : ['Abbrechen', 'Löschen', 'Speichern'],
                     );
+                } else if (mode === 'template') {
+                    const content = dialog.querySelector<HTMLElement>('.tag-content')!;
+                    expect(content.scrollWidth).toBeLessThanOrEqual(content.clientWidth + 1);
+                    expect(content.querySelector<HTMLInputElement>('#color')!.offsetWidth).toBeGreaterThan(55);
+                    const name = content.querySelector<HTMLElement>('#template-name')!.getBoundingClientRect();
+                    const pick = content.querySelector<HTMLElement>('p-picklist')!.getBoundingClientRect();
+                    const fields = content.querySelector<HTMLElement>('.template-fields')!.getBoundingClientRect();
+                    expect(name.width).toBeGreaterThan(content.clientWidth - 12);
+                    expect(name.bottom).toBeLessThan(pick.top);
+                    expect(fields.top).toBeGreaterThanOrEqual(pick.bottom - 1);
+                    const color = content.querySelector<HTMLElement>('.template-color')!;
+                    const description = content.querySelector<HTMLElement>('.description')!;
+                    expect(description.getBoundingClientRect().top).toBeGreaterThan(color.getBoundingClientRect().bottom);
+                    content.scrollTop = content.scrollHeight;
+                    expect(description.getBoundingClientRect().bottom).toBeLessThanOrEqual(footer().getBoundingClientRect().top + 1);
+                    check();
                 } else if (mode === 'tags') {
                     const paste = dialog.querySelector<HTMLButtonElement>(
                         '.glass-header-actions [aria-label="Tag-IDs einfügen"]',

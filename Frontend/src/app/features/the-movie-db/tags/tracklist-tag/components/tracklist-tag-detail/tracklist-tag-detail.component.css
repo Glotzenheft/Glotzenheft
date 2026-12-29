@@ -1,0 +1,129 @@
+/*
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+:host {
+    display: block;
+    min-width: 0;
+    container-type: inline-size;
+}
+.tracklist-tag-detail-container {
+    --glass-fill: var(--glass-tint);
+    margin-bottom: 3rem;
+}
+.loading-state section,
+.loading-state .glass-card,
+.chart-placeholder,
+.chart-placeholder > div {
+    display: grid;
+    gap: 1rem;
+}
+.loading-state section {
+    container-type: inline-size;
+}
+.chart-placeholder {
+    align-items: center;
+    justify-items: center;
+}
+.chart-placeholder > div {
+    width: 100%;
+}
+@container (width >= 28rem) {
+    .chart-placeholder {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+.card-placeholders {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+}
+.rating-toggle {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+}
+dt, .rating-toggle { font-size: .85rem; }
+.metrics,
+.tracklist-tag-detail-charts {
+    display: grid;
+    gap: 1rem;
+    margin: 1rem 0;
+}
+.metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-bottom: 1.5rem;
+}
+.metrics div,
+section {
+    padding: clamp(0.85rem, 2cqi, 1.5rem);
+    min-width: 0;
+}
+.metrics div {
+    position: relative;
+}
+.metrics button {
+    background: none;
+    color: inherit;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+}
+.metrics button::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+.metrics div:has(button:hover) {
+    background-color: var(--glass-hover);
+}
+.metrics div:has([aria-pressed="true"]) {
+    outline: 2px solid var(--p-primary-color);
+}
+dt {
+    opacity: 0.85;
+    overflow-wrap: anywhere;
+}
+dd {
+    font-size: clamp(1.5rem, 3cqi, 2rem);
+    margin: 0.35rem 0 0;
+    font-weight: 700;
+}
+.tracklist-tag-detail-charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+h2 {
+    margin: 0 0 1rem;
+    font-size: 1.1rem;
+}
+.rating-toggle {
+    margin-top: 1rem;
+    flex-wrap: nowrap;
+}
+@container (width <= 45rem) {
+    .metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.6rem;
+    }
+    .tracklist-tag-detail-charts {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .tracklist-tag-detail-container {
+        margin-bottom: 10rem;
+    }
+}
