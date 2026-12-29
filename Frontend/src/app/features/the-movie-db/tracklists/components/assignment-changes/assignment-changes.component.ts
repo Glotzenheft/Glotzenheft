@@ -19,7 +19,7 @@ import { Component, computed, input, signal } from '@angular/core';
 import { Button } from '@openng/optimus-ui/button';
 import { Dialog } from '@openng/optimus-ui/dialog';
 import { TracklistTagTypeLabelPipe } from '../../../../../shared/pipes/tracklist-tags/tracklist-tag-type-label.pipe';
-import { TracklistTagLightResponseDto as Tag } from '../../../tags-and-groups/tracklist-tag/models/response/tracklist-tag-light-response.dto';
+import { TracklistTagLightResponseDto as Tag } from '../../../tags/tracklist-tag/models/response/tracklist-tag-light-response.dto';
 import { TracklistSearchResponseDto as Tracklist } from '../../tracklist/models/response/tracklist-search-response.dto';
 import { seasonLabel } from '../../tracklist/utils/tracklist-season-label';
 

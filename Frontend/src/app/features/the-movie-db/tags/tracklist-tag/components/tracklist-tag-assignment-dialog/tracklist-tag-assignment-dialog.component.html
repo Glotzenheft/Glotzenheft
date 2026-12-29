@@ -1,0 +1,134 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+<header>
+    <h2 class="p-dialog-title" [id]="templateMode ? 'template-editor-title' : 'tag-editor-title'">{{ title }}</h2>
+    <div class="action-tile glass-header-actions">
+        @if (!templateMode) {
+            <button type="button" aria-label="Als Vorlage speichern" pTooltip="Als Vorlage speichern"
+                    tooltipPosition="bottom" appendTo="body"
+                    [disabled]="state() !== 'ready' || assignment.saving() || pasting()" (click)="saveAsTemplate()">
+                <i class="pi pi-bookmark" aria-hidden="true"></i>
+            </button>
+        }
+        <button type="button" aria-label="Tag-IDs einfügen" pTooltip="Tag-IDs einfügen" tooltipPosition="bottom" appendTo="body"
+                [disabled]="state() !== 'ready' || assignment.saving() || pasting()" (click)="pasteIds()">
+            <i [class]="pasting() ? 'pi pi-spin pi-spinner' : 'pi pi-clipboard'" aria-hidden="true"></i>
+        </button>
+        <button type="button" [attr.aria-label]="title + ' schließen'" [disabled]="assignment.saving()" (click)="assignment.cancel()">
+            <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+    </div>
+</header>
+<div class="tag-content">
+    @if (showTemplateFields) {
+        <label class="template-name" for="template-name">Name *
+            <input id="template-name" pInputText required maxlength="100" [(ngModel)]="name" placeholder="Name der Vorlage" />
+        </label>
+    }
+    <div class="tools">
+        <p-multiselect [options]="categories" optionLabel="label" optionValue="value"
+            [ngModel]="selectedCategories" (ngModelChange)="filterCategories($event)"
+            appendTo="body" placeholder="Alle Kategorien" ariaLabel="Tag-Kategorien filtern"
+            [filter]="false" [showClear]="true" [maxSelectedLabels]="1" selectedItemsLabel="{0} Kategorien" />
+        <button type="button" class="action-tile sort-tags"
+                [attr.aria-label]="descending ? 'Aufsteigend sortieren' : 'Absteigend sortieren'"
+                (click)="toggleSort()">
+            <i class="pi" [class.pi-sort-alpha-down-alt]="descending" [class.pi-sort-alpha-down]="!descending" aria-hidden="true"></i>
+            {{ descending ? 'Z–A' : 'A–Z' }}
+        </button>
+    </div>
+    @if (state() === 'error') {
+        <p role="alert">Tags konnten nicht geladen werden. Bitte öffne den Dialog erneut.</p>
+    } @else if (notice()) {
+        <p role="status">{{ notice() }}</p>
+    }
+    <p-picklist [source]="source()" [target]="target()" dataKey="id" filterBy="tagName,description,id"
+        (onSourceSelect)="selectSource($event.items)"
+        (onMoveToTarget)="move($event.items, true)" (onMoveAllToTarget)="move($event.items, true)"
+        (onMoveToSource)="move($event.items, false)" (onMoveAllToSource)="move($event.items, false)"
+        [showSourceControls]="false" [showTargetControls]="false" [responsive]="true" breakpoint="760px"
+        scrollHeight="var(--tag-height)" [disabled]="pasting() || assignment.saving()"
+        (onSourceFilter)="prioritize('source', $event.query ?? '')" (onTargetFilter)="prioritize('target', $event.query ?? '')"
+        [sourceFilterPlaceholder]="templateMode ? 'Verfügbare Tags suchen' : 'Tags und Vorlagen suchen'" targetFilterPlaceholder="Verknüpfte Tags suchen"
+        rightButtonAriaLabel="Auswahl verknüpfen" leftButtonAriaLabel="Auswahl entfernen"
+        allRightButtonAriaLabel="Alle verknüpfen" allLeftButtonAriaLabel="Alle entfernen">
+        <ng-template #sourceHeader><strong>Verfügbar ({{ source().length }})</strong></ng-template>
+        <ng-template #targetHeader><strong>Verknüpft ({{ target().length }})</strong></ng-template>
+        <ng-template #emptymessagesource #emptyfiltermessagesource>
+            @if (state() === 'loading') {
+                <div class="tag-skeletons" role="status" aria-label="Tags werden geladen">
+                    @for (width of ['65%', '85%', '50%', '75%', '60%']; track width) {
+                        <p-skeleton [width]="width" height="1.75rem" borderRadius="999px" />
+                    }
+                </div>
+            } @else if (state() === 'ready') {
+                Keine passenden Tags verfügbar.
+            }
+        </ng-template>
+        <ng-template #item let-tag>
+            <div class="entry">
+                <span class="name glass-tag tag-pill" [style.--tag-color]="tag.color" [title]="tag.tagName">
+                    @if (tag.members) { <i class="pi pi-clone" aria-hidden="true"></i> }
+                    <span>{{ tag.tagName }}</span>
+                    @if (origins.get(tag.id); as origin) {
+                        <i class="pi pi-clone" role="img" [attr.aria-label]="'Aus Vorlage ' + origin"
+                           [pTooltip]="'Aus Vorlage „' + origin + '“'" appendTo="body"></i>
+                    }
+                </span>
+                @if (tag.members) {
+                    <span class="type" [title]="tag.description || tag.tagName">Vorlage</span>
+                    <span class="count" [style.border-color]="tag.color"
+                          [title]="tag.members.length === 1 ? 'Ein Tag fehlt' : tag.members.length + ' Tags fehlen'">+{{ tag.members.length }}</span>
+                } @else {
+                    <span class="type">{{ tag.tracklistTagType | tracklistTagTypeLabel }}</span>
+                    <span class="count" [style.border-color]="tag.color"
+                        [title]="tag.tracklistCounter === 1 ? '1 verknüpfte Trackliste' : tag.tracklistCounter + ' verknüpfte Tracklisten'">
+                        {{ tag.tracklistCounter }}
+                        <span class="visually-hidden">{{ tag.tracklistCounter === 1 ? 'Trackliste' : 'Tracklisten' }}</span>
+                    </span>
+                }
+            </div>
+        </ng-template>
+    </p-picklist>
+    @if (showTemplateFields) {
+        <div class="template-fields">
+            <div class="template-color">
+                <label for="color">Farbe</label>
+                <app-tag-color [control]="color" />
+                @if (color.invalid) { <small role="alert">Bitte eine Farbe wie #12AB34 eingeben.</small> }
+            </div>
+            <label class="description">Beschreibung
+                <textarea pTextarea rows="2" maxlength="2000" [(ngModel)]="description" placeholder="Optional"></textarea>
+            </label>
+        </div>
+    }
+</div>
+@if (error()) { <div role="alert">{{ error() }}</div> }
+<footer class="glass-form-footer tracklist-footer">
+    <div class="footer-row">
+        <button type="button" class="action-tile" [disabled]="assignment.saving()" (click)="assignment.cancel()">Abbrechen</button>
+        @if (state() === 'ready') {
+            <app-assignment-changes [compact]="true" [added]="added()" [removed]="removed()" />
+        }
+        <button type="button" class="action-tile footer-primary" (click)="save()"
+                [disabled]="state() !== 'ready' || assignment.saving() || pasting() || (templateMode ? !canSaveTemplate : !assignment.partiallySaved && !added().length && !removed().length)">
+            @if (assignment.saving()) { <i class="pi pi-spin pi-spinner" aria-hidden="true"></i> }
+            Speichern
+        </button>
+    </div>
+</footer>

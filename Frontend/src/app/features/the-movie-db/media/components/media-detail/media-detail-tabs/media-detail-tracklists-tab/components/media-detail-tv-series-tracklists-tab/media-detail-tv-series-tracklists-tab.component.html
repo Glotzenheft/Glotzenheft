@@ -306,13 +306,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                     <div class="tracklist-tag-content">
                                         <div class="inline-tags">
                                             @for (tag of tracklist.tags; track tag.id) {
-                                                <a *appSpoiler="tag" [routerLink]="['/' + tagUrls.detailTracklist(tag.id)]">
-                                                    <p-tag
-                                                        [value]="tag.tagName"
-                                                        [style.background-color]="tag.color"
-                                                        [style.color]="tagTextColor(tag.color)"
-                                                    />
-                                                </a>
+                                                <a *appSpoiler="tag" class="glass-tag tag-pill" [style.--tag-color]="tag.color"
+                                                   [routerLink]="['/' + tagUrls.detailTracklist(tag.id)]">{{ tag.tagName }}</a>
                                             }
                                         </div>
                                         <div class="tag-toolbar glass-button">

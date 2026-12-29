@@ -20,8 +20,6 @@ import {Routes} from "@angular/router";
 import {
     TMDB_SIDEBAR_PATHS,
     TRACKLIST_TAG_PATHS,
-    TRACKLIST_TAG_FILTER_PATHS,
-    GROUPS_PATHS,
     MEDIA_DETAILS_PATHS,
 } from "../../core/constants/paths.constants";
 
@@ -54,40 +52,35 @@ export const TMDB_ROUTES: Routes = [
                 title: 'Tracklisten'
             },
             {
-                path: TMDB_SIDEBAR_PATHS.tagsAndGroups,
-                loadComponent: () => import('./tags-and-groups/tags-and-groups.component')
-                    .then(m => m.TagsAndGroupsComponent),
+                path: TMDB_SIDEBAR_PATHS.tags,
+                loadComponent: () => import('./tags/tags.component').then(m => m.TagsComponent),
                 children: [
                     {
                         path: '',
-                        redirectTo: TRACKLIST_TAG_PATHS.base,
                         pathMatch: 'full',
+                        loadComponent: () => import('./tags/tracklist-tag/components/tracklist-tag-overview/tracklist-tag-overview.component')
+                            .then(m => m.TagOverviewPageComponent),
+                        title: 'Tags',
                     },
                     {
-                        path: TRACKLIST_TAG_PATHS.base,
-                        loadComponent: () => import('../the-movie-db/tags-and-groups/tracklist-tag/components/tracklist-tag-overview/tracklist-tag-overview.component')
-                            .then(m => m.TracklistTagOverviewComponent),
-                        title: 'Meine Tracklist Tags',
-                    },
-                    {
-                        path: `${TRACKLIST_TAG_PATHS.base}/${TRACKLIST_TAG_PATHS.detail}`,
-                        loadChildren: () => import('../the-movie-db/tags-and-groups/tracklist-tag/components/tracklist-tag-detail/tracklist-tag-detail.routes')
-                            .then(m => m.TRACKLIST_TAG_DETAIL_ROUTES),
-                        title: 'Tag Details',
-                    },
-                    {
-                        path: TRACKLIST_TAG_FILTER_PATHS.base,
-                        loadComponent: () => import('../the-movie-db/tags-and-groups/tracklist-tag/components/tracklist-tag-filter/tracklist-tag-filter.component')
-                            .then(m => m.TracklistTagFilterComponent),
-                        title: 'Tag-Filter',
-                    },
-                    {
-                        path: GROUPS_PATHS.base,
-                        loadComponent: () => import('../the-movie-db/tags-and-groups/groups/groups/groups.component')
-                            .then(m => m.GroupsComponent),
-                        title: 'Gruppen',
+                        path: TRACKLIST_TAG_PATHS.templates,
+                        loadComponent: () => import('./tags/tracklist-tag/components/tracklist-tag-overview/tracklist-tag-overview.component')
+                            .then(m => m.TagOverviewPageComponent),
+                        data: { templateMode: true },
+                        title: 'Tag-Vorlagen',
                     }
                 ]
+            },
+            {
+                path: `${TMDB_SIDEBAR_PATHS.tags}/${TRACKLIST_TAG_PATHS.templates}/:templateId`,
+                loadComponent: () => import('./tags/tag-template-detail.component').then(m => m.TagTemplateDetailComponent),
+                title: 'Tag-Vorlage',
+            },
+            {
+                path: `${TMDB_SIDEBAR_PATHS.tags}/${TRACKLIST_TAG_PATHS.detail}`,
+                loadChildren: () => import('./tags/tracklist-tag/components/tracklist-tag-detail/tracklist-tag-detail.routes')
+                    .then(m => m.TRACKLIST_TAG_DETAIL_ROUTES),
+                title: 'Tag-Details',
             },
             {
                 path: TMDB_SIDEBAR_PATHS.calendar,

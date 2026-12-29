@@ -49,7 +49,6 @@ import { Image } from '@openng/optimus-ui/image';
 import { Message } from '@openng/optimus-ui/message';
 import { Panel } from '@openng/optimus-ui/panel';
 import { Select } from '@openng/optimus-ui/select';
-import { Tag } from '@openng/optimus-ui/tag';
 import { Tooltip } from '@openng/optimus-ui/tooltip';
 import { EMPTY, finalize, Observable, take, timeout } from 'rxjs';
 import { TracklistEpisodeDetailDataDto } from '../../../../../../../tracklists/tracklist/models/response/tracklist-season/tracklist-episode/tracklist-episode-detail-data.dto';
@@ -65,12 +64,11 @@ import { TracklistService } from '../../../../../../../tracklists/tracklist/serv
 import { TracklistEpisodeFormDialogComponent } from '../../../../../../../tracklists/tracklist-episode/components/tracklist-episode-form-dialog/tracklist-episode-form-dialog.component';
 import { TracklistEpisodeDialogResult } from '../../../../../../../tracklists/tracklist-episode/models/tracklist-episode-dialog-data';
 import { TRACKLIST_DIALOG_BREAKPOINTS, TAG_ASSIGNMENT_DIALOG_OPTIONS, TRACKLIST_EDITOR_CONTENT_STYLE } from '../../../../../../../tracklists/tracklist/models/constants/tracklist-dialog.constants';
-import { TracklistTagAssignmentDialogComponent } from '../../../../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-assignment-dialog/tracklist-tag-assignment-dialog.component';
-import { TracklistTagFormDialogComponent } from '../../../../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-form-dialog/tracklist-tag-form-dialog.component';
-import { TracklistTagTableDialogComponent } from '../../../../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-table-dialog/tracklist-tag-table-dialog.component';
-import { applyTagChanges, TagChanges, TracklistTagAssociationService } from '../../../../../../../tags-and-groups/tracklist-tag/services/tracklist-tag-association.service';
-import { TracklistTagLightResponseDto } from '../../../../../../../tags-and-groups/tracklist-tag/models/response/tracklist-tag-light-response.dto';
-import { getTagTextColor } from '../../../../../../../tags-and-groups/tracklist-tag/utils/tracklist-tag.utils';
+import { TracklistTagAssignmentDialogComponent } from '../../../../../../../tags/tracklist-tag/components/tracklist-tag-assignment-dialog/tracklist-tag-assignment-dialog.component';
+import { TracklistTagFormDialogComponent } from '../../../../../../../tags/tracklist-tag/components/tracklist-tag-form-dialog/tracklist-tag-form-dialog.component';
+import { openTagTableDialog } from '../../../../../../../tags/tracklist-tag/components/tracklist-tag-table-dialog/tracklist-tag-table-dialog.component';
+import { applyTagChanges, TagChanges, TracklistTagAssociationService } from '../../../../../../../tags/tracklist-tag/services/tracklist-tag-association.service';
+import { TracklistTagLightResponseDto } from '../../../../../../../tags/tracklist-tag/models/response/tracklist-tag-light-response.dto';
 import { TRACKLIST_STATUS_LABELS_DE } from '../../../../../../../tracklists/tracklist/models/constants/tracklist-status.constants';
 import { parseTracklistDate } from '../../../../../../../tracklists/tracklist/utils/tracklist-form.utils';
 import { LanguageNamePipe } from '../../../../../../../../../shared/pipes/language-name/language-name.pipe';
@@ -116,7 +114,6 @@ interface EpisodeRow {
         Panel,
         RouterLink,
         Select,
-        Tag,
         Tooltip,
     ],
     providers: [DialogService, TracklistFormDialogService, ConfirmationService],
@@ -337,6 +334,15 @@ export class MediaDetailTvSeriesTracklistsTabComponent {
                 label: 'Tag erstellen',
                 icon: 'pi pi-plus',
                 command: () => this.createTag(tracklist),
+            },
+            {
+                label: 'Als Vorlage speichern',
+                icon: 'pi pi-bookmark',
+                command: () => this.openAuxiliary(
+                    TracklistTagAssignmentDialogComponent,
+                    { tags: tracklist.tags, templateMode: true },
+                    'Tag-Vorlage erstellen',
+                ).subscribe(),
             },
         ];
         return items;
@@ -716,11 +722,7 @@ export class MediaDetailTvSeriesTracklistsTabComponent {
     }
 
     openTagTable(tracklist: TracklistResponseDto): void {
-        this.openAuxiliary<void>(
-            TracklistTagTableDialogComponent,
-            { tags: tracklist.tags },
-            'Tracklisten-Tags',
-        ).subscribe();
+        openTagTableDialog(this.dialogs, this.destroyRef, tracklist.tags ?? []);
     }
 
     markPosterError(seasonId: number): void {
@@ -739,10 +741,6 @@ export class MediaDetailTvSeriesTracklistsTabComponent {
         const date = parseTracklistDate(value);
         if (!date) return '–';
         return this.dateFormat.format(date) + (withTime ? ` ${this.timeFormat.format(date)} Uhr` : '');
-    }
-
-    tagTextColor(color: string | null): string | undefined {
-        return getTagTextColor(color);
     }
 
     private rememberSelection(seasonId: number, tracklistId: number | null): void {
@@ -785,7 +783,10 @@ export class MediaDetailTvSeriesTracklistsTabComponent {
             width: '60vw',
             style: { maxWidth: '64rem', maxHeight: 'calc(100dvh - 1rem)' },
             contentStyle: useDefaultHeader ? { overflow: 'auto' } : TRACKLIST_EDITOR_CONTENT_STYLE,
-            ...(component === TracklistTagAssignmentDialogComponent ? TAG_ASSIGNMENT_DIALOG_OPTIONS : {}),
+            ...(component === TracklistTagAssignmentDialogComponent ? {
+                ...TAG_ASSIGNMENT_DIALOG_OPTIONS,
+                ariaLabelledBy: (data as { templateMode?: boolean }).templateMode ? 'template-editor-title' : 'tag-editor-title',
+            } : {}),
             breakpoints: TRACKLIST_DIALOG_BREAKPOINTS,
         });
         if (!ref) return EMPTY;

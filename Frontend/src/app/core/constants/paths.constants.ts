@@ -32,7 +32,7 @@ export const TMDB_SIDEBAR_PATHS = {
     analytics: 'analytics',
     activities: 'activities',
     tracklists: 'tracklists',
-    tagsAndGroups: 'tags-and-groups',
+    tags: 'tags',
     calendar: 'calendar',
     customMedia: 'custom-media',
 } as const;
@@ -67,19 +67,11 @@ export const BACKUP_PATHS = {
 } as const;
 
 export const TRACKLIST_TAG_PATHS = {
-    base: 'tags',
+    templates: 'templates',
     detail: ':tagId',
     activities: 'activities',
     tracklists: 'tracklists',
     analytics: 'analytics',
-} as const;
-
-export const TRACKLIST_TAG_FILTER_PATHS = {
-    base: 'tag-filter',
-} as const;
-
-export const GROUPS_PATHS = {
-    base: 'groups'
 } as const;
 
 export const TMDB_IMAGE_PATHS = {

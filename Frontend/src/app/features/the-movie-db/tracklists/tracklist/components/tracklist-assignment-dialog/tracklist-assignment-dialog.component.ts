@@ -31,7 +31,7 @@ import { TracklistSearchResponseDto as Tracklist } from '../../models/response/t
 import { seasonLabel } from '../../utils/tracklist-season-label';
 import { TracklistService } from '../../services/tracklist.service';
 
-import { AssignmentSave } from '../../../../tags-and-groups/tracklist-tag/services/assignment-save';
+import { AssignmentSave } from '../../../../tags/tracklist-tag/services/assignment-save';
 
 @Component({
     selector: 'app-tracklist-assignment-dialog',

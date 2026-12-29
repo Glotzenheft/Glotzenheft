@@ -19,7 +19,7 @@ import {TracklistStatusEnum} from '../enums/tracklist-status.enum';
 import {MediaLightDetailResponseDto} from '../../../../media/models/response/media-light-detail-response.dto';
 import {
     TracklistTagLightResponseDto
-} from '../../../../tags-and-groups/tracklist-tag/models/response/tracklist-tag-light-response.dto';
+} from '../../../../tags/tracklist-tag/models/response/tracklist-tag-light-response.dto';
 
 export interface TracklistLightResponseDto {
     id: number;

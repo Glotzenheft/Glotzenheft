@@ -84,17 +84,17 @@ import { UC_TriggerTracklistDELETESubject } from '../../../../app/core/use-cases
 import {Tag} from '@openng/optimus-ui/tag';
 import {Image} from '@openng/optimus-ui/image';
 import { DialogService, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
-import { TracklistTagSelectionDialogComponent } from '../../../../app/features/the-movie-db/tags-and-groups/tracklist-tag/components/tracklist-tag-selection-dialog/tracklist-tag-selection-dialog.component';
-import { TracklistTagUnlinkDialogComponent } from '../../../../app/features/the-movie-db/tags-and-groups/tracklist-tag/components/tracklist-tag-unlink-dialog/tracklist-tag-unlink-dialog.component';
-import { TracklistTagAssociationService } from '../../../../app/features/the-movie-db/tags-and-groups/tracklist-tag/services/tracklist-tag-association.service';
+import { TracklistTagSelectionDialogComponent } from '../../../../app/features/the-movie-db/tags/tracklist-tag/components/tracklist-tag-selection-dialog/tracklist-tag-selection-dialog.component';
+import { TracklistTagUnlinkDialogComponent } from '../../../../app/features/the-movie-db/tags/tracklist-tag/components/tracklist-tag-unlink-dialog/tracklist-tag-unlink-dialog.component';
+import { TracklistTagAssociationService } from '../../../../app/features/the-movie-db/tags/tracklist-tag/services/tracklist-tag-association.service';
 import {
     TracklistTagFormDialogComponent
-} from '../../../../app/features/the-movie-db/tags-and-groups/tracklist-tag/components/tracklist-tag-form-dialog/tracklist-tag-form-dialog.component';
+} from '../../../../app/features/the-movie-db/tags/tracklist-tag/components/tracklist-tag-form-dialog/tracklist-tag-form-dialog.component';
 import {TRACKLIST_TAG_URLS} from '../../../../app/core/constants/urls.constants';
 import { LanguageNamePipe } from '../../../../app/shared/pipes/language-name/language-name.pipe';
 import { convertTracklistStatusIntoGerman } from '../../../../app/shared/variables/tracklist';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { TRACKLIST_TAG_TYPE_OPTIONS } from '../../../../app/features/the-movie-db/tags-and-groups/tracklist-tag/models/constants/tracklist-tag-type.constants';
+import { TRACKLIST_TAG_TYPE_OPTIONS } from '../../../../app/features/the-movie-db/tags/tracklist-tag/models/constants/tracklist-tag-type.constants';
 import {TableModule} from '@openng/optimus-ui/table';
 import {
     TracklistResponseDto

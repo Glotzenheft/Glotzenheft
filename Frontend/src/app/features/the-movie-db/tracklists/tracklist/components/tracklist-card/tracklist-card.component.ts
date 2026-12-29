@@ -42,20 +42,18 @@ import { Card } from '@openng/optimus-ui/card';
 import { DialogService, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
 import { Image } from '@openng/optimus-ui/image';
 import { SplitButton } from '@openng/optimus-ui/splitbutton';
-import { Tag } from '@openng/optimus-ui/tag';
 import { Tooltip } from '@openng/optimus-ui/tooltip';
 import { EMPTY, finalize, Observable, take } from 'rxjs';
 import { MEDIA_DETAILS_URLS, TRACKLIST_TAG_URLS } from '../../../../../../core/constants/urls.constants';
 import { LanguageNamePipe } from '../../../../../../shared/pipes/language-name/language-name.pipe';
 import { MediaTypePipe } from '../../../../../../shared/pipes/media-type/media-type.pipe';
 import { tracklistPosterPath, tracklistPosterUrl } from '../../utils/tracklist-poster';
-import { TracklistTagFormDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-form-dialog/tracklist-tag-form-dialog.component';
+import { TracklistTagFormDialogComponent } from '../../../../tags/tracklist-tag/components/tracklist-tag-form-dialog/tracklist-tag-form-dialog.component';
 import { TRACKLIST_DIALOG_BREAKPOINTS, TAG_ASSIGNMENT_DIALOG_OPTIONS } from '../../models/constants/tracklist-dialog.constants';
-import { TracklistTagAssignmentDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-assignment-dialog/tracklist-tag-assignment-dialog.component';
-import { TracklistTagTableDialogComponent } from '../../../../tags-and-groups/tracklist-tag/components/tracklist-tag-table-dialog/tracklist-tag-table-dialog.component';
-import { TracklistTagLightResponseDto } from '../../../../tags-and-groups/tracklist-tag/models/response/tracklist-tag-light-response.dto';
-import { applyTagChanges, TagChanges, TracklistTagAssociationService } from '../../../../tags-and-groups/tracklist-tag/services/tracklist-tag-association.service';
-import { getTagTextColor } from '../../../../tags-and-groups/tracklist-tag/utils/tracklist-tag.utils';
+import { TracklistTagAssignmentDialogComponent } from '../../../../tags/tracklist-tag/components/tracklist-tag-assignment-dialog/tracklist-tag-assignment-dialog.component';
+import { openTagTableDialog } from '../../../../tags/tracklist-tag/components/tracklist-tag-table-dialog/tracklist-tag-table-dialog.component';
+import { TracklistTagLightResponseDto } from '../../../../tags/tracklist-tag/models/response/tracklist-tag-light-response.dto';
+import { applyTagChanges, TagChanges, TracklistTagAssociationService } from '../../../../tags/tracklist-tag/services/tracklist-tag-association.service';
 import { TracklistResponseDto } from '../../models/response/tracklist-response.dto';
 import { TracklistStatusEnum } from '../../models/enums/tracklist-status.enum';
 import { TracklistService } from '../../services/tracklist.service';
@@ -83,7 +81,6 @@ export function totalEpisodes(row: TracklistCardResponseDto): number | null {
         MediaTypePipe,
         RouterLink,
         SplitButton,
-        Tag,
         Tooltip,
     ],
     providers: [DialogService],
@@ -113,7 +110,6 @@ export class TracklistCardComponent {
     readonly formatSeasonLabel = formatSeasonLabel;
     readonly totalEpisodes = totalEpisodes;
     readonly parseDate = parseTracklistDate;
-    readonly tagTextColor = getTagTextColor;
     readonly tagUrls = TRACKLIST_TAG_URLS;
     readonly tagToolbarButtonTokens = {
         outlined: { primary: { borderColor: '{button.text.primary.color}' } },
@@ -131,6 +127,15 @@ export class TracklistCardComponent {
             label: 'Tag erstellen',
             icon: 'pi pi-plus',
             command: () => this.createTag(),
+        },
+        {
+            label: 'Als Vorlage speichern',
+            icon: 'pi pi-bookmark',
+            command: () => this.open(
+                TracklistTagAssignmentDialogComponent,
+                { tags: this.tracklist.tags, templateMode: true },
+                'Tag-Vorlage erstellen',
+            ).subscribe(),
         },
     ];
 
@@ -316,11 +321,7 @@ export class TracklistCardComponent {
     }
 
     openTagTable(): void {
-        this.open<void>(
-            TracklistTagTableDialogComponent,
-            { tags: this.tracklist.tags },
-            'Tracklisten-Tags',
-        ).subscribe();
+        openTagTableDialog(this.dialogs, this.destroyRef, this.tracklist.tags ?? []);
     }
 
     private open<T>(
@@ -340,7 +341,10 @@ export class TracklistCardComponent {
             width: '60vw',
             style: { maxWidth: '64rem', maxHeight: 'calc(100dvh - 1rem)' },
             contentStyle: { overflow: 'auto' },
-            ...(component === TracklistTagAssignmentDialogComponent ? TAG_ASSIGNMENT_DIALOG_OPTIONS : {}),
+            ...(component === TracklistTagAssignmentDialogComponent ? {
+                ...TAG_ASSIGNMENT_DIALOG_OPTIONS,
+                ariaLabelledBy: (data as { templateMode?: boolean }).templateMode ? 'template-editor-title' : 'tag-editor-title',
+            } : {}),
             breakpoints: TRACKLIST_DIALOG_BREAKPOINTS,
         });
         if (!ref) return EMPTY;

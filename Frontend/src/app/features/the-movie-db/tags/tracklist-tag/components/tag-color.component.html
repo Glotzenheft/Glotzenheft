@@ -1,0 +1,67 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+<div class="custom-color-group">
+    <button type="button" aria-label="Farbe auswählen"
+        class="color-preview"
+        [style.background-color]="preview || 'transparent'"
+        (click)="nativeColorInput.click()"
+        pTooltip="Farbe auswählen">
+        @if (!preview) {
+            <i class="pi pi-palette empty-color-icon"></i>
+        }
+    </button>
+
+    <input
+        #nativeColorInput
+        type="color"
+        class="hidden-color-input"
+        [value]="preview || '#000000'"
+        (input)="onColorChange($event)"
+    />
+
+    <input
+        pInputText
+        id="color"
+        [formControl]="control()"
+        placeholder="#Hexcode (leer)"
+        maxlength="7"
+    />
+
+    <p-button
+        icon="pi pi-sparkles"
+        type="button"
+        styleClass="glass-round"
+        ariaLabel="Zufällige Farbe auswählen"
+        [rounded]="true"
+        [outlined]="true"
+        (onClick)="randomizeColor()"
+        pTooltip="Zufällige Farbe auswählen">
+    </p-button>
+    <p-button
+        icon="pi pi-times"
+        severity="danger"
+        type="button"
+        styleClass="glass-clear"
+        ariaLabel="Farbe entfernen"
+        [rounded]="true"
+        [outlined]="true"
+        (onClick)="clearColor()"
+        [disabled]="!control().value"
+        pTooltip="Farbe entfernen">
+    </p-button>
+</div>

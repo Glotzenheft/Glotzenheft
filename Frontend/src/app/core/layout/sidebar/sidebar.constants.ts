@@ -46,9 +46,9 @@ export const SIDEBAR_MAIN_MENU: SidebarMenuItem[] = [
         routerLink: TMDB_SIDEBAR_URLS.tracklists,
     },
     {
-        label: 'Tags & Gruppen',
-        icon: 'pi pi-book',
-        routerLink: TMDB_SIDEBAR_URLS.tagsAndGroups,
+        label: 'Tags',
+        icon: 'pi pi-tags',
+        routerLink: TMDB_SIDEBAR_URLS.tags,
     },
     {
         label: 'Glotzkalender',
