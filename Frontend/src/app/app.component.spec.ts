@@ -127,9 +127,20 @@ describe('AppComponent', () => {
         account.set(user);
         fixture.detectChanges();
         expect(link()).toBeNull();
-        account.set({...user,roles:['ROLE_USER','ROLE_ADMIN']});
+        account.set({...user,roles:['ROLE_USER','ROLE_ADMIN'], access:{
+            plan:{id:2,name:'Premium',description:'',icon:'star',badge:'gold'},
+            planId:2,startsAt:1,expiresAt:null,refreshAt:null,features:{},
+            testGroups:[{name:'Alpha',badge:'#112233'}, {name:'Beta',badge:'#334455'}],
+        }});
         fixture.detectChanges();
         expect(link()?.textContent).toContain('Administration');
+        expect(fixture.nativeElement.querySelector('.identity')?.textContent).toContain('Premium');
+        const tester = fixture.nativeElement.querySelector('.identity .tag-pill:last-child');
+        expect(tester.textContent).toContain('Tester');
+        expect(tester.getAttribute('aria-label')).toBe('Alpha, Beta');
+        expect(tester.style.getPropertyValue('--tag-color')).toBe('');
+        expect(fixture.nativeElement.querySelector('.search-toggle')).toBeNull();
+        expect(fixture.nativeElement.querySelector('.identity strong')?.textContent).toBe('Ada');
         account.set(null);
         fixture.detectChanges();
         expect(link()).toBeNull();
@@ -197,11 +208,50 @@ describe('AppComponent', () => {
         expect(search.right).toBeLessThanOrEqual(bar.getBoundingClientRect().right + 1);
     });
 
-    it('opens the developer appearance controls beside the sidebar', async () => {
+    it('keeps the signed-in menu aligned and both profile badges on one line', async () => {
+        await page.viewport(1024, 768);
+        localStorage.setItem('glotzenheft.account','17.current');
+        const fixture = TestBed.createComponent(AppComponent);
+        const account = TestBed.inject(CurrentAccountService).account;
+        const show = (name:string, group:string) => {
+            account.set({
+                id:17, username:'SymfonyTester26', status:'active', roles:['ROLE_USER'],
+                access:{plan:{id:2,name,description:'',icon:'star',badge:'none'},
+                    planId:2,startsAt:1,expiresAt:null,refreshAt:null,features:{},
+                    testGroups:[{name:group,badge:'none'}]},
+            });
+            fixture.detectChanges();
+        };
+        show('Gefangener','Beta Tester');
+        const host: HTMLElement = fixture.nativeElement;
+        const tile = host.querySelector<HTMLButtonElement>('.profile')!;
+        const menu = host.querySelector<HTMLElement>('#profile-options')!;
+        const badges = tile.querySelectorAll<HTMLElement>('.tag-pill');
+        const height = tile.offsetHeight;
+        expect(badges).toHaveLength(2);
+        expect(badges[0].offsetTop).toBe(badges[1].offsetTop);
+        for (const label of tile.querySelectorAll<HTMLElement>('.tag-pill span')) {
+            expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+        }
+        tile.click();
+        expect(menu.offsetWidth).toBe(tile.offsetWidth);
+        expect(menu.scrollWidth).toBeLessThanOrEqual(menu.clientWidth);
+        menu.hidePopover();
+        show('Langer Tarifname '.repeat(3),'Langer Gruppenname '.repeat(3));
+        expect(tile.offsetHeight).toBe(height);
+        expect(tile.scrollWidth).toBeLessThanOrEqual(tile.clientWidth);
+    });
+
+    it('opens the appearance controls beside the sidebar', async () => {
         await page.viewport(1024, 768);
         const fixture = TestBed.createComponent(AppComponent);
         fixture.detectChanges();
         const host: HTMLElement = fixture.nativeElement;
+        const profile = host.querySelector<HTMLButtonElement>('.profile')!;
+        profile.click();
+        const menu = host.querySelector<HTMLElement>('#profile-options')!;
+        expect(menu.matches(':popover-open')).toBe(true);
+        expect(menu.offsetWidth).toBe(profile.offsetWidth);
         host.querySelector<HTMLButtonElement>('[popovertarget="quick-appearance"]')!.click();
         const panel = host.querySelector<HTMLElement>('#quick-appearance')!;
         expect(panel.matches(':popover-open')).toBe(true);
@@ -221,6 +271,11 @@ describe('AppComponent', () => {
         await page.viewport(width, 800);
         localStorage.setItem('glotzenheft.account','17.current');
         const fixture = TestBed.createComponent(AppComponent);
+        TestBed.inject(CurrentAccountService).account.set({
+            id:17,username:'Ada'.repeat(32),status:'active',roles:['ROLE_USER'],
+            access:{plan:{id:2,name:'Premium'.repeat(8),description:'',icon:'star',badge:'gold'},
+                planId:2,startsAt:1,expiresAt:null,refreshAt:null,features:{'search.movies':{name:'Filme',mode:'granted'}}},
+        });
         fixture.detectChanges();
         const sidebar = fixture.debugElement.query(By.directive(SidebarComponent));
         const component: SidebarComponent = sidebar.componentInstance;

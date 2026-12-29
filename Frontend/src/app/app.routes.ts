@@ -31,9 +31,11 @@ import {
     ROOT_URLS,
     SIDEBAR_OPTION_URLS, MEDIA_URLS, MEDIA_SEARCH_URL,
 } from "./core/constants/urls.constants";
+import { FeatureAreaComponent, featureGuard, UnavailableFeatureComponent } from './shared/feature-area.component';
 import { TMDB_SIDEBAR_PATHS } from "./core/constants/paths.constants";
 
 export const routes: Routes = [
+    {path:'feature/:key',component:UnavailableFeatureComponent,canActivate:[authGuard],title:'Funktionszugang'},
     {
         // 0
         path: ROOT_URLS.home,
@@ -77,20 +79,25 @@ export const routes: Routes = [
     {
         // 4
         path: TMDB_SIDEBAR_PATHS.base,
+        component: FeatureAreaComponent,
+        canActivateChild: [featureGuard],
         loadChildren: () => import('../app/features/the-movie-db/tmdb.routes')
             .then(m => m.TMDB_ROUTES),
         canActivate: [authGuard],
     },
     {
         path: MEDIA_SEARCH_URL,
-        loadComponent: () => import('./features/the-movie-db/media-search/media-search.component')
-            .then(m => m.MediaSearchComponent),
+        component: FeatureAreaComponent,
+        children: [{path:'', loadComponent: () => import('./features/the-movie-db/media-search/media-search.component')
+            .then(m => m.MediaSearchComponent)}],
         canActivate: [authGuard],
         title: 'Suche',
     },
     {
         // 5
         path: MEDIA_URLS.baseUrl,
+        component: FeatureAreaComponent,
+        canActivateChild: [featureGuard],
         loadChildren: () =>
             import('../features/media/media.module').then(
                 (module) => module.MediaModule,

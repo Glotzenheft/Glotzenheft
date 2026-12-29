@@ -15,19 +15,21 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { ChangeDetectorRef, Component, computed, effect, DestroyRef, ElementRef, inject, isDevMode, signal, viewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, computed, effect, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { fromEvent, merge } from 'rxjs';
 import { MenuItem } from '@openng/optimus-ui/api';
+import { FeatureAccess } from '../../auth/feature-access';
 import { CurrentAccountService } from '../../auth/current-account.service';
 import { DialogModule } from '@openng/optimus-ui/dialog';
 import { FullscreenButtonComponent } from './fullscreen-button.component';
 import { MenuModule } from '@openng/optimus-ui/menu';
+import { AccountBadgesComponent } from '../../../shared/account-badges.component';
 import { AppearanceControlsComponent } from '../../../features/settings/appearance-controls.component';
 import { GlobalMediaSearchComponent } from '../../../features/the-movie-db/global-media-search/global-media-search.component';
 import { MOBILE_TAB_KEY } from '../../constants/device-preferences';
-import { AUTHENTICATION_URLS, EXTERNAL_URLS } from '../../constants/urls.constants';
+import { AUTHENTICATION_URLS, EXTERNAL_URLS, TMDB_SIDEBAR_URLS } from '../../constants/urls.constants';
 import { SidebarMenuItem } from '../../models/sidebar.models';
 import { MOBILE_NAVIGATION_MAX_WIDTH } from '../../constants/breakpoints';
 import { UC_IsSearchBarVisible } from '../../use-cases/user/get-is-search-bar-visible.use-case';
@@ -36,7 +38,7 @@ import { SIDEBAR_MAIN_MENU, SIDEBAR_GUEST_MENU, SIDEBAR_OPTION_MENU, SIDEBAR_LEG
 
 @Component({
     selector: 'app-sidebar',
-    imports: [AppearanceControlsComponent, FullscreenButtonComponent, MenuModule, DialogModule, RouterLink, GlobalMediaSearchComponent],
+    imports: [AccountBadgesComponent, AppearanceControlsComponent, FullscreenButtonComponent, MenuModule, DialogModule, RouterLink, GlobalMediaSearchComponent],
     providers: [UC_IsSearchBarVisible, UC_LogoutOfAccount],
     templateUrl: './sidebar.component.html',
     styleUrl: './sidebar.component.css',
@@ -48,7 +50,6 @@ import { SIDEBAR_MAIN_MENU, SIDEBAR_GUEST_MENU, SIDEBAR_OPTION_MENU, SIDEBAR_LEG
     },
 })
 export class SidebarComponent {
-    readonly development = isDevMode();
     private readonly router = inject(Router);
     private readonly logout = inject(UC_LogoutOfAccount);
     private readonly changes = inject(ChangeDetectorRef);
@@ -69,10 +70,24 @@ export class SidebarComponent {
     readonly choices = SIDEBAR_MAIN_MENU.slice(3);
     readonly preferred = signal(this.loadPreference());
     private readonly adminLink: SidebarMenuItem = {label:'Administration', icon:'pi pi-shield', routerLink:'admin'};
+    readonly access = inject(FeatureAccess);
+    readonly hasSearch = computed(() => this.access.visible('search.multi') || this.access.visible('search.movies')
+        || this.access.visible('search.series') || this.access.visible('search.people'));
     readonly destinations = computed(() => {
         if (!this.signedIn()) return SIDEBAR_GUEST_MENU;
-        return this.profile()?.roles.includes('ROLE_ADMIN') ? [...SIDEBAR_MAIN_MENU, this.adminLink] : SIDEBAR_MAIN_MENU;
+        const menu = SIDEBAR_MAIN_MENU.filter(item => {
+            switch (item.routerLink) {
+                case TMDB_SIDEBAR_URLS.analytics: return !this.profile()?.access || this.access.showAnalysis();
+                case TMDB_SIDEBAR_URLS.tags: return this.access.visible('tags.read');
+                case TMDB_SIDEBAR_URLS.tracklists: return this.access.visible('tracklists.read');
+                case TMDB_SIDEBAR_URLS.activities: return ['watched','tracklists','archive'].some(path =>
+                    this.access.visible(this.access.activityKey(path)));
+                default: return true;
+            }
+        });
+        return this.profile()?.roles.includes('ROLE_ADMIN') ? [...menu, this.adminLink] : menu;
     });
+    readonly availableChoices = computed(() => this.choices.filter(item => this.destinations().includes(item)));
     readonly active = computed(() => {
         this.router.lastSuccessfulNavigation();
         return [...this.destinations(), ...SIDEBAR_LEGAL_MENU, ...SIDEBAR_OPTION_MENU].find(item =>
@@ -82,14 +97,15 @@ export class SidebarComponent {
     });
     readonly visibleLinks = computed(() => {
         const links = this.destinations();
-        if (this.mobile() && this.signedIn()) return [...links.slice(0, 3), this.preferred()];
+        if (this.mobile() && this.signedIn() && links.includes(this.preferred())) return [...links.filter(item => item !== this.preferred()).slice(0, 3), this.preferred()];
+        if (this.mobile() && this.signedIn()) return links.slice(0,4);
         if (!this.sidebar() && !this.mobile() && this.density() === 'overflow') {
             return [links.find(item => item === this.active()) ?? links[0]];
         }
         return links;
     });
 
-    private readonly profile = inject(CurrentAccountService).account;
+    readonly profile = inject(CurrentAccountService).account;
     readonly accountMenu = computed(() => {
         const items = (this.signedIn() ? SIDEBAR_OPTION_MENU : SIDEBAR_GUEST_MENU).map(item => this.menuItem(item));
         if (this.signedIn() && this.profile()?.roles.includes('ROLE_ADMIN')) {
@@ -105,7 +121,7 @@ export class SidebarComponent {
         }
         return [
             ...(more.length ? [{ label: 'Weitere Bereiche', items: more }] : []),
-            { label: 'Konto', items: this.accountMenu() },
+            { label: this.profile()?.access?.plan.name ? 'Konto · ' + this.profile()?.access?.plan.name : 'Konto', items: this.accountMenu() },
             { label: 'Über diese Website', items: this.websiteMenu() },
         ];
     });
@@ -116,6 +132,9 @@ export class SidebarComponent {
     private held = false;
 
     constructor() {
+        effect(() => {
+            if (!this.hasSearch()) this.searching.set(false);
+        });
         effect(onCleanup => {
             const available = this.available()?.nativeElement;
             const measured = this.measured()?.nativeElement;

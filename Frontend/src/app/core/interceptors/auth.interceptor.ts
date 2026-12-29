@@ -53,6 +53,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     const injector = inject(Injector);
     return next(request).pipe(
         catchError((error: HttpErrorResponse) => {
+            if (error.status === 403 && /^\/api\/(statistic|tags|tracklists|tracklist-episodes|tracklist-seasons|activities|user-activities|archive|movie|tv|media|search|multi-search)(\/|$)/.test(url.pathname)) {
+                void injector.get(SiteService).refreshAccess();
+            }
             if (error.status === 503 && error.error?.error === 'maintenance') injector.get(SiteService).maintenance();
             if (checkSession && error.status === 401) {
                 if (sessionHint() !== hint) return EMPTY;

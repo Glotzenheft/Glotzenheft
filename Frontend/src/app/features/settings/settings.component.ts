@@ -17,6 +17,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, isDevMode, signal } from '@angular/core';
+import { AccountBadgesComponent } from '../../shared/account-badges.component';
+import { MyFeaturesComponent } from './my-features.component';
+import { DatePipe } from '@angular/common';
 import { firstValueFrom } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { Button } from '@openng/optimus-ui/button';
@@ -36,7 +39,7 @@ import { AppearanceControlsComponent } from './appearance-controls.component';
 
 @Component({
     selector: 'app-settings',
-    imports: [TabsModule, AccountEmailComponent, MfaComponent, PasskeysComponent, SecurityHistoryComponent, DeviceSessionsComponent, Button, AppearanceControlsComponent, FormsModule, ToggleSwitch, Select, SliderModule],
+    imports: [DatePipe, MyFeaturesComponent, AccountBadgesComponent, TabsModule, AccountEmailComponent, MfaComponent, PasskeysComponent, SecurityHistoryComponent, DeviceSessionsComponent, Button, AppearanceControlsComponent, FormsModule, ToggleSwitch, Select, SliderModule],
     templateUrl: './settings.component.html',
     styleUrl: './settings.component.css',
 })
