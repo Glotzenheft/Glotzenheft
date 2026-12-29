@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { FeatureAccess } from '../../../core/auth/feature-access';
 import { Component, DestroyRef, inject, input, output } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
@@ -32,6 +33,7 @@ import { openTemplateEditor } from './tracklist-tag/components/tracklist-tag-ass
     styleUrls: ['./tag-cards.css', './tag-templates.component.css'],
 })
 export class TagTemplatesComponent {
+    readonly access = inject(FeatureAccess);
     readonly detail = TRACKLIST_TAG_URLS.templateDetail;
     private readonly dialogs = inject(DialogService);
     private readonly destroyRef = inject(DestroyRef);

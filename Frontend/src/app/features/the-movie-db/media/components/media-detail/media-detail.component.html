@@ -431,25 +431,37 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             </div>
         </div>
 
+        @if (mediaData.type === mediaTypes.TV_SHOW && mediaData.seasons?.length) {
+            @if (access.allowed('media.season')) {
+                @for (id of [mediaData.id]; track id) { <app-season-info [media]="mediaData" /> }
+            } @else { <app-feature-notice feature="media.season" /> }
+        }
+
         <div class="media-detail-tabs-scroll-wrapper">
             <p-tabs [value]="activeTab()" (valueChange)="onTabChange($event)">
                 <p-tablist>
-                    <p-tab [value]="paths.tracklists">
-                        <i [class]="'pi pi-list'"></i>
-                        <span>Tracklisten</span>
-                    </p-tab>
-                    <p-tab [value]="paths.recommendations">
-                        <i [class]="'pi pi-sparkles'"></i>
-                        <span>Ähnliches</span>
-                    </p-tab>
+                    @if (access.visible('tracklists.read')) {
+                        <p-tab [value]="paths.tracklists">
+                            <i [class]="'pi pi-list'"></i>
+                            <span>Tracklisten</span>
+                        </p-tab>
+                    }
+                    @if (access.visible(recommendationsKey)) {
+                        <p-tab [value]="paths.recommendations">
+                            <i [class]="'pi pi-sparkles'"></i>
+                            <span>Ähnliches</span>
+                        </p-tab>
+                    }
                     <p-tab [value]="paths.analytics" disabled>
                         <i [class]="'pi pi-chart-pie'"></i>
                         <span>Analyse</span>
                     </p-tab>
-                    <p-tab [value]="paths.activities">
-                        <i [class]="'pi pi-arrow-right-arrow-left'"></i>
-                        <span>Aktivitäten</span>
-                    </p-tab>
+                    @if (access.visible('activities.media')) {
+                        <p-tab [value]="paths.activities">
+                            <i [class]="'pi pi-arrow-right-arrow-left'"></i>
+                            <span>Aktivitäten</span>
+                        </p-tab>
+                    }
                     <p-tab [value]="paths.persons" disabled>
                         <i [class]="'pi pi-user'"></i>
                         <span>Personen</span>
@@ -467,7 +479,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         </div>
 
         </ng-container>
-        <router-outlet></router-outlet>
+        @let key = activeTab() === paths.activities ? 'activities.media'
+            : activeTab() === paths.recommendations ? recommendationsKey : 'tracklists.read';
+        @if (access.allowed(key)) { <router-outlet /> }
+        @else { <app-feature-notice [feature]="key" /> }
     } @else if(!viewState.loading && !viewState.data) {
         <div>
             <p-panel header="Fehler beim Laden der Seite" class="error">

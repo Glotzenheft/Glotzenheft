@@ -20,8 +20,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     <div class="toolbar glass-surface">
         <nav aria-label="Suchbereich">
             @for (tab of tabs; track tab.type) {
-                <a routerLink="." [queryParams]="{ q: search.q, type: tab.type === 'all' ? null : tab.type }"
-                   [attr.aria-current]="search.type === tab.type ? 'page' : null">{{ tab.label }}</a>
+                @if (access.visible(keys[tab.type]) && (tab.type !== 'all' || (access.allowed('search.movies') && access.allowed('search.series')))) {
+                    <a routerLink="." [queryParams]="{ q: search.q, type: tab.type === 'all' ? null : tab.type }"
+                       [attr.aria-current]="search.type === tab.type ? 'page' : null">{{ tab.label }}</a>
+                }
             }
         </nav>
         @if (search.type === 'movie' || search.type === 'tv') {
@@ -45,10 +47,19 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         </div>
     </div>
     <h1>Suche nach „{{ search.q }}“</h1>
-    @for (type of groups(); track type) {
-        <app-search-results [type]="type" [query]="search" [view]="view()" />
-    }
+    @if (access.allowed(keys[search.type])) {
+        @for (type of groups(); track type) {
+            @if (access.allowed(keys[type])) {
+                <app-search-results [type]="type" [query]="search" [view]="view()" />
+            } @else { <app-feature-notice [feature]="keys[type]" /> }
+        }
+    } @else { <app-feature-notice [feature]="keys[search.type]" /> }
 } @else {
     <h1>Suche</h1>
-    <p>Gib in der Navigation einen Titel oder einen Namen ein.</p>
+    @if (access.allowed(keys[search.type])) {
+        <form class="glass-surface toolbar" (submit)="submit($event, text.value)">
+            <input #text pInputText aria-label="Suchbegriff" type="search" placeholder="Titel oder Name" required />
+            <button type="submit" class="action-tile"><i class="pi pi-search"></i> Suchen</button>
+        </form>
+    } @else { <app-feature-notice [feature]="keys[search.type]" /> }
 }

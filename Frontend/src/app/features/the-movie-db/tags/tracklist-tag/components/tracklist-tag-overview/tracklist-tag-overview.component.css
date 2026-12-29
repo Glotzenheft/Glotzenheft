@@ -84,29 +84,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     margin-inline-end: auto;
 }
 
-.tag-toolbar .tag-search {
-    flex: 1 1 12rem;
-    min-width: 0;
-    max-width: 16rem;
-    padding-inline: .85rem;
-    border-radius: 2rem;
-    font: inherit;
-    font-size: 1rem;
-    cursor: text;
-
-    &::placeholder { color: inherit; opacity: .8; }
-    &::-webkit-search-cancel-button { display: none; }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    .tag-search:not([hidden]) { animation: reveal .18s ease-out; }
-}
-
-@keyframes reveal {
-    from { clip-path: inset(0 100% 0 0 round 2rem); }
-    to { clip-path: inset(0 round 2rem); }
-}
-
 .tag-toolbar .tag-sort {
     width: auto;
     border-radius: 2rem;

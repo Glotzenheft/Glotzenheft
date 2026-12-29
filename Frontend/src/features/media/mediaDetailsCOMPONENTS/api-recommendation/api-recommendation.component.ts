@@ -12,6 +12,8 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { inject } from '@angular/core';
+import { FeatureAccess } from '../../../../app/core/auth/feature-access';
 import {
     ChangeDetectionStrategy,
     Component,
@@ -58,6 +60,7 @@ import { MediaIDResponse } from '../../../../app/shared/interfaces/media-interfa
     ],
 })
 export class ApiRecommendationComponent implements OnInit {
+    readonly access = inject(FeatureAccess);
     public isLoading: boolean = false;
     public isError: boolean = false;
     public recommendations: I_APIRecommendationResponse | null = null;
@@ -127,6 +130,7 @@ export class ApiRecommendationComponent implements OnInit {
     };
 
     public onClickRecommendation = (tmdbId: number, isMovie: boolean) => {
+        if (!this.access.allowed('media.lookup') || !this.access.allowed(isMovie ? 'media.movies' : 'media.series')) return;
         this.getMediaIdForMediaUseCase.execute(tmdbId, isMovie).subscribe({
             next: (res: MediaIDResponse) => {
                 if (res.media_id === undefined || res.media_id === null) {

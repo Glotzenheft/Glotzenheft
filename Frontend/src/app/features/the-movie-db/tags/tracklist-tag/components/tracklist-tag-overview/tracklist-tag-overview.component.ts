@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { FeatureAccess } from '../../../../../../core/auth/feature-access';
 import { SpoilerDirective } from '../../../../../../shared/spoiler.directive';
 import {
     afterRenderEffect, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed,
@@ -75,6 +76,7 @@ function normalizeTagName(name: string): string {
     styleUrls: ['../../../tag-cards.css', './tracklist-tag-overview.component.css']
 })
 export class TracklistTagOverviewComponent implements OnInit {
+    readonly access = inject(FeatureAccess);
     readonly sfw = inject(SfwService);
     private tracklistTagService = inject(TracklistTagService);
     private dialogService: DialogService = inject(DialogService);

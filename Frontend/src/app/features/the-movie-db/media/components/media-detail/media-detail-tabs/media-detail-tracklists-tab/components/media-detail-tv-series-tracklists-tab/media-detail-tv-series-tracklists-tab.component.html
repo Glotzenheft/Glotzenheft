@@ -243,35 +243,41 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                         }
                         <div class="season-page-action-bar">
                             @if (panel.tracklist; as tracklist) {
-                                <p-splitbutton
-                                    #tracklistActions
-                                    label="Trackliste bearbeiten"
-                                    icon="pi pi-pencil"
-                                    size="small"
-                                    [outlined]="true"
-                                    [disabled]="tagBusy()"
-                                    [menuButtonProps]="{ ariaLabel: 'Tracklistenaktionen auswählen' }"
-                                    [model]="panel.tracklistMenu"
-                                    menuStyleClass="season-action-menu"
-                                    (onMenuShow)="anchorActionMenu(tracklistActions)"
-                                    appendTo="body"
-                                    (onClick)="editTracklist(tracklist)"
-                                />
-                                <p-splitbutton
-                                    #tagActions
-                                    label="Tags verwalten"
-                                    icon="pi pi-tags"
-                                    size="small"
-                                    [outlined]="true"
-                                    [disabled]="tagBusy()"
-                                    [menuButtonProps]="{ ariaLabel: 'Tagaktionen auswählen' }"
-                                    [model]="panel.tagMenu"
-                                    menuStyleClass="season-action-menu"
-                                    (onMenuShow)="anchorActionMenu(tagActions)"
-                                    appendTo="body"
-                                    (onClick)="manageTags(tracklist)"
-                                />
-                                @if (tracklist.tracklistSeason) {
+                                @if (access.allowed('tracklists.update') || access.allowed('tracklists.delete')) {
+                                    <p-splitbutton
+                                        #tracklistActions
+                                        label="Trackliste bearbeiten"
+                                        icon="pi pi-pencil"
+                                        size="small"
+                                        [outlined]="true"
+                                        [disabled]="tagBusy()"
+                                        [menuButtonProps]="{ ariaLabel: 'Tracklistenaktionen auswählen' }"
+                                        [model]="panel.tracklistMenu"
+                                        menuStyleClass="season-action-menu"
+                                        (onMenuShow)="anchorActionMenu(tracklistActions)"
+                                        appendTo="body"
+                                        (onClick)="editTracklist(tracklist)"
+                                    />
+                                } @else if (access.allowed('tracklists.create')) {
+                                    <p-button label="Trackliste anlegen" (onClick)="createTracklist(panel.season.id)" />
+                                }
+                                @if (access.allowed('tags.assign')) {
+                                    <p-splitbutton
+                                        #tagActions
+                                        label="Tags verwalten"
+                                        icon="pi pi-tags"
+                                        size="small"
+                                        [outlined]="true"
+                                        [disabled]="tagBusy()"
+                                        [menuButtonProps]="{ ariaLabel: 'Tagaktionen auswählen' }"
+                                        [model]="panel.tagMenu"
+                                        menuStyleClass="season-action-menu"
+                                        (onMenuShow)="anchorActionMenu(tagActions)"
+                                        appendTo="body"
+                                        (onClick)="manageTags(tracklist)"
+                                    />
+                                }
+                                @if (tracklist.tracklistSeason && access.allowed('episodes.bulk')) {
                                     <p-splitbutton
                                         #episodeActions
                                         label="Episoden bearbeiten"
@@ -289,14 +295,16 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                     />
                                 }
                             } @else {
-                                <p-button
-                                    icon="pi pi-plus"
-                                    label="Trackliste anlegen"
-                                    size="small"
-                                    [outlined]="true"
-                                    [disabled]="tagBusy()"
-                                    (onClick)="createTracklist(panel.season.id)"
-                                />
+                                @if (access.allowed('tracklists.create')) {
+                                    <p-button
+                                        icon="pi pi-plus"
+                                        label="Trackliste anlegen"
+                                        size="small"
+                                        [outlined]="true"
+                                        [disabled]="tagBusy()"
+                                        (onClick)="createTracklist(panel.season.id)"
+                                    />
+                                }
                             }
                         </div>
 
@@ -366,22 +374,24 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                             (onChange)="toggleRow(id)"
                                         />
                                     } @else if (panel.tracklist) {
-                                        <p-button
-                                            [icon]="row.sighting ? 'pi pi-pencil' : 'pi pi-plus'"
-                                            severity="secondary"
-                                            [ariaLabel]="
-                                                row.sighting
-                                                    ? 'Episode ' + row.episode.episodeNumber + ' bearbeiten'
-                                                    : 'Episode ' + row.episode.episodeNumber + ' tracken'
-                                            "
-                                            [pTooltip]="
-                                                row.sighting
-                                                    ? 'Episode bearbeiten'
-                                                    : 'Episode zur Trackliste hinzufügen'
-                                            "
-                                            [disabled]="tagBusy()"
-                                            (onClick)="trackEpisode(panel.tracklist, row.episode)"
-                                        />
+                                        @if (access.allowed('episodes.manage')) {
+                                            <p-button
+                                                [icon]="row.sighting ? 'pi pi-pencil' : 'pi pi-plus'"
+                                                severity="secondary"
+                                                [ariaLabel]="
+                                                    row.sighting
+                                                        ? 'Episode ' + row.episode.episodeNumber + ' bearbeiten'
+                                                        : 'Episode ' + row.episode.episodeNumber + ' tracken'
+                                                "
+                                                [pTooltip]="
+                                                    row.sighting
+                                                        ? 'Episode bearbeiten'
+                                                        : 'Episode zur Trackliste hinzufügen'
+                                                "
+                                                [disabled]="tagBusy()"
+                                                (onClick)="trackEpisode(panel.tracklist, row.episode)"
+                                            />
+                                        }
                                     }
                                 </div>
                             } @empty {

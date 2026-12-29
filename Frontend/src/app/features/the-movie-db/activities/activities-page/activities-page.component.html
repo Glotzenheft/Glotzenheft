@@ -16,4 +16,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 -->
 
 <app-activity-tabs />
-<router-outlet />
+@if (access.allowed(key())) {
+    <router-outlet />
+} @else { <app-feature-notice [feature]="key()" /> }

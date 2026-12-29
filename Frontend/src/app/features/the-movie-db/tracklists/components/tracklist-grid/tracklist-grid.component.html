@@ -18,10 +18,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 <div #toolbar class="tracklist-tag-detail-tracklists-tab-toolbar glass-surface">
     <div class="toolbar-left">
         <button #opener type="button" class="action-tile search-toggle search-opener" aria-label="Tracklisten suchen"
-                [hidden]="searching()" (click)="toggleSearch(true, input)">
+                [hidden]="searching() || !access.allowed('tracklists.search')" (click)="toggleSearch(true, input)">
             <i class="pi pi-search" aria-hidden="true"></i>
         </button>
-        <div #searchField class="action-tile search-field" role="search" [hidden]="!searching()">
+        <div #searchField class="action-tile search-field" role="search" [hidden]="!searching() || !access.allowed('tracklists.search')">
             <button type="button" class="search-submit" aria-label="Suche starten" (click)="submitSearch(input)">
                 <i class="pi pi-search" aria-hidden="true"></i>
             </button>
@@ -37,7 +37,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 </button>
             }
         </div>
-        @if (searching()) {
+        @if (searching() && access.allowed('tracklists.search')) {
             <button type="button" class="action-tile search-toggle" aria-label="Suche schließen und leeren"
                     (click)="toggleSearch(false, opener)">
                 <i class="pi pi-times" aria-hidden="true"></i>
@@ -61,18 +61,20 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 <i class="pi pi-ellipsis-h" aria-hidden="true"></i>
             </button>
         </div>
-        <button type="button" class="action-tile filter-toggle" aria-haspopup="dialog"
-                [attr.aria-expanded]="filterOpen()" (click)="filterOpen.set(true)">
-            <i class="pi pi-filter" aria-hidden="true"></i>
-            <span class="filter-label">{{ activeFilters().length ? activeFilters().length + ' Filter' : 'Filtern' }}</span>
-            @if (activeFilters().length) {
-                <span class="compact-count" aria-hidden="true">{{ activeFilters().length }}</span>
-            }
-        </button>
+        @if (access.allowed('tracklists.filters')) {
+            <button type="button" class="action-tile filter-toggle" aria-haspopup="dialog"
+                    [attr.aria-expanded]="filterOpen()" (click)="filterOpen.set(true)">
+                <i class="pi pi-filter" aria-hidden="true"></i>
+                <span class="filter-label">{{ activeFilters().length ? activeFilters().length + ' Filter' : 'Filtern' }}</span>
+                @if (activeFilters().length) {
+                    <span class="compact-count" aria-hidden="true">{{ activeFilters().length }}</span>
+                }
+            </button>
+        }
 
         <p-select class="action-tile sort-select"
             ariaLabel="Sortieren nach"
-            [options]="sortOptions"
+            [options]="sortOptions()"
             [ngModel]="criteria().sortBy"
             (ngModelChange)="update({sortBy: $event === 'tracklistName' ? null : $event})"
             optionLabel="label"

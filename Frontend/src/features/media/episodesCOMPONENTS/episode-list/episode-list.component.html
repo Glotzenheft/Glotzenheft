@@ -32,20 +32,24 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                     </div>
 
                     @if (!checkEpisodeInCurrentTracklist(episode.id)) {
-                        <p-button
-                            icon="pi pi-plus"
-                            severity="secondary"
-                            pTooltip="Episode zur Watchlist hinzufügen"
-                            (onClick)="selectEpisode(episode, false)"
-                            />
+                        @if (access.allowed('episodes.manage')) {
+                            <p-button
+                                icon="pi pi-plus"
+                                severity="secondary"
+                                pTooltip="Episode zur Watchlist hinzufügen"
+                                (onClick)="selectEpisode(episode, false)"
+                                />
+                        }
                     }
                     @else {
-                        <p-button
-                            icon="pi pi-pencil"
-                            severity="secondary"
-                            pTooltip="Episode bearbeiten"
-                            (onClick)="selectEpisode(episode, true)"
-                            />
+                        @if (access.allowed('episodes.manage')) {
+                            <p-button
+                                icon="pi pi-pencil"
+                                severity="secondary"
+                                pTooltip="Episode bearbeiten"
+                                (onClick)="selectEpisode(episode, true)"
+                                />
+                        }
                     }
                 </div>
             }

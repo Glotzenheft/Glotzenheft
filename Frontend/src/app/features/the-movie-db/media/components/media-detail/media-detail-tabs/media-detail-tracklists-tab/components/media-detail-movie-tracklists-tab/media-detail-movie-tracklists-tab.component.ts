@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { FeatureAccess } from '../../../../../../../../../core/auth/feature-access';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, Input } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TracklistCardComponent } from '../../../../../../../tracklists/tracklist/components/tracklist-card/tracklist-card.component';
@@ -38,6 +39,7 @@ import { MediaDetailStateService } from '../../../../../../services/media-detail
     styleUrl: './media-detail-movie-tracklists-tab.component.css',
 })
 export class MediaDetailMovieTracklistsTabComponent {
+    readonly access = inject(FeatureAccess);
     private readonly state = inject(MediaDetailStateService);
     private readonly dialogs = inject(TracklistFormDialogService);
     private readonly destroyRef = inject(DestroyRef);

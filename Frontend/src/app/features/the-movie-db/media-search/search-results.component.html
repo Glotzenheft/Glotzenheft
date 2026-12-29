@@ -71,8 +71,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     } @else if (page.hasValue()) {
         @let data = page.value();
         <div class="results" [class]="view()">
-            @for (hit of (preview ? data.results.slice(0, 6) : data.results); track hit.id) {
-                <article class="glass-surface" [appImageGuard]="hit.adult ? kind + ':' + hit.id : null" #guard="imageGuard">
+            @for (hit of (preview ? data.results.slice(0, 6) : data.results); track (hit.kind ?? type()) + ':' + hit.id) {
+                @let itemType = hit.kind ?? kind;
+                <article class="glass-surface" [appImageGuard]="hit.adult ? itemType + ':' + hit.id : null" #guard="imageGuard">
                     @if (view() === 'detailed' && hit.backdrop && !guard.covered()) {
                         <img #backdrop class="backdrop" [style.filter]="guard.hidden() ? 'brightness(.38) ' + guard.filter() : null" [src]="images.w780PosterUrl + hit.backdrop"
                              alt="" loading="lazy" decoding="async" fetchpriority="low"
@@ -85,26 +86,28 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                             <img [src]="(view() === 'compact' ? images.w185PosterUrl : images.w342PosterUrl) + hit.image"
                                  alt="" loading="lazy" />
                         } @else {
-                            <i class="pi" [class.pi-user]="kind === 'person'" [class.pi-image]="kind !== 'person'" aria-hidden="true"></i>
+                            <i class="pi" [class.pi-user]="itemType === 'person'" [class.pi-image]="itemType !== 'person'" aria-hidden="true"></i>
                         }
                     </div>
                     <div class="info">
                         <div class="meta">
-                            <span>{{ hit.department || (kind === 'movie' ? 'Film' : 'Serie') }}</span>
+                            <span>{{ hit.department || (itemType === 'movie' ? 'Film' : 'Serie') }}</span>
                             @if (hit.year) { <span>{{ hit.year }}</span> }
                             @if (hit.language && view() !== 'compact') { <span>{{ hit.language | languageName }}</span> }
                         </div>
                         <h3>
-                            @if (kind === 'person') {
+                            @if (itemType === 'person') {
                                 <a [href]="'https://www.themoviedb.org/person/' + hit.id" target="_blank" rel="noopener"
                                    [attr.aria-label]="hit.title + ' auf TMDB öffnen (neuer Tab)'">
                                     {{ hit.title }} <i class="pi pi-external-link"></i>
                                 </a>
                             } @else {
-                                <button type="button" (click)="open(hit.id)" [attr.aria-busy]="opening() === hit.id">
-                                    {{ hit.title }}
-                                    @if (opening() === hit.id) { <i class="pi pi-spin pi-spinner"></i> }
-                                </button>
+                                @if (access.allowed('media.lookup') && access.allowed(itemType === 'movie' ? 'media.movies' : 'media.series')) {
+                                    <button type="button" (click)="open(hit.id, itemType)" [attr.aria-busy]="opening() === hit.id">
+                                        {{ hit.title }}
+                                        @if (opening() === hit.id) { <i class="pi pi-spin pi-spinner"></i> }
+                                    </button>
+                                } @else { {{ hit.title }} }
                             }
                             @if (view() === 'detailed' && hit.original && hit.original !== hit.title) {
                                 <span class="original">(<bdi>{{ hit.original }}</bdi>)</span>
@@ -136,7 +139,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                 }
                             </div>
                         }
-                        @if (hit.overview && (view() === 'detailed' || kind === 'person' && view() === 'cards')) {
+                        @if (hit.overview && (view() === 'detailed' || itemType === 'person' && view() === 'cards')) {
                             <p>{{ hit.overview }}</p>
                         }
                     </div>

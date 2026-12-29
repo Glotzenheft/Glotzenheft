@@ -17,9 +17,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 <div class="group-header">
     <h2 class="group-heading">Tag-Vorlagen ({{ templates().length }})</h2>
-    <button class="glass-tile" type="button" aria-label="Vorlage erstellen" pTooltip="Vorlage erstellen" (click)="create()">
-        <i class="pi pi-plus" aria-hidden="true"></i>
-    </button>
+    @if (access.allowed('tags.manage_templates')) {
+        <button class="glass-tile" type="button" aria-label="Vorlage erstellen" pTooltip="Vorlage erstellen" (click)="create()">
+            <i class="pi pi-plus" aria-hidden="true"></i>
+        </button>
+    }
 </div>
 <div class="tag-grid">
     @for (template of templates(); track template.id) {

@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { FeatureAccess } from '../../../core/auth/feature-access';
 import { ImageCoverComponent, ImageGuardDirective } from '../../../shared/image-guard';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
@@ -40,10 +41,11 @@ import { MediaSearchService } from './media-search.service';
     styleUrl: './search-results.component.css',
 })
 export class SearchResultsComponent {
+    readonly access = inject(FeatureAccess);
     readonly query = input.required<SearchQuery>();
     readonly type = input.required<SearchType>();
     readonly view = input.required<SearchView>();
-    readonly labels = { movie: 'Filme', tv: 'Serien', person: 'Personen' };
+    readonly labels = { movie: 'Filme', tv: 'Serien', person: 'Personen', multi: 'Treffer' };
     readonly images = TMDB_IMAGE_URLS;
     private readonly sfw = inject(SfwService);
     private readonly settings = inject(SettingsService);
@@ -71,8 +73,9 @@ export class SearchResultsComponent {
         return error instanceof HttpErrorResponse && error.status === 401;
     }
 
-    open(id: number): void {
-        const type = this.type();
+    open(id: number, type: SearchType = this.type()): void {
+        if (type === 'multi' || !this.access.allowed('media.lookup')
+            || !this.access.allowed(type === 'movie' ? 'media.movies' : 'media.series')) return;
         if (type === 'person' || this.opening()) return;
         this.opening.set(id);
         this.failed.set(null);

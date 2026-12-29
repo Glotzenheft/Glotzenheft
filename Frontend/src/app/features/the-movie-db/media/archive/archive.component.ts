@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { FeatureAccess } from '../../../../core/auth/feature-access';
 import { SpoilerDirective } from '../../../../shared/spoiler.directive';
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -78,6 +79,7 @@ interface ArchiveEntry {
     templateUrl: './archive.component.html',
 })
 export class ArchiveComponent implements OnInit {
+    readonly access = inject(FeatureAccess);
     private readonly http = inject(HttpClient);
     readonly seasons = inject(ActivatedRoute).snapshot.data['archiveType'] === 'seasons';
     private readonly url = this.seasons ? '/api/archive/seasons' : '/api/archive/episodes';

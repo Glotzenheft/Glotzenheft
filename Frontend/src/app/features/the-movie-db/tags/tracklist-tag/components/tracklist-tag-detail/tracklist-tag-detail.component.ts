@@ -15,7 +15,9 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { ChangeDetectionStrategy, Component, computed, inject, Input, OnChanges, signal, DestroyRef } from '@angular/core';
+import { FeatureAccess, tagStatistics } from '../../../../../../core/auth/feature-access';
+import { FeatureNoticeComponent } from '../../../../../../shared/feature-notice.component';
+import { effect, untracked, ChangeDetectionStrategy, Component, computed, inject, Input, OnChanges, signal, DestroyRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {RouterModule, Router, ActivatedRoute, NavigationEnd} from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -50,7 +52,7 @@ import { RATING_COLORS_PQ, TRACKLIST_STATUS_COLORS } from '../../../../../../cor
     changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'app-tracklist-tag-detail',
     imports: [
-        CommonModule,
+        CommonModule, FeatureNoticeComponent,
         RouterModule,
         ButtonModule,
         TabsModule,
@@ -97,11 +99,13 @@ export class TracklistTagDetailComponent implements OnChanges{
     showUnratedTracklists = signal<boolean>(true);
 
     readonly overviewUrl = '/' + TRACKLIST_TAG_URLS.overview;
-    readonly actions = [
-        {label: 'Tag bearbeiten', icon: 'pi pi-pencil', command: () => this.openEditDialog()},
-        {label: 'Tag löschen', icon: 'pi pi-trash', command: () => this.deleteTag()},
-    ];
-    readonly statistics = computed(() => this.state.tagData()?.statistics);
+    readonly actions = computed(() => [
+        {allowed:this.access.allowed('tags.update'), label: 'Tag bearbeiten', icon: 'pi pi-pencil', command: () => this.openEditDialog()},
+        {allowed:this.access.allowed('tags.delete'), label: 'Tag löschen', icon: 'pi pi-trash', command: () => this.deleteTag()},
+    ].filter(item => item.allowed));
+    readonly feature = tagStatistics;
+    readonly access = inject(FeatureAccess);
+    readonly statistics = computed(() => this.access.canUse(this.feature) ? this.state.tagData()?.statistics : null);
     readonly totalTracklists = computed(() => this.statistics()?.totalTracklists ?? 0);
     private readonly decimal = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
     readonly averageRating = computed(() => {
@@ -118,6 +122,7 @@ export class TracklistTagDetailComponent implements OnChanges{
     }
 
     toggleFilter(group: 'status' | 'rating', key: string, source: 'legend' | 'segment' | 'metric' = 'metric'): void {
+        if (!this.access.allowed('tracklists.filters')) return;
         const current = group === 'status' ? this.statuses() : this.ratings();
         let next = [key];
         if (current.includes(key) && (source !== 'segment' || current.length === 1)) {
@@ -182,6 +187,14 @@ export class TracklistTagDetailComponent implements OnChanges{
     readonly cardError = signal('');
 
     constructor() {
+        let previous: boolean | undefined;
+        effect(() => {
+            const allowed = this.access.canUse(this.feature);
+            if (previous !== undefined && allowed !== previous) {
+                untracked(() => this.loadTag());
+            }
+            previous = allowed;
+        });
         this.state.manageRequested.pipe(takeUntilDestroyed()).subscribe(() => this.manageTracklists());
         this.state.cardAction.pipe(takeUntilDestroyed()).subscribe(({ type, id }) => {
             const tag = this.state.tagData();

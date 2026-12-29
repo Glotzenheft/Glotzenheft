@@ -20,7 +20,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         <h2 id="movie-tracklists-heading">
             Tracklisten <span class="tracklist-count">({{ mediaData.tracklists.length }})</span>
         </h2>
-        <p-button label="Neue Trackliste anlegen" icon="pi pi-plus" (onClick)="createTracklist()" />
+        @if (access.allowed('tracklists.create')) {
+            <p-button label="Neue Trackliste anlegen" icon="pi pi-plus" (onClick)="createTracklist()" />
+        }
     </header>
 
     @if (mediaData.tracklists.length === 0) {

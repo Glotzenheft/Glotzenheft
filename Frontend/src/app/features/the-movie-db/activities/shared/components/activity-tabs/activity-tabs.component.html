@@ -19,7 +19,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     <p-tabs [scrollable]="true" [value]="currentTab()" (valueChange)="onTabChange($event)">
         <p-tablist>
             @for (tab of tabs; track tab.route) {
-                <p-tab [value]="tab.route">{{ tab.label }}</p-tab>
+                @if (access.visible(access.activityKey(tab.route))) {
+                    <p-tab [value]="tab.route">{{ tab.label }}</p-tab>
+                }
             }
         </p-tablist>
     </p-tabs>

@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { FeatureAccess } from '../../../../../../../core/auth/feature-access';
 import {ChangeDetectionStrategy, Component, computed, inject, linkedSignal} from '@angular/core';
 import {Dialog} from '@openng/optimus-ui/dialog';
 import {Button} from '@openng/optimus-ui/button';
@@ -34,6 +35,7 @@ import {injectTracklistQuery} from '../../../../../tracklists/components/trackli
     styleUrl: './tracklist-tag-detail-tracklists-tab.component.css'
 })
 export class TracklistTagDetailTracklistsTabComponent {
+    readonly access = inject(FeatureAccess);
     readonly state = inject(TracklistTagDetailStateService);
     readonly tracklists = computed(() => this.state.tagData()?.tracklists ?? []);
     readonly criteria = injectTracklistQuery();

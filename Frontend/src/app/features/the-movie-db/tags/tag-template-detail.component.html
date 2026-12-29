@@ -21,7 +21,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     <app-tag-header [name]="item.name" [color]="item.color"
         [description]="item.description" [createdAt]="item.createdAt" [updatedAt]="item.updatedAt"
         [overviewUrl]="overviewUrl" backLabel="Alle Vorlagen" menuLabel="Vorlagen-Aktionen"
-        primaryLabel="Vorlage bearbeiten" primaryIcon="pi pi-pencil" [actions]="actions"
+        primaryLabel="Vorlage bearbeiten" primaryIcon="pi pi-pencil" [actions]="access.allowed('tags.manage_templates') ? actions : []" [primaryAllowed]="access.allowed('tags.manage_templates')"
         [busy]="busy()" (primary)="edit(item)">
         <button type="button" class="action-tile tag-table" [disabled]="busy() || !item.tags.length"
                 (click)="showTable(item)">

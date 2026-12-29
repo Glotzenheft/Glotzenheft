@@ -23,6 +23,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
 import { SfwService } from '../../../core/settings/sfw.service';
 import { signal } from '@angular/core';
+import { CurrentAccountService } from '../../../core/auth/current-account.service';
 import { SettingsService } from '../../../core/settings/settings.service';
 import { MediaSearchComponent } from './media-search.component';
 
@@ -62,6 +63,25 @@ describe('MediaSearchComponent', () => {
         localStorage.removeItem(storageKey);
         vi.restoreAllMocks();
         http.verify();
+    });
+
+    it.each(['movies','multi'])('uses only the permitted public endpoint for %s', async key => {
+        TestBed.inject(CurrentAccountService).account.set({
+            id:1,username:'Ada',roles:['ROLE_USER'],status:'active',
+            access:{plan:{id:1,name:'Basis',description:'',icon:'none',badge:'none'},
+                planId:null,startsAt:null,expiresAt:null,refreshAt:null,
+                features:{['search.'+key]:{name:'Suche',mode:'granted'}}},
+        });
+        await visit(url);
+        const path = key === 'multi' ? '/api/search/multi' : '/api/search/movie';
+        http.expectOne(req => req.url === path).flush({
+            page:1,total_pages:1,total_results:1,results:[{...movie,media_type:'movie',tracklists:[{name:'Privat'}]}],
+        });
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        expect(harness.routeNativeElement?.querySelector('article')?.textContent).toContain('Solaris');
+        expect(harness.routeNativeElement?.querySelector('article button.tracklists')).toBeNull();
+        expect(harness.routeNativeElement?.querySelector('article h3 button')).toBeNull();
     });
 
     it.each(['movie', 'tv', 'person'])('refreshes %s results and previews when adult content changes', async type => {

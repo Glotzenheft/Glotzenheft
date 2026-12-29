@@ -18,7 +18,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import { ParamMap } from '@angular/router';
 import { TracklistStatusEnum } from '../tracklists/tracklist/models/enums/tracklist-status.enum';
 
-export type SearchType = 'movie' | 'tv' | 'person';
+export type HitKind = 'movie' | 'tv' | 'person';
+export type SearchType = HitKind | 'multi';
 export type SearchView = 'cards' | 'compact' | 'detailed';
 
 export interface SearchQuery {
@@ -30,7 +31,7 @@ export interface SearchQuery {
 
 export function readSearchQuery(params: ParamMap): SearchQuery {
     const raw = params.get('type');
-    const type = raw === 'movie' || raw === 'tv' || raw === 'person' ? raw : 'all';
+    const type = raw === 'movie' || raw === 'tv' || raw === 'person' || raw === 'multi' ? raw : 'all';
     const page = Number(params.get('page'));
     const year = params.get('year') ?? '';
     return {
@@ -93,7 +94,11 @@ export interface PersonResult {
     known_for?: { title?: string; name?: string; adult?: boolean }[];
 }
 
+export type MixedResult = (MovieResult & {media_type:'movie'}) | (TvResult & {media_type:'tv'})
+    | (PersonResult & {media_type:'person'});
+
 export interface SearchHit {
+    kind?: HitKind;
     adult: boolean;
     genres: string[];
     tracklists: SearchTracklist[];

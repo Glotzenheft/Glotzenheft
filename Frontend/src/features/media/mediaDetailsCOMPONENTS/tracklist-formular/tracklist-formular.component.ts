@@ -15,6 +15,8 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { inject } from '@angular/core';
+import { FeatureAccess } from '../../../../app/core/auth/feature-access';
 import {
     ChangeDetectionStrategy,
     Component,
@@ -75,6 +77,7 @@ import {
     providers: [],
 })
 export class TracklistFormularComponent implements OnInit {
+    readonly access = inject(FeatureAccess);
     public isTracklistSubmitted: boolean = false;
     public tracklistForm: FormGroup | null = null;
     public tracklistSelectionList: { name: string; value: string }[] =

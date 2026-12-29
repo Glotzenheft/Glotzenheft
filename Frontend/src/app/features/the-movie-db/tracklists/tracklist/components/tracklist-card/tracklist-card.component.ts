@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { FeatureAccess } from '../../../../../../core/auth/feature-access';
 import { ImageCoverComponent, ImageGuardDirective } from '../../../../../../shared/image-guard';
 import { SpoilerDirective } from '../../../../../../shared/spoiler.directive';
 import { TracklistViewPreferences } from '../../../components/tracklist-view-preferences';
@@ -88,6 +89,7 @@ export function totalEpisodes(row: TracklistCardResponseDto): number | null {
     styleUrl: './tracklist-card.component.css',
 })
 export class TracklistCardComponent {
+    readonly access = inject(FeatureAccess);
     @Input({ required: true }) tracklist!: TracklistCardResponseDto;
     @Input() allowUnlink = false;
     @Input() disabled = false;
@@ -124,12 +126,12 @@ export class TracklistCardComponent {
 
     readonly tagActions: MenuItem[] = [
         {
-            label: 'Tag erstellen',
+            label: 'Tag erstellen', visible: this.access.allowed('tags.create'),
             icon: 'pi pi-plus',
             command: () => this.createTag(),
         },
         {
-            label: 'Als Vorlage speichern',
+            label: 'Als Vorlage speichern', visible: this.access.allowed('tags.manage_templates'),
             icon: 'pi pi-bookmark',
             command: () => this.open(
                 TracklistTagAssignmentDialogComponent,

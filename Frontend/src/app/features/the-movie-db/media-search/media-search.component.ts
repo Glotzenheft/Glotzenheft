@@ -15,6 +15,8 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { FeatureNoticeComponent } from '../../../shared/feature-notice.component';
+import { FeatureAccess } from '../../../core/auth/feature-access';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, inject, signal, viewChildren } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -29,16 +31,28 @@ const viewKey = 'glotzenheft.search.view.v1';
 @Component({
     selector: 'app-media-search',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [RouterLink, InputTextModule, SearchResultsComponent],
+    imports: [FeatureNoticeComponent, RouterLink, InputTextModule, SearchResultsComponent],
     providers: [MediaSearchService],
     templateUrl: './media-search.component.html',
     styleUrl: './media-search.component.css',
 })
 export class MediaSearchComponent {
+    readonly access = inject(FeatureAccess);
     private readonly router = inject(Router);
     private readonly route = inject(ActivatedRoute);
     private readonly results = viewChildren(SearchResultsComponent);
-    readonly query = toSignal(this.route.queryParamMap.pipe(map(readSearchQuery)), { requireSync: true });
+    readonly keys = {multi:'search.multi', all:'search.multi', movie:'search.movies', tv:'search.series', person:'search.people'} as const;
+    private readonly requested = toSignal(this.route.queryParamMap.pipe(map(readSearchQuery)), { requireSync: true });
+    readonly query = computed(() => {
+        const query = this.requested();
+        if (query.type !== 'all') return query;
+        if (this.access.allowed('search.multi')) {
+            return this.access.allowed('search.movies') && this.access.allowed('search.series')
+                ? query : {...query,type:'multi' as const};
+        }
+        const fallback = this.tabs.find(tab => this.access.allowed(this.keys[tab.type]));
+        return fallback ? {...query, type:fallback.type} : query;
+    });
     readonly groups = computed<SearchType[]>(() => {
         const query = this.query();
         if (query.type !== 'all') return [query.type];
@@ -57,6 +71,7 @@ export class MediaSearchComponent {
         { type: 'movie', label: 'Filme' },
         { type: 'tv', label: 'Serien' },
         { type: 'person', label: 'Personen' },
+        { type: 'multi', label: 'Alle Treffer' },
     ] as const;
     readonly views = [
         { value: 'cards', label: 'Karten', icon: 'pi-th-large' },
@@ -72,6 +87,13 @@ export class MediaSearchComponent {
                 if (saved === 'compact' || saved === 'detailed') this.view.set(saved);
             } catch { /* Browser storage is optional. */ }
         });
+    }
+
+    submit(event: Event, value: string) {
+        event.preventDefault();
+        const q = value.trim();
+        const type = this.query().type;
+        if (q) void this.router.navigate([], {relativeTo:this.route,queryParams:{q,type:type === 'all' ? null : type}});
     }
 
     setView(view: SearchView): void {

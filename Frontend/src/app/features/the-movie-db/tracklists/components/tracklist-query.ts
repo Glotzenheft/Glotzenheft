@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { FeatureAccess } from '../../../../core/auth/feature-access';
 import { SfwService } from '../../../../core/settings/sfw.service';
 import { computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -65,7 +66,25 @@ function readQuery(params: Pick<ParamMap, 'get'>, sfw: boolean): TracklistQuery 
 export function injectTracklistQuery() {
     const sfw = inject(SfwService);
     const params = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
-    return computed(() => readQuery(params(), sfw.restricted()));
+    const access = inject(FeatureAccess);
+    return computed(() => {
+        const query = readQuery(params(), sfw.restricted());
+        if (!access.allowed('tracklists.search')) query.search = '';
+        if (!access.allowed('tracklists.filters')) {
+            query.status = [];
+            query.mediaType = [];
+            query.rating = [];
+            query.features = [];
+            query.exclude = [];
+        }
+        if (!access.allowed('tags.read')) {
+            const keep = (value:string) => !['tags','multipleTags'].includes(value);
+            query.features = query.features.filter(keep);
+            query.exclude = query.exclude.filter(keep);
+            if (query.sortBy === 'tagCount') query.sortBy = 'tracklistName';
+        }
+        return query;
+    });
 }
 
 function preferences(query: TracklistQuery): Record<string, string> {

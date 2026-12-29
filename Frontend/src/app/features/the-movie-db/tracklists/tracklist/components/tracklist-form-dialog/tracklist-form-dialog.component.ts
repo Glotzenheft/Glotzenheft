@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { FeatureAccess } from '../../../../../../core/auth/feature-access';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -71,6 +72,7 @@ import {
     styleUrl: './tracklist-form-dialog.component.css',
 })
 export class TracklistFormDialogComponent {
+    readonly access = inject(FeatureAccess);
     private readonly fb = inject(FormBuilder);
     private readonly tracklists = inject(TracklistService);
     private readonly dialogRef = inject(DynamicDialogRef);
@@ -162,6 +164,7 @@ export class TracklistFormDialogComponent {
     }
 
     save(): void {
+        if (!this.access.allowed(this.isEditing ? 'tracklists.update' : 'tracklists.create')) return;
         if (this.isBusy()) return;
         this.submitted.set(true);
         this.form.markAllAsTouched();

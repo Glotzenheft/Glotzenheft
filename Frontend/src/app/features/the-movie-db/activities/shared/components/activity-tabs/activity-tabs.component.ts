@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { FeatureAccess } from '../../../../../../core/auth/feature-access';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Params, Router } from '@angular/router';
@@ -30,6 +31,7 @@ import { ACTIVITY_PATHS } from '../../../../../../core/constants/paths.constants
     styleUrl: './activity-tabs.component.css',
 })
 export class ActivityTabsComponent {
+    readonly access = inject(FeatureAccess);
     private readonly router = inject(Router);
     private readonly route = inject(ActivatedRoute);
 

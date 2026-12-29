@@ -20,7 +20,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         <div class="create-tracklist-window">
             <h1>{{ inpIsUpdating() ? "Trackliste aktualisieren" : "Neue Trackliste anlegen" }}</h1>
             <div class="create-new-tracklist">
-                <form (ngSubmit)="submitTracklist()" [formGroup]="tracklistForm">
+                <form (ngSubmit)="access.allowed(inpIsUpdating() ? 'tracklists.update' : 'tracklists.create') && submitTracklist()" [formGroup]="tracklistForm">
                     <div>
                         <p-float-label variant="in">
                             <input type="text" pInputText formControlName="trackListName" id="inpName">
@@ -208,12 +208,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
                     <div class="tracklistActions">
                         <p-button
-                            type="submit"
+                            type="submit" [disabled]="!access.allowed(inpIsUpdating() ? 'tracklists.update' : 'tracklists.create')"
                             icon="pi pi-save"
                             [label]="inpIsUpdating() ? 'Speichern' : 'Anlegen'"
                         />
 
-                        @if (inpIsUpdating()) {
+                        @if (inpIsUpdating() && access.allowed('tracklists.delete')) {
                             <p-button
                                 severity="danger"
                                 icon="pi pi-trash"

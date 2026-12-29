@@ -17,5 +17,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 <section class="glass-card">
     <h2>Ähnliche Filme und Serien</h2>
-    <p>Empfehlungen sind noch nicht verfügbar.</p>
+    @if (state?.mediaData()?.media; as media) {
+        @for (id of [media.tmdbId]; track id) {
+            <app-api-recommendation [inpTmdbId]="id" [inpIsMovie]="media.type === movie" [inpRecommendations]="null" />
+        }
+    }
 </section>

@@ -339,53 +339,63 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
                                                     @if (isEditingButtonVisible) {
                                                         <div class="season-page-action-bar">
-                                                            <p-button
-                                                                (onClick)="setVisibility(2)"
-                                                                icon="pi pi-pencil"
-                                                                label="Trackliste bearbeiten"
-                                                                size="small"
-                                                                [outlined]="true"
-                                                            ></p-button>
-
-                                                            <p-button
-                                                                icon="pi pi-plus"
-                                                                (onClick)="openTracklistForm(season)"
-                                                                label="Trackliste anlegen"
-                                                                size="small"
-                                                                [outlined]="true"
-                                                            ></p-button>
-
-                                                            <p-button
-                                                                icon="pi pi-plus"
-                                                                label="Tag erstellen"
-                                                                (onClick)="openCreateTagDialog(tracklistSelectionForm.get('selectedTracklist')?.value ?? null)"
-                                                                size="small"
-                                                                [outlined]="true"
-                                                            ></p-button>
-
-                                                            <p-button
-                                                                icon="pi pi-tags"
-                                                                label="Tags verknüpfen"
-                                                                (onClick)="openTagSelectionDialog(tracklistSelectionForm.get('selectedTracklist')?.value ?? null)"
-                                                                size="small"
-                                                                [outlined]="true"
-                                                            ></p-button>
-
-                                                            @if (tracklistSelectionForm.get('selectedTracklist')?.value?.tags?.length > 0) {
+                                                            @if (access.allowed('tracklists.update') || access.allowed('tracklists.delete')) {
                                                                 <p-button
-                                                                    label="Tags entfernen"
-                                                                    severity="danger"
-                                                                    (onClick)="openTagUnlinkDialog(tracklistSelectionForm.get('selectedTracklist')?.value ?? null)"
+                                                                    (onClick)="setVisibility(2)"
+                                                                    icon="pi pi-pencil"
+                                                                    label="Trackliste bearbeiten"
                                                                     size="small"
                                                                     [outlined]="true"
-                                                                >
-                                                                    <ng-template pTemplate="icon">
-                                                                        <div style="position: relative; display: inline-flex; margin-right: 0.5rem;">
-                                                                            <i class="pi pi-tags"></i>
-                                                                            <i class="pi pi-times season-page-tag-unlink-icon"></i>
-                                                                        </div>
-                                                                    </ng-template>
-                                                                </p-button>
+                                                                ></p-button>
+                                                            }
+
+                                                            @if (access.allowed('tracklists.create')) {
+                                                                <p-button
+                                                                    icon="pi pi-plus"
+                                                                    (onClick)="openTracklistForm(season)"
+                                                                    label="Trackliste anlegen"
+                                                                    size="small"
+                                                                    [outlined]="true"
+                                                                ></p-button>
+                                                            }
+
+                                                            @if (access.allowed('tags.create') && access.allowed('tags.assign')) {
+                                                                <p-button
+                                                                    icon="pi pi-plus"
+                                                                    label="Tag erstellen"
+                                                                    (onClick)="openCreateTagDialog(tracklistSelectionForm.get('selectedTracklist')?.value ?? null)"
+                                                                    size="small"
+                                                                    [outlined]="true"
+                                                                ></p-button>
+                                                            }
+
+                                                            @if (access.allowed('tags.assign')) {
+                                                                <p-button
+                                                                    icon="pi pi-tags"
+                                                                    label="Tags verknüpfen"
+                                                                    (onClick)="openTagSelectionDialog(tracklistSelectionForm.get('selectedTracklist')?.value ?? null)"
+                                                                    size="small"
+                                                                    [outlined]="true"
+                                                                ></p-button>
+                                                            }
+
+                                                            @if (tracklistSelectionForm.get('selectedTracklist')?.value?.tags?.length > 0) {
+                                                                @if (access.allowed('tags.assign')) {
+                                                                    <p-button
+                                                                        label="Tags entfernen"
+                                                                        severity="danger"
+                                                                        (onClick)="openTagUnlinkDialog(tracklistSelectionForm.get('selectedTracklist')?.value ?? null)"
+                                                                        size="small"
+                                                                        [outlined]="true"
+                                                                    >
+                                                                        <ng-template pTemplate="icon">
+                                                                            <div style="position: relative; display: inline-flex; margin-right: 0.5rem;">
+                                                                                <i class="pi pi-tags"></i>
+                                                                                <i class="pi pi-times season-page-tag-unlink-icon"></i>
+                                                                            </div>
+                                                                        </ng-template>
+                                                                    </p-button>
+                                                                }
                                                             }
 
                                                             <p-button
@@ -403,13 +413,15 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                                     }
                                                 } @else {
                                                     <div class="season-page-action-bar" style="margin: 0.5rem 0">
-                                                        <p-button
-                                                            icon="pi pi-plus"
-                                                            (onClick)="openTracklistForm(season)"
-                                                            label="Trackliste anlegen"
-                                                            size="small"
-                                                            [outlined]="true"
-                                                        ></p-button>
+                                                        @if (access.allowed('tracklists.create')) {
+                                                            <p-button
+                                                                icon="pi pi-plus"
+                                                                (onClick)="openTracklistForm(season)"
+                                                                label="Trackliste anlegen"
+                                                                size="small"
+                                                                [outlined]="true"
+                                                            ></p-button>
+                                                        }
                                                     </div>
                                                 }
 
@@ -495,12 +507,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 }
             }
             @else if (currentTab === tabList[1]) {
-                <app-api-recommendation
-                    [inpIsMovie]="false"
-                    [inpRecommendations]="apiRecommendations"
-                    [inpTmdbId]="seasonData.media.tmdbId"
-                    (outSetRecommendations)="getRecommendations($event)"
-                    />
+                @if (access.allowed('media.series_recommendations')) {
+                    <app-api-recommendation
+                        [inpIsMovie]="false"
+                        [inpRecommendations]="apiRecommendations"
+                        [inpTmdbId]="seasonData.media.tmdbId"
+                        (outSetRecommendations)="getRecommendations($event)"
+                        />
+                }
             }
             @else {
                 <app-media-metadata

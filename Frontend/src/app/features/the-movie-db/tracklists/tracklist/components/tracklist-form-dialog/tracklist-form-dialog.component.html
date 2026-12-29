@@ -313,13 +313,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         <div class="form-actions footer-row">
             <button type="button" class="action-tile" [class.edit-cancel]="isEditing"
                     [disabled]="isBusy()" (click)="cancel()">Abbrechen</button>
-            @if (isEditing) {
+            @if (isEditing && access.allowed('tracklists.delete')) {
                 <button type="button" class="action-tile footer-danger" [disabled]="isBusy()" (click)="confirmDelete()">
                     <i [class]="pendingAction() === 'delete' ? 'pi pi-spin pi-spinner' : 'pi pi-trash'" aria-hidden="true"></i>
                     Löschen
                 </button>
             }
-            <button type="submit" class="action-tile footer-primary" [disabled]="isBusy()">
+            <button type="submit" class="action-tile footer-primary" [disabled]="isBusy() || !access.allowed(isEditing ? 'tracklists.update' : 'tracklists.create')">
                 <i [class]="pendingAction() === 'save' ? 'pi pi-spin pi-spinner' : 'pi pi-save'" aria-hidden="true"></i>
                 {{ isEditing ? 'Speichern' : 'Anlegen' }}
             </button>

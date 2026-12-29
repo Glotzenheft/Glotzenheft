@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { FeatureAccess } from '../../../../../core/auth/feature-access';
 import {
     afterRenderEffect,
     ChangeDetectorRef,
@@ -51,6 +52,7 @@ import { TracklistQuery } from '../../tracklist/models/request/tracklist-overvie
     styleUrl: './tracklist-grid.component.css',
 })
 export class TracklistGridComponent {
+    readonly access = inject(FeatureAccess);
     readonly criteria = input.required<TracklistQuery>();
     readonly total = input.required<number>();
     readonly filtered = input.required<number>();
@@ -68,7 +70,8 @@ export class TracklistGridComponent {
         source: this.searchQuery,
         computation: (search, previous) => !!search || !!previous?.value,
     });
-    readonly sortOptions = sortOptions;
+    readonly sortOptions = computed(() => this.access.allowed('tags.read')
+        ? sortOptions : sortOptions.filter(option => option.value !== 'tagCount'));
     readonly preferences = inject(TracklistViewPreferences);
     readonly viewOpen = signal(false);
     readonly filterOpen = signal(false);
@@ -115,7 +118,9 @@ export class TracklistGridComponent {
                 // Both the unused space after the count and the field above its flex basis
                 // are available when restoring the full controls.
                 const controls = left.querySelectorAll<HTMLElement>(':scope > :not([hidden])');
-                const gap = left.getBoundingClientRect().right - controls[controls.length - 1].getBoundingClientRect().right;
+                const gap = controls.length
+                    ? left.getBoundingClientRect().right - controls[controls.length - 1].getBoundingClientRect().right
+                    : left.getBoundingClientRect().width;
                 const base = parseFloat(getComputedStyle(field).flexBasis);
                 const spare = gap + (field.hidden ? 0 : Math.max(0, field.getBoundingClientRect().width - base));
                 const fits = options.getBoundingClientRect().width <= slot.getBoundingClientRect().width + spare;

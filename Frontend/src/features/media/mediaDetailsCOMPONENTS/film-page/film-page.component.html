@@ -212,58 +212,70 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                             </div>
 
                             <div class="film-page-tag-actions">
-                                <p-button
-                                    label="Trackliste bearbeiten"
-                                    icon="pi pi-pencil"
-                                    (onClick)="setSelectedTracklist(tracklist)"
-                                    size="small"
-                                    [outlined]="true"
-                                ></p-button>
+                                @if (access.allowed('tracklists.update') || access.allowed('tracklists.delete')) {
+                                    <p-button
+                                        label="Trackliste bearbeiten"
+                                        icon="pi pi-pencil"
+                                        (onClick)="setSelectedTracklist(tracklist)"
+                                        size="small"
+                                        [outlined]="true"
+                                    ></p-button>
+                                }
 
-                                <p-button
-                                    icon="pi pi-plus"
-                                    label="Tag erstellen"
-                                    (onClick)="openCreateTagDialog(tracklist)"
-                                    size="small"
-                                    [outlined]="true"
-                                ></p-button>
+                                @if (access.allowed('tags.create') && access.allowed('tags.assign')) {
+                                    <p-button
+                                        icon="pi pi-plus"
+                                        label="Tag erstellen"
+                                        (onClick)="openCreateTagDialog(tracklist)"
+                                        size="small"
+                                        [outlined]="true"
+                                    ></p-button>
+                                }
 
-                                <p-button
-                                    icon="pi pi-tags"
-                                    label="Tags verknüpfen"
-                                    (onClick)="openTagSelectionDialog(tracklist)"
-                                    size="small"
-                                    [outlined]="true"
-                                ></p-button>
+                                @if (access.allowed('tags.assign')) {
+                                    <p-button
+                                        icon="pi pi-tags"
+                                        label="Tags verknüpfen"
+                                        (onClick)="openTagSelectionDialog(tracklist)"
+                                        size="small"
+                                        [outlined]="true"
+                                    ></p-button>
+                                }
 
-                                <p-button
-                                    label="Tags entfernen"
-                                    severity="danger"
-                                    (onClick)="openTagUnlinkDialog(tracklist)"
-                                    size="small"
-                                    [outlined]="true"
-                                    [disabled]="tracklist.tags.length === 0"
-                                >
-                                    <ng-template pTemplate="icon">
-                                        <div style="position: relative; display: inline-flex; margin-right: 0.5rem;">
-                                            <i class="pi pi-tags"></i>
-                                            <i class="pi pi-times film-page-tag-unlink-icon"></i>
-                                        </div>
-                                    </ng-template>
-                                </p-button>
+                                @if (access.allowed('tags.assign')) {
+                                    <p-button
+                                        label="Tags entfernen"
+                                        severity="danger"
+                                        (onClick)="openTagUnlinkDialog(tracklist)"
+                                        size="small"
+                                        [outlined]="true"
+                                        [disabled]="tracklist.tags.length === 0"
+                                    >
+                                        <ng-template pTemplate="icon">
+                                            <div style="position: relative; display: inline-flex; margin-right: 0.5rem;">
+                                                <i class="pi pi-tags"></i>
+                                                <i class="pi pi-times film-page-tag-unlink-icon"></i>
+                                            </div>
+                                        </ng-template>
+                                    </p-button>
+                                }
                             </div>
                         </div>
                     </ng-template>
                 </p-card>
             }
             <p-card styleClass="movie-tracklist-card">
-                <p-button class="film-page-empty-tracklist-card" label="Neue Trackliste erstellen" icon="pi pi-plus" (onClick)="setVisibilityStatus(1)" />
+                @if (access.allowed('tracklists.create')) {
+                    <p-button class="film-page-empty-tracklist-card" label="Neue Trackliste erstellen" icon="pi pi-plus" (onClick)="setVisibilityStatus(1)" />
+                }
             </p-card>
 
         </div>
     } @else if (currentTab === tabsList[1]) {
-        <app-api-recommendation [inpIsMovie]="true" [inpRecommendations]="apiRecommendations"
-            [inpTmdbId]="filmData.media.tmdbId" (outSetRecommendations)="setAPIRecommendations($event)" />
+        @if (access.allowed('media.movie_recommendations')) {
+            <app-api-recommendation [inpIsMovie]="true" [inpRecommendations]="apiRecommendations"
+                [inpTmdbId]="filmData.media.tmdbId" (outSetRecommendations)="setAPIRecommendations($event)" />
+        }
     }
     @else {
         <app-media-metadata [inpIsMovie]="true" [inpFilmData]="filmData" [inpSeasonData]="null" />

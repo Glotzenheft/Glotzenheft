@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { FeatureAccess } from '../../../../app/core/auth/feature-access';
 import { SpoilerDirective } from '../../../../app/shared/spoiler.directive';
 import {
     CommonModule,
@@ -151,6 +152,7 @@ import {MediaType} from '../../../../app/features/the-movie-db/media/models/enum
     ],
 })
 export class FilmPageComponent implements OnInit, OnDestroy {
+    readonly access = inject(FeatureAccess);
     public movieId: string | null = null;
     public hasError: boolean = false;
     public serverNotAvailablePage: boolean = false;

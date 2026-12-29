@@ -15,6 +15,9 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { SeasonInfoComponent } from './season-info.component';
+import { FeatureNoticeComponent } from '../../../../../shared/feature-notice.component';
+import { FeatureAccess } from '../../../../../core/auth/feature-access';
 import { ImageCoverComponent, ImageGuardDirective } from '../../../../../shared/image-guard';
 import {
     ChangeDetectionStrategy,
@@ -74,7 +77,7 @@ import {
         '(document:keydown.escape)': 'closePreview()',
         '(window:resize)': 'onPreviewResize()',
     },
-    imports: [
+    imports: [FeatureNoticeComponent, SeasonInfoComponent,
         ImageCoverComponent, ImageGuardDirective,
         RouterOutlet,
         Tab,
@@ -103,6 +106,7 @@ import {
     styleUrl: './media-detail.component.css'
 })
 export class MediaDetailComponent implements OnChanges{
+    readonly access = inject(FeatureAccess);
     private mediaDetailService: MediaDetailService = inject(MediaDetailService);
     private router = inject(Router);
     private readonly destroyRef = inject(DestroyRef);
@@ -134,6 +138,10 @@ export class MediaDetailComponent implements OnChanges{
     protected readonly backdropPath = TMDB_ORIGINAL_IMAGE_PATH;
     protected readonly mobileBackdropPath = TMDB_IMAGE_URLS.w780PosterUrl;
     protected readonly tmdbMediaUrl: string = TMDB_MAIN_ROUTE;
+    get recommendationsKey() {
+        return this.mediaTypeUrlParam === MediaType.MOVIE ? 'media.movie_recommendations' : 'media.series_recommendations';
+    }
+
     protected readonly mediaTypes = MediaType;
     protected readonly boxPages = ['info', 'meta'];
     protected readonly barPages = ['genres', 'links'];

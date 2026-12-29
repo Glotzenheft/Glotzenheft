@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { FeatureAccess } from '../../../../../core/auth/feature-access';
 import {inject, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {concat, Observable} from 'rxjs';
@@ -23,6 +24,7 @@ import {concat, Observable} from 'rxjs';
   providedIn: 'root'
 })
 export class TracklistTagAssociationService {
+    readonly access = inject(FeatureAccess);
     private readonly http = inject(HttpClient);
     private readonly baseUrl = '/api';
 
@@ -35,12 +37,18 @@ export class TracklistTagAssociationService {
     }
 
     addTagsToTracklist(tracklistId: number, tagIds: number[]): Observable<void> {
+        if (!this.access.allowed('tags.bulk') && tagIds.length === 1) {
+            return this.addTagToTracklist(tracklistId, tagIds[0]);
+        }
         return this.http.post<void>(`${this.baseUrl}/tracklists/${tracklistId}/tags`, {
             tracklist_tag_ids: tagIds
         });
     }
 
     addTracklistsToTag(tagId: number, tracklistIds: number[]): Observable<void> {
+        if (!this.access.allowed('tags.bulk') && tracklistIds.length === 1) {
+            return this.addTracklistToTag(tagId, tracklistIds[0]);
+        }
         return this.http.post<void>(`${this.baseUrl}/tags/${tagId}/tracklists`, {
             tracklist_ids: tracklistIds
         });
@@ -62,12 +70,18 @@ export class TracklistTagAssociationService {
     }
 
     removeTracklistsFromTag(tagId: number, tracklistIds: number[]): Observable<void> {
+        if (!this.access.allowed('tags.bulk') && tracklistIds.length === 1) {
+            return this.removeTracklistFromTag(tagId, tracklistIds[0]);
+        }
         return this.http.delete<void>(`${this.baseUrl}/tags/${tagId}/tracklists`, {
             body: { tracklist_ids: tracklistIds }
         });
     }
 
     removeTagsFromTracklist(tracklistId: number, tagIds: number[]): Observable<void> {
+        if (!this.access.allowed('tags.bulk') && tagIds.length === 1) {
+            return this.removeTagFromTracklist(tracklistId, tagIds[0]);
+        }
         return this.http.delete<void>(`${this.baseUrl}/tracklists/${tracklistId}/tags`, {
             body: { tracklist_tag_ids: tagIds }
         });
