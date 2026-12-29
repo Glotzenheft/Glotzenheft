@@ -135,5 +135,6 @@ die relative Transparenz. Navigation, Inhaltsflächen und Overlays haben
 unterschiedliche Grenzen. Die bisherige Einstellung „Klar“ belegt jetzt
 die obere Hälfte der Skala. Beim nächsten Speichern entfällt das Feld `glass`.
 
-Im Angular-Entwicklungsmodus öffnet „Erscheinungsbild“ über „Profil“ in
-der seitlichen Navigation dieselben Bedienelemente neben der aktuellen Seite.
+In der Sidebar öffnet „Profil“ ein Glasmenü, das so breit wie die Profilkachel ist und nur bei längeren Einträgen wächst. Die Profilkachel hat keine Trennlinie. Der Pfeil steht neben dem Nutzernamen, Tarif und Testgruppe teilen sich die Zeile darunter. „Erscheinungsbild“ und „Über diese Website“ öffnen Untermenüs neben der aktuellen Seite.
+
+Tarif und Testgruppen verwenden die gemeinsamen Stile `glass-tag tag-pill` mit kompakter Schrift und optionalem Farbverlauf über `--tag-color`. Mehrere Gruppen erscheinen zusammen als „Tester“. Bei unterschiedlichen Gruppenfarben bleibt der Tag neutral.

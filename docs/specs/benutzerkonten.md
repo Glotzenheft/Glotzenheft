@@ -8,7 +8,7 @@ Die aktuelle Entwicklung der Benutzerkonten soll mit dem lokal abgenommenen Funk
 
 - **Später nachprüfen:** Parallele E-Mail-Bestätigungen und Versandfehler (8c), Passwortmanager und tatsächlicher Geräteverlust (11), Admin-Navigation und Dialoge auf einem echten Smartphone (14g).
 - **Vor öffentlichem Betrieb abstimmen:** Wiederherstellung bei Verlust aller Faktoren und Notfallverfahren für den einzigen Administrator (10 und 14e). Erst das Verfahren vereinbaren, keine MFA-Rücksetzung allein per E-Mail.
-- **Getrennt weiterplanen:** Google und Discord (12/13) bleiben zurückgestellt. Standard und Premium (15) sind als Ziel festgelegt, die Umsetzung folgt separat. Die Prüfungen vor einer Veröffentlichung (16) sind kein Auftrag zur Veröffentlichung.
+- **Getrennt weiterplanen:** Google und Discord (12/13) bleiben zurückgestellt. Punkt 15 beschreibt die dynamische Tarif- und Funktionsverwaltung. Die Prüfungen vor einer Veröffentlichung (16) sind kein Auftrag zur Veröffentlichung.
 
 ## 0. Symfony und PHP in WSL aktualisieren (abgeschlossen)
 
@@ -200,7 +200,7 @@ Beide Phasen sind vorerst zurückgestellt.
 - [x] Die Freigabe ist an Konto, Sitzung, Gerät und Sitzungsversion gebunden. Sie gilt standardmäßig 15 Minuten ohne gleitende Verlängerung. Eine erneute Geräteanmeldung übernimmt keine Freigabe. **Sperren** beendet nur die Admin-Freigabe.
 - [x] Eine interne Begründung ist für Benutzeraktionen und Systemänderungen Pflicht. Sperren, Entsperren, Deaktivieren, Reaktivieren und Systemänderungen können mit dem eigenen Passwort oder einem Passkey bestätigt werden. Andere Benutzeraktionen erfordern weiterhin das Passwort.
 - [x] Derselbe Passkey und dieselbe Begründung können beliebig oft verwendet werden. Jeder Vorgang erfordert eine neue Bestätigung. Sie gilt einmalig für das gewählte Konto und die konkrete Aktion einschließlich Frist, Nachricht und Begründung bzw. für die konkreten Systemeinstellungen einschließlich Revision und Begründung.
-- [x] Administrative Schreibvorgänge werden serialisiert und die Berechtigung wird unter Sperre neu geprüft. Das eigene Konto ist hier schreibgeschützt. Admins können weder ihre MFA deaktivieren noch ihr Konto löschen.
+- [x] Administrative Schreibvorgänge werden serialisiert und die Berechtigung wird unter Sperre neu geprüft. Stand 14a ist das eigene Konto hier schreibgeschützt. Die später eingeführten Ausnahmen stehen in 15e und 15f. Admins können weder ihre MFA deaktivieren noch ihr Konto löschen.
 
 ### 14b bis 14d: Übersicht und Kontoverwaltung
 
@@ -226,24 +226,144 @@ Beide Phasen sind vorerst zurückgestellt.
 - [x] Lokale Abnahme des Adminbereichs einschließlich der nachgebesserten Kontostatus-Dialoge. Sperren, Entsperren, Deaktivieren und Reaktivieren mit Passkey wurden bestätigt.
 - [ ] Vor Veröffentlichung die mobile Navigation und die Dialoge auf einem echten Smartphone prüfen. Gerätewiderruf, Rollenwechsel, Reset über Mailpit, Protokoll und Rückkehr zum Normalbetrieb in den abschließenden Gesamttest aufnehmen.
 
-## 15. Standard und Premium, Feature Flags und optionale Abrechnung
+## 15. Dynamische Tarife, Funktionen und Feature Flags (lokal implementiert, manuelle Abnahme offen)
 
-**Entschieden:** Neben dem normalen Zugang (Standard) soll es Premium mit zusätzlichen Funktionen geben. Premium muss auch ohne Zahlung vergeben werden können. Eine spätere Paywall soll technisch möglich bleiben, ohne dass die Funktionen selbst von einem Zahlungsanbieter abhängen.
+**Ziel:** Administratoren können Tarife zusammenstellen und den Zugang zu bereits implementierten Funktionen ändern, ohne dafür eine neue Version auszuliefern. Zuerst entsteht die Grundlage. Welche Funktionen später Premium vorbehalten sind, bleibt offen.
 
-**Offen:** Welche Zusatzfunktionen Premium bietet und wie Nutzer den Zugang erhalten. Erweiterte Analysen oder individuelle Dashboards sind Beispiele, keine beschlossene Aufteilung. Weder eine Paywall noch ein Abo, Preise oder ein Zahlungsanbieter sind festgelegt. Vor einer kostenpflichtigen Einführung das Modell und die rechtlichen Fragen klären.
+### Lokale Einrichtung und erster Test
 
-### Vorschlag für den späteren Einstieg (noch nicht umgesetzt)
+1. Im Verzeichnis `Backend` ausstehende Migrationen prüfen und selbst mit `php bin/console doctrine:migrations:migrate` ausführen. Die Konto-API setzt ab diesem Stand `Version20261229000002` voraus. Sie legt `access_plan`, `feature_rule`, `feature_group` und `account_access` an. Bestehende Konten benötigen keinen eigenen Vergabeeintrag. Anschließend ergänzt `Version20261229000003` die 34 weiteren Bestandsfunktionen in allen vorhandenen Tarifen einschließlich eigener Tarife. Bereits konfigurierte Schlüssel bleiben unverändert. Die zweite Migration lässt sich nicht automatisch zurückrollen, um spätere Konfigurationen zu erhalten. Für die Farben der Testgruppen ist zusätzlich `Version20261229000004` erforderlich. Sie ergänzt `feature_group.badge` und belässt bestehende Gruppen im neutralen Glasdesign.
+2. Unter **Administration → Tarife** die Funktionsmatrix prüfen. Standard und Premium enthalten anfangs dieselben 37 Funktionen. Eine Funktion im Tarif bearbeiten, ihren Freigabestatus separat über den Status in der Matrix ändern. Vor dem Speichern die angezeigte Zahl der Konten im Geltungsbereich prüfen. Bei einer Regel ist das die Gesamtzahl, auch wenn sich der effektive Zugriff nur für einen Teil der Konten ändert.
+3. Unter **Administration → Benutzer → eigenes Konto → Tarif** Premium vergeben und die Kennzeichnung im Sidebar-Footer sowie unter **Einstellungen → Mein Konto** prüfen. „Zum Standardtarif“ beendet eine manuelle Vergabe. Änderungen mit Begründung und eigenem Passwort oder Passkey bestätigen. Bei konkurrierenden Änderungen die Ansicht neu laden.
+4. Zum Test einer abweichenden Freigabe einen Tarif duplizieren, eine Funktion abwählen und den neuen Tarif einem Testkonto zuweisen. Auch Entzug, Wechsel zum Standardtarif und Rückkehr zum offenen Browser-Tab prüfen. Die Anzeige aktualisiert sich ohne erneute Anmeldung. Es gibt keinen Push an andere aktive Tabs.
 
-Zuerst eine konkrete Zusatzfunktion auswählen und die Freigabe dafür durchgängig umsetzen. Dafür ist weder ein Tarifeditor noch ein Bezahlsystem erforderlich.
+### 15a: Funktionskatalog (PHP-Grundlage umgesetzt)
 
-1. **Berechtigung prüfen:** Symfony entscheidet für die konkrete Funktion, Angular zeigt die verfügbaren Funktionen an. Bestehende Konten behalten ihren bisherigen Funktionsumfang. Premium verleiht keine Adminrechte. `ROLE_USER` und `ROLE_ADMIN` bleiben getrennt vom Funktionsumfang, `ROLE_MODERATOR` erst bei konkreten Befugnissen einführen. Rollen und Premiumstatus nicht aus Registrierungs- oder Profilfeldern übernehmen.
-2. **Zugang vergeben:** Als erste Vergabeart Premium in der bestehenden Administration befristet oder unbefristet erteilen und entziehen. Herkunft, Gültigkeit und Änderungen nachvollziehbar festhalten. Im eigenen Konto den Status und gegebenenfalls das Ablaufdatum anzeigen.
-3. **Abnahme:** Dieselbe Funktion mit Standard, aktivem, abgelaufenem und entzogenem Premiumzugang prüfen, auch bei laufender Sitzung. Vorab festlegen, was nach Ablauf mit bereits angelegten Inhalten geschieht.
+- [x] Pro Fachbereich ein String-Enum mit dem gemeinsamen Interface `App\Enum\Feature` verwenden. Der [FeatureCatalog](../../Backend/src/Service/Feature/FeatureCatalog.php) erkennt diese Enums automatisch und liefert die Definitionen nach Schlüssel sortiert. Er liest ausschließlich den Quellcode.
+- [x] „Sehzeit pro Tag“ und „Bewertungsstatistik“ im [StatisticFeature](../../Backend/src/Enum/Feature/StatisticFeature.php) erfassen. Dazu kommt die [Tag-Statistik](../../Backend/src/Enum/Feature/TagFeature.php) als zweiter Fachbereich. Die Katalogeinträge legen keine Premiumfunktion fest.
+- [x] Den Katalog und die gespeicherte Konfiguration im Verzeichnis `Backend` prüfen. Alle Varianten sind schreibgeschützt.
 
-### Optionale Ausbaustufen
+| Befehl | Ausgabe | Datenbank |
+|---|---|---|
+| `php bin/console glotzenheft:features:list` | Schlüssel, Funktion, Kategorie, Vorgabe, aktueller Status und Tarife | Ja |
+| `php bin/console glotzenheft:features:list --only-new` | Nur Funktionen ohne Eintrag in `feature_rule` | Ja |
+| `php bin/console glotzenheft:features:list --catalog-only` | Katalog mit Vorgaben aus dem PHP-Code, auch vor der Migration nutzbar | Nein |
+| `php bin/console glotzenheft:features:list --typescript` | Alle bekannten Schlüssel als TypeScript-Typ | Nein |
 
-- **Feature Flags und Beta-Zugang:** Unabhängig vom Kontomodell steuern, ob eine Funktion deaktiviert, im Test oder allgemein verfügbar ist. Eine Testgruppe oder einzelne Konten könnten vorab Zugriff erhalten, ohne Premium oder Adminrechte zu bekommen.
-- **Abrechnung:** Nur bei einer späteren Entscheidung dafür eine weitere Vergabeart ergänzen. Ein Zahlungsdienst könnte Beginn, Verlängerung oder Ende einer Berechtigung melden. Die Anwendung prüft weiterhin dieselbe Berechtigung wie bei manueller Vergabe. Überschneidungen mehrerer Freigaben und Kündigungen vorab regeln.
+**Vorgabe** stammt aus `FeatureDefinition` und ist standardmäßig `disabled`. **Aktueller Status** zeigt die gespeicherte Regel (`disabled`, `internal`, `beta` oder `released`). Fehlt sie, erscheint „Neu“. Eine bewusst deaktivierte Funktion mit gespeicherter Regel gilt damit als konfiguriert.
+
+**Tarife** zeigt die gespeicherten Zuordnungen unabhängig vom Freigabestatus. Archivierte Tarife sind gekennzeichnet, „–“ bedeutet keine Zuordnung. Für den tatsächlichen Zugriff eines Kontos gelten zusätzlich Voraussetzungen, Testrechte und Einzelfreigaben. So kann eine Funktion mit der Vorgabe `disabled` bereits als `released` für Standard und Premium verfügbar sein.
+
+`--only-new` lässt sich weder mit `--catalog-only` noch mit `--typescript` kombinieren.
+
+**Neue Funktion aufnehmen**
+
+1. Das passende Enum in `Backend/src/Enum/Feature/` ergänzen. Für einen neuen Fachbereich dort direkt eine gleichnamige PHP-Datei mit einem Enum anlegen, beispielsweise `enum StatisticFeature: string implements Feature` im Namespace `App\Enum\Feature`. Das Verzeichnis ist ausschließlich für diese Enums vorgesehen.
+2. Pro fachlicher Funktion einen stabilen, fachbereichsübergreifend eindeutigen Schlüssel wie `statistics.watch_time_per_day` und genau ein `#[FeatureDefinition(...)]` mit Name, Beschreibung und Kategorie vergeben. Zusammengehörige Bedienaktionen bündeln. Bei Bedarf `FeatureCategory` samt deutscher Beschriftung erweitern. Ein geänderter Anzeigename behält den Schlüssel. Ein Schlüsselwechsel erfordert später eine Migration der Zuordnungen.
+3. Den Konsolenbefehl und `php vendor/bin/phpunit tests/Unit/Service/Feature` ausführen. Doppelte Schlüssel, ungültige Schlüsselformate, fehlende Metadaten sowie fehlende oder zyklische Abhängigkeiten verhindern den Katalogaufbau.
+
+**Anbindung**
+
+- **15b – Erstbelegung per Migration (Variante A):** Standard und Premium als anfängliche Datensätze anlegen. Die Migration gibt die darin ausdrücklich aufgelisteten Bestandsfunktionen für beide Tarife frei. Bei späterer Aufnahme weiterer Bestandsfunktionen ebenso verfahren. Historische Migrationen dürfen den jeweils aktuellen Katalog nicht dynamisch auslesen. Neue Funktionen starten deaktiviert und ohne Tarifzuordnung. Kein Tarifname und keine Tarif-ID im Feature-Attribut.
+- **15c – Zugriff:** Symfony-Voter und zentralen Prüfservice einsetzen. Für eigenständige Endpunkte wird beispielsweise `#[IsGranted(StatisticFeature::WATCH_TIME_PER_DAY->value)]` verwendet. Die Registrierung allein schützt keinen Endpunkt.
+- **15d – Administration:** Alle Katalogeinträge anzeigen und gespeicherte Einstellungen über den Schlüssel ergänzen. Auch Einträge ohne Datenbankzeile erscheinen automatisch als neu. Erst beim Speichern Einstellungen und Zuordnungen anlegen. Vorhandene Einstellungen haben Vorrang vor den Vorgaben aus dem Code.
+- **15g – Angular:** Mit `php bin/console glotzenheft:features:list --typescript` den Typ der bekannten Schlüssel ausgeben. Die verwendeten Konstanten in [feature-access.ts](../../Frontend/src/app/core/auth/feature-access.ts) beim Anbinden einer Funktion abgleichen. Der Angular-Build läuft eigenständig ohne PHP.
+
+### 15b: Tarifmodell und Bestandskonten
+
+- [x] Beliebig viele Tarife mit stabiler Kennung, Anzeigename, Beschreibung, Status und dauerhaft sichtbarer Kennzeichnung anlegen. Genau ein aktiver Tarif dient als frei wählbarer Standardtarif.
+- [x] Pro Konto gilt jeweils ein Tarif. Ohne gültige individuelle Vergabe gilt automatisch der aktuelle Standardtarif, auch bei Neuregistrierung, Ablauf oder Entzug. Vergaben mit Herkunft, Zeitraum und Änderungshistorie nachvollziehbar speichern.
+- [x] Beim Umstieg den bisherigen Funktionsumfang erhalten. Im lokalen Betrieb dürfen Administratoren später auch bisher verfügbare fachliche Funktionen aus dem Standardtarif entfernen. Es gibt dafür keinen technischen Bestandsschutz.
+- [x] Systemzugang, Kontosicherheit und Administration bleiben außerhalb der Tarifmatrix. Rollen, Kontostatus, Tarif und Testgruppen getrennt verwalten. Premium verleiht keine Adminrechte und Administratoren erhalten keinen automatischen Premiumzugang.
+
+### 15c: Zentrale Berechtigungsprüfung
+
+- [x] Symfony prüft die konkrete Funktion serverseitig für Browser und mobile Clients. Anmeldung, Kontostatus, Rollen und Eigentümerprüfungen gelten weiterhin. Registrierung und Profiländerungen dürfen keine Tarif-, Rollen- oder Testfreigaben übernehmen.
+- [x] Unbekannte oder deaktivierte Funktionen verweigern. Bei fehlender Funktionsberechtigung geschützte Einzelaufrufe mit HTTP 403 ablehnen. Bei gemeinsamen Antworten geschützte Daten aussparen. Auch Schreibaktionen und alternative Zugriffswege prüfen.
+- [x] Laufzeiten und geänderte Freigaben ab der nächsten relevanten Anfrage berücksichtigen, auch in laufenden Sitzungen. Konto-API um wirksamen Tarif und Ablauf ergänzen. Angular und mobilen Clients die für sie relevanten Funktionsentscheidungen bereitstellen.
+
+### 15d: Tarifverwaltung und Funktionsmatrix
+
+- [x] Unter `/admin/plans` Tarife erstellen, bearbeiten, duplizieren, vergleichen und archivieren. Duplikate übernehmen die gewählten Zuordnungen einmalig und bleiben unabhängig. Den Standardtarif erst nach Wahl eines Ersatzes archivieren. Archivierte Tarife behalten bestehende Vergaben bis zu deren Ende oder Entzug und erlauben keine Neuvergaben.
+- [x] Funktionen nach Kategorie gruppieren, suchen, filtern und einzeln oder gruppenweise Tarifen zuordnen. In Matrix, Tarifauswahl und Einzelfreigaben die Angular-Route am Funktionsnamen anzeigen. Beim Überfahren des Namens erscheint die Beschreibung. Auch Beschreibungen und Routen werden durchsucht. Vor dem Speichern die Auswirkungen und die Anzahl betroffener Konten anzeigen. Änderungen gelten unmittelbar für alle betroffenen Konten.
+- [x] Änderungen an Tarifen, Vergaben und Freigaben gemäß 14a bestätigen, begründen und mit den relevanten Zustandsänderungen im Adminprotokoll erfassen.
+
+### 15e: Tarifvergabe und eigenes Administratorkonto
+
+- [x] Tarif in Benutzerübersicht, Filtern, Sortierung und Kontodetails ergänzen. Verteilung der Konten nach Tarif im Admin-Dashboard anzeigen.
+- [x] Zunächst ausschließlich manuell und ohne Zahlung vergeben, wechseln, verlängern oder entziehen. Einen Monat, ein Jahr, benutzerdefinierte Laufzeiten und unbefristete Vergaben anbieten. Monate und Jahre kalendarisch ab Vergabe rechnen. Berliner Ortszeit verwenden und den Tag auf den letzten existierenden Monatstag begrenzen. Aus dem 29. Februar wird im Folgejahr der 28. Februar. Eine Verlängerung beginnt am bisherigen Ablauf. Ein frei gewähltes Datum gilt einschließlich dieses Tages. Der gespeicherte Ablaufzeitpunkt ist exklusiv.
+- [x] Administratoren dürfen auch ihren eigenen Tarif einschließlich Premium verwalten sowie eigene Testgruppenmitgliedschaften und Einzelfreigaben ändern. Bestätigung, Begründung und Protokollierung gelten ebenso für das eigene Konto. Die übrigen Beschränkungen aus 14a bleiben bestehen, insbesondere kein eigener Rollenentzug, keine Selbstsperre und keine Selbstdeaktivierung.
+- [x] Nach Ablauf oder Entzug persönliche Inhalte und Konfigurationen erhalten. Beim erneuten Freischalten stehen sie wieder zur Verfügung.
+
+### 15f: Feature Flags, Testgruppen und Einzelfreigaben
+
+- [x] Frei benennbare Testgruppen verwalten. Ein Konto kann mehreren Gruppen angehören. Gruppen und einzelne Konten pro Funktion auswählen. Diese Freigaben ändern weder Tarif noch Rolle.
+- [x] Die folgenden Regeln pro Funktion zentral auswerten.
+
+| Freigabestatus | Wer erhält Zugriff? |
+|---|---|
+| Deaktiviert | Niemand, auch bei bestehender Einzelfreigabe |
+| Intern | Nur ausdrücklich ausgewählte einzelne Konten |
+| Beta | Ausgewählte Gruppenmitglieder und Einzelkonten. Pro Funktion ist einstellbar, ob zusätzlich der Tarif berechtigen muss. |
+| Freigegeben | Konten mit passendem Tarif sowie Konten mit ausdrücklich erteilter regulärer Einzelfreigabe |
+
+- [x] Beim Ende der Beta laufen Testrechte aus. Reguläre Einzelfreigaben unabhängig davon auch befristet ermöglichen. Im Reiter „Tarif“ steht der tatsächliche Zugriffsgrund. Pro Konto und Funktion ist eine individuelle Freigabe gespeichert. Ein Wechsel der Freigabeart ersetzt die bisherige. Beim Verlassen einer Testphase verlieren ihre Einzelrechte die Wirkung auch für spätere Testrunden.
+
+### 15g: Angular und gesperrte Funktionen
+
+- [x] Berechtigungen zentral für Navigation, Routen und Komponenten bereitstellen. Bei Anmeldung, Neuladen, Rückkehr zum Tab, Tarifablauf und abgelehnten Funktionsanfragen aktualisieren. Bei Entzug zuvor geladene geschützte Inhalte aus der Ansicht entfernen.
+- [x] Je nach Funktion Ausblenden, deaktivierte Bedienung, Sperrhinweis, Informationstext oder weichgezeichnete Vorschau unterstützen. Die Administration kann unter den für die Funktion vorbereiteten Varianten wählen. Vorschauen verwenden ausschließlich Musterdaten und einen lesbaren Tarifhinweis.
+
+### 15h: Benutzerkonto und Sidebar
+
+- [x] Unter „Mein Konto“ Tarif, Status, Vergabeart, Beginn und gegebenenfalls Ablauf (TT.MM.JJJJ) anzeigen. „Meine Funktionen anzeigen“ öffnet eine lokal durchsuchbare Tabelle der freigegebenen Funktionen mit Beschreibung und Link. Bei variablen IDs öffnet der Link die passende Suche oder Übersicht zur Auswahl des Mediums bzw. Tracklist Tags. Interne Begründungen bleiben privat.
+- [x] Im Sidebar-Footer die Profilaktion durch eine anklickbare Fläche mit Initiale, Benutzername, Tarifkennzeichnung darunter und aufklappbarem Profilmenü ersetzen. Der Tarif steht immer als kompakter Glas-Tag unter dem Namen. Das Profilmenü ist mindestens so breit wie die Profilkachel und bietet Untermenüs für „Erscheinungsbild“ und „Über diese Website“.
+- [x] Für Tarife und Testgruppen denselben Farbwähler wie für Tracklist Tags verwenden. Ohne Farbe gilt das neutrale Glasdesign. Beim Tarif ist zusätzlich ein Symbol wählbar, einschließlich „Kein Symbol“. Bisherige Farbnamen bleiben lesbar.
+- [x] In der Sidebar und unter „Mein Konto“ den Namen der eigenen Testgruppe anzeigen. Bei mehreren Gruppen steht dort „Tester“ mit allen Gruppennamen im Tooltip. Bei einheitlicher Farbe bleibt sie erhalten, bei unterschiedlichen Farben gilt das neutrale Glasdesign.
+- [x] Bestehende Menüaktionen erhalten. Tarifinformationen auch in der horizontalen und mobilen Navigation im Profil- oder Mehr-Menü erreichbar machen.
+
+### 15i: Bestehende Funktionen schrittweise integrieren
+
+- [x] Drei lesende Funktionen in beiden anfänglichen Tarifen freigeben. Änderungen der Freigabe lassen die persönlichen Inhalte unangetastet.
+- [x] Eine zusätzliche Beispielfunktion ausschließlich im Testkatalog prüfen. `example.summary` erscheint ohne Datenbankeintrag, bleibt zunächst deaktiviert und lässt sich über Testrechte für ein einzelnes Konto freigeben.
+- [x] 63 fachliche Routen für Browser und Mobilgeräte absichern. Die 37 Funktionen bündeln zusammengehörige Bedienaktionen. Konto, Anmeldung, Sicherheit einschließlich SFW-Modus, Administration, Systembetrieb und Backup bleiben unabhängig vom Tarif.
+- [x] Voraussetzungen im Attribut `requires` als Enum-Fälle angeben. Die Administration zeigt sie in der Beschreibung an. Eine Freigabe greift nur, wenn auch alle Voraussetzungen erfüllt sind. Das gilt ebenso für Einzel- und Testrechte.
+- [x] Die weiteren 34 Funktionen in Angular anbinden. Die [Routenzuordnung](../../Frontend/src/app/core/auth/feature-routes.ts) enthält für jeden Schlüssel das Routenmuster und den Einstieg. Bei neuen Funktionen auch die betroffenen Bedienelemente und Datenabrufe absichern. Bei geänderten Zugriffsrechten baut Angular betroffene Ressourcenansichten neu auf. Seiten und Reiter zeigen je nach Regel Sperrhinweise. Geschützte Aktionen werden ausgeblendet oder gesperrt. Hinweise zu gesperrten Aktionen sind auf der jeweiligen Seite aufklappbar. Rein clientseitige Ansichten wie der Kalender haben keinen eigenen API-Schalter.
+
+| Bereich | Steuerbare Aktionen | Besonderheiten |
+|---|---|---|
+| `tracklists.*` | Lesen, Erstellen, Ändern, Löschen, Suche, Filter | Auch Such- und Filterparameter der Übersicht werden geprüft. Ohne Leserecht entfallen eingebettete Tracklisten in Medien und Tags. |
+| `episodes.*` | Sichtungen, Sammelbearbeitung, Archiv, Ausblenden | Die Sammelbearbeitung setzt die Einzelbearbeitung voraus und umfasst ganze Staffeln. |
+| `tags.*` | Lesen, Erstellen, Ändern, Löschen, Zuordnen, Sammelzuordnung, Vorlagen lesen und verwalten, Statistik | Beide Zuordnungsrichtungen und das Verknüpfen beim Erstellen benötigen die Freigabe. Ohne Leserecht entfallen eingebettete Tags und tagbezogene Filter und Sortierung. |
+| `media.*` | Nachschlagen, Filme, Serien, Staffeln, Empfehlungen für Filme und Serien | Eigene Tracklisten und Tags haben unabhängige Leserechte. |
+| `search.*` | Gemischte Suche, Filme, Serien, Personen, persönliche Film- und Seriensuche | Für Gäste gilt bei den vier öffentlichen Suchen (`publicSearch`) der Standardtarif. Persönliche Suche setzt die jeweilige Suche und Tracklistenzugriff voraus. |
+| `activities.*` | Sehverlauf, Tracklistenaktivitäten, Verlauf je Medium und je Tracklist Tag | Beide Routen für den Sehverlauf verwenden dieselbe Freigabe. |
+
+**Auswertungen mit bestehender Angular-Anbindung**
+
+| Schlüssel | Verwendung | Verhalten ohne Freigabe |
+|---|---|---|
+| `statistics.user_ratings` | Analyse, Balken- und Kreisdiagramm | HTTP 403 auf `/api/statistic/user-ratings` |
+| `statistics.watch_time_per_day` | Analyse, Zeitverläufe und Heatmap | HTTP 403 auf `/api/statistic/watchtime-per-day` |
+| `tags.statistics` | Status und Bewertungen in den Tag-Details | Keine Berechnung der Zusammenfassung. Die Tracklisten selbst bleiben verfügbar. |
+
+Unter „Alle Treffer“ nutzt die Suche die übergreifende TMDB-Suche. Für Filme und Serien ohne persönliche Freigabe bleibt bei entsprechender Berechtigung die allgemeine Suche verfügbar. Die Seriendetails laden zusätzliche TMDB-Staffelinformationen erst nach Auswahl einer Staffel. Ohne Freigabe für Sammelzuordnungen kann pro Speichervorgang eine Tag-Verknüpfung geändert werden.
+
+Die gleichen Regeln gelten mit dem Präfix `/mobile`. Sie steuern die jeweilige Auswertung. Eigene Rohdaten wie Bewertungen bleiben bei vorhandener Leseberechtigung über die regulären Tracklisten abrufbar.
+
+### 15j: Lokale Abnahme
+
+- [x] Migration `Version20261229000002` auf `Glotzenheft_test` vorwärts, rückwärts und erneut vorwärts geprüft. Doctrine-Mapping und Schema stimmen überein. Nach `Version20261229000003` enthalten beide anfänglichen Tarife 37 Funktionen. Routenabdeckung, Abhängigkeiten, Schreibzugriffe und eingebettete Daten sind durch Backendtests abgedeckt.
+- [x] Backendtests für Selbstvergabe, Standardtarifwechsel, Archivierung, Ablauf, Verlängerung, Entzug, getrennte Konten, Gruppen und Einzelrechte, Statusregeln, Passwort, Passkey und veraltete Änderungen. Direkte Statistikaufrufe und Rechteänderungen in laufenden Browser- und Mobilsitzungen geprüft.
+- [x] Angular-Tests in Chromium mit simulierten API-Antworten für Duplizieren, eigene Verlängerung, Vorschau, Datenentzug und Tarifkennzeichnung. Matrixsuche und Funktionsdialog bei 320 und 1.440 Pixeln sowie Navigation mit geschlossener und geöffneter Suche geprüft. Produktionsbuild bestanden.
+- [x] Gruppenfarbe, Tarif ohne Symbol, eigene Gruppen im Profil und Frontend-Routen für die 37 Schlüssel prüfen. Im Browser den Wechsel auf eine gesperrte Seite, Rechteentzug, die Suche ohne persönliche Daten sowie die Mindestbreite des Profilmenüs testen.
+- [ ] In der lokalen Anwendung nach der Migration die oben beschriebenen Schritte mit tatsächlichem Administratorkonto, bevorzugtem Anmeldeverfahren und zweitem Konto abnehmen. Prüfung auf einem echten Smartphone zusammen mit 14g.
+
+### Separate Folgevorhaben
+
+- **Mitteilungen:** Eine Mitteilungszentrale mit Lesestatus und administrativem Versand an einzelne Konten, Gruppen, Tarife oder alle Benutzer planen. Systemnachrichten sowie Hinweise zu Vergabe, Verlängerung, bevorstehendem Ablauf und Entzug einbeziehen. Der öffentliche Betriebshinweis aus 14g bleibt eigenständig.
+- **Premiumangebot:** Konkrete Zusatzfunktionen später auswählen. Tarifvergleich für Benutzer und öffentliche Darstellung auf der Startseite bis dahin zurückstellen.
+- **Optionale Abrechnung:** Eine spätere Zahlung als weitere Herkunft einer Tarifvergabe ermöglichen. Funktionsprüfungen bleiben unabhängig vom Zahlungsanbieter. Vorab Geschäftsmodell, rechtliche Fragen, Überschneidungen von Vergaben und Kündigungen klären.
 
 ## 16. Vor öffentlicher Freigabe (offen)
 
