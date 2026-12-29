@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace App\Controller\API\Authorization;
 
 use App\Entity\User;
+use App\Service\Feature\FeatureAccessService;
 use App\Enum\SecurityEventType;
 use App\Repository\SecurityEventRepository;
 use App\Security\BrowserSession;
@@ -88,13 +89,14 @@ class AuthorizationController extends AbstractController
 
     #[Route('/mobile/api/auth/me', name: 'mobile_current_account', methods: ['GET'], stateless: true)]
     #[Route('/api/auth/me', name: 'current_account', methods: ['GET'])]
-    public function currentAccount(#[CurrentUser] User $user): JsonResponse
+    public function currentAccount(#[CurrentUser] User $user, FeatureAccessService $features): JsonResponse
     {
         return $this->json([
             'id' => $user->getId(),
             'username' => $user->getUserIdentifier(),
             'roles' => $user->getRoles(),
             'status' => $user->getAccountStatus()->value,
+            'access' => $features->profile((int) $user->getId()),
         ], headers: ['Cache-Control' => 'private, no-store']);
     }
 

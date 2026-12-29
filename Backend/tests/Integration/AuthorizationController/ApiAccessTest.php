@@ -41,6 +41,36 @@ final class ApiAccessTest extends WebTestCase
         'GET /api/search/person',
     ];
 
+    public function testResourceRoutesUseKnownFeaturesOnBothFirewalls(): void
+    {
+        $catalog = self::getContainer()->get(\App\Service\Feature\FeatureCatalog::class);
+        $routes = self::getContainer()->get(RouterInterface::class)->getRouteCollection();
+        $checks = [];
+        foreach ($routes as $route) {
+            $controller = $route->getDefault('_controller');
+            if (!is_string($controller) || !preg_match('~^App\\\\Controller\\\\API\\\\(Activity|Media|Search|Statistic|Tracklist|TracklistTag)\\\\~', $controller)) {
+                continue;
+            }
+
+            $attributes = (new \ReflectionMethod(...explode('::', $controller)))
+                ->getAttributes(\Symfony\Component\Security\Http\Attribute\IsGranted::class);
+            self::assertCount(1, $attributes, $controller);
+            $key = $attributes[0]->newInstance()->attribute;
+            self::assertIsString($key);
+            $definition = $catalog->find($key);
+            self::assertNotNull($definition, $controller);
+            $path = $route->getPath();
+            $mobile = str_starts_with($path, '/mobile/');
+            $endpoint = implode('|', $route->getMethods()).' '.($mobile ? substr($path, 7) : $path);
+            $checks[$mobile ? 'mobile' : 'browser'][$endpoint] = $key;
+            self::assertSame(in_array($endpoint, self::OPTIONAL_ENDPOINTS, true), $definition->publicSearch, $endpoint);
+        }
+        self::assertNotEmpty($checks);
+        self::assertEquals($checks['browser'], $checks['mobile']);
+        self::assertSame($checks['browser']['GET /api/multi-search'], $checks['browser']['GET /api/search/multi']);
+        self::assertSame($checks['browser']['GET /api/user-activities'], $checks['browser']['GET /api/activities/watch']);
+    }
+
     public function testAnonymousRequestsRequireAuthenticationOutsideExplicitExceptions(): void
     {
         $client = BrowserSessionFixture::prepare(self::createClient());

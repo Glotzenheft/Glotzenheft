@@ -39,7 +39,7 @@ final readonly class AdminStatistics
     {
         $sort = [
             'new' => 'u.created_at DESC', 'name' => 'u.username ASC', 'old' => 'u.created_at ASC',
-            'login' => 'u.last_login DESC', 'id' => 'u.id ASC',
+            'plan' => 'p.name ASC', 'login' => 'u.last_login DESC', 'id' => 'u.id ASC',
         ][$params['sort'] ?? 'new'] ?? null;
         $criteria = ['1=1'];
         $values = [];
@@ -67,10 +67,14 @@ final readonly class AdminStatistics
                 $criteria[] = $options[$params[$key]] ?? throw new BadRequestHttpException();
             }
         }
-        $from = ' FROM user u '.self::FACTORS.' WHERE '.implode(' AND ', $criteria);
+        if ($params['plan'] ?? null) {
+            $criteria[] = 'p.id=?';
+            $values[] = $params['plan'];
+        }
+        $from = ' FROM user u '.self::FACTORS.FeatureRepository::JOIN.' WHERE '.implode(' AND ', $criteria);
         $total = (int) $this->db->fetchOne('SELECT COUNT(*)'.$from, $values);
         $offset = ($page - 1) * 25;
-        $items = $this->db->fetchAllAssociative('SELECT u.id, u.username, u.account_status AS status,
+        $items = $this->db->fetchAllAssociative('SELECT u.id, u.username, p.name AS plan, u.account_status AS status,
             u.created_at AS createdAt, u.last_login AS lastLogin, u.suspended_until AS suspendedUntil,
             '.self::ADMIN.' AS admin, f.user_id IS NOT NULL AS mfa, e.verified_at IS NOT NULL AS verified,
             ('.self::KEYS.') AS passkeys'.$from." ORDER BY $sort, u.id DESC LIMIT 25 OFFSET $offset", $values);

@@ -22,6 +22,7 @@ namespace App\Controller\API\Tracklist;
 
 use App\Controller\API\Traits\ConditionalResponseTrait;
 use App\Entity\User;
+use App\Enum\Feature\EpisodeFeature;
 use App\Model\Request\TracklistEpisode\CreateTracklistEpisodeRequestDto;
 use App\Model\Request\TracklistEpisode\CreateBulkTracklistEpisodeRequestDto;
 use App\Model\Request\TracklistEpisode\UpdateTracklistEpisodeRequestDto;
@@ -36,6 +37,7 @@ use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class TracklistEpisodeController extends AbstractController
 {
@@ -56,6 +58,7 @@ class TracklistEpisodeController extends AbstractController
         name: 'create_tracklist_episode',
         methods: ['POST'],
     )]
+    #[IsGranted(EpisodeFeature::MANAGE->value)]
     public function createTracklistEpisode(
         #[MapRequestPayload] CreateTracklistEpisodeRequestDto $dto,
         #[CurrentUser] User $user,
@@ -85,6 +88,7 @@ class TracklistEpisodeController extends AbstractController
         name: 'create_tracklist_episodes',
         methods: ['POST'],
     )]
+    #[IsGranted(EpisodeFeature::BULK->value)]
     public function createTracklistEpisodes(
         #[MapRequestPayload] CreateBulkTracklistEpisodeRequestDto $dto,
         #[CurrentUser] User $user,
@@ -108,6 +112,7 @@ class TracklistEpisodeController extends AbstractController
         name: 'update_tracklist_episodes',
         methods: ['PATCH'],
     )]
+    #[IsGranted(EpisodeFeature::BULK->value)]
     public function updateTracklistEpisodes(
         #[MapRequestPayload(serializationContext: [AbstractNormalizer::REQUIRE_ALL_PROPERTIES => true])]
         UpdateBulkTracklistEpisodeRequestDto $dto,
@@ -125,6 +130,7 @@ class TracklistEpisodeController extends AbstractController
         name: 'delete_tracklist_episodes',
         methods: ['DELETE'],
     )]
+    #[IsGranted(EpisodeFeature::BULK->value)]
     public function deleteTracklistEpisodes(
         #[MapRequestPayload] DeleteBulkTracklistEpisodeRequestDto $dto,
         #[CurrentUser] User $user,
@@ -141,6 +147,7 @@ class TracklistEpisodeController extends AbstractController
         requirements: ['tracklistEpisodeId' => '\d+'],
         methods: ['PATCH'],
     )]
+    #[IsGranted(EpisodeFeature::MANAGE->value)]
     public function updateTracklistEpisode(
         int $tracklistEpisodeId,
         #[MapRequestPayload] UpdateTracklistEpisodeRequestDto $dto,
@@ -173,6 +180,7 @@ class TracklistEpisodeController extends AbstractController
         requirements: ['tracklistEpisodeId' => '\d+'],
         methods: ['DELETE'],
     )]
+    #[IsGranted(EpisodeFeature::MANAGE->value)]
     public function deleteTracklistEpisode(
         int $tracklistEpisodeId,
         #[CurrentUser] User $user,

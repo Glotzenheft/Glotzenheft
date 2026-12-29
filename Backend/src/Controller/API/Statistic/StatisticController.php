@@ -21,6 +21,8 @@ declare(strict_types=1);
 namespace App\Controller\API\Statistic;
 
 use App\Entity\User;
+use App\Enum\Feature\StatisticFeature;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use App\Model\Request\Statistic\WatchTimePerDayRequestDto;
 use App\Service\Statistic\StatisticService;
 use DateMalformedStringException;
@@ -43,6 +45,7 @@ class StatisticController extends AbstractController
         name: 'watch_time_per_day',
         methods: ['GET'],
     )]
+    #[IsGranted(StatisticFeature::WATCH_TIME_PER_DAY->value)]
     public function getWatchTimePerDay(
         #[CurrentUser] User $user,
         #[MapQueryString(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)]
@@ -65,6 +68,7 @@ class StatisticController extends AbstractController
         name: 'user_ratings',
         methods: ['GET'],
     )]
+    #[IsGranted(StatisticFeature::USER_RATINGS->value)]
     public function getUserRatings(#[CurrentUser] User $user): JsonResponse
     {
         try {

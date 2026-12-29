@@ -42,7 +42,7 @@ readonly class TracklistTagResponseDto
          * @var array<TracklistTracklistTagResponseDto>
          */
         public array $tracklists,
-        public TracklistTagStatisticsResponseDto $statistics,
+        public ?TracklistTagStatisticsResponseDto $statistics,
     ){}
 
     /**
@@ -53,7 +53,7 @@ readonly class TracklistTagResponseDto
     public static function fromEntity(
         TracklistTag $tag,
         array $tracklistDtos,
-        TracklistTagStatisticsResponseDto $statistics,
+        ?TracklistTagStatisticsResponseDto $statistics,
     ): self
     {
         return new self(

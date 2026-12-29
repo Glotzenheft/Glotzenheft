@@ -91,6 +91,21 @@ final class TracklistOverviewTest extends KernelTestCase
                 ->getTracklistTagWithTracklists($user, $first['items'][0]->tags[0]->id);
             self::assertCount(2, $tag->tracklists[0]->tags);
 
+            $db = $em->getConnection();
+            $db->update('feature_rule', ['settings' => '{"state":"disabled"}'], ['feature_key' => 'tags.read']);
+            self::assertSame([], $service->getOverview($user, new TracklistOverviewRequestDto())['items'][0]->tags);
+            self::assertSame([], $service->getTracklist($first['items'][0]->id, $user)->tags);
+            $db->update('feature_rule', ['settings' => '{"state":"released"}'], ['feature_key' => 'tags.read']);
+            $db->update('feature_rule', ['settings' => '{"state":"disabled"}'], ['feature_key' => 'tracklists.read']);
+            $tags = self::getContainer()->get(TracklistTagService::class);
+            $restricted = $tags->getTracklistTagWithTracklists($user, $tag->id);
+            self::assertSame([], $restricted->tracklists);
+            self::assertNull($restricted->statistics);
+            foreach ($tags->getAllTracklistTagsWithTracklists($user) as $item) {
+                self::assertSame([], $item->tracklists);
+            }
+            $db->update('feature_rule', ['settings' => '{"state":"released"}'], ['feature_key' => 'tracklists.read']);
+
             $match = $service->getOverview($user, new TracklistOverviewRequestDto(
                 search: '% film', status: ['plan to watch'], mediaType: ['movie'], rating: ['9', '8']
             ));

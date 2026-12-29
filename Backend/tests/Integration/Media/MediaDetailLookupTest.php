@@ -364,6 +364,15 @@ final class MediaDetailLookupTest extends KernelTestCase
         self::assertSame(TracklistStatus::PLAN_TO_WATCH, $response->tracklists[0]->status);
         self::assertSame('Mit Freunden', $response->tracklists[0]->tags[0]->tagName);
 
+        $db = $this->entityManager->getConnection();
+        $db->update('feature_rule', ['settings' => '{"state":"disabled"}'], ['feature_key' => 'tags.read']);
+        self::assertSame([], $this->refreshSeries($tmdb, [])->tracklists[0]->tags);
+        $db->update('feature_rule', ['settings' => '{"state":"disabled"}'], ['feature_key' => 'tracklists.read']);
+        self::assertSame([], $this->refreshSeries($tmdb, [])->tracklists);
+        foreach (['tags.read', 'tracklists.read'] as $key) {
+            $db->update('feature_rule', ['settings' => '{"state":"released"}'], ['feature_key' => $key]);
+        }
+
         $restored = $this->refreshSeries($tmdb, $summary, $details);
         self::assertSame($season->getId(), $restored->media->seasons[0]->id);
         self::assertNull($season->getTmdbMissingSince());
@@ -429,6 +438,9 @@ final class MediaDetailLookupTest extends KernelTestCase
         }
     }
 
+    /**
+     * @return iterable<string, array{bool}>
+     */
     public static function missingItems(): iterable
     {
         yield 'episode' => [true];
@@ -785,7 +797,10 @@ final class MediaDetailLookupTest extends KernelTestCase
         return BrowserSessionFixture::login(self::getContainer()->get('http_kernel'), $user->getUsername());
     }
 
-    /** @param array<string, string> $cookies */
+    /**
+     * @param array<string, string> $cookies
+     * @return array<mixed>
+     */
     private function personalArchive(array $cookies, string $resource = 'episodes'): array
     {
         $response = self::getContainer()->get('http_kernel')->handle(BrowserSessionFixture::request($cookies, '/api/archive/' . $resource));
@@ -831,6 +846,9 @@ final class MediaDetailLookupTest extends KernelTestCase
         self::getContainer()->get(MessageBusInterface::class)->dispatch($message, [new ReceivedStamp('async')]);
     }
 
+    /**
+     * @param array<mixed> $data
+     */
     private function tmdbJson(array $data): Response
     {
         return new Response(200, [], json_encode($data, JSON_THROW_ON_ERROR));
@@ -843,6 +861,10 @@ final class MediaDetailLookupTest extends KernelTestCase
         return $handler;
     }
 
+    /**
+     * @param array<mixed>|null $seasons
+     * @param array<mixed>|Response ...$details
+     */
     private function refreshSeries(MockHandler $handler, ?array $seasons, array|Response ...$details): MediaResponseDto
     {
         $this->entityManager->getConnection()->executeStatement(

@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace App\Controller\API\TracklistTag;
 
 use App\Entity\User;
+use App\Enum\Feature\TagFeature;
 use App\Model\Request\TracklistTag\TagTemplateRequest;
 use App\Service\TracklistTag\TagTemplateService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -29,6 +30,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/api/tags/templates', name: 'tag_templates_', format: 'json')]
 final class TagTemplateController extends AbstractController
@@ -36,18 +38,21 @@ final class TagTemplateController extends AbstractController
     public function __construct(private readonly TagTemplateService $templates) {}
 
     #[Route('', name: 'list', methods: ['GET'])]
+    #[IsGranted(TagFeature::TEMPLATES->value)]
     public function overview(#[CurrentUser] User $user): JsonResponse
     {
         return $this->json($this->templates->overview($user));
     }
 
     #[Route('/{id}', name: 'detail', requirements: ['id' => '[1-9]\d*'], methods: ['GET'])]
+    #[IsGranted(TagFeature::TEMPLATES->value)]
     public function detail(#[CurrentUser] User $user, int $id): JsonResponse
     {
         return $this->json($this->templates->detail($user, $id));
     }
 
     #[Route('/{id}/tags/{tagId}', name: 'unlink', requirements: ['id' => '[1-9]\d*', 'tagId' => '[1-9]\d*'], methods: ['DELETE'])]
+    #[IsGranted(TagFeature::MANAGE_TEMPLATES->value)]
     public function unlink(#[CurrentUser] User $user, int $id, int $tagId): JsonResponse
     {
         return $this->json($this->templates->unlink($user, $id, $tagId));
@@ -55,6 +60,7 @@ final class TagTemplateController extends AbstractController
 
     #[Route('', name: 'create', methods: ['POST'])]
     #[Route('/{id}', name: 'update', requirements: ['id' => '[1-9]\d*'], methods: ['PUT'])]
+    #[IsGranted(TagFeature::MANAGE_TEMPLATES->value)]
     public function save(#[CurrentUser] User $user, #[MapRequestPayload] TagTemplateRequest $request, ?int $id = null): Response
     {
         $this->templates->save($user, $request, $id);
@@ -62,6 +68,7 @@ final class TagTemplateController extends AbstractController
     }
 
     #[Route('/{id}', name: 'delete', requirements: ['id' => '[1-9]\d*'], methods: ['DELETE'])]
+    #[IsGranted(TagFeature::MANAGE_TEMPLATES->value)]
     public function delete(#[CurrentUser] User $user, int $id): Response
     {
         $this->templates->delete($user, $id);

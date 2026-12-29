@@ -30,6 +30,7 @@ final readonly class UserSearchDto
         #[Assert\Choice(choices: ['', 'active', 'pending_verification', 'suspended', 'deactivated'])] public string $status = '',
         #[Assert\Choice(choices: ['', 'admin', 'user'])] public string $role = '',
         #[Assert\Choice(choices: ['', 'mfa', 'none', 'passkey', 'verified'])] public string $security = '',
-        #[Assert\Choice(choices: ['new', 'old', 'name', 'login', 'id'])] public string $sort = 'new',
+        #[Assert\Positive] public ?int $plan = null,
+        #[Assert\Choice(choices: ['plan', 'new', 'old', 'name', 'login', 'id'])] public string $sort = 'new',
     ) {}
 }

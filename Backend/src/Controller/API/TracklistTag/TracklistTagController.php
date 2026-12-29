@@ -22,6 +22,8 @@ namespace App\Controller\API\TracklistTag;
 
 use App\Controller\API\Traits\ConditionalResponseTrait;
 use App\Entity\User;
+use App\Enum\Feature\ActivityFeature;
+use App\Enum\Feature\TagFeature;
 use App\Model\Request\Activity\WatchActivitiesRequestDto;
 use App\Model\Request\TracklistTag\CreateTracklistTagRequestDto;
 use App\Model\Request\TracklistTag\UpdateTracklistTagRequestDto;
@@ -34,6 +36,7 @@ use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class TracklistTagController extends AbstractController
 {
@@ -49,6 +52,7 @@ class TracklistTagController extends AbstractController
         requirements: ['tagId' => '[1-9]\d*'],
         methods: ['GET'],
     )]
+    #[IsGranted(ActivityFeature::TAGS->value)]
     public function getActivities(
         #[CurrentUser] User $user,
         int $tagId,
@@ -64,6 +68,7 @@ class TracklistTagController extends AbstractController
         requirements: ['tagId' => '\d+'],
         methods: ['GET'],
     )]
+    #[IsGranted(TagFeature::READ->value)]
     public function getTracklistTagEndpoint(
         #[CurrentUser] User $user,
         int $tagId
@@ -80,6 +85,7 @@ class TracklistTagController extends AbstractController
         name: 'get_all_tracklist_tags',
         methods: ['GET'],
     )]
+    #[IsGranted(TagFeature::READ->value)]
     public function getAllTracklistTagsEndpoint(#[CurrentUser] User $user): JsonResponse
     {
         return $this->json($this->tracklistTagService->getAllTracklistTags($user));
@@ -90,6 +96,7 @@ class TracklistTagController extends AbstractController
         name: 'get_tracklist_tag_overview',
         methods: ['GET'],
     )]
+    #[IsGranted(TagFeature::READ->value)]
     public function getTagOverviewEndpoint(#[CurrentUser] User $user): JsonResponse
     {
         return $this->json($this->tracklistTagService->getTagOverview($user));
@@ -101,6 +108,7 @@ class TracklistTagController extends AbstractController
         requirements: ['tagId' => '\d+'],
         methods: ['GET'],
     )]
+    #[IsGranted(TagFeature::READ->value)]
     public function getTracklistTagWithTracklistsEndpoint(
         #[CurrentUser] User $user,
         int $tagId
@@ -122,6 +130,7 @@ class TracklistTagController extends AbstractController
         name: 'get_all_tracklist_tags_with_tracklists',
         methods: ['GET'],
     )]
+    #[IsGranted(TagFeature::READ->value)]
     public function getAllTracklistTagsWithTracklistsEndpoint(#[CurrentUser] User $user): JsonResponse
     {
         $response = $this->tracklistTagService->getAllTracklistTagsWithTracklists($user);
@@ -137,6 +146,7 @@ class TracklistTagController extends AbstractController
         name: 'create_tracklist_tag',
         methods: ['POST'],
     )]
+    #[IsGranted(TagFeature::CREATE->value)]
     public function createTracklistTagEndpoint(
         #[MapRequestPayload] CreateTracklistTagRequestDto $dto,
         #[CurrentUser] User $user,
@@ -161,6 +171,7 @@ class TracklistTagController extends AbstractController
         requirements: ['tagId' => '\d+'],
         methods: ['PATCH'],
     )]
+    #[IsGranted(TagFeature::UPDATE->value)]
     public function updateTracklistTagEndpoint(
         int $tagId,
         #[MapRequestPayload] UpdateTracklistTagRequestDto $dto,
@@ -188,6 +199,7 @@ class TracklistTagController extends AbstractController
         requirements: ['tagId' => '\d+'],
         methods: ['DELETE'],
     )]
+    #[IsGranted(TagFeature::DELETE->value)]
     public function deleteTracklistTagEndpoint(
         int $tagId,
         #[CurrentUser] User $user,

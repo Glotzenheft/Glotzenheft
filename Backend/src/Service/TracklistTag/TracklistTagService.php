@@ -34,6 +34,10 @@ use App\Model\Response\TracklistTag\TracklistTracklistTagResponseDto;
 use App\Repository\TracklistRepository;
 use App\Repository\TracklistTagRepository;
 use App\Service\Activity\WatchActivityService;
+use App\Enum\Feature\TagFeature;
+use App\Enum\Feature\TracklistFeature;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use App\Service\Feature\FeatureAccessService;
 use App\Service\Traits\EntityValidationTrait;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -53,20 +57,27 @@ readonly class TracklistTagService
         private WatchActivityService   $activityService,
         private TracklistTagCounterService $counters,
         private TracklistTagStatisticsService $statistics,
+        private FeatureAccessService $access,
     ){}
 
-    /** @param TracklistTracklistTagResponseDto[]|null $tracklists */
-    private function tagResponse(TracklistTag $tag, ?array $tracklists = null): TracklistTagResponseDto
+    /** @return TracklistTracklistTagResponseDto[] */
+    private function linkedTracklists(TracklistTag $tag): array
     {
-        if ($tracklists === null) {
-            $lists = $tag->getTracklists();
-            if ($tag->getUser()?->isSfwMode()) {
-                $lists = $lists->filter(static fn(Tracklist $list) => !$list->getMedia()->isAdult());
-            }
-            $tracklists = array_map(TracklistTracklistTagResponseDto::fromEntity(...), $lists->getValues());
+        $lists = $tag->getTracklists();
+        if ($tag->getUser()?->isSfwMode()) {
+            $lists = $lists->filter(static fn(Tracklist $list) => !$list->getMedia()->isAdult());
         }
+        return array_map(TracklistTracklistTagResponseDto::fromEntity(...), $lists->getValues());
+    }
 
-        return TracklistTagResponseDto::fromEntity($tag, $tracklists, $this->statistics->summarize($tracklists));
+    /** @param TracklistTracklistTagResponseDto[]|null $tracklists */
+    private function tagResponse(TracklistTag $tag, ?array $tracklists = null, ?bool $showStatistics = null): TracklistTagResponseDto
+    {
+        $tracklists ??= $this->access->allows((int) $tag->getUser()?->getId(), TracklistFeature::READ->value)
+            ? $this->linkedTracklists($tag) : [];
+        $showStatistics ??= $this->access->allows((int) $tag->getUser()?->getId(), TagFeature::STATISTICS->value);
+        return TracklistTagResponseDto::fromEntity($tag, $tracklists,
+            $showStatistics ? $this->statistics->summarize($tracklists) : null);
     }
 
     public function getActivities(User $user, int $tagId, WatchActivitiesRequestDto $request): WatchActivitiesResponseDto
@@ -133,6 +144,9 @@ readonly class TracklistTagService
             throw new NotFoundHttpException(message: 'Tag not found or access denied.');
         }
 
+        if (!$this->access->allows((int) $user->getId(), TracklistFeature::READ->value)) {
+            return $this->tagResponse($tag, [], false);
+        }
         $tracklists = $tag->getTracklists();
         if ($user->isSfwMode()) {
             $tracklists = $tracklists->filter(static fn(Tracklist $list) => !$list->getMedia()->isAdult());
@@ -158,14 +172,16 @@ readonly class TracklistTagService
 
     /**
      * @param User $user
-     * @return array
+     * @return TracklistTagResponseDto[]
      */
     public function getAllTracklistTagsWithTracklists(User $user): array
     {
         $tags = $this->tracklistTagRepository->findAllTagsWithTracklistsByUser($user);
 
+        $showTracklists = $this->access->allows((int) $user->getId(), TracklistFeature::READ->value);
+        $showStatistics = $this->access->allows((int) $user->getId(), TagFeature::STATISTICS->value);
         return array_map(
-            fn(TracklistTag $tag) => $this->tagResponse($tag),
+            fn(TracklistTag $tag) => $this->tagResponse($tag, $showTracklists ? $this->linkedTracklists($tag) : [], $showStatistics),
             $tags
         );
     }
@@ -180,6 +196,9 @@ readonly class TracklistTagService
         CreateTracklistTagRequestDto $dto
     ):TracklistTagResponseDto
     {
+        if ($dto->tracklistId !== null && !$this->access->allows((int) $user->getId(), TagFeature::ASSIGN->value)) {
+            throw new AccessDeniedHttpException();
+        }
         $slug = $this->slugify($dto->tagName);
 
         $existingTag = $this->tracklistTagRepository->findOneBy([
@@ -227,7 +246,7 @@ readonly class TracklistTagService
      * @param int $id
      * @param User $user
      * @param UpdateTracklistTagRequestDto $dto
-     * @param array $requestData
+     * @param array<string,mixed> $requestData
      * @return TracklistTagResponseDto
      */
     public function updateTracklistTag(

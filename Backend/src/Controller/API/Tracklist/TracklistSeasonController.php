@@ -22,6 +22,8 @@ namespace App\Controller\API\Tracklist;
 
 use App\Controller\API\Traits\ConditionalResponseTrait;
 use App\Entity\User;
+use App\Enum\Feature\EpisodeFeature;
+use App\Enum\Feature\TracklistFeature;
 use App\Model\Request\TracklistSeason\PatchTracklistSeasonEpisodesDto;
 use App\Service\Tracklist\TracklistSeasonService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -31,6 +33,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class TracklistSeasonController extends AbstractController
 {
@@ -43,6 +46,7 @@ class TracklistSeasonController extends AbstractController
         name: 'get_tracklist_seasons',
         methods: ['GET'],
     )]
+    #[IsGranted(TracklistFeature::READ->value)]
     public function getTracklistSeasons(#[CurrentUser] User $user): JsonResponse
     {
         return $this->json($this->service->getTracklistSeasons($user));
@@ -54,6 +58,7 @@ class TracklistSeasonController extends AbstractController
         requirements: ['tracklistSeasonId' => '\d+'],
         methods: ['GET'],
     )]
+    #[IsGranted(TracklistFeature::READ->value)]
     public function getTracklistSeason(int $tracklistSeasonId, #[CurrentUser] User $user): JsonResponse
     {
         return $this->json($this->service->getTracklistSeason($tracklistSeasonId, $user));
@@ -65,6 +70,7 @@ class TracklistSeasonController extends AbstractController
         requirements: ['tracklistSeasonId' => '\d+'],
         methods: ['PATCH'],
     )]
+    #[IsGranted(EpisodeFeature::BULK->value)]
     public function patchEpisodes(
         int $tracklistSeasonId,
         #[MapRequestPayload] PatchTracklistSeasonEpisodesDto $dto,

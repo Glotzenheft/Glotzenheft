@@ -112,7 +112,7 @@ final class MfaTest extends WebTestCase
         return [$otp, $codes, $proof['code']];
     }
 
-    /** @return array{\Closure(string=,int=): array{token:string,credential:string},string,list<string>} */
+    /** @return array{\Closure(string $origin=,int $flags=,bool $admin=,?array<string,mixed> $system=,?array<string,mixed> $options=): array{token:string,credential:string},string,list<string>} */
     private function passkey(bool $mfa = false, string $label = 'Laptop', int $existing = 0): array
     {
         $encode = static fn (string $raw) => sodium_bin2base64($raw, SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
@@ -188,6 +188,14 @@ final class MfaTest extends WebTestCase
         $this->post('/api/admin/unlock', ['proof' => $proof]);
         $this->client->request('GET', '/api/admin/dashboard');
         self::assertResponseIsSuccessful();
+        $this->client->request('GET', '/api/admin/features');
+        $revision = json_decode($this->client->getResponse()->getContent(), true)['revision'];
+        $group = ['action' => 'group', 'revision' => $revision, 'name' => 'Alpha', 'reason' => 'Test'];
+        $confirm = fn () => $sign(options: $this->post('/api/admin/features/options', $group));
+        $this->post('/api/admin/features', ['name' => 'Beta','proof' => $confirm()] + $group, 403);
+        $signed = $group + ['proof' => $confirm()];
+        $this->post('/api/admin/features', $signed);
+        $this->post('/api/admin/features', $signed, 403);
         $policy = ['registration' => 'verified', 'reason' => 'Test'];
         $this->post('/api/admin/system', $policy + ['proof' => $sign(admin: true)], 403);
         $this->post('/api/admin/system', $policy + ['proof' => $sign(system: $policy), 'maintenance' => true], 403);
@@ -313,6 +321,7 @@ final class MfaTest extends WebTestCase
         $this->post($path, $body + ['action' => 'reset']);
         $messages = self::getMailerMessages();
         $message = end($messages);
+        self::assertInstanceOf(\Symfony\Component\Mime\Email::class, $message);
         self::assertSame($email, $message->getTo()[0]->getAddress());
         self::assertStringContainsString('/auth/recover#', $message->getTextBody());
         $this->client->request('GET', '/api/admin/audit');
@@ -366,6 +375,86 @@ final class MfaTest extends WebTestCase
         }
         $this->post('/api/password-reset/request', ['email' => $this->email], 503);
         $this->post('/api/logout', [], 204);
+    }
+
+    public function testDynamicPlansAndSelfGrants(): void
+    {
+        [$otp, $codes] = $this->enroll();
+        $path = '/api/admin/features';
+        $this->client->request('GET', $path);
+        self::assertResponseStatusCodeSame(403);
+        $this->post('/api/logout', [], 204);
+        $this->adminLogin($codes[0]);
+        $this->post('/api/admin/unlock', ['password' => self::PASSWORD, 'code' => $otp->at(time()+30)]);
+        $target = $this->user->getId();
+        $read = function () use ($path, $target) {
+            $this->client->request('GET', $path, ['target' => $target]);
+            self::assertResponseIsSuccessful();
+            return json_decode($this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        };
+        $write = function (array $fields, int $status = 200) use ($read, $path) {
+            $this->post($path, $fields + ['password' => self::PASSWORD, 'reason' => 'Test',
+                'revision' => $read()['revision']], $status);
+        };
+        $key = 'statistics.user_ratings';
+        $before = $read();
+        $premium = array_column($before['plans'], 'id', 'name')['Premium'];
+        $write(['action' => 'grant','id' => $premium,'target' => $target]);
+        self::assertSame('Premium', $read()['account']['plan']['name']);
+        self::assertNull($read()['account']['expiresAt']);
+        $this->client->request('GET', '/api/auth/me');
+        $profile = json_decode($this->client->getResponse()->getContent(), true);
+        self::assertContains('ROLE_ADMIN', $profile['roles']);
+        self::assertSame('gold', $profile['access']['plan']['badge']);
+        self::assertArrayNotHasKey('exceptions', $profile['access']);
+        $write(['action' => 'plan', 'name' => 'Basis', 'password' => 'wrong'], 403);
+        $write(['action' => 'plan', 'name' => 'Basis', 'badge' => '#20c0fe', 'icon' => 'none']);
+        $id = array_column($read()['plans'], 'id', 'name')['Basis'];
+        $grant = compact('id', 'target') + ['action' => 'grant','duration' => 'month'];
+        $write($grant + ['revision' => $before['revision']], 409);
+        $write($grant);
+        $this->client->request('GET', '/api/admin/users', ['plan' => $id, 'sort' => 'plan']);
+        self::assertResponseIsSuccessful();
+        self::assertSame('Basis', json_decode($this->client->getResponse()->getContent(), true)['items'][0]['plan']);
+        self::assertSame('#20c0fe', $read()['account']['plan']['badge']);
+        self::assertSame('none', $read()['account']['plan']['icon']);
+        $expiry = $read()['account']['expiresAt'];
+        self::assertGreaterThan(time(), $expiry);
+        $write($grant + ['extend' => true]);
+        self::assertGreaterThan($expiry, $read()['account']['expiresAt']);
+        $this->client->request('GET', '/api/statistic/user-ratings');
+        self::assertResponseStatusCodeSame(403);
+        $this->em->getConnection()->update('account_access', ['expires_at' => time()-1], ['user_id' => $target]);
+        self::assertSame('Standard', $read()['account']['plan']['name']);
+        $this->client->request('GET', '/api/statistic/user-ratings');
+        self::assertResponseIsSuccessful();
+        $write($grant);
+        $write(['action' => 'group', 'name' => 'Tester', 'badge' => '#ab01F8']);
+        $groups = [array_column($read()['groups'], 'id', 'name')['Tester']];
+        $write(compact('target','groups') + ['action' => 'membership']);
+        $this->client->request('GET', '/api/auth/me');
+        $access = json_decode($this->client->getResponse()->getContent(), true)['access'];
+        self::assertSame([['name' => 'Tester', 'badge' => '#ab01F8']], $access['testGroups']);
+        self::assertArrayNotHasKey('groups', $access);
+        $rule = compact('key','groups') + ['action' => 'rule'];
+        $write($rule + ['state' => 'beta', 'requiresPlan' => false]);
+        $this->client->request('GET', '/api/statistic/user-ratings');
+        self::assertResponseIsSuccessful();
+        $write($rule + ['state' => 'beta', 'requiresPlan' => true]);
+        self::assertNull($read()['account']['features'][$key]['reason']);
+        $write($rule + ['state' => 'released']);
+        $write(compact('target','key') + ['action' => 'exception', 'kind' => 'regular']);
+        self::assertSame('Einzelfreigabe', $read()['account']['features'][$key]['reason']);
+        $write($rule + ['state' => 'disabled']);
+        self::assertNull($read()['account']['features'][$key]['reason']);
+        $write(['action' => 'plan', 'name' => 'Basis', 'archived' => true, 'id' => $id]);
+        self::assertSame('Basis', $read()['account']['plan']['name']);
+        $write($grant, 409);
+        $write(compact('target') + ['action' => 'grant']);
+        self::assertSame('Standard', $read()['account']['plan']['name']);
+        $write(['action' => 'plan', 'name' => 'Anderer Standard', 'fallback' => true, 'features' => [$key]]);
+        self::assertSame('Anderer Standard', $read()['account']['plan']['name']);
+        self::assertCount(1, array_filter(array_column($read()['plans'], 'fallback')));
     }
 
     public function testAdminIsolationActionsAndPolicy(): void

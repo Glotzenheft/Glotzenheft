@@ -30,6 +30,9 @@ use App\Model\Response\Media\MediaResponseDto;
 use App\Model\Response\Tracklist\TracklistResponseDto;
 use App\Model\Response\TracklistTag\TracklistTagLightResponseDto;
 use App\Service\TracklistTag\TracklistTagCounterService;
+use App\Enum\Feature\TagFeature;
+use App\Enum\Feature\TracklistFeature;
+use App\Service\Feature\FeaturePermissions;
 use App\Repository\MediaRepository;
 use App\Repository\TracklistRepository;
 use App\TmdbApi\ApiException;
@@ -45,6 +48,7 @@ abstract class AbstractMediaDetailService
         protected TracklistRepository    $tracklistRepository,
         protected MediaRepository        $mediaRepository,
         private readonly TracklistTagCounterService $tagCounters,
+        private readonly FeaturePermissions $access,
     ){}
 
     /**
@@ -83,19 +87,23 @@ abstract class AbstractMediaDetailService
             throw new NotFoundHttpException('Media not found.');
         }
 
+        $mediaDto = MediaDetailDataDto::fromEntity($media);
+        if (!$this->access->allows((int) $user->getId(), TracklistFeature::READ->value)) {
+            return new MediaResponseDto(media: $mediaDto, tracklists: []);
+        }
         $tracklists = $this->tracklistRepository->findTracklistsByUserAndMediaWithSeasonsEpisodesAndTags(
             user: $user,
             media: $media
         );
 
-        $mediaDto = MediaDetailDataDto::fromEntity($media);
-        $counts = $tracklists ? $this->tagCounters->visibleCounts($user) : null;
+        $showTags = $tracklists && $this->access->allows((int) $user->getId(), TagFeature::READ->value);
+        $counts = $showTags ? $this->tagCounters->visibleCounts($user) : null;
 
         return new MediaResponseDto(
             media: $mediaDto,
             tracklists: array_map(
                 fn($tracklist) => TracklistResponseDto::fromEntity(
-                    $tracklist, tagDtos: TracklistTagLightResponseDto::forTracklist($tracklist, $counts)
+                    $tracklist, tagDtos: $showTags ? TracklistTagLightResponseDto::forTracklist($tracklist, $counts) : []
                 ),
                 $tracklists
             )

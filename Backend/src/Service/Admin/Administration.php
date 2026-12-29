@@ -21,6 +21,8 @@ declare(strict_types=1);
 namespace App\Service\Admin;
 
 use App\Entity\User;
+use App\Model\Request\Admin\AccessChangeDto;
+use App\Service\Feature\FeatureAdministration;
 use App\Enum\AccountStatus;
 use App\Enum\UserRole;
 use App\Model\Request\Admin\AdminActionDto;
@@ -67,7 +69,21 @@ final readonly class Administration
         private UserPasswordHasherInterface $hasher,
         private AuthorizationCheckerInterface $access,
         private DeviceSessions $sessions,
+        private FeatureAdministration $features,
     ) {}
+
+    public function changeAccess(User $actor, Request $request, AccessChangeDto $data): void
+    {
+        $this->change($actor, $data->target, 'access.'.$data->action,
+            function () use ($actor, $request, $data) {
+                if (!$data->proof) {
+                    $this->proof($actor, $data->password);
+                } elseif (!$this->keys->login($data->proof, $request, $actor, $data->passkeyPurpose()) instanceof User) {
+                    throw new AccessDeniedHttpException();
+                }
+            },
+            fn () => $this->features->apply($actor, $data));
+    }
 
     private function proof(User $actor, #[\SensitiveParameter] string $password): void
     {
