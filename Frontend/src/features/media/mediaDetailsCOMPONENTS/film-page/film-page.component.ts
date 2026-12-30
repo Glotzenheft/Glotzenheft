@@ -71,7 +71,6 @@ import { TMDB_MAIN_ROUTE } from '../../../../app/shared/variables/tmdb-route';
 import { MediaTabsComponent } from '../../../sharedCOMPONENTS/media-tabs/media-tabs.component';
 import { TABLIST } from '../../../../app/shared/variables/tab-lists';
 import {
-    I_APIRecommendationResponse,
     I_Recommendations,
 } from '../../../../app/shared/interfaces/recommendation-interfaces';
 import { MediaMetadataComponent } from '../media-metadata/media-metadata.component';
@@ -83,7 +82,7 @@ import { UC_GetTracklistUPDATEResponseSubject } from '../../../../app/core/use-c
 import { UC_GetTracklistDELETEResponseSubject } from '../../../../app/core/use-cases/media/get-tracklist-delete-response-subject.use-case';
 import { UC_TriggerTracklistUPDATESubject } from '../../../../app/core/use-cases/media/trigger-tracklist-update.subject.use-case';
 import { UC_TriggerTracklistDELETESubject } from '../../../../app/core/use-cases/media/trigger-tracklist-delete-subject.use-case';
-import { ApiRecommendationComponent } from '../api-recommendation/api-recommendation.component';
+import { ApiRecommendationComponent } from '../../../../app/features/the-movie-db/media-search/api-recommendation.component';
 import {Tag} from '@openng/optimus-ui/tag';
 import {Image} from '@openng/optimus-ui/image';
 import {
@@ -178,7 +177,6 @@ export class FilmPageComponent implements OnInit, OnDestroy {
     // variable for controlling the toggle status of the tracklist panels
     public isLoading: boolean = false;
     public recommendations: I_Recommendations | null = null;
-    public apiRecommendations: I_APIRecommendationResponse | null = null;
     private subscription: Subscription | null = null;
     private createSubscription: Subscription | null = null;
     private updateSubscription: Subscription | null = null;
@@ -331,7 +329,6 @@ export class FilmPageComponent implements OnInit, OnDestroy {
         this.isLoading = true;
         this.movieId = movieID;
         this.recommendations = null;
-        this.apiRecommendations = null;
         this.currentTab = TABLIST[0];
 
         if (!this.movieId) {
@@ -410,9 +407,6 @@ export class FilmPageComponent implements OnInit, OnDestroy {
 
     public onChangeTab = (newTab: string) => {
         this.currentTab = newTab;
-    };
-    public setAPIRecommendations = (recs: I_APIRecommendationResponse) => {
-        this.apiRecommendations = recs;
     };
     public getDefaultTracklist = (tracklistName: string): TracklistResponseDto => {
         return {

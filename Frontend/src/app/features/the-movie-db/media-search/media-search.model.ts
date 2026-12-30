@@ -22,6 +22,11 @@ export type HitKind = 'movie' | 'tv' | 'person';
 export type SearchType = HitKind | 'multi';
 export type SearchView = 'cards' | 'compact' | 'detailed';
 
+export interface RecommendationSource {
+    type: 'movie' | 'tv';
+    id: number;
+}
+
 export interface SearchQuery {
     q: string;
     type: SearchType | 'all';

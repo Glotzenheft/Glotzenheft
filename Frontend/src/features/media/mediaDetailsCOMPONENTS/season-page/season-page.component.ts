@@ -69,8 +69,7 @@ import { UC_GetSelectedTracklistInLocalStorage } from '../../../../app/core/use-
 import { TMDB_MAIN_ROUTE } from '../../../../app/shared/variables/tmdb-route';
 import { TABLIST } from '../../../../app/shared/variables/tab-lists';
 import { MediaTabsComponent } from '../../../sharedCOMPONENTS/media-tabs/media-tabs.component';
-import { I_APIRecommendationResponse } from '../../../../app/shared/interfaces/recommendation-interfaces';
-import { ApiRecommendationComponent } from '../api-recommendation/api-recommendation.component';
+import { ApiRecommendationComponent } from '../../../../app/features/the-movie-db/media-search/api-recommendation.component';
 import { TooltipModule } from '@openng/optimus-ui/tooltip';
 import { MediaMetadataComponent } from '../media-metadata/media-metadata.component';
 import { TracklistFormularComponent } from '../tracklist-formular/tracklist-formular.component';
@@ -180,7 +179,6 @@ export class SeasonPageComponent implements OnInit, OnDestroy {
     public readonly TMDB_ROUTE: string = TMDB_MAIN_ROUTE + 'tv/';
     public currentTab: string = TABLIST[0];
     public tabList: string[] = TABLIST;
-    public apiRecommendations: I_APIRecommendationResponse | null = null;
     public hasError: boolean = false;
     public serverNotAvailablePage: boolean = false;
     public isInvalidID: boolean = false;
@@ -376,7 +374,6 @@ export class SeasonPageComponent implements OnInit, OnDestroy {
     public loadData = (tmdbId: string | null) => {
         this.serverNotAvailablePage = false;
         this.isLoading = true;
-        this.apiRecommendations = null;
         this.currentTab = TABLIST[0];
 
         if (!tmdbId) {
@@ -583,9 +580,6 @@ export class SeasonPageComponent implements OnInit, OnDestroy {
         this.currentTab = newTab;
     };
 
-    public getRecommendations = (recs: I_APIRecommendationResponse) => {
-        this.apiRecommendations = recs;
-    };
 
     // functions for creating tracklist --------------------------
     public createNewTracklist = (

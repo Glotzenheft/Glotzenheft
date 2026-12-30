@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { ApiRecommendationComponent } from '../../../../../../../../features/media/mediaDetailsCOMPONENTS/api-recommendation/api-recommendation.component';
+import { ApiRecommendationComponent } from '../../../../../media-search/api-recommendation.component';
 import { MediaDetailStateService } from '../../../../services/media-detail-state.service';
 import { MediaType } from '../../../../models/enums/media-type.enum';
 import { inject, ChangeDetectionStrategy, Component } from '@angular/core';

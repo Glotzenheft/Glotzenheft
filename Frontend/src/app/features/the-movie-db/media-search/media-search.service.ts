@@ -20,7 +20,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable, of, tap } from 'rxjs';
 import {
-    MixedResult, MovieResult, PersonResult, personHit, SearchHit, SearchPage, SearchQuery, SearchType, titleHit, TvResult,
+    MixedResult, MovieResult, RecommendationSource, PersonResult, personHit, SearchHit, SearchPage, SearchQuery, SearchType, titleHit, TvResult,
 } from './media-search.model';
 
 @Injectable()
@@ -78,6 +78,21 @@ export class MediaSearchService {
                 }
             }),
         );
+    }
+
+    recommendations(source: RecommendationSource, page: number, sfw: boolean): Observable<SearchPage<SearchHit>> {
+        type Item = (MovieResult | TvResult) & { media_type?: 'movie' | 'tv' };
+        type Response = Omit<SearchPage<Item>, 'results'> & { recommendations: Item[] | null };
+        const key = source.type === 'movie' ? 'tmdb_movie_id' : 'tmdb_series_id';
+        return this.http.get<Response>('/api/' + source.type + '/recommendations', {
+            params: { [key]: source.id, page, language: 'de-DE' },
+        }).pipe(map(({ recommendations, ...paging }) => ({
+            ...paging,
+            results: (recommendations ?? []).filter(item => !sfw || !item.adult).map(item => ({
+                ...titleHit({ ...item, genres: item.genres ?? [], tracklists: [] }),
+                kind: item.media_type ?? source.type,
+            })),
+        })));
     }
 
     resolveMediaId(type: 'movie' | 'tv', id: number): Observable<number> {

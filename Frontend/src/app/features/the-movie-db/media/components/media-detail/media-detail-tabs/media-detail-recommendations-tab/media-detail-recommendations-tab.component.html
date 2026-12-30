@@ -15,11 +15,8 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 -->
 
-<section class="glass-card">
-    <h2>Ähnliche Filme und Serien</h2>
-    @if (state?.mediaData()?.media; as media) {
-        @for (id of [media.tmdbId]; track id) {
-            <app-api-recommendation [inpTmdbId]="id" [inpIsMovie]="media.type === movie" [inpRecommendations]="null" />
-        }
+@if (state?.mediaData()?.media; as media) {
+    @for (id of [media.tmdbId]; track id) {
+        <app-api-recommendation [inpTmdbId]="id" [inpIsMovie]="media.type === movie" />
     }
-</section>
+}

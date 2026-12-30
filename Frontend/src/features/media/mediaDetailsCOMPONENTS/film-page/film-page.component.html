@@ -273,8 +273,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         </div>
     } @else if (currentTab === tabsList[1]) {
         @if (access.allowed('media.movie_recommendations')) {
-            <app-api-recommendation [inpIsMovie]="true" [inpRecommendations]="apiRecommendations"
-                [inpTmdbId]="filmData.media.tmdbId" (outSetRecommendations)="setAPIRecommendations($event)" />
+            <app-api-recommendation [inpIsMovie]="true"
+                [inpTmdbId]="filmData.media.tmdbId" />
         }
     }
     @else {
