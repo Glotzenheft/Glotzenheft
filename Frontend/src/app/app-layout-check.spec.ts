@@ -24,6 +24,7 @@ import { page } from 'vitest/browser';
 import { provideAppTesting } from '../testing/app-test-providers';
 import { SettingsService } from './core/settings/settings.service';
 import { AppComponent } from './app.component';
+import { FeatureAreaComponent } from './shared/feature-area.component';
 import { MediaDetailComponent } from './features/the-movie-db/media/components/media-detail/media-detail.component';
 import { MediaDetailService } from './features/the-movie-db/media/services/media-detail.service';
 import { provideOptimus } from '@openng/optimus-ui/config';
@@ -43,7 +44,9 @@ async function renderMovie(media: ReturnType<typeof createMediaDetailResponse>) 
             ...provideAppTesting(),
             provideOptimus({ theme: { preset: glassPreset } }),
             provideRouter(
-                [{ path: 'media/:mediaType/:mediaId', component: MediaDetailComponent }],
+                [{ path: 'media', component: FeatureAreaComponent, children: [
+                    { path: ':mediaType/:mediaId', component: MediaDetailComponent },
+                ] }],
                 withComponentInputBinding(),
             ),
             { provide: MediaDetailService, useValue: { getMedia: () => of(media) } },
@@ -187,7 +190,9 @@ async function renderExpandedSeason(adult = false) {
             ...provideAppTesting(),
             provideOptimus({ theme: { preset: glassPreset } }),
             provideRouter(
-                [{ path: 'media/:mediaType/:mediaId', children: MEDIA_DETAIL_ROUTES }],
+                [{ path: 'media', component: FeatureAreaComponent, children: [
+                    { path: ':mediaType/:mediaId', children: MEDIA_DETAIL_ROUTES },
+                ] }],
                 withComponentInputBinding(),
             ),
             { provide: MediaDetailService, useValue: { getMedia: () => of(media) } },
@@ -249,7 +254,9 @@ it('keeps the expanded season and scrollbar in place during backdrop preview', a
     fixture.detectChanges();
     await fixture.whenStable();
     expect(layout()).toEqual(before);
+    expect(document.elementFromPoint(30, 100)).toBe(backdrop);
     const imageButtons = root.querySelectorAll<HTMLButtonElement>('.media-detail-title-actions button');
+    expect(imageButtons).toHaveLength(3);
     for (const button of imageButtons) {
         const rect = button.getBoundingClientRect();
         expect(button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))).toBe(true);
