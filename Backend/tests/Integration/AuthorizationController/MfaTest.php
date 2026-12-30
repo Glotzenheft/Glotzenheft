@@ -432,6 +432,9 @@ final class MfaTest extends WebTestCase
         };
         $key = 'statistics.user_ratings';
         $before = $read();
+        $definitions = array_column($before['features'], null, 'key');
+        self::assertSame([], $definitions['activities.media']['requires']);
+        self::assertSame(['episodes.manage'], $definitions['episodes.bulk']['requires']);
         $premium = array_column($before['plans'], 'id', 'name')['Premium'];
         $write(['action' => 'grant','id' => $premium,'target' => $target]);
         self::assertSame('Premium', $read()['account']['plan']['name']);
@@ -488,6 +491,14 @@ final class MfaTest extends WebTestCase
         self::assertSame('Standard', $read()['account']['plan']['name']);
         $write(['action' => 'plan', 'name' => 'Anderer Standard', 'fallback' => true, 'features' => [$key]]);
         self::assertSame('Anderer Standard', $read()['account']['plan']['name']);
+        $newId = array_column($read()['plans'], 'id', 'name')['Anderer Standard'];
+        $write(['action' => 'plan', 'id' => $newId, 'name' => 'Anderer Standard', 'fallback' => true,
+            'features' => ['activities.media']]);
+        $this->client->request('GET', '/api/admin/audit');
+        self::assertResponseIsSuccessful();
+        $changes = json_decode($this->client->getResponse()->getContent(), true)['items'][0]['changes'];
+        self::assertSame(['Aktivitäten je Medium'], $changes['added']);
+        self::assertSame([$definitions[$key]['name']], $changes['removed']);
         self::assertCount(1, array_filter(array_column($read()['plans'], 'fallback')));
     }
 

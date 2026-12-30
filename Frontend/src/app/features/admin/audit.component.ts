@@ -43,7 +43,22 @@ import { actions, AdminApi, Entry, Page, registrations, Snapshot, statusNames } 
                     }
                 </div>
                 @if (item.reason) { <p>{{item.reason}}</p> }
-                @if (item.changes.before && item.changes.after && describe(item.changes.before) !== describe(item.changes.after)) {
+                @if (item.action === 'access.plan' && item.changes.after; as plan) {
+                    @let before = item.changes.before;
+                    <strong>{{before?.name && before?.name !== plan.name ? before?.name + ' → ' : ''}}{{plan.name}}</strong>
+                    @if (item.changes.added?.length) {
+                        <small>Hinzugefügt: {{item.changes.added?.join(', ')}}</small>
+                    }
+                    @if (item.changes.removed?.length) {
+                        <small>Entfernt: {{item.changes.removed?.join(', ')}}</small>
+                    }
+                    @if (before?.name && before; as original) {
+                        @if (original.fallback !== plan.fallback) { <small>{{plan.fallback ? 'Als Standardtarif festgelegt' : 'Standardtarif aufgehoben'}}</small> }
+                        @if (original.archived !== plan.archived) { <small>{{plan.archived ? 'Archiviert' : 'Wieder aktiviert'}}</small> }
+                        @if (original.description !== plan.description) { <small>Beschreibung geändert</small> }
+                        @if (original.icon !== plan.icon || original.badge !== plan.badge) { <small>Kennzeichnung geändert</small> }
+                    }
+                } @else if (item.changes.before && item.changes.after && describe(item.changes.before) !== describe(item.changes.after)) {
                     <small>{{describe(item.changes.before)}} → {{describe(item.changes.after)}}</small>
                 }
             </article>

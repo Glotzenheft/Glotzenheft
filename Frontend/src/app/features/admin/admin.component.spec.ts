@@ -96,14 +96,27 @@ it.each([320,1440])('keeps users, search and pagination inside the viewport at %
     check();
     const field = host.querySelector<HTMLInputElement>('input[type=search]')!;
     expect(document.activeElement).toBe(field);
-    field.value = 'Beispiel';
-    field.dispatchEvent(new Event('input'));
-    field.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));
+    vi.useFakeTimers({toFake:['setTimeout','clearTimeout']});
+    try {
+        field.value = 'Bei';
+        field.dispatchEvent(new Event('input'));
+        vi.advanceTimersByTime(300);
+        field.value = 'Beispiel';
+        field.dispatchEvent(new Event('input'));
+        vi.advanceTimersByTime(399);
+        TestBed.tick();
+        http.expectNone(req => req.url === '/api/admin/users');
+        vi.advanceTimersByTime(1);
+        TestBed.tick();
+        http.expectOne('/api/admin/users?q=Beispiel&sort=new&page=1').flush({items:[user],total:1});
+        field.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
+        vi.advanceTimersByTime(400);
+        TestBed.tick();
+        http.expectOne('/api/admin/users?sort=new&page=1').flush({items:[user],total:1});
+    } finally {
+        vi.useRealTimers();
+    }
     await tick();
-    http.expectOne('/api/admin/users?q=Beispiel&sort=new&page=1').flush({items:[user],total:1});
-    field.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
-    await tick();
-    http.expectOne('/api/admin/users?sort=new&page=1').flush({items:[user],total:1});
     expect(host.querySelector('input[type=search]')).toBeNull();
     http.verify();
 });
@@ -449,7 +462,6 @@ it.each([320,1440])('renders dynamic plan columns, search and edit dialog at %i 
     expect(host.scrollWidth).toBeLessThanOrEqual(width+1);
     search.value = 'unbekannt';
     search.dispatchEvent(new Event('input'));
-    search.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));
     await tick();
     expect(host.textContent).toContain('Keine Treffer');
     search.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
@@ -459,8 +471,103 @@ it.each([320,1440])('renders dynamic plan columns, search and edit dialog at %i 
     await tick();
     const dialog = document.querySelector<HTMLElement>('.admin-dialog')!;
     expect(dialog.textContent).toContain('Standardtarif');
+    const header = dialog.querySelector<HTMLElement>('.p-dialog-header')!;
+    expect(header.scrollWidth).toBeLessThanOrEqual(header.clientWidth + 1);
+    const liveSearch = header.querySelector<HTMLInputElement>('input[type=search]')!;
+    expect(liveSearch.getBoundingClientRect().width).toBeGreaterThan(80);
+    expect(header.querySelectorAll('button')).toHaveLength(1);
     expect(dialog.getBoundingClientRect().right).toBeLessThanOrEqual(width+1);
     expect(dialog.querySelector('footer')!.getBoundingClientRect().bottom).toBeLessThanOrEqual(851);
+    http.verify();
+});
+
+it('ranks matching categories and feature names before incidental matrix matches', async () => {
+    const {host,http,tick} = await render('/plans');
+    http.expectOne('/api/admin/access').flush({until:until()});
+    await tick();
+    const base = catalog.features[0];
+    http.expectOne('/api/admin/features').flush({...catalog, features:[
+        {...base,key:'activities.tags',category:'Aktivitäten',name:'Aktivitäten je Tracklist Tag'},
+        {...base,key:'activities.tracklists',category:'Aktivitäten',name:'Tracklistenaktivitäten'},
+        {...base,key:'tracklists.create',category:'Tracklisten',name:'Tracklisten erstellen'},
+        {...base,key:'tracklists.read',category:'Tracklisten',name:'Tracklisten anzeigen'},
+    ]});
+    await tick();
+    host.querySelector<HTMLButtonElement>('[aria-label="Suchen"]')!.click();
+    await tick();
+    const field = host.querySelector<HTMLInputElement>('input[type=search]')!;
+    const search = async (term:string) => {
+        field.value = term;
+        field.dispatchEvent(new Event('input'));
+        await tick();
+        return [...host.querySelectorAll('tbody .feature')].map(f => f.firstChild?.textContent?.trim());
+    };
+    expect(await search(' Tracklist ')).toEqual([
+        'Tracklisten erstellen','Tracklisten anzeigen','Tracklistenaktivitäten','Aktivitäten je Tracklist Tag',
+    ]);
+    expect((await search('Tracklisten anzeigen'))[0]).toBe('Tracklisten anzeigen');
+    expect((await search(''))[0]).toBe('Aktivitäten je Tracklist Tag');
+    http.verify();
+});
+
+it('filters tariff switches live and respects prerequisites even in a filtered category', async () => {
+    const {host,http,tick} = await render('/plans');
+    http.expectOne('/api/admin/access').flush({until:until()});
+    await tick();
+    const base = catalog.features[0];
+    http.expectOne('/api/admin/features').flush({...catalog, features:[
+        {...base,key:'tracklists.read',name:'Tracklisten lesen',requires:[]},
+        {...base,key:'episodes.manage',name:'Folgen bearbeiten',description:'Einzelne Sichtungen',requires:['tracklists.read']},
+        {...base,key:'episodes.bulk',name:'Mehrere Folgen',requires:['episodes.manage']},
+    ]});
+    await tick();
+    host.querySelector<HTMLButtonElement>('thead button')!.click();
+    await tick();
+    const dialog = document.querySelector<HTMLElement>('.admin-dialog')!;
+    const search = dialog.querySelector<HTMLInputElement>('.p-dialog-header input[type=search]')!;
+    const filter = async (term:string) => {
+        search.value = term;
+        search.dispatchEvent(new Event('input'));
+        await tick();
+    };
+    const control = (name:string) => dialog.querySelector<HTMLInputElement>('input[aria-label="'+name+'"]')!;
+    await filter('SICHTUNGEN');
+    expect(control('Folgen bearbeiten').disabled).toBe(true);
+    expect(dialog.textContent).toContain('Benötigt Tracklisten lesen');
+    expect(dialog.querySelector<HTMLButtonElement>('.stack button.action-tile:disabled')).toBeTruthy();
+    await filter('/tmdb/media/tv');
+    expect(control('Mehrere Folgen').disabled).toBe(true);
+    expect(dialog.textContent).not.toContain('Testauswertung');
+    await filter('Tracklisten lesen');
+    control('Tracklisten lesen').click();
+    await tick();
+    await filter('');
+    expect(control('Folgen bearbeiten').disabled).toBe(false);
+    control('Folgen bearbeiten').click();
+    await tick();
+    expect(control('Mehrere Folgen').disabled).toBe(false);
+    control('Tracklisten lesen').click();
+    await tick();
+    expect(control('Mehrere Folgen').disabled).toBe(true);
+    http.verify();
+});
+
+it('shows only changes to a plan in the audit list', async () => {
+    const {host,http,tick} = await render('/audit');
+    http.expectOne('/api/admin/access').flush({until:until()});
+    await tick();
+    http.expectOne('/api/admin/audit?page=1').flush({total:1,items:[{
+        id:1,action:'access.plan',occurredAt:123,changes:{
+            before:{name:'Basis',features:['media.movies','tags.read']},
+            after:{name:'Basis',features:['media.movies','activities.media']},
+            added:['Aktivitäten je Medium'],removed:['Tags lesen'],
+        },
+    }]});
+    await tick();
+    expect(host.textContent).toContain('Basis');
+    expect(host.textContent).toContain('Hinzugefügt: Aktivitäten je Medium');
+    expect(host.textContent).toContain('Entfernt: Tags lesen');
+    expect(host.textContent).not.toContain('media.movies');
     http.verify();
 });
 
@@ -478,6 +585,9 @@ it('assigns a plan to the acting administrator and refreshes the session', async
         plan:plans[1],planId:2,expiresAt:2000000000,groups:[],exceptions:{},features:{'example.summary':{reason:null}},
     }});
     await tick();
+    const row = host.querySelector<HTMLElement>('.account-feature')!;
+    expect(row.querySelector('.access-badge')?.textContent).toContain('Kein Zugriff');
+    expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth + 1);
     click('Verlängern');
     await tick();
     const dialog = document.querySelector<HTMLElement>('.admin-dialog')!;

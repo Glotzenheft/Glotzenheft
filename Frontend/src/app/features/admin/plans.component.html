@@ -21,13 +21,14 @@
             </div>
             @for (f of info.features; track f.key) {
                 @let ex = account.exceptions[f.key];
-                <div class="row line">
-                    <strong><span class="feature" [pTooltip]="f.description" tooltipPosition="top">{{f.name}}
-                            <small class="route">{{page(f.key)?.route}}</small></span></strong>
-                    <span>{{account.features[f.key].reason || 'Kein Zugriff'}}</span>
+                <div class="account-feature line">
+                    <strong class="feature" [pTooltip]="f.description" tooltipPosition="top">{{f.name}}</strong>
+                    <small class="route" [title]="page(f.key)?.route ?? ''">{{page(f.key)?.route}}</small>
                     @if (ex) { <small>{{names[ex.kind]}}</small> }
                     @if (ex?.until; as end) { <small>Einzelfreigabe bis {{(end-1)*1000 | date:'dd.MM.yyyy, HH:mm'}}</small> }
-                    <button class="action-tile end" (click)="open('exception',{key:f.key,kind:ex?.kind || 'none',name:f.name})">Einzelfreigabe</button>
+                    @let reason = account.features[f.key].reason;
+                    <span class="access-badge" [class.denied]="!reason">{{reason || 'Kein Zugriff'}}</span>
+                    <button class="action-tile" (click)="open('exception',{key:f.key,kind:ex?.kind || 'none',name:f.name})">Einzelfreigabe</button>
                 </div>
             }
         } @else {
@@ -52,11 +53,7 @@
             </div>
             <article class="glass-surface sheet">
                 <div class="row"><h2>Funktionsmatrix</h2>
-                    @if (searching) {
-                        <input pInputText #field class="search end" type="search" aria-label="Funktion suchen" [(ngModel)]="searchText"
-                            (keydown.enter)="search()" (keydown.escape)="searching=false;searchText='';term.set('')" />
-                    }
-                    <button class="action-tile" [class.end]="!searching" aria-label="Suchen" (click)="search()"><i class="pi pi-search"></i></button>
+                    <app-admin-search class="end" [value]="term()" (changed)="term.set($event)" />
                 </div>
                 <small>Über den Tarif änderst du enthaltene Funktionen. Wähle den Status für Freigabe und Testgruppen.</small>
                 <div class="matrix">
@@ -92,9 +89,17 @@
         }
     </section>
     @if (edit.action) {
-        <p-dialog [header]="actions[edit.action]" styleClass="glass-dialog admin-dialog" appendTo="body"
-            [style]="{width:'min(34rem,95vw)'}" [modal]="true" [visible]="true" [draggable]="false" [resizable]="false"
+        <p-dialog ariaLabelledBy="access-title" styleClass="glass-dialog admin-dialog" appendTo="body"
+            [style]="{width:edit.action==='plan' ? 'min(42rem,95vw)' : 'min(34rem,95vw)'}" [modal]="true" [visible]="true" [draggable]="false" [resizable]="false"
             [closable]="!busy()" [closeOnEscape]="!busy()" (onHide)="close()">
+            <ng-template #header>
+                <div class="dialog-heading">
+                    <strong class="p-dialog-title" id="access-title">{{edit.action==='plan' && !edit.id ? 'Tarif erstellen' : actions['access.'+edit.action]}}</strong>
+                    @if (edit.action==='plan') {
+                        <app-admin-search [expanded]="true" [value]="editTerm()" (changed)="editTerm.set($event)" />
+                    }
+                </div>
+            </ng-template>
             <div class="stack" [attr.inert]="busy() ? '' : null">
                 @if (edit.action==='plan' || edit.action==='group') {
                     <label>Name<input pInputText maxlength="64" [(ngModel)]="edit.name" /></label>
@@ -107,13 +112,20 @@
                     <label class="toggle"><p-toggleswitch ariaLabel="Standardtarif" [(ngModel)]="edit.fallback" [disabled]="edit.archived || existingDefault" />Standardtarif</label>
                     @if (edit.fallback) { <small>Gilt für alle Konten ohne eigene Vergabe. Zum Wechsel einen anderen Tarif als Standard festlegen.</small> }
                     <label class="toggle"><p-toggleswitch ariaLabel="Archivieren" [(ngModel)]="edit.archived" [disabled]="edit.fallback" />Archivieren</label>
-                    @for (category of allCategories(); track category[0]) {
-                        <button class="action-tile" (click)="selectCategory(category[1])">{{category[0]}} · Auswahl umschalten</button>
+                    @for (category of editCategories(); track category[0]) {
+                        <button class="action-tile" [disabled]="!selectable(category[1]).length" (click)="selectCategory(category[1])">{{category[0]}} · Auswahl umschalten</button>
                         @for (f of category[1]; track f.key) {
-                            <label class="toggle"><p-toggleswitch [ariaLabel]="f.name" [ngModel]="edit.features.includes(f.key)" (ngModelChange)="toggle(edit.features,f.key)" /><span class="feature" [pTooltip]="f.description" tooltipPosition="top">{{f.name}}
-                            <small class="route">{{page(f.key)?.route}}</small></span></label>
+                            @let needed = missing(f);
+                            <label class="toggle">
+                                <p-toggleswitch [ariaLabel]="f.name" [disabled]="needed.length > 0"
+                                    [ngModel]="edit.features.includes(f.key)" (ngModelChange)="toggle(edit.features,f.key)" />
+                                <span class="feature" [pTooltip]="f.description" tooltipPosition="top">{{f.name}}
+                                    <small class="route">{{page(f.key)?.route}}</small>
+                                    @if (needed.length) { <small class="route">Benötigt {{needed.join(', ')}}</small> }
+                                </span>
+                            </label>
                         }
-                    }
+                    } @empty { <p>Keine Treffer</p> }
                     <small>Betroffene Konten: {{impact}}. Änderungen gelten sofort.</small>
                 }
                 @if (edit.action==='rule') {

@@ -136,10 +136,10 @@ final class AdminController extends AbstractController
 
     #[IsGranted('ADMIN_ACCESS')]
     #[Route('/admin/dashboard', methods: ['GET'])]
-    public function dashboard(\App\Repository\FeatureRepository $features): JsonResponse
+    public function dashboard(\App\Repository\FeatureRepository $features, FeatureAdministration $access): JsonResponse
     {
         return new JsonResponse($this->stats->dashboard() + [
-            'plans' => $features->plans(), 'recent' => $this->repo->audit(size: 5)['items'], 'rights' => AdminVoter::RIGHTS,
+            'plans' => $features->plans(), 'recent' => $access->auditPage(size: 5)['items'], 'rights' => AdminVoter::RIGHTS,
         ]);
     }
 
@@ -181,9 +181,9 @@ final class AdminController extends AbstractController
 
     #[IsGranted('AUDIT_VIEW')]
     #[Route('/admin/audit', methods: ['GET'])]
-    public function audit(Request $request): JsonResponse
+    public function audit(Request $request, FeatureAdministration $access): JsonResponse
     {
-        return new JsonResponse($this->repo->audit(max(1, min(10000000, $request->query->getInt('page', 1))),
+        return new JsonResponse($access->auditPage(max(1, min(10000000, $request->query->getInt('page', 1))),
             $request->query->getInt('target') ?: null));
     }
 

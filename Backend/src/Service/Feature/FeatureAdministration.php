@@ -48,6 +48,7 @@ final readonly class FeatureAdministration
         foreach ($this->catalog->all() as $key => $definition) {
             $features[] = [
                 'key' => $key, 'name' => $definition->name,
+                'requires' => array_map(static fn ($feature) => $feature->value, $definition->requires),
                 'description' => $definition->description.($definition->requires ? ' Benötigt '.implode(', ',
                     array_map(fn ($feature) => $this->catalog->find($feature->value)->name, $definition->requires)).'.' : '')
                     .($definition->publicSearch ? ' Für Gäste gilt der Standardtarif.' : ''),
@@ -58,6 +59,24 @@ final readonly class FeatureAdministration
         }
         return ['revision' => $revision, 'features' => $features, 'plans' => $this->repo->plans(),
             'groups' => $this->repo->groups(), 'fallbackCount' => $this->repo->fallbackCount(), 'account' => $target ? $this->access->profile($target, true) : null];
+    }
+
+    /** @return array<string,mixed> */
+    public function auditPage(int $page = 1, ?int $target = null, int $size = 25): array
+    {
+        $result = $this->audit->audit($page, $target, $size);
+        foreach ($result['items'] as &$item) {
+            if ($item['action'] !== 'access.plan') {
+                continue;
+            }
+            $before = $item['changes']['before']['features'] ?? [];
+            $after = $item['changes']['after']['features'] ?? [];
+            $label = fn (string $key): string => $this->catalog->find($key)->name ?? $key;
+            $item['changes']['added'] = array_values(array_map($label, array_diff($after, $before)));
+            $item['changes']['removed'] = array_values(array_map($label, array_diff($before, $after)));
+        }
+
+        return $result;
     }
 
     public static function expiry(int $start, string $duration, string $date): ?int

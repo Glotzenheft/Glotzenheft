@@ -33,9 +33,10 @@ export function accountDate(value: string | null): string | null {
 }
 export interface Entry {
     id: number; actor: number | null; actorName: string | null; target: number | null; targetName: string | null;
-    action: string; reason: string; occurredAt: number; changes: {before?: Snapshot; after?: Snapshot};
+    action: string; reason: string; occurredAt: number; changes: {before?: Snapshot; after?: Snapshot; added?: string[]; removed?: string[]};
 }
 export interface Snapshot {
+    name?: string; archived?: boolean; fallback?: boolean; badge?: string; icon?: string; description?: string;
     status?: string; roles?: string[]; until?: number; registration?: string; maintenance?: boolean; minutes?: number;
     idle?: number; rememberDays?: number;
 }
