@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { FeatureAccess } from '../../../../../../core/auth/feature-access';
 import { afterNextRender, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AssignmentChangesComponent } from '../../../components/assignment-changes/assignment-changes.component';
@@ -46,6 +47,10 @@ import { AssignmentSave } from '../../../../tags/tracklist-tag/services/assignme
     styleUrl: './tracklist-assignment-dialog.component.css',
 })
 export class TracklistAssignmentDialogComponent {
+    readonly access = inject(FeatureAccess);
+    get tooManyChanges() {
+        return !this.access.allowed('tags.bulk') && this.added().length + this.removed().length > 1;
+    }
     readonly assignment = new AssignmentSave();
     private readonly api = inject(TracklistService);
     private readonly picker = viewChild(PickList);

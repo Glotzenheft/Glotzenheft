@@ -15,11 +15,12 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { FeatureAccess } from '../../../core/auth/feature-access';
 import { ImageCoverComponent, ImageGuardDirective } from '../../../shared/image-guard';
 import { HttpErrorResponse } from '@angular/common/http';
-import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { SfwService } from '../../../core/settings/sfw.service';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Dialog } from '@openng/optimus-ui/dialog';
@@ -29,21 +30,23 @@ import { MEDIA_DETAILS_URLS, TMDB_IMAGE_URLS } from '../../../core/constants/url
 import { SettingsService } from '../../../core/settings/settings.service';
 import { LanguageNamePipe } from '../../../shared/pipes/language-name/language-name.pipe';
 import { TracklistStatusPipe } from '../../../shared/pipes/tracklist-status/tracklist-status.pipe';
-import { SearchHit, SearchQuery, SearchType, SearchView } from './media-search.model';
+import { RecommendationSource, SearchHit, SearchQuery, SearchType, SearchView } from './media-search.model';
 import { MediaSearchService } from './media-search.service';
 
 @Component({
     selector: 'app-search-results',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ImageCoverComponent, ImageGuardDirective, DecimalPipe, Dialog, LanguageNamePipe, NgTemplateOutlet, RouterLink, Skeleton, TracklistStatusPipe],
+    imports: [ImageCoverComponent, ImageGuardDirective, DecimalPipe, Dialog, LanguageNamePipe, RouterLink, Skeleton, TracklistStatusPipe],
     templateUrl: './search-results.component.html',
     styleUrl: './search-results.component.css',
 })
 export class SearchResultsComponent {
+    readonly access = inject(FeatureAccess);
     readonly query = input.required<SearchQuery>();
     readonly type = input.required<SearchType>();
     readonly view = input.required<SearchView>();
-    readonly labels = { movie: 'Filme', tv: 'Serien', person: 'Personen' };
+    readonly recommendation = input<RecommendationSource>();
+    readonly labels = { movie: 'Filme', tv: 'Serien', person: 'Personen', multi: 'Treffer' };
     readonly images = TMDB_IMAGE_URLS;
     private readonly sfw = inject(SfwService);
     private readonly settings = inject(SettingsService);
@@ -51,13 +54,22 @@ export class SearchResultsComponent {
     private readonly router = inject(Router);
     private readonly route = inject(ActivatedRoute);
     private readonly destroyRef = inject(DestroyRef);
+    private readonly pageNumber = computed(() => this.query().page);
     readonly page = rxResource({
-        params: () => ({
-            type: this.type(), query: this.query(),
-            includeAdult: !this.sfw.restricted() && this.settings.includeAdult(),
-            sfw: this.sfw.restricted(),
-        }),
-        stream: ({ params }) => this.service.search(params.type, params.query, params.includeAdult, params.sfw),
+        params: () => {
+            const recommendation = this.recommendation();
+            const sfw = this.sfw.restricted();
+            return recommendation
+                ? { recommendation, page: this.pageNumber(), sfw }
+                : { type: this.type(), query: this.query(), includeAdult: !sfw && this.settings.includeAdult(), sfw };
+        },
+        stream: ({ params }) => params.recommendation
+            ? this.service.recommendations(params.recommendation, params.page, params.sfw)
+            : this.service.search(params.type, params.query, params.includeAdult, params.sfw),
+    });
+    readonly totalPages = linkedSignal<number | undefined, number>({
+        source: () => this.page.hasValue() ? this.page.value().total_pages : undefined,
+        computation: (pages, previous) => pages ?? (this.page.isLoading() ? previous?.value ?? 0 : 0),
     });
     readonly selected = linkedSignal<readonly boolean[], SearchHit | null>({
         source: () => [this.settings.includeAdult(), this.sfw.restricted()],
@@ -66,13 +78,19 @@ export class SearchResultsComponent {
     readonly opening = signal<number | null>(null);
     readonly failed = signal<{ id: number; message: string } | null>(null);
 
+    results(hits: SearchHit[]): SearchHit[] {
+        return this.recommendation() && this.type() !== 'multi'
+            ? hits.filter(hit => hit.kind === this.type()) : hits;
+    }
+
     get expired(): boolean {
         const error = this.page.error();
         return error instanceof HttpErrorResponse && error.status === 401;
     }
 
-    open(id: number): void {
-        const type = this.type();
+    open(id: number, type: SearchType = this.type()): void {
+        if (type === 'multi' || !this.access.allowed('media.lookup')
+            || !this.access.allowed(type === 'movie' ? 'media.movies' : 'media.series')) return;
         if (type === 'person' || this.opening()) return;
         this.opening.set(id);
         this.failed.set(null);

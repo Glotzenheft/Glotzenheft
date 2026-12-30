@@ -21,7 +21,7 @@ import { CurrentAccountService } from './core/auth/current-account.service';
 import { AUTHENTICATION_URLS } from './core/constants/urls.constants';
 import { UC_LogoutOfAccount } from './core/use-cases/user/log-out-of-account.use-case';
 import { sessionHint } from './core/auth/session-hint';
-import { AfterViewInit, ChangeDetectionStrategy, Component, OnDestroy, OnInit, viewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, effect, OnDestroy, OnInit, viewChild } from '@angular/core';
 import { SfwService } from './core/settings/sfw.service';
 import { SettingsService } from './core/settings/settings.service';
 import { ACCOUNT_HINT_KEY } from './shared/variables/local-storage-keys';
@@ -64,14 +64,25 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         private readonly sfw: SfwService,
         public messageService: MessageService,
         public getShowToastUseCase: UC_GetShowToast,
-    ) {}
+    ) {
+        effect(cleanup => {
+            const until = this.profile.account()?.access?.refreshAt;
+            if (!until || typeof window === 'undefined') return;
+            const delay = Math.min(2147483647, Math.max(1000, until * 1000 - Date.now() + 100));
+            const timer = window.setTimeout(() => void this.site.refreshAccess(), delay);
+            cleanup(() => window.clearTimeout(timer));
+        });
+    }
 
     ngAfterViewInit(): void {
         queueMicrotask(() => this.notice.mounted());
     }
 
     checkSite(): void {
-        if (!document.hidden) void this.site.refresh();
+        if (!document.hidden) {
+            void this.site.refresh();
+            void this.site.refreshAccess();
+        }
     }
 
     loginPage(): boolean {

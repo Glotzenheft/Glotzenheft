@@ -103,12 +103,15 @@ class TracklistControllerTest extends TestCase
             $this->persisted = [];
         });
 
+        $access = $this->createStub(\App\Service\Feature\FeaturePermissions::class);
+        $access->method('allows')->willReturn(true);
         $service = new TracklistService(
             $this->tracklistRepository,
             $this->seasonRepository,
             $entityManager,
             new WatchActivitySynchronizer($entityManager),
             new TracklistTagCounterService($entityManager, $this->createMock(TracklistTagRepository::class)),
+            $access,
         );
         $this->controller = new TracklistController($service);
 

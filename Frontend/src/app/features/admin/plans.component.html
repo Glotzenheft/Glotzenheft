@@ -1,0 +1,199 @@
+<!--
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+
+@if (data.hasValue()) {
+    @let info = data.value();
+    <section class="stack">
+        @if (message) { <p role="status">{{message}}</p> }
+        @if (info.account; as account) {
+            <div class="row">
+                <h3>{{account.plan.name}}</h3>
+                <span>{{account.planId ? 'Manuell vergeben' : 'Standardtarif'}}</span>
+                @if (account.expiresAt) { <span>bis {{(account.expiresAt-1)*1000 | date:'dd.MM.yyyy, HH:mm'}}</span> }
+                @else { <span>Unbefristet</span> }
+            </div>
+            <div class="row">
+                <button class="action-tile" (click)="open('grant',{id:account.planId})">Tarif vergeben</button>
+                @if (account.planId) {
+                    @if (account.expiresAt && !account.plan.archived) {
+                        <button class="action-tile" (click)="open('grant',{id:account.planId,extend:true})">Verlängern</button>
+                    }
+                    <button class="action-tile danger" (click)="open('grant')">Zum Standardtarif</button>
+                }
+                <button class="action-tile" (click)="open('membership',{groups:account.groups})">Testgruppen ({{account.groups.length}})</button>
+            </div>
+            @for (f of info.features; track f.key) {
+                @let ex = account.exceptions[f.key];
+                <div class="account-feature line">
+                    <strong class="feature" [pTooltip]="f.description" tooltipPosition="top">{{f.name}}</strong>
+                    <small class="route" [title]="page(f.key)?.route ?? ''">{{page(f.key)?.route}}</small>
+                    @if (ex) { <small>{{names[ex.kind]}}</small> }
+                    @if (ex?.until; as end) { <small>Einzelfreigabe bis {{(end-1)*1000 | date:'dd.MM.yyyy, HH:mm'}}</small> }
+                    @let reason = account.features[f.key].reason;
+                    <span class="access-badge" [class.denied]="!reason">{{reason || 'Kein Zugriff'}}</span>
+                    <button class="action-tile" (click)="open('exception',{key:f.key,kind:ex?.kind || 'none',name:f.name})">Einzelfreigabe</button>
+                </div>
+            }
+        } @else {
+            <div class="row"><h2>Tarife</h2>
+                <button class="action-tile end" (click)="open('plan')"><i class="pi pi-plus"></i>Tarif erstellen</button>
+            </div>
+            <div class="plan-list">
+                @for (p of info.plans; track p.id) {
+                    <article class="glass-surface sheet">
+                        <div class="row"><h3>{{p.name}}</h3>
+                            @if (p.fallback) { <span class="badge">Standardtarif</span> }
+                            @if (p.archived) { <span class="badge off">Archiviert</span> }
+                        </div>
+                        @if (p.description) { <p>{{p.description}}</p> }
+                        <small>{{p.count}} Konten · {{p.features.length}} Funktionen</small>
+                        <div class="row">
+                            <button class="action-tile" (click)="plan(p)">Bearbeiten</button>
+                            <button class="action-tile" (click)="plan(p,true)">Duplizieren</button>
+                        </div>
+                    </article>
+                }
+            </div>
+            <article class="glass-surface sheet">
+                <div class="row"><h2>Funktionsmatrix</h2>
+                    <app-admin-search class="end" [value]="term()" (changed)="term.set($event)" />
+                </div>
+                <small>Über den Tarif änderst du enthaltene Funktionen. Wähle den Status für Freigabe und Testgruppen.</small>
+                <div class="matrix">
+                    <table>
+                        <thead><tr><th>Funktion</th><th>Status</th>
+                            @for (p of info.plans; track p.id) { <th><button class="action-tile" (click)="plan(p)">{{p.name}}</button></th> }
+                        </tr></thead>
+                        <tbody>
+                            @for (category of categories(); track category[0]) {
+                                @for (f of category[1]; track f.key) {
+                                    <tr>
+                                        <th><small>{{category[0]}}</small><br><span class="feature" [pTooltip]="f.description" tooltipPosition="top">{{f.name}}
+                            <small class="route">{{page(f.key)?.route}}</small></span></th>
+                                        <td><button class="action-tile" (click)="open('rule',{key:f.key,name:f.name,description:f.description,
+                                            mode:f.mode,state:f.state,groups:f.groups,requiresPlan:f.requiresPlan})">{{f.configured ? states[f.state] : 'Neu'}}</button></td>
+                                        @for (p of info.plans; track p.id) { <td>{{p.features.includes(f.key) ? 'Ja' : '–'}}</td> }
+                                    </tr>
+                                }
+                            } @empty { <tr><td>Keine Treffer</td></tr> }
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+            <article class="glass-surface sheet">
+                <div class="row"><h2>Testgruppen</h2><button class="action-tile end" (click)="open('group')">Gruppe erstellen</button></div>
+                <small>Mitglieder verwaltest du in der Benutzerverwaltung unter „Tarif“.</small>
+                <div class="row">
+                    @for (g of info.groups; track g.id) {
+                        <button class="action-tile" (click)="open('group',{id:g.id,name:g.name,badge:g.badge})">{{g.name}} <i class="pi pi-pencil"></i></button>
+                    }
+                </div>
+            </article>
+        }
+    </section>
+    @if (edit.action) {
+        <p-dialog ariaLabelledBy="access-title" styleClass="glass-dialog admin-dialog" appendTo="body"
+            [style]="{width:edit.action==='plan' ? 'min(42rem,95vw)' : 'min(34rem,95vw)'}" [modal]="true" [visible]="true" [draggable]="false" [resizable]="false"
+            [closable]="!busy()" [closeOnEscape]="!busy()" (onHide)="close()">
+            <ng-template #header>
+                <div class="dialog-heading">
+                    <strong class="p-dialog-title" id="access-title">{{edit.action==='plan' && !edit.id ? 'Tarif erstellen' : actions['access.'+edit.action]}}</strong>
+                    @if (edit.action==='plan') {
+                        <app-admin-search [expanded]="true" [value]="editTerm()" (changed)="editTerm.set($event)" />
+                    }
+                </div>
+            </ng-template>
+            <div class="stack" [attr.inert]="busy() ? '' : null">
+                @if (edit.action==='plan' || edit.action==='group') {
+                    <label>Name<input pInputText maxlength="64" [(ngModel)]="edit.name" /></label>
+                    <div>Farbe der Kennzeichnung</div>
+                    <app-tag-color [control]="color" />
+                }
+                @if (edit.action==='plan') {
+                    <label>Beschreibung<textarea maxlength="500" [(ngModel)]="edit.description"></textarea></label>
+                    <label>Symbol<p-select appendTo="body" ariaLabel="Symbol" [options]="icons" optionValue="value" optionLabel="label" [(ngModel)]="edit.icon" /></label>
+                    <label class="toggle"><p-toggleswitch ariaLabel="Standardtarif" [(ngModel)]="edit.fallback" [disabled]="edit.archived || existingDefault" />Standardtarif</label>
+                    @if (edit.fallback) { <small>Gilt für alle Konten ohne eigene Vergabe. Zum Wechsel einen anderen Tarif als Standard festlegen.</small> }
+                    <label class="toggle"><p-toggleswitch ariaLabel="Archivieren" [(ngModel)]="edit.archived" [disabled]="edit.fallback" />Archivieren</label>
+                    @for (category of editCategories(); track category[0]) {
+                        <button class="action-tile" [disabled]="!selectable(category[1]).length" (click)="selectCategory(category[1])">{{category[0]}} · Auswahl umschalten</button>
+                        @for (f of category[1]; track f.key) {
+                            @let needed = missing(f);
+                            <label class="toggle">
+                                <p-toggleswitch [ariaLabel]="f.name" [disabled]="needed.length > 0"
+                                    [ngModel]="edit.features.includes(f.key)" (ngModelChange)="toggle(edit.features,f.key)" />
+                                <span class="feature" [pTooltip]="f.description" tooltipPosition="top">{{f.name}}
+                                    <small class="route">{{page(f.key)?.route}}</small>
+                                    @if (needed.length) { <small class="route">Benötigt {{needed.join(', ')}}</small> }
+                                </span>
+                            </label>
+                        }
+                    } @empty { <p>Keine Treffer</p> }
+                    <small>Betroffene Konten: {{impact}}. Änderungen gelten sofort.</small>
+                }
+                @if (edit.action==='rule') {
+                    <h3>{{edit.name}}</h3><small class="route">{{page(edit.key)?.route}}</small><p>{{edit.description}}</p>
+                    <label>Status<p-select appendTo="body" ariaLabel="Status" [options]="stateOptions" optionValue="value" optionLabel="label" [(ngModel)]="edit.state" /></label>
+                    @if (edit.state==='beta') {
+                        <label class="toggle"><p-toggleswitch ariaLabel="Tarif berücksichtigen" [(ngModel)]="edit.requiresPlan" />Tarif berücksichtigen</label>
+                    } @else if (edit.state==='released') {
+                        <label>Ohne Tarifzugang<p-select appendTo="body" ariaLabel="Darstellung" [options]="modes" optionValue="value" optionLabel="label" [(ngModel)]="edit.mode" /></label>
+                    }
+                    <small>Die Regel gilt sofort für {{impact}} Konten. Einzelne Tester wählst du im Benutzerkonto aus.</small>
+                }
+                @if (edit.action==='membership' || (edit.action==='rule' && edit.state==='beta')) {
+                    <h3>Testgruppen</h3>
+                    @for (g of info.groups; track g.id) {
+                        <label class="toggle"><p-toggleswitch [ariaLabel]="g.name" [ngModel]="edit.groups.includes(g.id)" (ngModelChange)="toggle(edit.groups,g.id)" />{{g.name}}</label>
+                    } @empty { <p>Noch keine Testgruppen angelegt.</p> }
+                }
+                @if (edit.action==='grant') {
+                    @if (edit.extend) { <p>Verlängerung ab dem bisherigen Ablauf.</p> }
+                    @else {
+                        <label>Tarif<p-select appendTo="body" ariaLabel="Tarif" [options]="available()" optionValue="id" optionLabel="name"
+                            placeholder="Automatischer Standardtarif" [showClear]="true" [(ngModel)]="edit.id" /></label>
+                        @if (!edit.id) { <p>Eine bestehende Vergabe endet sofort.</p> }
+                    }
+                }
+                @if (edit.action==='exception') {
+                    <h3>{{edit.name}}</h3><small class="route">{{page(edit.key)?.route}}</small>
+                    <label>Zugang<p-select appendTo="body" ariaLabel="Zugang" [options]="kinds" optionValue="value" optionLabel="label" [(ngModel)]="edit.kind" /></label>
+                }
+                @if ((edit.action==='grant' && edit.id) || (edit.action==='exception' && edit.kind!=='none')) {
+                    <label>Laufzeit<p-select appendTo="body" ariaLabel="Laufzeit" [options]="durations" optionValue="value" optionLabel="label" [(ngModel)]="edit.duration" /></label>
+                    @if (edit.duration==='custom') {
+                        <label>Letzter gültiger Tag (Berlin)<input pInputText type="date" [(ngModel)]="edit.date" /></label>
+                    }
+                }
+                <label>Interne Begründung<textarea maxlength="300" [(ngModel)]="edit.reason"></textarea></label>
+                <input appAccountUsername />
+                <label>Eigenes Passwort{{supported ? " (entfällt bei Passkey)" : ""}}<input pInputText type="password" autocomplete="current-password" [(ngModel)]="edit.password" /></label>
+                @if (error) { <p role="alert">{{error}}</p> }
+            </div>
+            <ng-template #footer>
+                <footer class="glass-form-footer tracklist-footer"><div class="footer-row">
+                    <button class="action-tile" [disabled]="busy()" (click)="close()">Abbrechen</button>
+                    @if (supported) {
+                        <button class="action-tile" [disabled]="busy() || !edit.reason.trim()" (click)="save(true)">Mit Passkey</button>
+                    }
+                    <button class="action-tile footer-primary" [disabled]="busy() || !edit.reason.trim() || !edit.password" (click)="save()">Speichern</button>
+                </div></footer>
+            </ng-template>
+        </p-dialog>
+    }
+} @else if (data.error()) { <button class="action-tile" (click)="data.reload()">Tarife erneut laden</button> }
+@else { <p>Tarife werden geladen …</p> }

@@ -22,6 +22,7 @@ namespace App\Controller\API\Tracklist;
 
 use App\Controller\API\Traits\ConditionalResponseTrait;
 use App\Entity\User;
+use App\Enum\Feature\TracklistFeature;
 use App\Model\Request\Tracklist\TracklistOverviewRequestDto;
 use App\Model\Request\Tracklist\CreateTracklistDto;
 use App\Model\Request\Tracklist\TracklistSearchRequestDto;
@@ -35,6 +36,7 @@ use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class TracklistController extends AbstractController
 {
@@ -45,6 +47,7 @@ class TracklistController extends AbstractController
     ){}
 
     #[Route('/api/tracklists/overview', name: 'tracklist_overview', methods: ['GET'])]
+    #[IsGranted(TracklistFeature::READ->value)]
     public function overview(
         #[CurrentUser] User $user,
         #[MapQueryString(validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
@@ -62,6 +65,7 @@ class TracklistController extends AbstractController
         name: 'get_tracklists',
         methods: ['GET'],
     )]
+    #[IsGranted(TracklistFeature::READ->value)]
     public function getTracklistsEndpoint(#[CurrentUser] User $user): JsonResponse
     {
         return $this->json(
@@ -81,6 +85,7 @@ class TracklistController extends AbstractController
         requirements: ['tracklistId' => '\d+'],
         methods: ['GET'],
     )]
+    #[IsGranted(TracklistFeature::READ->value)]
     public function getTracklistEndpoint(
         #[CurrentUser] User $user,
         int $tracklistId,
@@ -121,6 +126,7 @@ class TracklistController extends AbstractController
         name: 'create_tracklist',
         methods: ['POST'],
     )]
+    #[IsGranted(TracklistFeature::CREATE->value)]
     public function createTracklistEndpoint(
         #[MapRequestPayload] CreateTracklistDto $dto,
         #[CurrentUser] User $user,
@@ -166,6 +172,7 @@ class TracklistController extends AbstractController
         requirements: ['tracklistId' => '\d+'],
         methods: ['PATCH'],
     )]
+    #[IsGranted(TracklistFeature::UPDATE->value)]
     public function updateTracklistEndpoint(
         int $tracklistId,
         #[MapRequestPayload] UpdateTracklistDto $dto,
@@ -204,6 +211,7 @@ class TracklistController extends AbstractController
         requirements: ['tracklistId' => '\d+'],
         methods: ['DELETE'],
     )]
+    #[IsGranted(TracklistFeature::DELETE->value)]
     public function deleteTracklist(
         int $tracklistId,
         #[CurrentUser] User $user
@@ -225,6 +233,7 @@ class TracklistController extends AbstractController
         name: 'search_tracklists',
         methods: ['GET'],
     )]
+    #[IsGranted(TracklistFeature::SEARCH->value)]
     public function searchTracklistsEndpoint(
         #[CurrentUser] User $user,
         #[MapQueryString] TracklistSearchRequestDto $dto

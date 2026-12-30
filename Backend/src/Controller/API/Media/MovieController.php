@@ -21,6 +21,8 @@ declare(strict_types=1);
 namespace App\Controller\API\Media;
 
 use App\Entity\User;
+use App\Enum\Feature\ActivityFeature;
+use App\Enum\Feature\MediaFeature;
 use App\Enum\MediaType;
 use App\Model\Request\Activity\ActivityPageRequestDto;
 use App\Model\Request\Movie\MovieDetailDto;
@@ -36,6 +38,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class MovieController extends AbstractController
 {
@@ -59,6 +62,7 @@ class MovieController extends AbstractController
         name: 'get_movie_details',
         methods: ['GET'],
     )]
+    #[IsGranted(MediaFeature::MOVIES->value)]
     public function getMovieDetails(
         #[CurrentUser] User $user,
         #[MapQueryString] MovieDetailDto $dto,
@@ -85,6 +89,7 @@ class MovieController extends AbstractController
         name: 'get_movie_recommendations',
         methods: ['GET'],
     )]
+    #[IsGranted(MediaFeature::MOVIE_RECOMMENDATIONS->value)]
     public function movieRecommendationsEndpoint(
         #[CurrentUser] User $user,
         #[MapQueryString] MovieRecommendationDto $dto
@@ -96,6 +101,7 @@ class MovieController extends AbstractController
     }
 
     #[Route('/api/movie/{mediaId}/activities', name: 'get_movie_activities', requirements: ['mediaId' => '[1-9]\d*'], methods: ['GET'])]
+    #[IsGranted(ActivityFeature::MEDIA->value)]
     public function getActivities(
         #[CurrentUser] User $user,
         int $mediaId,

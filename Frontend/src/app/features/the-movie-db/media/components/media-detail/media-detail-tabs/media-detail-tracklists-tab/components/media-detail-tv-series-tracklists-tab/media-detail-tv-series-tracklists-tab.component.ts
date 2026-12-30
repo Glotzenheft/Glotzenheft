@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { FeatureAccess } from '../../../../../../../../../core/auth/feature-access';
 import { ImageCoverComponent, ImageGuardDirective } from '../../../../../../../../../shared/image-guard';
 import { SpoilerDirective } from '../../../../../../../../../shared/spoiler.directive';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, Input, signal, Type } from '@angular/core';
@@ -121,6 +122,7 @@ interface EpisodeRow {
     styleUrl: './media-detail-tv-series-tracklists-tab.component.css',
 })
 export class MediaDetailTvSeriesTracklistsTabComponent {
+    readonly access = inject(FeatureAccess);
     private readonly state = inject(MediaDetailStateService);
     private readonly forms = inject(TracklistFormDialogService);
     private readonly dialogs = inject(DialogService);
@@ -239,7 +241,7 @@ export class MediaDetailTvSeriesTracklistsTabComponent {
                     tracklist,
                     tracklistMenu: [
                         {
-                            label: 'Trackliste anlegen',
+                            label: 'Trackliste anlegen', visible: this.access.allowed('tracklists.create'),
                             icon: 'pi pi-plus',
                             command: () => this.createTracklist(season.id),
                         },
@@ -331,12 +333,12 @@ export class MediaDetailTvSeriesTracklistsTabComponent {
     private tagMenu(tracklist: TracklistResponseDto): MenuItem[] {
         const items: MenuItem[] = [
             {
-                label: 'Tag erstellen',
+                label: 'Tag erstellen', visible: this.access.allowed('tags.create'),
                 icon: 'pi pi-plus',
                 command: () => this.createTag(tracklist),
             },
             {
-                label: 'Als Vorlage speichern',
+                label: 'Als Vorlage speichern', visible: this.access.allowed('tags.manage_templates'),
                 icon: 'pi pi-bookmark',
                 command: () => this.openAuxiliary(
                     TracklistTagAssignmentDialogComponent,

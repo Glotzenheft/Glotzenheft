@@ -15,6 +15,8 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { inject } from '@angular/core';
+import { FeatureAccess } from '../../../../app/core/auth/feature-access';
 import {
     ChangeDetectionStrategy,
     Component,
@@ -71,6 +73,7 @@ import {
     styleUrl: './episode-list.component.css',
 })
 export class EpisodeListComponent {
+    readonly access = inject(FeatureAccess);
     // input variables
     public episodeList: InputSignal<MediaSeasonEpisodeDetailResponseDto[]> =
         input.required<MediaSeasonEpisodeDetailResponseDto[]>();

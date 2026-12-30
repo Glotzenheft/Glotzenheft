@@ -18,9 +18,15 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 <header class="admin-head">
     <h1>Administration</h1>
     @if (remaining()) {
-        <button class="action-tile" type="button" (click)="lock()">
-            <i class="pi pi-lock" aria-hidden="true"></i>Sperren · {{ clock() }}
-        </button>
+        <div class="row end">
+            <button class="action-tile renew-timer" type="button" aria-label="Timer zurücksetzen"
+                    title="Timer zurücksetzen" aria-haspopup="dialog" [disabled]="busy()" (click)="renewing=true">
+                <i class="pi pi-refresh" aria-hidden="true"></i><span>Timer zurücksetzen</span>
+            </button>
+            <button class="action-tile lock-admin" type="button" [disabled]="busy()" (click)="lock()">
+                <i class="pi pi-lock" aria-hidden="true"></i>Sperren · {{ clock() }}
+            </button>
+        </div>
     }
 </header>
 @if (remaining()) {
@@ -31,6 +37,32 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         }
     </nav>
     <router-outlet />
+    @if (renewing) {
+        <p-dialog header="Timer zurücksetzen" styleClass="glass-dialog admin-dialog" appendTo="body"
+                  [style]="{width:'min(34rem,96vw)'}" [modal]="true" [visible]="true" [draggable]="false"
+                  [resizable]="false" [closable]="!busy()" [closeOnEscape]="!busy()" (onHide)="closeRenewal()">
+            <form class="stack" id="admin-renew" (ngSubmit)="renew()" [attr.inert]="busy() ? '' : null">
+                <p>Nach der Bestätigung startet die eingestellte Freigabezeit von vorn.</p>
+                <input appAccountUsername />
+                <label>Dein Passwort{{supported ? ' (entfällt bei Passkey)' : ''}}
+                    <input pInputText name="password" type="password" autocomplete="current-password"
+                           [formControl]="renewalPassword" />
+                </label>
+                @if (renewalError()) { <p role="alert">{{renewalError()}}</p> }
+            </form>
+            <ng-template #footer>
+                <footer class="glass-form-footer tracklist-footer"><div class="footer-row" [class.proof-actions]="supported">
+                    <button class="action-tile" type="button" [disabled]="busy()" (click)="closeRenewal()">Abbrechen</button>
+                    @if (supported) {
+                        <button class="action-tile passkey-action" type="button" [disabled]="busy()" (click)="renew(true)">
+                            <i class="pi pi-key" aria-hidden="true"></i>Mit Passkey
+                        </button>
+                    }
+                    <button class="action-tile footer-primary" type="submit" form="admin-renew" [disabled]="busy()">Mit Passwort</button>
+                </div></footer>
+            </ng-template>
+        </p-dialog>
+    }
 } @else {
     <form class="glass-surface sheet narrow" (ngSubmit)="unlock()">
         <h2>Adminbereich freigeben</h2>

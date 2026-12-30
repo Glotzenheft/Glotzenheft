@@ -63,6 +63,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                     </article>
                 </div>
                 <app-metric-grid [items]="metrics()" />
+                <section class="glass-surface sheet">
+                    <h2>Tarifverteilung</h2>
+                    <div class="row">
+                        @for (plan of info.plans; track plan.id) {
+                            <a class="action-tile" routerLink="/admin/users" [queryParams]="{plan:plan.id}">{{plan.name}} · {{plan.count}}</a>
+                        }
+                    </div>
+                </section>
                 <app-metric-grid [items]="library()" />
                 <div class="row">
                     <a class="action-tile" routerLink="/admin/security">TOTP: {{info.counts['mfa']}} · Passkeys: {{info.counts['passkeys']}} · Fehlanmeldungen (24 h): {{info.counts['failed']}}</a>

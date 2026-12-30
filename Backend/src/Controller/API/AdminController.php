@@ -21,6 +21,8 @@ declare(strict_types=1);
 namespace App\Controller\API;
 
 use App\Entity\User;
+use App\Model\Request\Admin\AccessChangeDto;
+use App\Service\Feature\FeatureAdministration;
 use App\Model\Request\Admin\AdminActionDto;
 use App\Model\Request\Admin\PolicyDto;
 use App\Model\Request\Admin\UnlockDto;
@@ -58,6 +60,31 @@ final class AdminController extends AbstractController
         return new JsonResponse(array_intersect_key($this->repo->policy(), array_flip(['maintenance', 'notice', 'registration', 'rememberDays'])));
     }
 
+    #[IsGranted('ADMIN_ACCESS')]
+    #[Route('/admin/features', methods: ['GET'])]
+    public function features(Request $request, FeatureAdministration $features): JsonResponse
+    {
+        return new JsonResponse($features->overview($request->query->getInt('target') ?: null),
+            headers: ['Cache-Control' => 'private, no-store']);
+    }
+
+    #[IsGranted('ADMIN_ACCESS')]
+    #[Route('/admin/features/options', methods: ['POST'])]
+    public function featureOptions(#[CurrentUser] User $actor, Request $request, Passkeys $keys,
+        #[MapRequestPayload(acceptFormat: 'json')] AccessChangeDto $data): JsonResponse
+    {
+        return new JsonResponse($keys->options($request, $actor, $data->passkeyPurpose()));
+    }
+
+    #[IsGranted('ADMIN_ACCESS')]
+    #[Route('/admin/features', methods: ['POST'])]
+    public function changeFeatures(#[CurrentUser] User $actor, Request $request,
+        #[MapRequestPayload(acceptFormat: 'json')] AccessChangeDto $data): JsonResponse
+    {
+        $this->admin->changeAccess($actor, $request, $data);
+        return new JsonResponse(['ok' => true]);
+    }
+
     #[Route('/admin/access', methods: ['GET'])]
     public function access(Request $request): JsonResponse
     {
@@ -84,6 +111,20 @@ final class AdminController extends AbstractController
         return new JsonResponse(['until' => $this->admin->unlock($actor, $request, $data)]);
     }
 
+    #[IsGranted('ADMIN_ACCESS')]
+    #[Route('/admin/renew/options', methods: ['POST'])]
+    public function renewalOptions(#[CurrentUser] User $actor, Request $request, Passkeys $keys): JsonResponse
+    {
+        return new JsonResponse($keys->options($request, $actor, Administration::RENEW_PURPOSE));
+    }
+
+    #[IsGranted('ADMIN_ACCESS')]
+    #[Route('/admin/renew', methods: ['POST'])]
+    public function renew(#[CurrentUser] User $actor, Request $request, #[MapRequestPayload(acceptFormat: 'json')] UnlockDto $data): JsonResponse
+    {
+        return new JsonResponse(['until' => $this->admin->renew($actor, $request, $data)]);
+    }
+
     #[Route('/admin/lock', methods: ['POST'])]
     public function lock(#[CurrentUser] User $actor, Request $request): JsonResponse
     {
@@ -95,18 +136,18 @@ final class AdminController extends AbstractController
 
     #[IsGranted('ADMIN_ACCESS')]
     #[Route('/admin/dashboard', methods: ['GET'])]
-    public function dashboard(): JsonResponse
+    public function dashboard(\App\Repository\FeatureRepository $features, FeatureAdministration $access): JsonResponse
     {
         return new JsonResponse($this->stats->dashboard() + [
-            'recent' => $this->repo->audit(size: 5)['items'], 'rights' => AdminVoter::RIGHTS,
+            'plans' => $features->plans(), 'recent' => $access->auditPage(size: 5)['items'], 'rights' => AdminVoter::RIGHTS,
         ]);
     }
 
     #[IsGranted('USER_VIEW')]
     #[Route('/admin/users', methods: ['GET'])]
-    public function users(#[MapQueryString] UserSearchDto $query = new UserSearchDto()): JsonResponse
+    public function users(\App\Repository\FeatureRepository $features, #[MapQueryString] UserSearchDto $query = new UserSearchDto()): JsonResponse
     {
-        return new JsonResponse($this->stats->users((array) $query, $query->page));
+        return new JsonResponse($this->stats->users((array) $query, $query->page) + ['plans' => $features->plans()]);
     }
 
     #[IsGranted('USER_VIEW')]
@@ -140,9 +181,9 @@ final class AdminController extends AbstractController
 
     #[IsGranted('AUDIT_VIEW')]
     #[Route('/admin/audit', methods: ['GET'])]
-    public function audit(Request $request): JsonResponse
+    public function audit(Request $request, FeatureAdministration $access): JsonResponse
     {
-        return new JsonResponse($this->repo->audit(max(1, min(10000000, $request->query->getInt('page', 1))),
+        return new JsonResponse($access->auditPage(max(1, min(10000000, $request->query->getInt('page', 1))),
             $request->query->getInt('target') ?: null));
     }
 

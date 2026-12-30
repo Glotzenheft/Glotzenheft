@@ -19,7 +19,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 .tools { position:sticky; top:var(--toolbar-top,var(--mobile-sticky-top,.5rem)); z-index:2; padding:.7rem; display:grid; gap:.6rem; align-items:center;
     grid-template-columns:1fr auto 1fr; }
 .tools .left { flex-wrap:nowrap; min-width:0; gap:.4rem; }
-.tools input { max-width:12rem; flex:1; }
+.tools app-admin-search.open { flex:1; }
 .tools p-select { width:10rem; justify-self:end; }
 .table-wrap { padding:.75rem; }
 table { width:100%; border-collapse:collapse; text-align:left; font-variant-numeric:tabular-nums; }
@@ -35,7 +35,6 @@ small { opacity:.75; }
 @container (max-width:51rem) {
     .tools { grid-template-columns:1fr 1fr; }
     .tools .left { grid-column:1/-1; }
-    .tools input { max-width:none; }
     table, tbody, tr { display:block; }
     thead { display:none; }
     tr:first-child { border:0; }
@@ -46,7 +45,7 @@ small { opacity:.75; }
 @container (max-width:24rem) {
     .tools { grid-template-columns:minmax(0,1fr); position:static; }
     .tools .left { flex-wrap:wrap; }
-    .tools input { flex-basis:100%; }
+    .tools app-admin-search.open { flex-basis:100%; }
     .tools p-select { width:100%; }
     .tools .pager, .tools .left { justify-content:center; }
 }

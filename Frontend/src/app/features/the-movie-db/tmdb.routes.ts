@@ -16,6 +16,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import {restoreTracklistPreferences} from './tracklists/components/tracklist-query';
+import {analysisGuard} from '../../core/auth/feature-access';
 import {Routes} from "@angular/router";
 import {
     TMDB_SIDEBAR_PATHS,
@@ -35,6 +36,7 @@ export const TMDB_ROUTES: Routes = [
             },
             {
                 path: TMDB_SIDEBAR_PATHS.analytics,
+                canActivate: [analysisGuard],
                 loadComponent: () => import('../../../features/user/user-start/user-start.component')
                     .then(m => m.UserStartComponent),
                 title: 'Analyse'

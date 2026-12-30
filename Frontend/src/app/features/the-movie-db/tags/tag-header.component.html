@@ -25,10 +25,15 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             <div class="title-action"><ng-content /></div>
             @if (category()) { <span class="category">{{ category() }}</span> }
         </div>
+        @if (primaryAllowed()) {
         <p-splitbutton class="action-tile tag-actions" [label]="primaryLabel()"
             [icon]="primaryIcon()" size="small" [model]="actions()" [disabled]="busy()"
             [menuButtonProps]="{ ariaLabel: 'Weitere ' + menuLabel() }"
             appendTo="body" (onClick)="primary.emit()" />
+        } @else if (actions().length) {
+            <button type="button" class="action-tile tag-actions" [disabled]="busy()" (click)="mobileMenu.toggle($event)">{{menuLabel()}}</button>
+        }
+        @if (mobileActions().length) {
         <button type="button" class="action-tile mobile-actions" [attr.aria-label]="menuLabel()"
                 aria-haspopup="menu" [disabled]="busy()" (click)="mobileMenu.toggle($event)">
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
@@ -36,6 +41,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 <path d="M2 6.5h20 M5 12h14 M8 17.5h8" />
             </svg>
         </button>
+        }
     </div>
     @if (description(); as description) {
         <p id="tag-description">{{ expanded() || description.length <= 240 ? description : (description | slice:0:240) + '…' }}</p>

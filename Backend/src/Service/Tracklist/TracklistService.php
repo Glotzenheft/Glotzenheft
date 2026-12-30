@@ -37,6 +37,10 @@ use App\Model\Response\TracklistTag\TracklistTracklistTagResponseDto;
 use App\Repository\SeasonRepository;
 use App\Repository\TracklistRepository;
 use App\Service\TracklistTag\TracklistTagCounterService;
+use App\Enum\Feature\TagFeature;
+use App\Enum\Feature\TracklistFeature;
+use App\Service\Feature\FeaturePermissions;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use App\Service\Traits\EntityValidationTrait;
 use App\Service\WatchActivity\WatchActivitySynchronizer;
 use DateTimeImmutable;
@@ -55,24 +59,37 @@ readonly class TracklistService
         private EntityManagerInterface $entityManager,
         private WatchActivitySynchronizer $watchActivitySynchronizer,
         private TracklistTagCounterService $tagCounters,
+        private FeaturePermissions $access,
     ){}
 
     private function tracklistResponse(Tracklist $tracklist, User $user): TracklistResponseDto
     {
-        $tags = TracklistTagLightResponseDto::forTracklist($tracklist, $this->tagCounters->visibleCounts($user));
+        $tags = $this->access->allows((int) $user->getId(), TagFeature::READ->value)
+            ? TracklistTagLightResponseDto::forTracklist($tracklist, $this->tagCounters->visibleCounts($user)) : [];
         return TracklistResponseDto::fromEntity($tracklist, tagDtos: $tags);
     }
 
+    /** @return array{items: list<TracklistTracklistTagResponseDto>, total: int, filtered: int} */
     public function getOverview(User $user, TracklistOverviewRequestDto $query): array
     {
+        $id = (int) $user->getId();
+        $showTags = $this->access->allows($id, TagFeature::READ->value);
+        $filtered = $query->status || $query->mediaType || $query->rating || $query->features || $query->exclude;
+        $usesTags = $query->sortBy === 'tagCount' || array_intersect(['tags', 'multipleTags'], $query->features)
+            || array_intersect(['tags', 'multipleTags'], $query->exclude);
+        if (($query->search !== '' && !$this->access->allows($id, TracklistFeature::SEARCH->value))
+            || ($filtered && !$this->access->allows($id, TracklistFeature::FILTERS->value))
+            || ($usesTags && !$showTags)) {
+            throw new AccessDeniedHttpException();
+        }
         $page = $this->tracklistRepository->findOverviewPage($user, $query);
         $counts = $this->tracklistRepository->findWatchedEpisodesCountForTracklists(
             array_map(static fn(Tracklist $row) => $row->getId(), $page['items'])
         );
-        $tagCounts = $this->tagCounters->visibleCounts($user);
+        $tagCounts = $showTags ? $this->tagCounters->visibleCounts($user) : null;
         $page['items'] = array_map(
             static fn(Tracklist $row) => TracklistTracklistTagResponseDto::fromEntity(
-                $row, $counts[$row->getId()] ?? 0, includeTags: true, visibleCounts: $tagCounts
+                $row, $counts[$row->getId()] ?? 0, includeTags: $showTags, visibleCounts: $tagCounts
             ),
             $page['items']
         );
@@ -92,10 +109,11 @@ readonly class TracklistService
             user: $user
         );
 
-        $counts = $this->tagCounters->visibleCounts($user);
+        $showTags = $this->access->allows((int) $user->getId(), TagFeature::READ->value);
+        $counts = $showTags ? $this->tagCounters->visibleCounts($user) : null;
         return array_map(
             fn(Tracklist $tracklist) => TracklistLightResponseDto::fromEntity(
-                $tracklist, tagDtos: TracklistTagLightResponseDto::forTracklist($tracklist, $counts)
+                $tracklist, tagDtos: $showTags ? TracklistTagLightResponseDto::forTracklist($tracklist, $counts) : []
             ),
             $tracklists
         );

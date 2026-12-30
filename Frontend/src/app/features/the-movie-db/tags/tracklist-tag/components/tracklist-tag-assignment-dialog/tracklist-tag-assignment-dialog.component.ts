@@ -14,6 +14,7 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
+import { FeatureAccess } from '../../../../../../core/auth/feature-access';
 import { afterNextRender, Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule, Validators } from '@angular/forms';
@@ -83,6 +84,10 @@ export function openTemplateEditor(dialogs: DialogService, tags: Tag[], template
     styleUrl: './tracklist-tag-assignment-dialog.component.css',
 })
 export class TracklistTagAssignmentDialogComponent {
+    readonly access = inject(FeatureAccess);
+    get tooManyChanges() {
+        return !this.templateMode && !this.access.allowed('tags.bulk') && this.added().length + this.removed().length > 1;
+    }
     readonly assignment = new AssignmentSave();
     private readonly picker = viewChild(PickList);
     private readonly config: { tags: Tag[]; templateMode?: boolean; template?: TagTemplate; manage?: { category?: TracklistTagType } } =
@@ -131,7 +136,7 @@ export class TracklistTagAssignmentDialogComponent {
             this.showTemplateFields ? '#template-name' : 'p-picklist input'
         )?.focus());
         this.refreshLists();
-        if (!this.templateMode) this.loadTemplates();
+        if (!this.templateMode && this.access.allowed('tags.templates')) this.loadTemplates();
         this.api.getAllTags()
             .pipe(takeUntilDestroyed())
             .subscribe({
@@ -349,6 +354,7 @@ export class TracklistTagAssignmentDialogComponent {
     }
 
     save(): void {
+        if (this.tooManyChanges) return;
         if (this.templateMode) return this.saveTemplate();
         const added = this.added().map((tag) => tag.id);
         const removed = this.removed().map((tag) => tag.id);

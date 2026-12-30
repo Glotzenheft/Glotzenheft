@@ -39,7 +39,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                     (click)="toggleSearch(true, input)">
                 <i class="pi pi-search" aria-hidden="true"></i>
             </button>
-            <input #input class="tag-search glass-tile" type="search" aria-label="{{ itemLabel }} suchen" placeholder="{{ itemLabel }} suchen"
+            <input #input class="tag-search toolbar-search glass-tile" type="search" aria-label="{{ itemLabel }} suchen" placeholder="{{ itemLabel }} suchen"
                    [hidden]="!searching()" [(ngModel)]="search" (keydown.escape)="toggleSearch(false, opener)" />
             @if (searching()) {
                 <button type="button" class="glass-tile" aria-label="Suche schließen und leeren"
@@ -129,18 +129,22 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                     <div class="group-header">
                         <h2 class="group-heading">{{ group.type | tracklistTagTypeLabel }} ({{ group.tags.length }})</h2>
                         @if (linkedOnly) {
-                            <button type="button" class="glass-tile add-tags" [disabled]="busy()"
-                                    aria-label="Tags aus der Kategorie {{ group.type | tracklistTagTypeLabel }} hinzufügen"
-                                    pTooltip="Tags zur Vorlage hinzufügen" (click)="addTags.emit(group.type)">
-                                <i class="pi pi-plus" aria-hidden="true"></i>
-                            </button>
+                            @if (access.allowed('tags.manage_templates')) {
+                                <button type="button" class="glass-tile add-tags" [disabled]="busy()"
+                                        aria-label="Tags aus der Kategorie {{ group.type | tracklistTagTypeLabel }} hinzufügen"
+                                        pTooltip="Tags zur Vorlage hinzufügen" (click)="addTags.emit(group.type)">
+                                    <i class="pi pi-plus" aria-hidden="true"></i>
+                                </button>
+                            }
                         } @else {
-                            <button type="button" class="glass-tile"
-                                    aria-label="Tag für {{ group.type | tracklistTagTypeLabel }} erstellen"
-                                    (click)="openCreateDialog(group.type)"
-                                    pTooltip="Einen Tag für die Kategorie {{ group.type | tracklistTagTypeLabel }} erstellen">
-                                <i class="pi pi-plus" aria-hidden="true"></i>
-                            </button>
+                            @if (access.allowed('tags.create')) {
+                                <button type="button" class="glass-tile"
+                                        aria-label="Tag für {{ group.type | tracklistTagTypeLabel }} erstellen"
+                                        (click)="openCreateDialog(group.type)"
+                                        pTooltip="Einen Tag für die Kategorie {{ group.type | tracklistTagTypeLabel }} erstellen">
+                                    <i class="pi pi-plus" aria-hidden="true"></i>
+                                </button>
+                            }
                         }
                     </div>
 
@@ -158,11 +162,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                                         <span class="visually-hidden">{{ tag.tracklistCounter === 1 ? 'Trackliste' : 'Tracklisten' }}</span>
                                     </span>
                                     @if (linkedOnly) {
-                                        <button class="remove-tag" type="button" [disabled]="busy()"
-                                                aria-label="Aus Vorlage entfernen" [attr.aria-describedby]="'tag-name-' + tag.id"
-                                                pTooltip="Aus Vorlage entfernen" (click)="unlink.emit(tag)">
-                                            <i class="pi pi-times" aria-hidden="true"></i>
-                                        </button>
+                                        @if (access.allowed('tags.manage_templates')) {
+                                            <button class="remove-tag" type="button" [disabled]="busy()"
+                                                    aria-label="Aus Vorlage entfernen" [attr.aria-describedby]="'tag-name-' + tag.id"
+                                                    pTooltip="Aus Vorlage entfernen" (click)="unlink.emit(tag)">
+                                                <i class="pi pi-times" aria-hidden="true"></i>
+                                            </button>
+                                        }
                                     }
                                 </span>
                             </article>

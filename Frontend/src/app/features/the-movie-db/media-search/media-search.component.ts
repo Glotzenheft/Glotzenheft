@@ -15,13 +15,15 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, inject, signal, viewChildren } from '@angular/core';
+import { FeatureNoticeComponent } from '../../../shared/feature-notice.component';
+import { FeatureAccess } from '../../../core/auth/feature-access';
+import { ChangeDetectionStrategy, Component, computed, inject, viewChildren } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
-import { readSearchQuery, SearchType, SearchView } from './media-search.model';
+import { readSearchQuery, SearchType } from './media-search.model';
 import { MediaSearchService } from './media-search.service';
+import { ResultView, ResultsToolbarComponent, titleTabs } from './results-toolbar.component';
 import { SearchResultsComponent } from './search-results.component';
 
 const viewKey = 'glotzenheft.search.view.v1';
@@ -29,16 +31,29 @@ const viewKey = 'glotzenheft.search.view.v1';
 @Component({
     selector: 'app-media-search',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [RouterLink, InputTextModule, SearchResultsComponent],
+    imports: [FeatureNoticeComponent, ResultsToolbarComponent, SearchResultsComponent],
     providers: [MediaSearchService],
     templateUrl: './media-search.component.html',
     styleUrl: './media-search.component.css',
 })
-export class MediaSearchComponent {
+export class MediaSearchComponent extends ResultView {
+    readonly access = inject(FeatureAccess);
     private readonly router = inject(Router);
     private readonly route = inject(ActivatedRoute);
     private readonly results = viewChildren(SearchResultsComponent);
-    readonly query = toSignal(this.route.queryParamMap.pipe(map(readSearchQuery)), { requireSync: true });
+    readonly keys = {multi:'search.multi', all:'search.multi', movie:'search.movies', tv:'search.series', person:'search.people'} as const;
+    private readonly requested = toSignal(this.route.queryParamMap.pipe(map(readSearchQuery)), { requireSync: true });
+    readonly query = computed(() => {
+        const query = this.requested();
+        if (query.type !== 'all') return query;
+        if (this.access.allowed('search.multi')) {
+            return this.access.allowed('search.movies') && this.access.allowed('search.series')
+                ? query : {...query,type:'multi' as const};
+        }
+        const fallback = this.tabs.find(tab => this.access.allowed(this.keys[tab.type]));
+        return fallback ? {...query, type:fallback.type} : query;
+    });
+    readonly totalPages = computed(() => this.query().type === 'all' ? 0 : this.results()[0]?.totalPages() ?? 0);
     readonly groups = computed<SearchType[]>(() => {
         const query = this.query();
         if (query.type !== 'all') return [query.type];
@@ -53,34 +68,18 @@ export class MediaSearchComponent {
         return ['movie', 'tv'];
     });
     readonly tabs = [
-        { type: 'all', label: 'Filme & Serien' },
-        { type: 'movie', label: 'Filme' },
-        { type: 'tv', label: 'Serien' },
+        ...titleTabs,
         { type: 'person', label: 'Personen' },
+        { type: 'multi', label: 'Multi-Suche' },
     ] as const;
-    readonly views = [
-        { value: 'cards', label: 'Karten', icon: 'pi-th-large' },
-        { value: 'compact', label: 'Kompakt', icon: 'pi-list' },
-        { value: 'detailed', label: 'Ausführlich', icon: 'pi-bars' },
-    ] as const;
-    readonly view = signal<SearchView>('cards');
+    readonly visibleTabs = computed(() => this.tabs.filter(tab =>
+        this.access.visible(this.keys[tab.type]) &&
+        (tab.type !== 'all' || (this.access.allowed('search.movies') && this.access.allowed('search.series')))
+    ));
 
-    constructor() {
-        afterNextRender(() => {
-            try {
-                const saved = localStorage.getItem(viewKey);
-                if (saved === 'compact' || saved === 'detailed') this.view.set(saved);
-            } catch { /* Browser storage is optional. */ }
-        });
-    }
+    constructor() { super(viewKey); }
 
-    setView(view: SearchView): void {
-        this.view.set(view);
-        try { localStorage.setItem(viewKey, view); } catch { /* Retain the current selection in memory. */ }
-    }
-
-    filter(event: Event, year: string): void {
-        event.preventDefault();
+    filter(year: string): void {
         const { q, type } = this.query();
         void this.router.navigate([], { relativeTo: this.route, queryParams: { q, type, year: year || null } });
     }

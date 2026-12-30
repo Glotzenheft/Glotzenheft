@@ -64,9 +64,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         <app-tag-header [name]="tag.tagName" [color]="tag.color" [category]="tag.tracklistTagType | tracklistTagTypeLabel"
             [description]="tag.description" [createdAt]="tag.createdAt" [updatedAt]="tag.updatedAt"
             [overviewUrl]="overviewUrl" backLabel="Alle Tags" menuLabel="Tag-Aktionen"
-            primaryLabel="Tracklisten verwalten" primaryIcon="pi pi-list" [actions]="actions"
+            primaryLabel="Tracklisten verwalten" primaryIcon="pi pi-list" [actions]="actions()" [primaryAllowed]="access.allowed('tags.assign') && access.allowed('tracklists.search')"
             [busy]="savingTracklists()" (primary)="manageTracklists()" />
 
+        <app-feature-notice [feature]="feature" />
         @if (statistics(); as stats) {
             <div class="tracklist-tag-detail-charts">
                 <section class="glass-surface">
@@ -97,12 +98,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 </div>
                 <div class="glass-card">
                     <dt><button type="button" [attr.aria-pressed]="statuses().includes('completed')"
-                                (click)="toggleFilter('status', 'completed')">Abgeschlossen</button></dt>
+                                [disabled]="!access.allowed('tracklists.filters')" (click)="toggleFilter('status', 'completed')">Abgeschlossen</button></dt>
                     <dd>{{ stats.statusDistribution.completed }}</dd>
                 </div>
                 <div class="glass-card">
                     <dt><button type="button" [attr.aria-pressed]="ratings().includes('rated')"
-                                (click)="toggleFilter('rating', 'rated')">Bewertet</button></dt>
+                                [disabled]="!access.allowed('tracklists.filters')" (click)="toggleFilter('rating', 'rated')">Bewertet</button></dt>
                     <dd>{{ stats.ratedTracklists }}</dd>
                 </div>
                 <div class="glass-card">
@@ -117,13 +118,22 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         }
         <p-tabs [value]="activeTab()" (valueChange)="onTabChange($event)">
             <p-tablist>
-                <p-tab [value]="paths.tracklists">Tracklisten</p-tab>
-                <p-tab [value]="paths.analytics">Analyse</p-tab>
-                <p-tab [value]="paths.activities">Aktivitäten</p-tab>
+                @if (access.visible('tracklists.read')) {
+                    <p-tab [value]="paths.tracklists">Tracklisten</p-tab>
+                }
+                @if (access.visible('tags.statistics')) {
+                    <p-tab [value]="paths.analytics">Analyse</p-tab>
+                }
+                @if (access.visible('activities.tags')) {
+                    <p-tab [value]="paths.activities">Aktivitäten</p-tab>
+                }
             </p-tablist>
         </p-tabs>
 
-        <router-outlet></router-outlet>
+        @let key = activeTab() === paths.activities ? 'activities.tags'
+            : activeTab() === paths.analytics ? 'tags.statistics' : 'tracklists.read';
+        @if (access.allowed(key)) { <router-outlet /> }
+        @else if (key !== feature) { <app-feature-notice [feature]="key" /> }
     } @else {
         <p role="alert">Der Tag konnte nicht geladen werden.</p>
         <p-button label="Erneut versuchen" (onClick)="loadTag()" />

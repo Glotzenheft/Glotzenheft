@@ -31,12 +31,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 <button class="action-tile" [class.chosen]="tab===name" [attr.aria-pressed]="tab===name" (click)="tab=name">{{name}}</button>
             }
         </div>
-        @if (own) { <p>Das eigene Konto ist hier schreibgeschützt. Verwende für persönliche Änderungen die Einstellungen.</p> }
+        @if (own) { <p>Für das eigene Konto kannst du hier Tarif und Testzugänge verwalten.</p> }
         @if (message()) { <p role="status">{{message()}}</p> }
         <article class="glass-surface sheet">
             @switch (tab) {
+                @case ('Tarif') { <app-plans [target]="u.id" (saved)="data.reload()" /> }
                 @case ('Übersicht') {
-                    <h3>Kontodaten</h3>
+                    <h3>Kontodaten</h3><p>Tarif: {{u.plan}}</p>
                     <p>Erstellt: {{(accountDate(u.createdAt) | date:'dd.MM.yyyy') || 'Unbekannt'}} · Letzte Anmeldung: {{(accountDate(u.lastLogin) | date:'dd.MM.yyyy, HH:mm') || 'Noch nie'}}</p>
                     <p>Rolle: {{u.admin ? 'Administrator' : 'Benutzer'}} · {{detail.devices.length}} aktive Sitzungen</p>
                     @if (u.status==='suspended') {

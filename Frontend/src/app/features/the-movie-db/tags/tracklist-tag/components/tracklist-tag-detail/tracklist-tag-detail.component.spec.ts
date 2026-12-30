@@ -29,9 +29,22 @@ import { TracklistTagDetailTracklistsTabComponent } from './tracklist-tag-detail
 import { TracklistFormDialogComponent } from '../../../../tracklists/tracklist/components/tracklist-form-dialog/tracklist-form-dialog.component';
 import { page, userEvent } from 'vitest/browser';
 import { provideAppTesting } from '../../../../../../../testing/app-test-providers';
+import { CurrentAccountService } from '../../../../../../core/auth/current-account.service';
+
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { TracklistTagDetailComponent } from './tracklist-tag-detail.component';
+
+function allowTagStatistics() {
+  TestBed.inject(CurrentAccountService).account.set({
+    username:'Test',id:1,status:'active',roles:['ROLE_USER'],
+    access:{plan:{id:1,name:'Standard',description:'',badge:'none',icon:'star'},planId:null,
+      startsAt:null,expiresAt:null,refreshAt:null,features:Object.fromEntries([
+        'tags.read','tags.statistics','tags.assign','tags.bulk','tags.update','tags.delete','tags.create',
+        'tracklists.read','tracklists.update','tracklists.delete','tracklists.search','tracklists.filters','activities.tags',
+      ].map(key => [key,{name:key,mode:'granted' as const}]))},
+  });
+}
 
 describe('TracklistTagDetailComponent', () => {
   const statistics = {
@@ -48,6 +61,7 @@ describe('TracklistTagDetailComponent', () => {
     })
     .compileComponents();
 
+    allowTagStatistics();
     fixture = TestBed.createComponent(TracklistTagDetailComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -178,6 +192,7 @@ describe('Tag detail card actions', () => {
         ]}], withComponentInputBinding()),
       ],
     });
+    allowTagStatistics();
     const harness = await RouterTestingHarness.create('/tags/7/tracklists');
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(url).flush(response);

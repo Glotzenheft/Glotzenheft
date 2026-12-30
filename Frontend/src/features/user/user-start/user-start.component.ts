@@ -15,7 +15,10 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
+import { FeatureAccess, statisticFeatures } from '../../../app/core/auth/feature-access';
+import { FeatureNoticeComponent } from '../../../app/shared/feature-notice.component';
+import { Subscription } from 'rxjs';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { IconFieldModule } from '@openng/optimus-ui/iconfield';
 import { InputIconModule } from '@openng/optimus-ui/inputicon';
@@ -25,7 +28,7 @@ import { PanelModule } from '@openng/optimus-ui/panel';
 import { Observable } from 'rxjs';
 import { MessageService } from '@openng/optimus-ui/api';
 import { ChartModule } from '@openng/optimus-ui/chart';
-import { ReactiveFormsModule } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { TableModule } from '@openng/optimus-ui/table';
 import { PaginatorModule } from '@openng/optimus-ui/paginator';
@@ -56,7 +59,7 @@ import { UC_GetUserStatisticWatchTime } from '../../../app/core/use-cases/user/g
         RouterOutlet,
         PanelModule,
         ChartModule,
-        ReactiveFormsModule,
+        FormsModule, FeatureNoticeComponent,
         SelectModule,
         TableModule,
         PaginatorModule,
@@ -71,7 +74,14 @@ import { UC_GetUserStatisticWatchTime } from '../../../app/core/use-cases/user/g
         UC_LogoutOfAccount,
     ],
 })
-export class UserStartComponent implements OnInit {
+export class UserStartComponent {
+    readonly keys = statisticFeatures;
+    private readonly features = inject(FeatureAccess);
+    readonly choices = computed(() => this.diagramSelection.filter(item =>
+        this.features.canUse(item.value < 2 ? this.keys.ratings : this.keys.time)));
+    private ratingsRequest?: Subscription;
+    private timeRequest?: Subscription;
+
     public userMediaStatistic$: Observable<WatchTimeStatistic> | null = null;
     public userRatings$?: Observable<RatingStatistic> | null;
 
@@ -156,10 +166,21 @@ export class UserStartComponent implements OnInit {
         private getUserRatingsUseCase: UC_GetUserRatings,
         private logoutOfAccountUseCase: UC_LogoutOfAccount,
         private getUserStatisticWatchTime: UC_GetUserStatisticWatchTime,
-    ) {}
-
-    ngOnInit(): void {
-        this.loadUserRatings();
+    ) {
+        effect(cleanup => {
+            const options = this.choices();
+            cleanup(() => {
+                this.ratingsRequest?.unsubscribe();
+                this.timeRequest?.unsubscribe();
+                this.userRatings$ = this.userMediaStatistic$ = null;
+                this.ratingBarChart = this.pieChartData = this.heatmapData = null;
+                this.barChartForMediaStatistic = this.barChartForYearlyMediaStatistic = this.barChartForMostWatchedDaysMediaStatistic = null;
+                this.isLoading = false;
+            });
+            if (options.length) {
+                this.handleDiagramSelectionChange({value: options.includes(this.selectedDiagramType) ? this.selectedDiagramType : options[0]});
+            }
+        });
     }
 
     public loadUserRatings = () => {
@@ -178,7 +199,7 @@ export class UserStartComponent implements OnInit {
             return;
         }
 
-        this.userRatings$.subscribe({
+        this.ratingsRequest = this.userRatings$.subscribe({
             next: (ratingStats: RatingStatistic) => {
                 const ratingValues: number[] = [];
 
@@ -270,6 +291,40 @@ export class UserStartComponent implements OnInit {
                     },
                 };
 
+                this.isLoading = false;
+            },
+            error: (err: any) => {
+                if (err.status === 401) {
+                    // logout user
+                    this.logoutOfAccountUseCase.execute();
+                    this.messageService.add(ERR_OBJECT_INVALID_AUTHENTICATION);
+                    this.router.navigateByUrl(`/${ROUTES_LIST[10].fullUrl}`);
+                    return;
+                } else if (err.status === 0) {
+                    this.serverNotAvailablePage = true;
+                }
+
+                this.isError = true;
+                this.isLoading = false;
+            },
+        });
+    };
+
+    public loadMediaWatchtimeStatistic = () => {
+        if (this.userMediaStatistic$) {
+            // do not request if the data is already loaded
+            return;
+        }
+
+        this.userMediaStatistic$ = this.getUserStatisticWatchTime.execute();
+
+        if (!this.userMediaStatistic$) {
+            this.isError = true;
+            return;
+        }
+
+        this.timeRequest = this.userMediaStatistic$.subscribe({
+            next: (res: WatchTimeStatistic) => {
                 this.barChartMediaStatisticOptions = {
                     responsive: true,
                     maintainAspectRatio: false,
@@ -335,40 +390,6 @@ export class UserStartComponent implements OnInit {
                     },
                 };
 
-                this.isLoading = false;
-            },
-            error: (err: any) => {
-                if (err.status === 401) {
-                    // logout user
-                    this.logoutOfAccountUseCase.execute();
-                    this.messageService.add(ERR_OBJECT_INVALID_AUTHENTICATION);
-                    this.router.navigateByUrl(`/${ROUTES_LIST[10].fullUrl}`);
-                    return;
-                } else if (err.status === 0) {
-                    this.serverNotAvailablePage = true;
-                }
-
-                this.isError = true;
-                this.isLoading = false;
-            },
-        });
-    };
-
-    public loadMediaWatchtimeStatistic = () => {
-        if (this.userMediaStatistic$) {
-            // do not request if the data is already loaded
-            return;
-        }
-
-        this.userMediaStatistic$ = this.getUserStatisticWatchTime.execute();
-
-        if (!this.userMediaStatistic$) {
-            this.isError = true;
-            return;
-        }
-
-        this.userMediaStatistic$.subscribe({
-            next: (res: WatchTimeStatistic) => {
                 const resAsList: [string, number][] = Object.entries(res).slice(
                     1,
                     31,

@@ -22,10 +22,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         <div class="empty-state glass-card">
             <i class="pi pi-list" aria-hidden="true"></i>
             <h2>Noch keine Tracklisten verknüpft</h2>
-            <button type="button" class="action-tile" (click)="state.manageRequested.next()"
-                    [disabled]="state.savingTracklists()">
-                <i class="pi pi-plus" aria-hidden="true"></i> Tracklisten hinzufügen
-            </button>
+            @if (access.allowed('tags.assign') && access.allowed('tracklists.search')) {
+                <button type="button" class="action-tile" (click)="state.manageRequested.next()"
+                        [disabled]="state.savingTracklists()">
+                    <i class="pi pi-plus" aria-hidden="true"></i> Tracklisten hinzufügen
+                </button>
+            }
         </div>
     }
     @for (tracklist of visibleTracklists(); track tracklist.id) {

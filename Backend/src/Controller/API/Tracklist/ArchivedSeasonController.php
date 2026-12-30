@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace App\Controller\API\Tracklist;
 
 use App\Entity\User;
+use App\Enum\Feature\EpisodeFeature;
 use App\Repository\ArchivedSeasonRepository;
 use App\Service\Media\ArchiveVisibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -28,11 +29,13 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/api/archive/seasons')]
 final class ArchivedSeasonController extends AbstractController
 {
     #[Route('', methods: ['GET'])]
+    #[IsGranted(EpisodeFeature::ARCHIVE->value)]
     public function list(#[CurrentUser] User $user, ArchivedSeasonRepository $archive, ArchiveVisibility $visibility): JsonResponse
     {
         $entries = $archive->findBy(['user' => $user], ['archivedAt' => 'DESC', 'id' => 'DESC']);
@@ -40,6 +43,7 @@ final class ArchivedSeasonController extends AbstractController
     }
 
     #[Route('/{archiveId<\d+>}', methods: ['DELETE'])]
+    #[IsGranted(EpisodeFeature::DISMISS->value)]
     public function dismiss(int $archiveId, #[CurrentUser] User $user, ArchivedSeasonRepository $archive): Response
     {
         if (!$archive->dismiss($archiveId, $user)) {

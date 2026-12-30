@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace App\Controller\API\TracklistTag;
 
 use App\Entity\User;
+use App\Enum\Feature\TagFeature;
 use App\Model\Request\TracklistTag\TracklistIdsRequestDto;
 use App\Model\Request\TracklistTag\TracklistTagIdsRequestDto;
 use App\Service\TracklistTag\TracklistTagAssociationService;
@@ -30,6 +31,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class TracklistTagAssociationController extends AbstractController
 {
@@ -46,6 +48,7 @@ class TracklistTagAssociationController extends AbstractController
         ],
         methods: ['POST'],
     )]
+    #[IsGranted(TagFeature::ASSIGN->value)]
     public function addTagToTracklistEndpoint(
         int $tracklistId,
         int $tagId,
@@ -73,6 +76,7 @@ class TracklistTagAssociationController extends AbstractController
         ],
         methods: ['POST'],
     )]
+    #[IsGranted(TagFeature::ASSIGN->value)]
     public function addTracklistToTagEndpoint(
         int $tracklistId,
         int $tagId,
@@ -97,6 +101,7 @@ class TracklistTagAssociationController extends AbstractController
         requirements: ['tracklistId' => '\d+'],
         methods: ['POST'],
     )]
+    #[IsGranted(TagFeature::BULK->value)]
     public function addTagsToTracklistEndpoint(
         int $tracklistId,
         #[CurrentUser] User $user,
@@ -121,6 +126,7 @@ class TracklistTagAssociationController extends AbstractController
         requirements: ['tagId' => '\d+'],
         methods: ['POST'],
     )]
+    #[IsGranted(TagFeature::BULK->value)]
     public function addTracklistsToTagEndpoint(
         int $tagId,
         #[CurrentUser] User $user,
@@ -148,6 +154,7 @@ class TracklistTagAssociationController extends AbstractController
         ],
         methods: ['DELETE'],
     )]
+    #[IsGranted(TagFeature::ASSIGN->value)]
     public function removeTagFromTracklistEndpoint(
         int $tracklistId,
         int $tagId,
@@ -175,6 +182,7 @@ class TracklistTagAssociationController extends AbstractController
         ],
         methods: ['DELETE'],
     )]
+    #[IsGranted(TagFeature::ASSIGN->value)]
     public function removeTracklistFromTagEndpoint(
         int $tracklistId,
         int $tagId,
@@ -199,6 +207,7 @@ class TracklistTagAssociationController extends AbstractController
         requirements: ['tagId' => '\d+'],
         methods: ['DELETE'],
     )]
+    #[IsGranted(TagFeature::BULK->value)]
     public function removeTracklistsFromTagEndpoint(
         int $tagId,
         #[CurrentUser] User $user,
@@ -223,6 +232,7 @@ class TracklistTagAssociationController extends AbstractController
         requirements: ['tracklistId' => '\d+'],
         methods: ['DELETE'],
     )]
+    #[IsGranted(TagFeature::BULK->value)]
     public function removeTagsFromTracklistEndpoint(
         int $tracklistId,
         #[CurrentUser] User $user,

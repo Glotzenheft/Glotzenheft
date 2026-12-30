@@ -1,0 +1,83 @@
+/*
+This file is part of Glotzenheft.
+
+Glotzenheft is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Glotzenheft is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+:host { display: contents; }
+nav, form, .options, .views { display: flex; align-items: center; gap: .25rem; }
+.toolbar {
+    position: sticky;
+    top: var(--toolbar-top, .5rem);
+    z-index: 5;
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+    grid-template-areas: "tabs paging views";
+    align-items: center;
+    padding: .5rem;
+    gap: .5rem;
+}
+nav { grid-area: tabs; flex-wrap: wrap; }
+.paging { grid-area: paging; justify-self: center; }
+.options { grid-area: views; justify-content: end; gap: .5rem; }
+.toolbar :is(a, button, input) { box-sizing: border-box; height: 2.75rem; }
+a, button {
+    display: inline-grid;
+    place-items: center;
+    min-height: 2.5rem;
+    min-width: 2.5rem;
+    background: transparent;
+    border: 0;
+    border-radius: 2rem;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    text-decoration: none;
+}
+a { padding: .5rem .85rem; }
+:is(a, button):hover { background: var(--glass-hover); }
+[aria-current], [aria-pressed=true] {
+    background: linear-gradient(135deg, #147858, #096747);
+    color: white;
+    box-shadow: inset 0 1px 1px #ffffff66;
+}
+input { padding-inline: .75rem; width: 10rem; border-radius: 2rem; }
+@container (width <= 73rem) {
+    a { font-size: .9rem; padding-inline: .5rem; }
+    input { width: 8rem; }
+}
+@container (width <= 62rem) {
+    .toolbar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tabs tabs" "paging views"; }
+    .paging { justify-self: start; }
+}
+@container (width <= 38rem) {
+    .toolbar { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; }
+    nav, form { flex-basis: 100%; }
+    .options { display: contents; }
+    .paging { order: 1; }
+    .views { order: 2; }
+    input { min-width: 0; flex: 1; }
+}
+@media (width <= 850px) {
+    .toolbar {
+        top: calc(var(--mobile-sticky-top) - var(--padding--top-bottom));
+        transition: top 160ms ease-out;
+    }
+    nav { width: 100%; }
+    a { font-size: .88rem; padding: .4rem; flex: 1 0 auto; }
+    input { width: 9rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .toolbar { transition: none; }
+}

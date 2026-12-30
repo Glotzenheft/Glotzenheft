@@ -22,6 +22,7 @@ namespace App\Controller\API\Search;
 
 use App\API\TheMovieDB\MultiSearch\TMDBMultiSearchService;
 use App\Entity\User;
+use App\Enum\Feature\SearchFeature;
 use Exception;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -29,6 +30,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /** @deprecated Use TMDBSearchController for media searches. */
 class TMDBMultiSearchController extends AbstractController
@@ -46,6 +48,7 @@ class TMDBMultiSearchController extends AbstractController
      */
     #[\Deprecated('Use GET /api/search/multi instead.')]
     #[Route('/api/multi-search', methods: ['GET'])]
+    #[IsGranted(SearchFeature::MULTI->value, statusCode: 403)]
     public function multiSearch(Request $request, #[CurrentUser] ?User $user = null): JsonResponse
     {
         $q = $request->query->get('q', '');

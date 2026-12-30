@@ -51,7 +51,7 @@ app-sidebar { flex: none; z-index: 101; min-height: 0; }
 
 @media (width > 850px) {
     /* Allow the media backdrop to stack above the sidebar (z-index 101). */
-    .content:has(> app-media-detail.preview-active) {
+    .content:has(app-media-detail.preview-active) {
         isolation: auto;
     }
 }
@@ -73,7 +73,7 @@ app-sidebar { flex: none; z-index: 101; min-height: 0; }
     /* Sticky offsets start at the padded content edge. */
     --toolbar-top: calc(var(--sidebar-margin) - var(--padding--top-bottom));
 }
-.appwrapper:has(> app-sidebar.side-mode) .content:has(> app-media-detail) {
+.appwrapper:has(> app-sidebar.side-mode) .content:has(app-media-detail) {
     padding-top: var(--sidebar-margin);
     --toolbar-top: 0px;
 }
@@ -103,7 +103,7 @@ app-sidebar { flex: none; z-index: 101; min-height: 0; }
     height: var(--top-nav-clearance);
 }
 
-.appwrapper:has(> app-sidebar.top-mode) .content:has(> app-media-detail) {
+.appwrapper:has(> app-sidebar.top-mode) .content:has(app-media-detail) {
     --media-title-gap: .1rem;
     --top-nav-clearance: calc(var(--top-bar-height) + .5rem + var(--media-title-gap) - var(--padding--top-bottom));
 }

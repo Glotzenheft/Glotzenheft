@@ -21,8 +21,10 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
+import { page as browserPage } from 'vitest/browser';
 import { SfwService } from '../../../core/settings/sfw.service';
 import { signal } from '@angular/core';
+import { CurrentAccountService } from '../../../core/auth/current-account.service';
 import { SettingsService } from '../../../core/settings/settings.service';
 import { MediaSearchComponent } from './media-search.component';
 
@@ -62,6 +64,25 @@ describe('MediaSearchComponent', () => {
         localStorage.removeItem(storageKey);
         vi.restoreAllMocks();
         http.verify();
+    });
+
+    it.each(['movies','multi'])('uses only the permitted public endpoint for %s', async key => {
+        TestBed.inject(CurrentAccountService).account.set({
+            id:1,username:'Ada',roles:['ROLE_USER'],status:'active',
+            access:{plan:{id:1,name:'Basis',description:'',icon:'none',badge:'none'},
+                planId:null,startsAt:null,expiresAt:null,refreshAt:null,
+                features:{['search.'+key]:{name:'Suche',mode:'granted'}}},
+        });
+        await visit(url);
+        const path = key === 'multi' ? '/api/search/multi' : '/api/search/movie';
+        http.expectOne(req => req.url === path).flush({
+            page:1,total_pages:1,total_results:1,results:[{...movie,media_type:'movie',tracklists:[{name:'Privat'}]}],
+        });
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        expect(harness.routeNativeElement?.querySelector('article')?.textContent).toContain('Solaris');
+        expect(harness.routeNativeElement?.querySelector('article button.tracklists')).toBeNull();
+        expect(harness.routeNativeElement?.querySelector('article h3 button')).toBeNull();
     });
 
     it.each(['movie', 'tv', 'person'])('refreshes %s results and previews when adult content changes', async type => {
@@ -249,7 +270,8 @@ describe('MediaSearchComponent', () => {
         expect(root.querySelector('.backdrop')).toBeNull();
     });
 
-    it('localizes metadata and keeps both pagers on the filtered search', async () => {
+    it.each([320, 768, 1024, 1440])('pages the filtered search from the toolbar at %i px', async width => {
+        await browserPage.viewport(width, 850);
         const page = await visit(url + '&type=movie&year=1972&page=2');
         request('movie').flush({ page: 2, total_pages: 3, total_results: 45, results: [
             { ...movie, original_title: 'Solaris', original_language: 'en', vote_average: 8, vote_count: 21 },
@@ -266,16 +288,23 @@ describe('MediaSearchComponent', () => {
         expect(root.textContent).toContain('Japanisch');
         expect(root.textContent).toContain('21 Bewertungen');
         expect(root.textContent).toContain('1 Bewertung');
-        const pagers = root.querySelectorAll('nav[aria-label="Ergebnisseiten"]');
-        expect(pagers).toHaveLength(2);
-        for (const pager of pagers) {
-            const links = pager.querySelectorAll('a');
-            expect(new URL(links[0].href).searchParams.get('page')).toBe('1');
-            const next = new URL(links[1].href);
-            expect(next.searchParams.get('page')).toBe('3');
-            expect(next.searchParams.get('year')).toBe('1972');
-            expect(next.searchParams.get('type')).toBe('movie');
-        }
+        expect(root.querySelectorAll('p-paginator')).toHaveLength(1);
+        const pager = root.querySelector('.toolbar p-paginator')!;
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+        expect(pager.textContent).toContain('2 / 3');
+        const toolbar = root.querySelector<HTMLElement>('.toolbar')!;
+        expect(toolbar.scrollWidth).toBeLessThanOrEqual(toolbar.clientWidth + 1);
+        expect(pager.getBoundingClientRect().right).toBeLessThanOrEqual(width);
+        pager.querySelector<HTMLButtonElement>('.p-paginator-next')!.click();
+        await vi.waitFor(() => expect(TestBed.inject(Router).url).toContain('page=3'));
+        harness.detectChanges();
+        const next = request('movie');
+        expect(next.request.params.get('page')).toBe('3');
+        expect(next.request.params.get('primary_release_year')).toBe('1972');
+        expect(next.request.params.get('q')).toBe('Solaris');
+        next.flush({ page: 3, total_pages: 3, total_results: 45, results: [movie] });
+        await harness.fixture.whenStable();
     });
 
     it('keeps the successful group visible while retrying the other one', async () => {

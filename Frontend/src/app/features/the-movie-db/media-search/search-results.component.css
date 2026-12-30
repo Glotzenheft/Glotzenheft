@@ -16,7 +16,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 :host { display: block; container-type: inline-size; }
-header, nav { display: flex; align-items: center; gap: .75rem; justify-content: space-between; }
+header { display: flex; align-items: center; gap: .75rem; justify-content: space-between; }
 header { margin: 1.5rem 0 .85rem; flex-wrap: wrap; }
 h2, h3 { margin: 0; }
 h2 { font-size: 1.25rem; }
@@ -24,8 +24,8 @@ small { font-size: .85rem; font-weight: normal; }
 h2 small { padding: .2rem .55rem; background: #ffffff21; border-radius: 2rem; }
 a, button { font: inherit; color: inherit; text-decoration: none; }
 button { border: none; background: transparent; padding: 0; cursor: pointer; text-align: left; }
-header a, nav a, p button { font-weight: 600; font-size: .95rem; padding: .5rem; }
-:is(header, nav, p) :is(a, button):hover { text-decoration: underline; }
+header a, p button { font-weight: 600; font-size: .95rem; padding: .5rem; }
+:is(header, p) :is(a, button):hover { text-decoration: underline; }
 header i, h3 i { font-size: .75em; }
 .results { display: grid; gap: 1rem; }
 .cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); }
@@ -124,13 +124,6 @@ h3 :is(button, a)::after { content: ''; position: absolute; inset: 0; }
 .detailed .poster { width: 10rem; flex: none; align-self: flex-start; }
 .detailed .info { padding: 1.25rem; }
 .detailed h3 { font-size: 1.3rem; }
-nav { justify-content: center; padding: 1.5rem 0; flex-wrap: wrap; }
-header nav { padding: 0; }
-@media (width <= 850px) {
-    nav { gap: .35rem; font-size: .9rem; }
-    nav a { padding: .65rem .35rem; }
-    header nav { flex: 1 0 auto; justify-content: flex-end; max-width: 100%; }
-}
 @media (width > 850px) {
     /* The poster determines the row height, even for long titles and descriptions. */
     .detailed .info {
@@ -148,9 +141,6 @@ header nav { padding: 0; }
         overflow-y: auto;
         padding-inline-end: .5rem;
     }
-}
-@container (width <= 28rem) {
-    header nav { flex-basis: 100%; justify-content: center; }
 }
 @container (width <= 36rem) {
     .backdrop {

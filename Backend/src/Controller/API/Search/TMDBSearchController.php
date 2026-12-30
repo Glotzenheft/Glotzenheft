@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace App\Controller\API\Search;
 
 use App\Entity\User;
+use App\Enum\Feature\SearchFeature;
 use App\Enum\MediaType;
 use App\Model\Request\Movie\MovieSearchRequestDto;
 use App\Model\Request\Search\SearchRequestDto;
@@ -33,6 +34,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 
 final class TMDBSearchController extends AbstractController
@@ -49,6 +51,7 @@ final class TMDBSearchController extends AbstractController
      * @throws ApiException
      */
     #[Route('/api/search/multi', name: 'searchMultiEndpoint', methods: ['GET'])]
+    #[IsGranted(SearchFeature::MULTI->value, statusCode: 403)]
     public function searchMultiEndpoint(
         #[MapQueryString] SearchRequestDto $searchParams,
         #[CurrentUser] ?User $user = null,
@@ -66,6 +69,7 @@ final class TMDBSearchController extends AbstractController
      * @throws ApiException
      */
     #[Route('/api/search/movie', name: 'searchMovieEndpoint', methods: ['GET'])]
+    #[IsGranted(SearchFeature::MOVIES->value, statusCode: 403)]
     public function searchMovieEndpoint(#[MapQueryString] MovieSearchRequestDto $searchParams, #[CurrentUser] ?User $user = null): JsonResponse
     {
         return $this->json(
@@ -80,6 +84,7 @@ final class TMDBSearchController extends AbstractController
      * @throws ApiException
      */
     #[Route('/api/search/tv', name: 'searchTVEndpoint', methods: ['GET'])]
+    #[IsGranted(SearchFeature::SERIES->value, statusCode: 403)]
     public function searchTVEndpoint(#[MapQueryString] TvSearchRequestDto $searchParams, #[CurrentUser] ?User $user = null): JsonResponse
     {
         return $this->json(
@@ -89,12 +94,14 @@ final class TMDBSearchController extends AbstractController
     }
 
     #[Route('/api/search/person', name: 'searchPersonEndpoint', methods: ['GET'])]
+    #[IsGranted(SearchFeature::PEOPLE->value, statusCode: 403)]
     public function searchPersonEndpoint(#[MapQueryString] SearchRequestDto $params, #[CurrentUser] ?User $user = null): JsonResponse
     {
         return $this->json($this->searchService->searchPerson($params, $user), headers: self::SEARCH_HEADERS);
     }
 
     #[Route('/api/search/personal/movie', methods: ['GET'])]
+    #[IsGranted(SearchFeature::PERSONAL_MOVIES->value)]
     public function personalMovies(
         #[CurrentUser] User $user,
         #[MapQueryString] MovieSearchRequestDto $params,
@@ -105,6 +112,7 @@ final class TMDBSearchController extends AbstractController
     }
 
     #[Route('/api/search/personal/tv', methods: ['GET'])]
+    #[IsGranted(SearchFeature::PERSONAL_SERIES->value)]
     public function personalSeries(
         #[CurrentUser] User $user,
         #[MapQueryString] TvSearchRequestDto $params,

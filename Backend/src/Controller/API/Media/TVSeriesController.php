@@ -21,6 +21,8 @@ declare(strict_types=1);
 namespace App\Controller\API\Media;
 
 use App\Entity\User;
+use App\Enum\Feature\ActivityFeature;
+use App\Enum\Feature\MediaFeature;
 use App\Enum\MediaType;
 use App\Model\Request\Activity\ActivityPageRequestDto;
 use App\Model\Request\Recommendation\TVSeriesRecommendationDto;
@@ -38,6 +40,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class TVSeriesController extends AbstractController
 {
@@ -62,6 +65,7 @@ class TVSeriesController extends AbstractController
         name: 'get_tv_series_details',
         methods: ['GET'],
     )]
+    #[IsGranted(MediaFeature::SERIES->value)]
     public function getTVSeriesDetails(
         #[CurrentUser] User $user,
         #[MapQueryString] TVSeriesDetailDto $dto,
@@ -88,6 +92,7 @@ class TVSeriesController extends AbstractController
         name: 'get_tv_series_recommendations',
         methods: ['GET'],
     )]
+    #[IsGranted(MediaFeature::SERIES_RECOMMENDATIONS->value)]
     public function tvSeriesRecommendationsEndpoint(
         #[CurrentUser] User $user,
         #[MapQueryString] TVSeriesRecommendationDto $dto
@@ -108,6 +113,7 @@ class TVSeriesController extends AbstractController
         name: 'get_tv_season_details',
         methods: ['GET'],
     )]
+    #[IsGranted(MediaFeature::SEASON->value)]
     public function getTVSeasonDetails(
         #[CurrentUser] User $user,
         #[MapQueryString]
@@ -120,6 +126,7 @@ class TVSeriesController extends AbstractController
     }
 
     #[Route('/api/tv/{mediaId}/activities', name: 'get_tv_activities', requirements: ['mediaId' => '[1-9]\d*'], methods: ['GET'])]
+    #[IsGranted(ActivityFeature::MEDIA->value)]
     public function getActivities(
         #[CurrentUser] User $user,
         int $mediaId,

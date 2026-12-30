@@ -108,6 +108,16 @@ gebrochenen Pixelwerten durch Browserzoom keine Lücken oder Überschneidungen.
 | 960 px | Film- und Staffelansicht, Episodenformular und Staffelaktionen |
 
 Die Mediendetailseite lädt unter 1200 px das kleinere Hintergrundbild.
+Über 850 px muss „Hintergrundbild anzeigen“ das Bild (z-index 102) vor die
+Navigation (101) und die drei Bildaktionen (103) vor das Bild legen.
+In der Vorschau braucht `.content` dafür `isolation: auto`. Die Selektoren
+für Vorschau und Abstände müssen auch durch Router-Komponenten wie
+`app-feature-area` greifen. `display: contents` entfernt kein DOM-Element.
+Beim Schließen gelten wieder die normale Isolation und der Bildindex −1.
+Bei Layout- und Routingänderungen mit `app-layout-check.spec.ts` prüfen,
+dass das Bild die Sidebar überdeckt, alle drei Aktionen anklickbar bleiben
+und sich Scrollposition und Bildausschnitt nicht ändern.
+
 Das ältere Dashboard erhöht ab 1600 px die Diagrammhöhe. Die älteren
 Tracklisten- und Episodenformulare nutzen ab 2000 px den zusätzlichen Platz.
 
@@ -135,5 +145,6 @@ die relative Transparenz. Navigation, Inhaltsflächen und Overlays haben
 unterschiedliche Grenzen. Die bisherige Einstellung „Klar“ belegt jetzt
 die obere Hälfte der Skala. Beim nächsten Speichern entfällt das Feld `glass`.
 
-Im Angular-Entwicklungsmodus öffnet „Erscheinungsbild“ über „Profil“ in
-der seitlichen Navigation dieselben Bedienelemente neben der aktuellen Seite.
+In der Sidebar öffnet „Profil“ ein Glasmenü, das so breit wie die Profilkachel ist und nur bei längeren Einträgen wächst. Die Profilkachel hat keine Trennlinie. Der Pfeil steht neben dem Nutzernamen, Tarif und Testgruppe teilen sich die Zeile darunter. „Erscheinungsbild“ und „Über diese Website“ öffnen Untermenüs neben der aktuellen Seite.
+
+Tarif und Testgruppen verwenden die gemeinsamen Stile `glass-tag tag-pill` mit kompakter Schrift und optionalem Farbverlauf über `--tag-color`. Mehrere Gruppen erscheinen zusammen als „Tester“. Bei unterschiedlichen Gruppenfarben bleibt der Tag neutral.

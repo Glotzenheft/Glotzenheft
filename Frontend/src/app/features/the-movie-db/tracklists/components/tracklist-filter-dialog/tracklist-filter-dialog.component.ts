@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { FeatureAccess } from '../../../../../core/auth/feature-access';
 import { SfwService } from '../../../../../core/settings/sfw.service';
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { Dialog } from '@openng/optimus-ui/dialog';
@@ -31,6 +32,7 @@ import { filterGroups, FilterSelection, scores } from '../tracklist-filters';
     styleUrl: './tracklist-filter-dialog.component.css',
 })
 export class TracklistFilterDialogComponent {
+    readonly access = inject(FeatureAccess);
     readonly size = { ...TRACKLIST_DIALOG_SIZE, '--glass-fill': 'var(--glass-tint)' };
     readonly breakpoints = TRACKLIST_DIALOG_BREAKPOINTS;
     readonly helpVisible = signal(false);
@@ -38,9 +40,11 @@ export class TracklistFilterDialogComponent {
     readonly apply = output<FilterSelection>();
     readonly cancel = output<void>();
     private readonly sfw = inject(SfwService);
-    readonly groups = computed(() => this.sfw.restricted()
-        ? filterGroups.map(group => ({ ...group, options: group.options.filter(option => option.value !== 'adult') }))
-        : filterGroups);
+    readonly groups = computed(() => filterGroups.map(group => ({
+        ...group, options: group.options.filter(option =>
+            (!this.sfw.restricted() || option.value !== 'adult') &&
+            (this.access.allowed('tags.read') || !['tags','multipleTags'].includes(option.value))),
+    })));
     readonly draft = linkedSignal(() => new Map(this.selection()));
 
     readonly included = computed(() => [...this.draft().values()].filter(mode => mode === 'include').length);

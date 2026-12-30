@@ -50,7 +50,7 @@ Grundlage sind die lokalen OAS-Modelle in `Backend/openapi/src/TmdbApi/docs/Mode
 
 ## 4. Oberfläche und Ansichten
 
-Oben stehen Suchbegriff, Typauswahl und Ansichtsschalter. Darunter folgen nur die zum Typ passenden Filter und in den Einzelansichten die Paginierung. Bestehende UI-Komponenten für Auswahl, Buttons und Seitenwechsel verwenden. Die Werkzeugleiste übernimmt `.glass-surface` und den Desktop-Abstand `--toolbar-top`. Mobil die Steuerung umbrechen lassen und Platz für die untere Navigation und die Bildschirmtastatur berücksichtigen.
+Suche und Empfehlungen nutzen eine gemeinsame, beim Scrollen sichtbare Werkzeugleiste. Bei mehreren Seiten stehen darin die Pfeiltasten und die direkte Seitenauswahl wie unter „Geschaut“. Suchtext, Medientyp und Jahresfilter bleiben beim Blättern erhalten. Die Suchvorschau „Filme & Serien“ hat zwei unabhängige Treffergruppen und deshalb keine gemeinsame Seitenauswahl. Bestehende UI-Komponenten für Auswahl, Buttons und Seitenwechsel verwenden. Die Werkzeugleiste übernimmt `.glass-surface` und den Desktop-Abstand `--toolbar-top`. Mobil die Steuerung umbrechen lassen und Platz für die untere Navigation und die Bildschirmtastatur berücksichtigen.
 
 | Ansicht | Aufbau | Geeignet für |
 | --- | --- | --- |

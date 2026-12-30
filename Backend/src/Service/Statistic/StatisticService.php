@@ -37,6 +37,7 @@ readonly class StatisticService
 
     /**
      * @throws DateMalformedStringException
+     * @throws \Doctrine\DBAL\Exception
      */
     public function getWatchTimePerDay(User $user, WatchTimePerDayRequestDto $request): WatchTimePerDayResponseDto
     {

@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { FeatureAccess } from '../../../../../../core/auth/feature-access';
 import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -52,6 +53,7 @@ import {TracklistTagTypeLabelPipe} from '../../../../../../shared/pipes/tracklis
     styleUrl: './tracklist-tag-selection-dialog.component.css'
 })
 export class TracklistTagSelectionDialogComponent implements OnInit, OnDestroy {
+    readonly access = inject(FeatureAccess);
     readonly tagTextColor = getTagTextColor;
     private tracklistTagService = inject(TracklistTagService);
     private dialogRef = inject(DynamicDialogRef);
@@ -139,6 +141,7 @@ export class TracklistTagSelectionDialogComponent implements OnInit, OnDestroy {
     }
 
     public confirmSelection(): void {
+        if (!this.access.allowed('tags.bulk') && this.selectedTags().length > 1) return;
         this.dialogRef.close(this.selectedTags());
     }
 

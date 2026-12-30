@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { FeatureAccess } from '../../../../../core/auth/feature-access';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { ActivityTracklistEditor } from '../activity-tracklist-editor.service';
@@ -30,7 +31,7 @@ import { ActivityTracklistEditor } from '../activity-tracklist-editor.service';
                 <i class="pi pi-replay" title="Rewatch" role="img" aria-label="Rewatch"></i>
             }
         </ng-template>
-        @if (editor) {
+        @if (editor && (access.allowed('tracklists.update') || access.allowed('tracklists.delete'))) {
             <button type="button" aria-haspopup="dialog"
                     [attr.aria-label]="'Trackliste ' + name() + (isRewatching() ? ' (Rewatch)' : '') + ' bearbeiten'"
                     [disabled]="editor.busy()" (click)="editor.edit(tracklistId())">
@@ -63,6 +64,7 @@ import { ActivityTracklistEditor } from '../activity-tracklist-editor.service';
     `,
 })
 export class ActivityTracklistNameComponent {
+    readonly access = inject(FeatureAccess);
     readonly tracklistId = input.required<number>();
     readonly name = input.required<string>();
     readonly isRewatching = input.required<boolean>();

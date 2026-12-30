@@ -90,13 +90,15 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
     @if (sideMode()) {
         <div class="foot">
-            @if (development) {
-                <button type="button" popovertarget="quick-appearance">
-                    <i class="pi pi-palette" aria-hidden="true"></i> Erscheinungsbild
-                </button>
-            }
-            <button type="button" aria-haspopup="menu" (click)="account.toggle($event)"><i aria-hidden="true" class="pi pi-user"></i> Profil</button>
-            <button type="button" aria-haspopup="menu" (click)="website.toggle($event)"><i aria-hidden="true" class="pi pi-info-circle"></i> Über diese Website</button>
+            <button type="button" class="profile" popovertarget="profile-options">
+                @if (profile(); as user) {
+                    <span class="avatar" aria-hidden="true">{{user.username.slice(0,1).toUpperCase()}}</span>
+                    <span class="identity"><strong>{{user.username}}</strong>
+                        @if (user.access; as access) { <app-account-badges [access]="access" /> }
+                    </span>
+                    <i class="pi pi-chevron-up" aria-hidden="true"></i>
+                } @else { <i aria-hidden="true" class="pi pi-user"></i> Profil }
+            </button>
         </div>
     } @else if (!mobile()) {
         <button class="more" type="button" aria-label="Weitere Optionen" aria-haspopup="menu" (click)="more.toggle($event)">
@@ -104,7 +106,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         </button>
         <button appFullscreen class="fullscreen"></button>
     }
-    @if (signedIn()) {
+    @if (signedIn() && hasSearch()) {
         <button #opener class="search-toggle" type="button" [hidden]="searching()"
                 aria-label="Mediensuche öffnen" (click)="toggleSearch(true)"><i aria-hidden="true" class="pi pi-search"></i></button>
         <app-global-media-search class="search-row" [dismissKeyboardOnSubmit]="mobile()" [hidden]="!searching()" />
@@ -116,13 +118,27 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     }
 </nav>
 
-<p-menu #account [model]="accountMenu()" [popup]="true" appendTo="body" />
-<p-menu #website [model]="websiteMenu()" [popup]="true" appendTo="body" />
+@if (sideMode()) {
+    <div id="profile-options" class="glass-surface" popover="auto" #options aria-label="Profil">
+        <div (click)="dismissMobileMenu($event, options)">
+            <p-menu ariaLabel="Profil" [model]="accountMenu()" />
+        </div>
+        <button type="button" popovertarget="quick-appearance">
+            <i class="pi pi-palette" aria-hidden="true"></i> Erscheinungsbild <i class="pi pi-angle-right"></i>
+        </button>
+        <button type="button" popovertarget="website-options">
+            <i class="pi pi-info-circle" aria-hidden="true"></i> Über diese Website <i class="pi pi-angle-right"></i>
+        </button>
+        <div id="website-options" popover="auto" class="glass-surface" (click)="dismissMobileMenu($event, options)">
+            <p-menu ariaLabel="Über diese Website" [model]="websiteMenu()" />
+        </div>
+    </div>
+}
 <p-menu #more [model]="moreMenu()" [popup]="true" appendTo="body" [style]="{ maxHeight: '75dvh', overflowY: 'auto' }" />
 
 <p-dialog header="Tableiste anpassen" [(visible)]="choosing" [modal]="true" appendTo="body" [draggable]="false">
     <div class="choices">
-        @for (item of choices; track item.routerLink) {
+        @for (item of availableChoices(); track item.routerLink) {
             <button type="button" [attr.aria-pressed]="item === preferred()" (click)="selectTab(item)">
                 <i aria-hidden="true" [class]="item.icon"></i> {{ item.label }}
                 @if (item === preferred()) { <i aria-hidden="true" class="pi pi-check"></i> }
@@ -131,7 +147,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     </div>
 </p-dialog>
 
-@if (development && sideMode()) {
+@if (sideMode()) {
     <div popover="auto" id="quick-appearance" class="glass-surface" aria-label="Erscheinungsbild">
         <app-appearance-controls class="quick" [compact]="true" />
     </div>

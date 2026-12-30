@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { FeatureAccess } from '../../../core/auth/feature-access';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { isActive, Router, RouterOutlet } from '@angular/router';
 import { Tab, TabList, Tabs } from '@openng/optimus-ui/tabs';
@@ -28,13 +29,16 @@ import { TRACKLIST_TAG_URLS } from '../../../core/constants/urls.constants';
         <p-tabs [value]="templatesActive() ? urls.templates : urls.overview" (valueChange)="selectTab($event)">
             <p-tablist>
                 <p-tab [value]="urls.overview">Tags</p-tab>
-                <p-tab [value]="urls.templates">Tag-Vorlagen</p-tab>
+                @if (access.visible('tags.templates')) {
+                    <p-tab [value]="urls.templates">Tag-Vorlagen</p-tab>
+                }
             </p-tablist>
         </p-tabs>
         <router-outlet />
     `,
 })
 export class TagsComponent {
+    readonly access = inject(FeatureAccess);
     private readonly router = inject(Router);
     readonly urls = TRACKLIST_TAG_URLS;
     readonly templatesActive = isActive('/' + this.urls.templates, this.router);

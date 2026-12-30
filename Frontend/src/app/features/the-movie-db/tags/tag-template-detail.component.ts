@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { FeatureAccess } from '../../../core/auth/feature-access';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -43,6 +44,7 @@ import { TracklistTagService } from './tracklist-tag/services/tracklist-tag.serv
     styleUrl: './tag-template-detail.component.css',
 })
 export class TagTemplateDetailComponent {
+    readonly access = inject(FeatureAccess);
     private readonly api = inject(TracklistTagService);
     private readonly router = inject(Router);
     private readonly dialogs = inject(DialogService);

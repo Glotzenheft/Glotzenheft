@@ -31,13 +31,15 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 }
 
 @if (!isLoading && !serverNotAvailablePage) {
-    @if (userRatings$) {
+    <app-feature-notice [feature]="keys.ratings" />
+    <app-feature-notice [feature]="keys.time" />
+    @if (choices().length) {
         <div class="diagrammDIV">
             <h1>Analyse</h1>
 
             <div class="diagramSelection">
                 <p-select
-                    [options]="diagramSelection"
+                    [options]="choices()" [ngModel]="selectedDiagramType" ariaLabel="Auswertung"
                     optionLabel="name"
                     (onChange)="handleDiagramSelectionChange($event)"
                     />

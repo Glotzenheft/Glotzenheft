@@ -105,8 +105,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         <div class="footer-row">
             <p-button label="Abbrechen" severity="secondary" (onClick)="cancel()"></p-button>
             <p-button label="Auswahl aufheben" severity="warn" [disabled]="selectedTags().length === 0" (onClick)="selectedTags.set([])"></p-button>
-            <p-button label="Alle auswählen" severity="info" [disabled]="availableTags().length === 0" (onClick)="toggleSelectAll()"></p-button>
-            <p-button label="Verknüpfen" icon="pi pi-link" [disabled]="selectedTags().length === 0" (onClick)="confirmSelection()"></p-button>
+            <p-button label="Alle auswählen" severity="info" [disabled]="!access.allowed('tags.bulk') || availableTags().length === 0" (onClick)="toggleSelectAll()"></p-button>
+            <p-button label="Verknüpfen" icon="pi pi-link" [disabled]="selectedTags().length === 0 || (!access.allowed('tags.bulk') && selectedTags().length > 1)" (onClick)="confirmSelection()"></p-button>
         </div>
     </footer>
 </div>

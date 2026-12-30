@@ -81,6 +81,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         </div>
     </div>
     <ng-template #footer>
+        @if (access.allowed('tags.read')) {
         <div class="tag-row">
             <nav class="tag-scroll" tabindex="0" aria-label="Tags der Trackliste, horizontal scrollbar">
                 @for (tag of tracklist.tags; track tag.id) {
@@ -93,21 +94,28 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 <p-button icon="pi pi-table" [rounded]="true" [outlined]="true" [dt]="tagToolbarButtonTokens" size="small" ariaLabel="Tag-Tabelle öffnen" pTooltip="Tag-Tabelle öffnen" [disabled]="!tracklist.tags?.length" (onClick)="openTagTable()" />
             </div>
         </div>
+        }
         <div class="card-actions">
-            <button class="action-tile" type="button" [disabled]="disabled || busy()"
-                    [attr.aria-label]="'Trackliste bearbeiten: ' + tracklist.tracklistName" (click)="edit.emit()">
-                <i class="pi pi-pencil" aria-hidden="true"></i> Bearbeiten
-            </button>
-            @if (allowUnlink) {
-                <button class="action-tile" type="button" [disabled]="disabled"
-                        [attr.aria-label]="'Aus Tag entfernen: ' + tracklist.tracklistName" (click)="unlink.emit()">
-                    <i class="pi pi-minus-circle" aria-hidden="true"></i> Aus Tag entfernen
+            @if (access.allowed('tracklists.update') || access.allowed('tracklists.delete')) {
+                <button class="action-tile" type="button" [disabled]="disabled || busy()"
+                        [attr.aria-label]="'Trackliste bearbeiten: ' + tracklist.tracklistName" (click)="edit.emit()">
+                    <i class="pi pi-pencil" aria-hidden="true"></i> Bearbeiten
                 </button>
+            }
+            @if (allowUnlink) {
+                @if (access.allowed('tags.assign')) {
+                    <button class="action-tile" type="button" [disabled]="disabled"
+                            [attr.aria-label]="'Aus Tag entfernen: ' + tracklist.tracklistName" (click)="unlink.emit()">
+                        <i class="pi pi-minus-circle" aria-hidden="true"></i> Aus Tag entfernen
+                    </button>
+                }
             } @else {
-                <p-splitbutton #tagButton class="action-tile tag-action" menuStyleClass="tracklist-tag-action-menu"
-                    label="Tags verwalten" icon="pi pi-tags" size="small" [model]="tagActions"
-                    [menuButtonProps]="{ ariaLabel: 'Weitere Tag-Aktionen' }" [disabled]="busy()" appendTo="body"
-                    (onMenuShow)="positionTagMenu(tagButton)" (onClick)="manageTags()" />
+                @if (access.allowed('tags.assign')) {
+                    <p-splitbutton #tagButton class="action-tile tag-action" menuStyleClass="tracklist-tag-action-menu"
+                        label="Tags verwalten" icon="pi pi-tags" size="small" [model]="tagActions"
+                        [menuButtonProps]="{ ariaLabel: 'Weitere Tag-Aktionen' }" [disabled]="busy()" appendTo="body"
+                        (onMenuShow)="positionTagMenu(tagButton)" (onClick)="manageTags()" />
+                }
             }
         </div>
         @if (error()) {

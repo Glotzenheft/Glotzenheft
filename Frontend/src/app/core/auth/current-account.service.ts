@@ -17,7 +17,18 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import { Injectable, signal } from '@angular/core';
 
+export interface AccountAccess {
+    plan: {id:number; name:string; description:string; badge:string; icon:string};
+    planId:number|null;
+    startsAt:number|null;
+    expiresAt:number|null;
+    refreshAt:number|null;
+    testGroups?: {name:string; badge:string}[];
+    features:Record<string,{name:string; description?:string; mode:'granted'|'locked'|'hidden'|'disabled'|'preview'|'info'; reason?:string|null}>;
+}
+
 export interface CurrentAccount {
+    readonly access?: AccountAccess;
     readonly id: number;
     readonly username: string;
     readonly roles: readonly string[];

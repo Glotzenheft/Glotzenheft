@@ -22,12 +22,14 @@ namespace App\Controller\API\Media;
 
 use App\Model\Request\Media\MediaIdDto;
 use App\Entity\User;
+use App\Enum\Feature\MediaFeature;
 use App\Service\Media\MediaService;
 use App\TmdbApi\ApiException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 
 class MediaIDController extends AbstractController
@@ -50,6 +52,7 @@ class MediaIDController extends AbstractController
         name: 'get_media_id',
         methods: ['GET'],
     )]
+    #[IsGranted(MediaFeature::LOOKUP->value)]
     public function mediaIdEndpoint(
         #[CurrentUser] User $user,
         #[MapQueryString] MediaIdDto $params

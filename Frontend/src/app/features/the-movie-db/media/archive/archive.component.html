@@ -75,7 +75,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                 <p-button label="Entfernen" severity="danger" [disabled]="saving()" (onClick)="dismiss(entry.id)" />
                 <p-button label="Abbrechen" severity="secondary" [disabled]="saving()" (onClick)="selected.set(null)" />
             } @else {
-                <p-button label="Aus Archiv entfernen" severity="secondary" [disabled]="saving()" (onClick)="selected.set(entry.id)" />
+                @if (access.allowed('episodes.dismiss')) {
+                    <p-button label="Aus Archiv entfernen" severity="secondary" [disabled]="saving()" (onClick)="selected.set(entry.id)" />
+                }
             }
         </article>
     } @empty {

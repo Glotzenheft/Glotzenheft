@@ -32,6 +32,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             <div><dt>Nutzername</dt><dd>{{ current.username }}</dd></div>
             <div><dt>Rollen</dt><dd>{{ roles() }}</dd></div>
             <div><dt>Kontostatus</dt><dd>{{ statusLabels[current.status] }}</dd></div>
+            @if (current.access; as access) {
+                <div><dt>Aktiver Tarif</dt><dd><app-account-badges [access]="access" /> {{access.planId ? 'Administration' : 'Standardtarif'}}</dd></div>
+                @if (access.startsAt) { <div><dt>Aktiv seit</dt><dd>{{access.startsAt*1000 | date:'dd.MM.yyyy'}}</dd></div> }
+                <div><dt>Gültig bis</dt><dd>{{access.expiresAt ? ((access.expiresAt-1)*1000 | date:'dd.MM.yyyy, HH:mm') : 'Unbefristet'}}</dd></div>
+                <div><dt>Funktionen</dt><dd>
+                    <app-my-features [access]="access" />
+                </dd></div>
+            }
         </dl>
         <div class="account-actions">
             <button type="button" class="action-tile" [attr.aria-expanded]="emailOpen()" (click)="emailOpen.set(!emailOpen())">

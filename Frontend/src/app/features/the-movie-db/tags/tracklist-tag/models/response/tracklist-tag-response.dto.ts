@@ -20,7 +20,7 @@ import {TracklistCardResponseDto} from '../../../../tracklists/tracklist/models/
 import {TracklistTagLightResponseDto} from './tracklist-tag-light-response.dto';
 
 export interface TracklistTagResponseDto extends TracklistTagLightResponseDto {
-    statistics: TracklistTagStatistics;
+    statistics: TracklistTagStatistics | null;
     tracklists: TracklistCardResponseDto[];
 }
 

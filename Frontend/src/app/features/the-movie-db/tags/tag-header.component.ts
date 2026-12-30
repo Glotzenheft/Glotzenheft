@@ -38,6 +38,7 @@ export class TagHeaderComponent {
     readonly overviewUrl = input.required<string>();
     readonly backLabel = input.required<string>();
     readonly menuLabel = input.required<string>();
+    readonly primaryAllowed = input(true);
     readonly primaryLabel = input.required<string>();
     readonly primaryIcon = input.required<string>();
     readonly primary = output<void>();
@@ -45,7 +46,7 @@ export class TagHeaderComponent {
     readonly busy = input(false);
     readonly expanded = signal(false);
     readonly mobileActions = computed(() => [
-        { label: this.primaryLabel(), icon: this.primaryIcon(), command: () => this.primary.emit() },
+        ...(this.primaryAllowed() ? [{ label: this.primaryLabel(), icon: this.primaryIcon(), command: () => this.primary.emit() }] : []),
         ...this.actions(),
     ]);
 }

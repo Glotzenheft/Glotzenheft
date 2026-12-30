@@ -183,6 +183,25 @@ final class MobileSessionTest extends WebTestCase
         $this->check($tokens['access_token']);
     }
 
+    public function testFeatureChangesDuringMobileSession(): void
+    {
+        $token = $this->login()['access_token'];
+        $path = '/mobile/api/statistic/user-ratings';
+        $this->check($token, 200, $path);
+        $db = $this->em->getConnection();
+        $db->insert('access_plan', ['name' => uniqid('Mobile_'), 'archived' => 0, 'settings' => '{"features":[],"badge":"none"}']);
+        $db->insert('account_access', ['user_id' => $this->user->getId(), 'plan_id' => $db->lastInsertId(),
+            'starts_at' => time()-60, 'expires_at' => time()+60, 'settings' => '{}']);
+        $this->check($token, 403, $path);
+        $this->check($token, 403, '/mobile/api/tracklists');
+        $db->update('account_access', ['expires_at' => time()-1], ['user_id' => $this->user->getId()]);
+        $this->check($token, 200, $path);
+        $this->check($token, 200, '/mobile/api/tracklists');
+        $this->em->getConnection()->update('feature_rule', ['settings' => '{"state":"disabled"}'],
+            ['feature_key' => 'statistics.user_ratings']);
+        $this->check($token, 403, $path);
+    }
+
     public function testIndependentFirewallsAndSharedDeviceList(): void
     {
         $first = $this->login();

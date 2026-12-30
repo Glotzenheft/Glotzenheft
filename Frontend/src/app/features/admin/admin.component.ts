@@ -15,9 +15,10 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { Component, computed, DestroyRef, inject, NgZone, signal, ViewEncapsulation } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, computed, DestroyRef, effect, inject, NgZone, signal, ViewEncapsulation } from '@angular/core';
+import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { DialogModule } from '@openng/optimus-ui/dialog';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { AccountUsernameDirective } from '../../core/auth/account-username.directive';
 import { passkeysSupported } from '../../core/auth/passkeys';
@@ -25,7 +26,7 @@ import { AdminApi } from './admin-api';
 
 @Component({
     selector: 'app-admin',
-    imports: [RouterLink, RouterLinkActive, RouterOutlet, FormsModule, InputTextModule, AccountUsernameDirective],
+    imports: [RouterLink, RouterLinkActive, RouterOutlet, FormsModule, ReactiveFormsModule, DialogModule, InputTextModule, AccountUsernameDirective],
     providers: [AdminApi],
     templateUrl: './admin.component.html',
     styleUrl: './admin.component.css',
@@ -41,9 +42,12 @@ export class AdminComponent {
     readonly clock = computed(() => Math.floor(this.remaining()/60) + ':' + String(this.remaining()%60).padStart(2,'0'));
     readonly supported = passkeysSupported();
     readonly pages = [
-        ['', 'Übersicht', 'chart-line'], ['/users', 'Benutzer', 'users'], ['/roles', 'Rollen', 'shield'],
+        ['', 'Übersicht', 'chart-line'], ['/users', 'Benutzer', 'users'], ['/plans', 'Tarife', 'tags'], ['/roles', 'Rollen', 'shield'],
         ['/security', 'Sicherheit', 'lock'], ['/audit', 'Protokoll', 'history'], ['/system', 'System', 'cog'],
     ];
+    renewing = false;
+    readonly renewalPassword = new FormControl('', {nonNullable:true});
+    readonly renewalError = signal('');
     password = '';
     passwordAttempt = false;
     code = '';
@@ -52,6 +56,9 @@ export class AdminComponent {
     constructor() {
         const timer = inject(NgZone).runOutsideAngular(() => setInterval(() => this.now.set(Math.floor(Date.now()/1000)), 1000));
         inject(DestroyRef).onDestroy(() => clearInterval(timer));
+        effect(() => {
+            if (!this.remaining()) this.closeRenewal();
+        });
         void this.check();
     }
 
@@ -92,6 +99,37 @@ export class AdminComponent {
         } finally {
             this.password = this.code = '';
             this.busy.set(false);
+        }
+    }
+
+    closeRenewal() {
+        this.renewing = false;
+        this.renewalPassword.reset();
+        this.renewalError.set('');
+    }
+
+    async renew(key = false) {
+        if (this.busy() || !this.remaining() || !this.renewing) return;
+        if (!key && !this.renewalPassword.value) {
+            this.renewalError.set('Bitte gib dein Passwort ein.');
+            return;
+        }
+        ++this.request;
+        this.busy.set(true);
+        this.renewalError.set('');
+        try {
+            const body = key ? {proof:await this.api.passkey('renew/options')} : {password:this.renewalPassword.value};
+            if (!this.remaining()) return;
+            const result = await this.api.post<{until:number}>('renew', body);
+            this.now.set(Math.floor(Date.now()/1000));
+            this.api.until.set(result.until);
+            this.closeRenewal();
+        } catch (e) {
+            this.renewalPassword.reset();
+            if (this.remaining()) this.renewalError.set(this.api.message(e));
+        } finally {
+            this.busy.set(false);
+            if (this.renewalError() && this.remaining()) void this.check();
         }
     }
 

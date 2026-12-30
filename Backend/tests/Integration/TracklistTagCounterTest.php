@@ -82,10 +82,18 @@ final class TracklistTagCounterTest extends KernelTestCase
             self::assertSame(1, $created->tracklistCounter);
             self::assertCount(1, $created->tracklists);
             $statistics = $service->getTracklistTagWithTracklists($user, $created->id)->statistics;
+            self::assertNotNull($statistics);
             self::assertSame(1, $statistics->totalTracklists);
             self::assertSame(1, $statistics->statusDistribution[TracklistStatus::PLAN_TO_WATCH->value]);
             self::assertSame(1, $statistics->unratedTracklists);
             self::assertNull($statistics->averageRating);
+            $em->getConnection()->update('feature_rule', ['settings' => '{"state":"disabled"}'], ['feature_key' => 'tags.statistics']);
+            $restricted = $service->getTracklistTagWithTracklists($user, $created->id);
+            self::assertNull($restricted->statistics);
+            self::assertCount(1, $restricted->tracklists);
+            foreach ($service->getAllTracklistTagsWithTracklists($user) as $item) {
+                self::assertNull($item->statistics);
+            }
             $links->removeTagsFromTracklist($firstId, $user, [$tagId, $created->id, $tagId]);
             self::assertSame(1, $tag->getTracklistCounter());
             self::assertSame(0, $counters->synchronizeCounters($user->getId(), true));

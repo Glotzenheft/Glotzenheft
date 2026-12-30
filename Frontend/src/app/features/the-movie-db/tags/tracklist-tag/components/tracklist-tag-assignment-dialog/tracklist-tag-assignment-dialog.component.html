@@ -19,11 +19,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     <h2 class="p-dialog-title" [id]="templateMode ? 'template-editor-title' : 'tag-editor-title'">{{ title }}</h2>
     <div class="action-tile glass-header-actions">
         @if (!templateMode) {
-            <button type="button" aria-label="Als Vorlage speichern" pTooltip="Als Vorlage speichern"
-                    tooltipPosition="bottom" appendTo="body"
-                    [disabled]="state() !== 'ready' || assignment.saving() || pasting()" (click)="saveAsTemplate()">
-                <i class="pi pi-bookmark" aria-hidden="true"></i>
-            </button>
+            @if (access.allowed('tags.manage_templates')) {
+                <button type="button" aria-label="Als Vorlage speichern" pTooltip="Als Vorlage speichern"
+                        tooltipPosition="bottom" appendTo="body"
+                        [disabled]="state() !== 'ready' || assignment.saving() || pasting()" (click)="saveAsTemplate()">
+                    <i class="pi pi-bookmark" aria-hidden="true"></i>
+                </button>
+            }
         }
         <button type="button" aria-label="Tag-IDs einfügen" pTooltip="Tag-IDs einfügen" tooltipPosition="bottom" appendTo="body"
                 [disabled]="state() !== 'ready' || assignment.saving() || pasting()" (click)="pasteIds()">
@@ -120,13 +122,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 </div>
 @if (error()) { <div role="alert">{{ error() }}</div> }
 <footer class="glass-form-footer tracklist-footer">
+    @if (tooManyChanges) { <small role="status">Du kannst jeweils eine Verknüpfung ändern.</small> }
     <div class="footer-row">
         <button type="button" class="action-tile" [disabled]="assignment.saving()" (click)="assignment.cancel()">Abbrechen</button>
         @if (state() === 'ready') {
             <app-assignment-changes [compact]="true" [added]="added()" [removed]="removed()" />
         }
         <button type="button" class="action-tile footer-primary" (click)="save()"
-                [disabled]="state() !== 'ready' || assignment.saving() || pasting() || (templateMode ? !canSaveTemplate : !assignment.partiallySaved && !added().length && !removed().length)">
+                [disabled]="tooManyChanges || state() !== 'ready' || assignment.saving() || pasting() || (templateMode ? !canSaveTemplate : !assignment.partiallySaved && !added().length && !removed().length)">
             @if (assignment.saving()) { <i class="pi pi-spin pi-spinner" aria-hidden="true"></i> }
             Speichern
         </button>

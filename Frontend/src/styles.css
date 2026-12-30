@@ -89,6 +89,29 @@ body :is(.p-datepicker-panel, .p-select-overlay, .p-multiselect-overlay,
     color: var(--glass-ink);
 }
 
+.glass-toolbar input.toolbar-search {
+    flex: 1 1 12rem;
+    min-width: 0;
+    max-width: 16rem;
+    padding-inline: .85rem;
+    border-radius: 2rem;
+    font: inherit;
+    font-size: 1rem;
+    cursor: text;
+
+    &::placeholder { color: inherit; opacity: .8; }
+    &::-webkit-search-cancel-button { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .glass-toolbar .toolbar-search:not([hidden]) { animation: toolbar-search-reveal .18s ease-out; }
+}
+
+@keyframes toolbar-search-reveal {
+    from { clip-path: inset(0 100% 0 0 round 2rem); }
+    to { clip-path: inset(0 round 2rem); }
+}
+
 .glass-card {
     --p-panel-header-color: var(--glass-ink);
     --p-card-color: var(--glass-ink);

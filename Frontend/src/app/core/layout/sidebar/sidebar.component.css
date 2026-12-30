@@ -16,7 +16,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 :host {
-    --nav-line: var(--glass-line);
     --glass-fill: var(--navigation-fill);
     display: block;
     color: var(--glass-ink);
@@ -87,7 +86,7 @@ button:hover, a:hover { background-color: color-mix(in srgb, currentColor 9%, tr
 .rail .brand { grid-area: brand; justify-self: start; }
 .rail .links { grid-area: links; overflow-y: auto; flex-direction: column; }
 .rail .destination { justify-content: flex-start; }
-.rail .foot { grid-area: foot; border-top: 1px solid var(--nav-line); padding-top: .5rem; }
+.rail .foot { grid-area: foot; }
 .rail :is(.search-toggle, .search-row) { grid-area: search; }
 .rail :is(.layout-actions, .close) { grid-area: switch; }
 .rail :is(.search-toggle, .close, .search-row) { align-self: center; }
@@ -218,4 +217,39 @@ button:hover, a:hover { background-color: color-mix(in srgb, currentColor 9%, tr
     padding: 1rem;
     color: var(--glass-ink);
     box-sizing: border-box;
+}
+
+.foot .profile { anchor-name:--profile-tile; position:relative; gap:.4rem; border-radius:1rem; background:var(--glass-tile-background); box-shadow:var(--glass-tile-shadow); }
+.foot .profile:hover { background:var(--glass-hover); }
+.avatar { display:grid; place-items:center; width:2.2rem; aspect-ratio:1; border-radius:50%; background:var(--glass-selected); }
+.identity { min-width:0; flex:1; text-align:start; display:grid; gap:.2rem; }
+.foot .profile:has(.identity) > .pi-chevron-up {position:absolute;top:.6rem;right:.5rem}
+.identity strong { margin-inline-end:1.35rem; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+
+.identity app-account-badges { flex-wrap:nowrap; --badge-padding:.3rem; }
+#profile-options, #website-options, #quick-appearance {
+    --glass-fill:var(--glass-overlay);
+    position:fixed; margin:0; box-sizing:border-box; color:var(--glass-ink);
+    max-width:calc(100vw - 2rem); max-height:calc(100dvh - 2rem); overflow:auto;
+}
+#profile-options, #website-options {
+    padding:.3rem; width:max-content; inset:auto auto 6rem 1rem;
+    min-width:calc(var(--sidebar-width) - 2rem);
+}
+#profile-options {
+    position-anchor:--profile-tile; anchor-name:--profile-panel;
+    left:anchor(left); bottom:calc(anchor(top) + .4rem);
+    width:calc(var(--sidebar-width) - 1.5rem - 2px);
+    width:anchor-size(width);
+    min-width:min-content;
+    max-height:calc(100dvh - 7rem);
+}
+#website-options, #quick-appearance {
+    position-anchor:--profile-panel; left:calc(anchor(right) + 1.25rem); bottom:anchor(bottom);
+    position-try-fallbacks:flip-inline;
+}
+#profile-options button {width:100%;justify-content:start;padding-inline:.7rem;white-space:nowrap}
+#profile-options button i:last-child {margin-inline-start:auto}
+:host ::ng-deep :is(#profile-options,#website-options) .p-menu {
+    border:0;background:transparent;box-shadow:none;min-width:0;width:100%;backdrop-filter:none;
 }

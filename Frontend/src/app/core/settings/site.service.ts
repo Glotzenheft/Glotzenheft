@@ -51,6 +51,24 @@ export class SiteService {
         } catch { /* Keep the last confirmed state on connection failures. */ }
     }
 
+    private profileRevision = 0;
+
+    async refreshAccess(): Promise<void> {
+        const previous = this.account();
+        if (!previous) return;
+        const revision = ++this.profileRevision;
+        try {
+            const profile = await firstValueFrom(this.http.get<CurrentAccount>('/api/auth/me', {transferCache:false, timeout:8000}));
+            if (revision === this.profileRevision && previous === this.account() && profile.id === previous.id) {
+                this.account.set(profile);
+            }
+        } catch {
+            if (revision === this.profileRevision && previous === this.account()) {
+                this.account.set({...previous, access:undefined});
+            }
+        }
+    }
+
     async initialize(): Promise<void> {
         await this.refresh();
         const hint = sessionHint();

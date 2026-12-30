@@ -17,6 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import { inject } from '@angular/core';
 import { RedirectFunction, Router, Routes } from '@angular/router';
+import { FeatureAccess } from '../../../core/auth/feature-access';
 import { ACTIVITY_PATHS } from '../../../core/constants/paths.constants';
 import { TMDB_SIDEBAR_URLS } from '../../../core/constants/urls.constants';
 import { ActivitiesPageComponent } from './activities-page/activities-page.component';
@@ -31,7 +32,12 @@ export const ACTIVITIES_ROUTES: Routes = [{
     path: '',
     component: ActivitiesPageComponent,
     children: [
-        { path: '', pathMatch: 'full', redirectTo: ACTIVITY_PATHS.watched },
+        { path: '', pathMatch: 'full', redirectTo: () => {
+            const access = inject(FeatureAccess);
+            const tabs = [ACTIVITY_PATHS.watched, ACTIVITY_PATHS.tracklists, ACTIVITY_PATHS.archive];
+            return tabs.find(tab => access.allowed(access.activityKey(tab)))
+                ?? tabs.find(tab => access.visible(access.activityKey(tab))) ?? ACTIVITY_PATHS.watched;
+        } },
         {
             path: ACTIVITY_PATHS.watched,
             // Keep detail-only inputs independent of query parameters when routed directly.

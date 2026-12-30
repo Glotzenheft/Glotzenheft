@@ -23,6 +23,15 @@ namespace App\Tests\Integration\AuthorizationController;
 use App\Tests\Integration\BrowserSessionFixture;
 
 use App\Entity\User;
+use App\Attribute\FeatureDefinition;
+use App\Enum\Feature;
+use App\Enum\FeatureCategory;
+use App\Model\Request\Admin\AccessChangeDto;
+use App\Repository\AdminRepository;
+use App\Repository\FeatureRepository;
+use App\Service\Feature\FeatureAccessService;
+use App\Service\Feature\FeatureAdministration;
+use App\Service\Feature\FeatureCatalog;
 use App\Enum\AccountStatus;
 use App\Enum\UserRole;
 use App\Enum\SecurityEventType;
@@ -31,6 +40,12 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+
+enum TrialFeature: string implements Feature
+{
+    #[FeatureDefinition('Testauswertung', 'Nur für den Integrationstest', FeatureCategory::STATISTICS)]
+    case SUMMARY = 'example.summary';
+}
 
 final class CurrentAccountTest extends WebTestCase
 {
@@ -100,6 +115,7 @@ final class CurrentAccountTest extends WebTestCase
         return $matches[0];
     }
 
+    /** @return array<string,mixed> */
     private function emailState(): array
     {
         $this->client->request('GET', '/api/auth/email');
@@ -131,7 +147,9 @@ final class CurrentAccountTest extends WebTestCase
         self::assertResponseStatusCodeSame(204);
         self::assertSame($new, $this->emailState()['address']);
         $messages = self::getMailerMessages();
-        self::assertSame($old, end($messages)->getTo()[0]->getAddress());
+        $message = end($messages);
+        self::assertInstanceOf(\Symfony\Component\Mime\Email::class, $message);
+        self::assertSame($old, $message->getTo()[0]->getAddress());
         self::assertSame('email_changed', self::getContainer()->get(SecurityEventRepository::class)->recent($this->user)[0]['type']);
     }
 
@@ -385,6 +403,109 @@ final class CurrentAccountTest extends WebTestCase
         self::assertResponseStatusCodeSame(401);
     }
 
+    public function testFeatureChecksCoverSearchAliasesAndPersonalSearch(): void
+    {
+        $db = $this->em->getConnection();
+        $db->executeStatement("UPDATE access_plan SET settings=JSON_SET(settings, '$.features', JSON_ARRAY()) WHERE fallback=1");
+        foreach (['multi-search','search/multi','search/tv','search/movie','search/person'] as $path) {
+            $this->client->request('GET', '/api/'.$path, ['q' => 'Test']);
+            self::assertResponseStatusCodeSame(403, $path);
+        }
+        $this->login();
+        $this->client->request('GET', '/api/search/personal/movie', ['q' => 'Test']);
+        self::assertResponseStatusCodeSame(403);
+        $this->requestAccount();
+        self::assertResponseIsSuccessful();
+        $this->client->request('GET', '/api/user/settings/sfw');
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testMediaHistoryIsIndependentOfGlobalHistory(): void
+    {
+        $this->login();
+        $db = $this->em->getConnection();
+        $db->executeStatement("UPDATE access_plan SET settings=JSON_SET(settings, '$.features', JSON_ARRAY('activities.media')) WHERE fallback=1");
+        foreach (['movie', 'tv'] as $type) {
+            $this->client->request('GET', '/api/'.$type.'/1/activities');
+            self::assertResponseIsSuccessful();
+        }
+        foreach (['user-activities', 'activities/watch'] as $path) {
+            $this->client->request('GET', '/api/'.$path);
+            self::assertResponseStatusCodeSame(403);
+        }
+    }
+
+    public function testProtectedResourceWritesAndAlternatePaths(): void
+    {
+        $this->login();
+        $db = $this->em->getConnection();
+        foreach (['tags.assign','tags.manage_templates','episodes.manage','tracklists.delete',
+            'tracklists.filters','tracklists.search','activities.watch','activities.media'] as $key) {
+            $db->update('feature_rule', ['settings' => '{"state":"disabled"}'], ['feature_key' => $key]);
+        }
+        foreach ([
+            ['POST', '/api/tags', ['tag_name' => 'Test', 'tracklist_tag_type' => 'genre', 'tracklist_id' => 1]],
+            ['POST', '/api/tracklists/1/tags/1', []],
+            ['DELETE', '/api/tags/1/tracklists/1', []],
+            ['POST', '/api/tags/1/tracklists', ['tracklist_ids' => [1]]],
+            ['POST', '/api/tags/templates', ['name' => 'Test', 'tagIds' => []]],
+            ['DELETE', '/api/tracklist-episodes/1', []],
+            ['DELETE', '/api/tracklist-episodes/bulk', ['tracklist_episode_ids' => [1]]],
+            ['PATCH', '/api/tracklist-seasons/1/episodes', ['episodes' => [['episode_id' => 1,'watched' => true]]]],
+            ['DELETE', '/api/tracklists/1', []],
+        ] as [$method,$path,$data]) {
+            $this->client->jsonRequest($method, $path, $data);
+            self::assertResponseStatusCodeSame(403, $path);
+        }
+        foreach (['user-activities','activities/watch','movie/1/activities','tv/1/activities','tags/1/activities',
+            'tracklists/overview?search=Test','tracklists/overview?rating[]=9'] as $path) {
+            $this->client->request('GET', '/api/'.$path);
+            self::assertResponseStatusCodeSame(403, $path);
+        }
+        $this->client->request('GET', '/api/tracklists/overview');
+        self::assertResponseIsSuccessful();
+        $this->requestAccount();
+        $profile = json_decode($this->client->getResponse()->getContent(), true);
+        self::assertSame('locked', $profile['access']['features']['episodes.bulk']['mode']);
+        self::assertSame('granted', $profile['access']['features']['tags.read']['mode']);
+        $db->update('feature_rule', ['settings' => '{"state":"disabled"}'], ['feature_key' => 'tags.read']);
+        $this->client->request('GET', '/api/tracklists/overview?sortBy=tagCount');
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testNewFeatureAppearsBeforeConfigurationAndDoesNotLeakToOtherAccounts(): void
+    {
+        $other = (new User())->setUsername(uniqid('other_'))->setTermsAccepted(true)
+            ->setTermsAcceptedAt(new \DateTimeImmutable())->setPassword($this->user->getPassword());
+        $this->em->persist($other);
+        $this->em->flush();
+        $repo = new FeatureRepository($this->em->getConnection());
+        $catalog = new FeatureCatalog([TrialFeature::class]);
+        $access = new FeatureAccessService($catalog, $repo, new \Symfony\Component\HttpFoundation\RequestStack());
+        $admin = new FeatureAdministration($catalog, $repo, self::getContainer()->get(AdminRepository::class), $access);
+        $id = (int) $this->user->getId();
+        $key = TrialFeature::SUMMARY->value;
+        $first = $admin->overview($id)['features'][0];
+        self::assertFalse($first['configured']);
+        self::assertSame('disabled', $first['state']);
+        self::assertFalse($access->allows($id, $key));
+        self::assertFalse($access->allows($id, 'example.unknown'));
+        $configure = function (string $state) use ($admin, $repo, $key) {
+            $admin->apply($this->user, new AccessChangeDto(action: 'rule', reason: 'Test',
+                revision: $repo->revision(), key: $key, state: $state, requiresPlan: false));
+        };
+        $configure('beta');
+        $admin->apply($this->user, new AccessChangeDto(action: 'exception', reason: 'Test',
+            revision: $repo->revision(), target: $id, key: $key, kind: 'beta'));
+        self::assertTrue($access->allows($id, $key));
+        self::assertFalse($access->allows((int) $other->getId(), $key));
+        $configure('released');
+        self::assertFalse($access->allows($id, $key));
+        $configure('beta');
+        self::assertFalse($access->allows($id, $key));
+        self::assertTrue($admin->overview($id)['features'][0]['configured']);
+    }
+
     public function testRoleChangesArePersistedAndVisibleOnlyAfterReauthentication(): void
     {
         $this->login();
@@ -398,9 +519,13 @@ final class CurrentAccountTest extends WebTestCase
         $this->requestAccount();
         self::assertResponseIsSuccessful();
         self::assertTrue($this->client->getResponse()->headers->hasCacheControlDirective('no-store'));
+        $profile = json_decode($this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('Standard', $profile['access']['plan']['name']);
+        self::assertSame('granted', $profile['access']['features']['statistics.user_ratings']['mode']);
+        unset($profile['access']);
         self::assertSame([
             'id' => $this->user->getId(), 'username' => $this->user->getUsername(), 'roles' => ['ROLE_USER', 'ROLE_ADMIN'], 'status' => 'active',
-        ], json_decode($this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR));
+        ], $profile);
 
         $this->managedUser()->revokeRole(UserRole::ADMIN);
         $this->em->flush();
