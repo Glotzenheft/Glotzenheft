@@ -27,6 +27,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     display:flex; flex-wrap:wrap; gap:.6rem; align-items:center;
 }
 .admin-area .admin-head { justify-content:space-between; margin-bottom:1rem; }
+.admin-area .lock-admin { font-variant-numeric:tabular-nums; white-space:nowrap; }
+@container (width <= 38rem) {
+    .admin-area .renew-timer span { display:none; }
+    .admin-area button.renew-timer { padding:0; width:2.75rem; }
+}
 .admin-area .admin-links { padding:.5rem; margin-bottom:1.25rem; gap:.3rem; }
 .admin-area .admin-links a { display:flex; flex:1 1 auto; justify-content:center; gap:.5rem; align-items:center;
     text-decoration:none; color:inherit; border-radius:2rem; padding:.8rem .6rem; }

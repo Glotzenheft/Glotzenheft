@@ -129,11 +129,82 @@ it('only opens a detail route after fresh proof and clears the view on lock', as
     http.expectOne('/api/admin/users/2').flush({user,devices:[],events:[],history:[]});
     await tick();
     expect(host.textContent).toContain('Beispiel');
-    host.querySelector<HTMLButtonElement>('.admin-head button')!.click();
+    host.querySelector<HTMLButtonElement>('.admin-head .lock-admin')!.click();
     http.expectOne('/api/admin/lock').flush({until:0});
     await tick();
     expect(host.textContent).not.toContain('Beispiel');
     expect(host.querySelector<HTMLInputElement>('input[type=password]')?.value).toBe('');
+    http.verify();
+});
+
+it.each([true,false])('resets the running timer without leaving the current view (passkey: %s)', async key => {
+    await page.viewport(key ? 320 : 1440,850);
+    const {host,http,tick} = await render('/users/2');
+    http.expectOne('/api/admin/access').flush({until:Math.floor(Date.now()/1000)+45});
+    await tick();
+    http.expectOne('/api/admin/users/2').flush({user,devices:[],events:[],history:[]});
+    await tick();
+    const header = host.querySelector<HTMLElement>('.admin-head')!;
+    const lock = header.querySelector<HTMLElement>('.lock-admin')!;
+    const renew = header.querySelector<HTMLButtonElement>('.renew-timer')!;
+    expect(renew.getBoundingClientRect().right).toBeLessThanOrEqual(lock.getBoundingClientRect().left);
+    expect(header.scrollWidth).toBeLessThanOrEqual(header.clientWidth+1);
+    renew.click();
+    await tick();
+    const dialog = document.querySelector<HTMLElement>('.admin-dialog')!;
+    expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth+1);
+    if (key) {
+        const get = vi.spyOn(navigator.credentials,'get').mockResolvedValue({type:'public-key'} as Credential);
+        try {
+            dialog.querySelector<HTMLButtonElement>('.passkey-action')!.click();
+            http.expectOne('/api/admin/renew/options').flush({token:'renew',options:{challenge:'YWJj'}});
+            await tick();
+        } finally { get.mockRestore(); }
+    } else {
+        const field = dialog.querySelector<HTMLInputElement>('input[type=password]')!;
+        field.value = 'Beispiel';
+        field.dispatchEvent(new Event('input'));
+        dialog.querySelector('form')!.requestSubmit();
+    }
+    const request = http.expectOne('/api/admin/renew');
+    expect(request.request.body).toEqual(key ? {proof:expect.objectContaining({token:'renew'})} : {password:'Beispiel'});
+    request.flush({until:until()});
+    await tick();
+    expect(document.querySelector('#admin-renew')).toBeNull();
+    expect(lock.textContent).toMatch(/1[45]:/);
+    expect(host.textContent).toContain('Beispiel');
+    http.verify();
+});
+
+it('clears a rejected password and closes the renewal dialog if the grant has expired', async () => {
+    const {host,http,tick} = await render('/users/2');
+    const deadline = until();
+    http.expectOne('/api/admin/access').flush({until:deadline});
+    await tick();
+    http.expectOne('/api/admin/users/2').flush({user,devices:[],events:[],history:[]});
+    await tick();
+    host.querySelector<HTMLButtonElement>('.renew-timer')!.click();
+    await tick();
+    const form = document.querySelector<HTMLFormElement>('#admin-renew')!;
+    const password = form.querySelector<HTMLInputElement>('input[type=password]')!;
+    for (const until of [deadline, 0]) {
+        password.value = 'wrong';
+        password.dispatchEvent(new Event('input'));
+        form.requestSubmit();
+        http.expectOne('/api/admin/renew').flush({}, {status:403,statusText:'Forbidden'});
+        await tick();
+        http.expectOne('/api/admin/access').flush({until});
+        await tick();
+        if (until) {
+            expect(password.value).toBe('');
+            expect(form.querySelector('[role=alert]')?.textContent).toContain('Freigabe verweigert');
+            expect(host.textContent).toContain('Beispiel');
+        }
+    }
+    expect(document.querySelector('#admin-renew')).toBeNull();
+    expect(host.querySelector('.renew-timer')).toBeNull();
+    expect(host.textContent).toContain('Adminbereich freigeben');
+    expect(host.textContent).not.toContain('Beispiel');
     http.verify();
 });
 

@@ -50,6 +50,8 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 final readonly class Administration
 {
+    public const RENEW_PURPOSE = 'admin.renew';
+
     private const RIGHTS = [
         'promote' => 'USER_MANAGE_ROLES', 'demote' => 'USER_MANAGE_ROLES',
         'suspend' => 'USER_SUSPEND', 'activate' => 'USER_SUSPEND', 'deactivate' => 'USER_SUSPEND',
@@ -121,6 +123,25 @@ final readonly class Administration
             'user' => $id, 'version' => $actor->getSessionVersion(), 'device' => $session->get('device_id'), 'until' => $until,
         ]);
         return $until;
+    }
+
+    public function renew(User $actor, Request $request, UnlockDto $data): int
+    {
+        $session = $request->getSession();
+        $grant = $session->get('admin_grant');
+        $this->change($actor, null, 'renew', function () use ($actor, $request, $data) {
+            if (!$data->proof) {
+                $this->proof($actor, $data->password);
+            } elseif (!$this->keys->login($data->proof, $request, $actor, self::RENEW_PURPOSE) instanceof User) {
+                throw new AccessDeniedHttpException();
+            }
+        }, function (array $policy) use ($actor, &$grant) {
+            // change() rechecks the active grant after the proof, under lock.
+            $grant['until'] = time() + 60 * $policy['minutes'];
+            $this->repo->record($actor, null, 'renew');
+        });
+        $session->set('admin_grant', $grant);
+        return $grant['until'];
     }
 
     public function bootstrap(string $username): void

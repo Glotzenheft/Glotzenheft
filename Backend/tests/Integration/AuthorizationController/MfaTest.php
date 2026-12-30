@@ -205,6 +205,39 @@ final class MfaTest extends WebTestCase
         $this->post('/api/admin/unlock', ['password' => self::PASSWORD, 'proof' => $proof], 403);
     }
 
+    public function testRenewalRequiresAnActiveGrantAndFreshProof(): void
+    {
+        [$sign, , $codes] = $this->passkey(true);
+        $this->adminLogin($codes[1]);
+        $path = '/api/admin/renew';
+        $this->post($path.'/options', [], 403);
+        $this->post($path, ['password' => self::PASSWORD], 403);
+        $this->post('/api/admin/unlock', ['proof' => $sign(admin: true)]);
+        $session = $this->client->getRequest()->getSession();
+        $old = time() + 45;
+        $session->set('admin_grant', ['until' => $old] + $session->get('admin_grant'));
+        $session->save();
+        $this->post($path, ['password' => 'wrong'], 403);
+        $this->client->request('GET', '/api/admin/access');
+        self::assertSame($old, json_decode($this->client->getResponse()->getContent(), true)['until']);
+
+        $repo = self::getContainer()->get(\App\Repository\AdminRepository::class);
+        $repo->save(['minutes' => 5] + $repo->policy());
+        $now = time();
+        $until = $this->post($path, ['password' => self::PASSWORD])['until'];
+        self::assertGreaterThanOrEqual($now + 300, $until);
+        self::assertLessThanOrEqual(time() + 300, $until);
+        $this->client->request('GET', '/api/admin/access');
+        self::assertSame($until, json_decode($this->client->getResponse()->getContent(), true)['until']);
+
+        $this->post($path, ['proof' => $sign(admin: true)], 403);
+        $proof = $sign(options: $this->post($path.'/options', []));
+        $this->post($path, ['proof' => $proof]);
+        $this->post($path, ['proof' => $proof], 403);
+        $this->post('/api/admin/lock', []);
+        $this->post($path, ['password' => self::PASSWORD], 403);
+    }
+
     public function testPasskeyConfirmsOnlyTheSelectedAccountAndStatusChange(): void
     {
         [$sign, , $codes] = $this->passkey(true);
@@ -339,6 +372,7 @@ final class MfaTest extends WebTestCase
         $session = $this->client->getRequest()->getSession();
         $session->set('admin_grant', ['until' => time()-1] + $session->get('admin_grant'));
         $session->save();
+        $this->post('/api/admin/renew', ['password' => self::PASSWORD], 403);
         $this->client->request('GET', '/api/admin/system');
         self::assertResponseStatusCodeSame(403);
         $this->client->request('GET', '/api/auth/me');
