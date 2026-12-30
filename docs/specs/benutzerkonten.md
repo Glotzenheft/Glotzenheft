@@ -2,9 +2,9 @@
 
 Arbeitsplan für Angular 22 und Symfony 8.2.2. Die Zeitwerte sind Vorschläge. Jeder Abschnitt soll separat prüfbar sein.
 
-## Umfang des lokalen Abschlusses (27.12.2026)
+## Umfang des lokalen Abschlusses (30.12.2026)
 
-Die aktuelle Entwicklung der Benutzerkonten soll mit dem lokal abgenommenen Funktionsumfang der Phasen 0 bis 11 und 14 enden. Das ist keine Freigabe für den öffentlichen Betrieb. Offene Prüfpunkte bleiben sichtbar und sind kein Auftrag, den Funktionsumfang vor dem Abschluss zu erweitern.
+Der Funktionsumfang der Phasen 0 bis 11, 14 und 15 ist lokal abgenommen. Die offenen Prüfpunkte und separaten Folgevorhaben bleiben unten dokumentiert. Die Freigabe für den öffentlichen Betrieb steht noch aus.
 
 - **Später nachprüfen:** Parallele E-Mail-Bestätigungen und Versandfehler (8c), Passwortmanager und tatsächlicher Geräteverlust (11), Admin-Navigation und Dialoge auf einem echten Smartphone (14g).
 - **Vor öffentlichem Betrieb abstimmen:** Wiederherstellung bei Verlust aller Faktoren und Notfallverfahren für den einzigen Administrator (10 und 14e). Erst das Verfahren vereinbaren, keine MFA-Rücksetzung allein per E-Mail.
@@ -227,7 +227,7 @@ Beide Phasen sind vorerst zurückgestellt.
 - [x] Lokale Abnahme des Adminbereichs einschließlich der nachgebesserten Kontostatus-Dialoge. Sperren, Entsperren, Deaktivieren und Reaktivieren mit Passkey wurden bestätigt.
 - [ ] Vor Veröffentlichung die mobile Navigation und die Dialoge auf einem echten Smartphone prüfen. Gerätewiderruf, Rollenwechsel, Reset über Mailpit, Protokoll und Rückkehr zum Normalbetrieb in den abschließenden Gesamttest aufnehmen.
 
-## 15. Dynamische Tarife, Funktionen und Feature Flags (lokal implementiert, manuelle Abnahme offen)
+## 15. Dynamische Tarife, Funktionen und Feature Flags (lokal abgenommen)
 
 **Ziel:** Administratoren können Tarife zusammenstellen und den Zugang zu bereits implementierten Funktionen ändern, ohne dafür eine neue Version auszuliefern. Zuerst entsteht die Grundlage. Welche Funktionen später Premium vorbehalten sind, bleibt offen.
 
@@ -360,13 +360,18 @@ Die gleichen Regeln gelten mit dem Präfix `/mobile`. Sie steuern die jeweilige 
 - [x] Backendtests für Selbstvergabe, Standardtarifwechsel, Archivierung, Ablauf, Verlängerung, Entzug, getrennte Konten, Gruppen und Einzelrechte, Statusregeln, Passwort, Passkey und veraltete Änderungen. Direkte Statistikaufrufe und Rechteänderungen in laufenden Browser- und Mobilsitzungen geprüft.
 - [x] Angular-Tests in Chromium mit simulierten API-Antworten für Duplizieren, eigene Verlängerung, Vorschau, Datenentzug und Tarifkennzeichnung. Matrixsuche und Funktionsdialog bei 320 und 1.440 Pixeln sowie Navigation mit geschlossener und geöffneter Suche geprüft. Produktionsbuild bestanden.
 - [x] Gruppenfarbe, Tarif ohne Symbol, eigene Gruppen im Profil und Frontend-Routen für die 36 in Angular verwendeten Schlüssel prüfen. Im Browser den Wechsel auf eine gesperrte Seite, Rechteentzug, die Suche ohne persönliche Daten sowie die Mindestbreite des Profilmenüs testen.
-- [ ] In der lokalen Anwendung nach der Migration die oben beschriebenen Schritte mit tatsächlichem Administratorkonto, bevorzugtem Anmeldeverfahren und zweitem Konto abnehmen. Prüfung auf einem echten Smartphone zusammen mit 14g.
+- [x] Manuelle lokale Abnahme am 30.12.2026 bestätigt. Geprüft wurden unterschiedliche Tarife mit zwei Konten, der Rechteentzug bei geöffnetem Browser-Tab, Abhängigkeiten, Einzelfreigaben, Testgruppen und Beta-Zugänge. Auch das Zurücksetzen des Admin-Timers per Passkey und die Empfehlungen mit echten TMDB-Daten wurden abgenommen.
+
+Die Prüfung auf einem echten Smartphone bleibt Teil der Veröffentlichungsprüfung unter 14g.
 
 ### Separate Folgevorhaben
 
 - **Mitteilungen:** Eine Mitteilungszentrale mit Lesestatus und administrativem Versand an einzelne Konten, Gruppen, Tarife oder alle Benutzer planen. Systemnachrichten sowie Hinweise zu Vergabe, Verlängerung, bevorstehendem Ablauf und Entzug einbeziehen. Der öffentliche Betriebshinweis aus 14g bleibt eigenständig.
 - **Premiumangebot:** Konkrete Zusatzfunktionen später auswählen. Tarifvergleich für Benutzer und öffentliche Darstellung auf der Startseite bis dahin zurückstellen.
 - **Optionale Abrechnung:** Eine spätere Zahlung als weitere Herkunft einer Tarifvergabe ermöglichen. Funktionsprüfungen bleiben unabhängig vom Zahlungsanbieter. Vorab Geschäftsmodell, rechtliche Fragen, Überschneidungen von Vergaben und Kündigungen klären.
+- **Startseite** grundlegend überarbeiten. Sobald die Premium-Funktionen feststehen, die Darstellung der Tarife und den Vergleich auf der Startseite einplanen.
+- **Backups** einschließlich Import und Export grundlegend überarbeiten. Dabei die Anmeldung an die aktuelle Sitzungsverwaltung anpassen. Die Einschränkung des bisherigen Dienstes ist in Phase 4 beschrieben.
+- **Angular-Komponenten** schrittweise von `Frontend/src/features` nach `Frontend/src/app` überführen. Jeweils die Aufrufer und Routen umstellen, ersetzte Komponenten entfernen und den alten Ordner nach der letzten Umstellung auflösen.
 
 ## 16. Vor öffentlicher Freigabe (offen)
 
