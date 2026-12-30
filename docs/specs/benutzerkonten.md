@@ -198,6 +198,7 @@ Beide Phasen sind vorerst zurückgestellt.
 
 - [x] Angular lädt die Adminrouten separat. Symfony prüft unter `/api/admin/` die Rolle und für Verwaltungsdaten zusätzlich die Freigabe über den Voter. Administrationsrechte sind unabhängig von Tarifen und Feature Flags.
 - [x] Die Freigabe ist an Konto, Sitzung, Gerät und Sitzungsversion gebunden. Sie gilt standardmäßig 15 Minuten ohne gleitende Verlängerung. Eine erneute Geräteanmeldung übernimmt keine Freigabe. **Sperren** beendet nur die Admin-Freigabe.
+- [x] **Timer zurücksetzen** links neben **Sperren** startet die konfigurierte Admin-Frist nach Bestätigung mit dem eigenen Passwort oder einem frischen, zweckgebundenen Passkey erneut. Die bisherige Restzeit wird nicht addiert. Die Freigabe muss bei der Bestätigung noch gültig sein. Nach Ablauf oder Sperren ist die reguläre Freigabe erforderlich. Erfolgreiche und abgelehnte Nachweise werden protokolliert.
 - [x] Eine interne Begründung ist für Benutzeraktionen und Systemänderungen Pflicht. Sperren, Entsperren, Deaktivieren, Reaktivieren und Systemänderungen können mit dem eigenen Passwort oder einem Passkey bestätigt werden. Andere Benutzeraktionen erfordern weiterhin das Passwort.
 - [x] Derselbe Passkey und dieselbe Begründung können beliebig oft verwendet werden. Jeder Vorgang erfordert eine neue Bestätigung. Sie gilt einmalig für das gewählte Konto und die konkrete Aktion einschließlich Frist, Nachricht und Begründung bzw. für die konkreten Systemeinstellungen einschließlich Revision und Begründung.
 - [x] Administrative Schreibvorgänge werden serialisiert und die Berechtigung wird unter Sperre neu geprüft. Stand 14a ist das eigene Konto hier schreibgeschützt. Die später eingeführten Ausnahmen stehen in 15e und 15f. Admins können weder ihre MFA deaktivieren noch ihr Konto löschen.
@@ -285,8 +286,8 @@ Beide Phasen sind vorerst zurückgestellt.
 ### 15d: Tarifverwaltung und Funktionsmatrix
 
 - [x] Unter `/admin/plans` Tarife erstellen, bearbeiten, duplizieren, vergleichen und archivieren. Duplikate übernehmen die gewählten Zuordnungen einmalig und bleiben unabhängig. Den Standardtarif erst nach Wahl eines Ersatzes archivieren. Archivierte Tarife behalten bestehende Vergaben bis zu deren Ende oder Entzug und erlauben keine Neuvergaben.
-- [x] Funktionen nach Kategorie gruppieren, suchen, filtern und einzeln oder gruppenweise Tarifen zuordnen. In Matrix, Tarifauswahl und Einzelfreigaben die Angular-Route am Funktionsnamen anzeigen. Beim Überfahren des Namens erscheint die Beschreibung. Auch Beschreibungen und Routen werden durchsucht. Vor dem Speichern die Auswirkungen und die Anzahl betroffener Konten anzeigen. Änderungen gelten unmittelbar für alle betroffenen Konten.
-- [x] Änderungen an Tarifen, Vergaben und Freigaben gemäß 14a bestätigen, begründen und mit den relevanten Zustandsänderungen im Adminprotokoll erfassen.
+- [x] Funktionen nach Kategorie gruppieren, suchen, filtern und einzeln oder gruppenweise Tarifen zuordnen. In Matrix, Tarifauswahl und Einzelfreigaben die Angular-Route am Funktionsnamen anzeigen. Beim Überfahren des Namens erscheint die Beschreibung. Die Suche in der Matrix und im Kopf des Tarifdialogs filtert beim Tippen nach Name, Beschreibung und Route. Die Matrix priorisiert exakte Funktionsnamen, dann passende Kategorie- und Namensanfänge vor sonstigen Teiltreffern. Bei gleicher Priorität bleibt die Katalogreihenfolge erhalten. Die Benutzersuche sendet die Anfrage 400 ms nach der letzten Eingabe. Vor dem Speichern die Auswirkungen und die Anzahl betroffener Konten anzeigen. Änderungen gelten unmittelbar für alle betroffenen Konten.
+- [x] Änderungen an Tarifen, Vergaben und Freigaben gemäß 14a bestätigen, begründen und mit den relevanten Zustandsänderungen im Adminprotokoll erfassen. Bei Tarifänderungen zeigt das Protokoll den Tarifnamen, hinzugefügte und entfernte Funktionen sowie Änderungen an den Tarifeigenschaften. Die vollständigen Zustände bleiben gespeichert.
 
 ### 15e: Tarifvergabe und eigenes Administratorkonto
 
@@ -327,8 +328,8 @@ Beide Phasen sind vorerst zurückgestellt.
 - [x] Drei lesende Funktionen in beiden anfänglichen Tarifen freigeben. Änderungen der Freigabe lassen die persönlichen Inhalte unangetastet.
 - [x] Eine zusätzliche Beispielfunktion ausschließlich im Testkatalog prüfen. `example.summary` erscheint ohne Datenbankeintrag, bleibt zunächst deaktiviert und lässt sich über Testrechte für ein einzelnes Konto freigeben.
 - [x] 63 fachliche Routen für Browser und Mobilgeräte absichern. Die 37 Funktionen bündeln zusammengehörige Bedienaktionen. Konto, Anmeldung, Sicherheit einschließlich SFW-Modus, Administration, Systembetrieb und Backup bleiben unabhängig vom Tarif.
-- [x] Voraussetzungen im Attribut `requires` als Enum-Fälle angeben. Die Administration zeigt sie in der Beschreibung an. Eine Freigabe greift nur, wenn auch alle Voraussetzungen erfüllt sind. Das gilt ebenso für Einzel- und Testrechte.
-- [x] Die weiteren 34 Funktionen in Angular anbinden. Die [Routenzuordnung](../../Frontend/src/app/core/auth/feature-routes.ts) enthält für jeden Schlüssel das Routenmuster und den Einstieg. Bei neuen Funktionen auch die betroffenen Bedienelemente und Datenabrufe absichern. Bei geänderten Zugriffsrechten baut Angular betroffene Ressourcenansichten neu auf. Seiten und Reiter zeigen je nach Regel Sperrhinweise. Geschützte Aktionen werden ausgeblendet oder gesperrt. Hinweise zu gesperrten Aktionen sind auf der jeweiligen Seite aufklappbar. Rein clientseitige Ansichten wie der Kalender haben keinen eigenen API-Schalter.
+- [x] Voraussetzungen im Attribut `requires` als Enum-Fälle angeben. Die Administration zeigt sie in der Beschreibung an. Eine Freigabe greift nur, wenn auch alle Voraussetzungen erfüllt sind. Das gilt ebenso für Einzel- und Testrechte. Fehlt im Tarif eine direkte oder indirekte Voraussetzung, benennt der Dialog sie und sperrt den Schalter auch für die Kategorieauswahl. Vorhandene Zuordnungen bleiben gespeichert, da eine Voraussetzung auch über ein Einzelrecht erfüllt sein kann.
+- [x] Die bestehenden Angular-Funktionen an die Tarifprüfung anbinden. Die [Routenzuordnung](../../Frontend/src/app/core/auth/feature-routes.ts) enthält für jede im Frontend verwendete Funktion das Routenmuster und den Einstieg. Bei neuen Funktionen auch die betroffenen Bedienelemente und Datenabrufe absichern. Bei geänderten Zugriffsrechten baut Angular betroffene Ressourcenansichten neu auf. Seiten und Reiter zeigen je nach Regel Sperrhinweise. Geschützte Aktionen werden ausgeblendet oder gesperrt. Hinweise zu gesperrten Aktionen sind auf der jeweiligen Seite aufklappbar. Rein clientseitige Ansichten wie der Kalender haben keinen eigenen API-Schalter.
 
 | Bereich | Steuerbare Aktionen | Besonderheiten |
 |---|---|---|
@@ -337,7 +338,7 @@ Beide Phasen sind vorerst zurückgestellt.
 | `tags.*` | Lesen, Erstellen, Ändern, Löschen, Zuordnen, Sammelzuordnung, Vorlagen lesen und verwalten, Statistik | Beide Zuordnungsrichtungen und das Verknüpfen beim Erstellen benötigen die Freigabe. Ohne Leserecht entfallen eingebettete Tags und tagbezogene Filter und Sortierung. |
 | `media.*` | Nachschlagen, Filme, Serien, Staffeln, Empfehlungen für Filme und Serien | Eigene Tracklisten und Tags haben unabhängige Leserechte. |
 | `search.*` | Gemischte Suche, Filme, Serien, Personen, persönliche Film- und Seriensuche | Für Gäste gilt bei den vier öffentlichen Suchen (`publicSearch`) der Standardtarif. Persönliche Suche setzt die jeweilige Suche und Tracklistenzugriff voraus. |
-| `activities.*` | Sehverlauf, Tracklistenaktivitäten, Verlauf je Medium und je Tracklist Tag | Beide Routen für den Sehverlauf verwenden dieselbe Freigabe. |
+| `activities.*` | Sehverlauf, Tracklistenaktivitäten, Verlauf je Medium und je Tracklist Tag | Die globalen Routen verwenden `activities.watch`. Auf der Film- und Serienseite genügt für den Verlauf `activities.media`. Der Tag-Verlauf benötigt weiterhin `activities.watch` und `tags.read`. |
 
 **Auswertungen mit bestehender Angular-Anbindung**
 
@@ -347,7 +348,9 @@ Beide Phasen sind vorerst zurückgestellt.
 | `statistics.watch_time_per_day` | Analyse, Zeitverläufe und Heatmap | HTTP 403 auf `/api/statistic/watchtime-per-day` |
 | `tags.statistics` | Status und Bewertungen in den Tag-Details | Keine Berechnung der Zusammenfassung. Die Tracklisten selbst bleiben verfügbar. |
 
-Unter „Alle Treffer“ nutzt die Suche die übergreifende TMDB-Suche. Für Filme und Serien ohne persönliche Freigabe bleibt bei entsprechender Berechtigung die allgemeine Suche verfügbar. Die Seriendetails laden zusätzliche TMDB-Staffelinformationen erst nach Auswahl einer Staffel. Ohne Freigabe für Sammelzuordnungen kann pro Speichervorgang eine Tag-Verknüpfung geändert werden.
+Auf der Medienseite nutzt „Ähnliches“ die Such-Toolbar und die drei Ergebnisansichten mit eigener gespeicherter Ansichtsart. Die Auswahl startet mit „Filme & Serien“. Die Typauswahl filtert die aktuelle TMDB-Empfehlungsseite zum geöffneten Medium und benötigt keine Suchfreigabe.
+
+Unter „Multi-Suche“ nutzt die Suche die übergreifende TMDB-Suche. Für Filme und Serien ohne persönliche Freigabe bleibt bei entsprechender Berechtigung die allgemeine Suche verfügbar. Die Freigabe `media.season` steuert ausschließlich den API-Aufruf `/api/tv/season`. Sie bleibt in der Tarifmatrix konfigurierbar und hat keinen Eintrag in „Meine Funktionen“. Eine Freigabe für eine bisher ungenutzte API-Route ist kein Auftrag, eine neue Oberfläche dafür einzubauen. Ohne Freigabe für Sammelzuordnungen kann pro Speichervorgang eine Tag-Verknüpfung geändert werden.
 
 Die gleichen Regeln gelten mit dem Präfix `/mobile`. Sie steuern die jeweilige Auswertung. Eigene Rohdaten wie Bewertungen bleiben bei vorhandener Leseberechtigung über die regulären Tracklisten abrufbar.
 
@@ -356,7 +359,7 @@ Die gleichen Regeln gelten mit dem Präfix `/mobile`. Sie steuern die jeweilige 
 - [x] Migration `Version20261229000002` auf `Glotzenheft_test` vorwärts, rückwärts und erneut vorwärts geprüft. Doctrine-Mapping und Schema stimmen überein. Nach `Version20261229000003` enthalten beide anfänglichen Tarife 37 Funktionen. Routenabdeckung, Abhängigkeiten, Schreibzugriffe und eingebettete Daten sind durch Backendtests abgedeckt.
 - [x] Backendtests für Selbstvergabe, Standardtarifwechsel, Archivierung, Ablauf, Verlängerung, Entzug, getrennte Konten, Gruppen und Einzelrechte, Statusregeln, Passwort, Passkey und veraltete Änderungen. Direkte Statistikaufrufe und Rechteänderungen in laufenden Browser- und Mobilsitzungen geprüft.
 - [x] Angular-Tests in Chromium mit simulierten API-Antworten für Duplizieren, eigene Verlängerung, Vorschau, Datenentzug und Tarifkennzeichnung. Matrixsuche und Funktionsdialog bei 320 und 1.440 Pixeln sowie Navigation mit geschlossener und geöffneter Suche geprüft. Produktionsbuild bestanden.
-- [x] Gruppenfarbe, Tarif ohne Symbol, eigene Gruppen im Profil und Frontend-Routen für die 37 Schlüssel prüfen. Im Browser den Wechsel auf eine gesperrte Seite, Rechteentzug, die Suche ohne persönliche Daten sowie die Mindestbreite des Profilmenüs testen.
+- [x] Gruppenfarbe, Tarif ohne Symbol, eigene Gruppen im Profil und Frontend-Routen für die 36 in Angular verwendeten Schlüssel prüfen. Im Browser den Wechsel auf eine gesperrte Seite, Rechteentzug, die Suche ohne persönliche Daten sowie die Mindestbreite des Profilmenüs testen.
 - [ ] In der lokalen Anwendung nach der Migration die oben beschriebenen Schritte mit tatsächlichem Administratorkonto, bevorzugtem Anmeldeverfahren und zweitem Konto abnehmen. Prüfung auf einem echten Smartphone zusammen mit 14g.
 
 ### Separate Folgevorhaben
