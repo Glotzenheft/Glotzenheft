@@ -103,9 +103,9 @@ export class MyFeaturesComponent {
     private readonly changes = inject(ChangeDetectorRef);
     readonly granted = computed(() => Object.entries(this.access().features)
         .filter(([,f]) => f.mode === 'granted')
-        .map(([key,f]) => {
+        .flatMap(([key,f]) => {
             const page = featurePage(key);
-            return {...f, key, route:page?.route, link:page ? this.router.parseUrl(page.entry) : null};
+            return page ? [{...f, key, route:page.route, link:this.router.parseUrl(page.entry)}] : [];
         })
         .sort((a,b) => a.name.localeCompare(b.name,'de')));
     readonly rows = computed(() => {

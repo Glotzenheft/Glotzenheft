@@ -420,12 +420,27 @@ final class CurrentAccountTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
+    public function testMediaHistoryIsIndependentOfGlobalHistory(): void
+    {
+        $this->login();
+        $db = $this->em->getConnection();
+        $db->executeStatement("UPDATE access_plan SET settings=JSON_SET(settings, '$.features', JSON_ARRAY('activities.media')) WHERE fallback=1");
+        foreach (['movie', 'tv'] as $type) {
+            $this->client->request('GET', '/api/'.$type.'/1/activities');
+            self::assertResponseIsSuccessful();
+        }
+        foreach (['user-activities', 'activities/watch'] as $path) {
+            $this->client->request('GET', '/api/'.$path);
+            self::assertResponseStatusCodeSame(403);
+        }
+    }
+
     public function testProtectedResourceWritesAndAlternatePaths(): void
     {
         $this->login();
         $db = $this->em->getConnection();
         foreach (['tags.assign','tags.manage_templates','episodes.manage','tracklists.delete',
-            'tracklists.filters','tracklists.search','activities.watch'] as $key) {
+            'tracklists.filters','tracklists.search','activities.watch','activities.media'] as $key) {
             $db->update('feature_rule', ['settings' => '{"state":"disabled"}'], ['feature_key' => $key]);
         }
         foreach ([

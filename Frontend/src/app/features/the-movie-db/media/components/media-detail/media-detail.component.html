@@ -431,12 +431,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             </div>
         </div>
 
-        @if (mediaData.type === mediaTypes.TV_SHOW && mediaData.seasons?.length) {
-            @if (access.allowed('media.season')) {
-                @for (id of [mediaData.id]; track id) { <app-season-info [media]="mediaData" /> }
-            } @else { <app-feature-notice feature="media.season" /> }
-        }
-
         <div class="media-detail-tabs-scroll-wrapper">
             <p-tabs [value]="activeTab()" (valueChange)="onTabChange($event)">
                 <p-tablist>

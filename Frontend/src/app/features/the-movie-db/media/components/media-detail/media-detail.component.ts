@@ -15,7 +15,6 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { SeasonInfoComponent } from './season-info.component';
 import { FeatureNoticeComponent } from '../../../../../shared/feature-notice.component';
 import { FeatureAccess } from '../../../../../core/auth/feature-access';
 import { ImageCoverComponent, ImageGuardDirective } from '../../../../../shared/image-guard';
@@ -77,7 +76,7 @@ import {
         '(document:keydown.escape)': 'closePreview()',
         '(window:resize)': 'onPreviewResize()',
     },
-    imports: [FeatureNoticeComponent, SeasonInfoComponent,
+    imports: [FeatureNoticeComponent,
         ImageCoverComponent, ImageGuardDirective,
         RouterOutlet,
         Tab,

@@ -45,7 +45,6 @@ enum ActivityFeature: string implements Feature
         name: 'Aktivitäten je Medium',
         description: 'Sehverlauf eines Films oder einer Serie abrufen.',
         category: FeatureCategory::ACTIVITIES,
-        requires: [self::WATCH],
     )]
     case MEDIA = 'activities.media';
 

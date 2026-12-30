@@ -56,7 +56,6 @@ const routes = {
     'media.lookup': page(search),
     'media.movies': page(movie, search + '?type=movie'),
     'media.series': page(series, search + '?type=tv'),
-    'media.season': page(series, search + '?type=tv'),
     'media.movie_recommendations': page(movie + '/recommendations', search + '?type=movie'),
     'media.series_recommendations': page(series + '/recommendations', search + '?type=tv'),
     'search.multi': page(search + '?type=multi'),

@@ -73,6 +73,7 @@ it.each([320,1440])('searches granted features locally and links to a real entry
     fixture.componentRef.setInput('access',profile({
         'activities.tags':{name:'Aktivitäten je Tracklist Tag',description:'Verlauf einschränken',mode:'granted'},
         'tracklists.read':{name:'Tracklisten',description:'Übersicht',mode:'granted'},
+        'media.season':{name:'Staffeldetails von TMDB',mode:'granted'},
         'tags.delete':{name:'Tags löschen',mode:'locked'},
     }));
     fixture.detectChanges();
